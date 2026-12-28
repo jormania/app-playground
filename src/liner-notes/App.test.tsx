@@ -141,6 +141,24 @@ describe('your own player', () => {
     await screen.findByText('Done, and ticked off: Harbour.', {}, { timeout: 4000 })
     expect(words(screen.getByRole('heading', { level: 1 }))).toContain('All in order.')
   })
+  it('goes on when the catalogue turns it away, and asks again at the end about what got no answer', async () => {
+    const tries = new Map<string, number>()
+    const tracks = (n: number, t: string) => Array.from({ length: n }, (_, i) => ({ position: i + 1, title: `${t} ${i + 1}`, length: 62000 }))
+    const fetch_ = (async (u: string) => {
+      const title = /Harbour|harbour/.test(decodeURIComponent(u)) ? 'Harbour' : 'Night Train'
+      const n = (tries.get(title) ?? 0) + 1
+      tries.set(title, n)
+      if (title === 'Harbour' && n <= 9) return new Response('', { status: 503 })
+      return new Response(JSON.stringify(/release\//.test(u) ? { media: [{ position: 1, tracks: tracks(title === 'Harbour' ? 5 : 3, 'Song') }] } : { releases: [{ id: title, title, 'track-count': title === 'Harbour' ? 5 : 3 }] }))
+    }) as unknown as typeof fetch
+    render(<App store={memoryStore()} now={now} asking={{ fetch: fetch_, wait: async () => {} }} />)
+    await screen.findByRole('heading', { level: 1 })
+    press('Use my own')
+    await choose(await screen.findByLabelText(/Read the player/) && /Read the player/, await picked('F', player()))
+    fireEvent.click(await screen.findByRole('button', { name: 'Compare 2 albums' }, { timeout: 4000 }))
+    expect(await screen.findByText('2 albums compared. 1 has tracks missing.', {}, { timeout: 4000 })).toBeTruthy()
+    expect(tries.get('Harbour')).toBeGreaterThan(9)
+  })
   it('refuses a folder that isn’t the player, and changes nothing', async () => {
     localStorage.setItem('liner-notes:showing', '"mine"')
     await open()

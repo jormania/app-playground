@@ -31,10 +31,10 @@ const line = (t: Todo): string => {
  * What to paste to the skill. It carries every decision already made, so the skill has nothing to ask and
  * nothing to scan that was scanned here; and it reports nowhere, because the next reading sees what was done.
  */
-export function brief(todos: Todo[]): string {
+export function brief(todos: Todo[], away = false): string {
   const jobs = todos.filter((t) => t.state === 'ready' && !t.dropped)
   return [
-    'Use the music-library skill for this. The player is connected.',
+    `Use the music-library skill for this. ${away ? 'The player wasn’t connected when I copied this: check, and ask me to connect it if it still isn’t.' : 'The player is connected.'}`,
     'These are my decisions from Liner Notes: artist, title, year and category are settled, so don’t ask again. Ask only if the files don’t match what is written here.',
     '',
     ...jobs.map((t, i) => `${i + 1}. ${line(t)}`),

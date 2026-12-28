@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { EMPTY, type Album, type Library, type Todo } from '../domain'
 import { adds, compare, fits, readArrivals } from './arrivals'
 import { album } from './audio/fixtures/make'
+import { brief } from './brief'
 import { absent, checklist, openTroubles, shortOnes, twiceOver } from './checks'
 import { find, NO_FILTER, asFilter } from './find'
 import { linesOf, tracksFrom } from './lines'
@@ -11,7 +12,7 @@ import { askPublished, fit, publishedFrom, publishedLines } from './published'
 import { albumTier } from './quality'
 import { largest, room, spares } from './room'
 import { scanPlayer, Unplugged, type HeardBefore } from './scan'
-import type { SourceFile } from './source'
+import { isThere, type SourceFile } from './source'
 import { todoFor } from './suggest'
 
 const day = (d: string) => new Date(`${d}T12:00:00`)
@@ -183,5 +184,19 @@ describe('quality and room', () => {
     expect(spares(lib.albums).map((x) => x.goes.folder)).toEqual([HARBOUR])
     expect(largest(lib.albums, 1)[0].folder).toContain('2009')
     expect(room(lib, 64)).toMatchObject({ full: false, used: lib.reading!.bytes })
+  })
+})
+
+describe('is the player connected', () => {
+  const drive = (names: string[], permission = 'granted', gone = false) => ({ queryPermission: async () => permission, async *values() { if (gone) throw new DOMException('gone', 'NotFoundError'); for (const name of names) yield { kind: 'directory', name } } }) as unknown as FileSystemDirectoryHandle
+  it('knows it from another stick under the same letter, and doesn’t guess without permission', async () => {
+    expect(await isThere(drive(['Album', 'OST']))).toBe('here')
+    expect(await isThere(drive(['Photos']))).toBe('away')
+    expect(await isThere(drive(['Album'], 'granted', true))).toBe('away')
+    expect(await isThere(drive(['Album'], 'prompt'))).toBe('unsure')
+  })
+  it('is passed on to the skill', () => {
+    expect(brief([])).toContain('The player is connected.')
+    expect(brief([], true)).toContain('ask me to connect it')
   })
 })

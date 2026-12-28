@@ -78,6 +78,16 @@ export function fromList(list: Iterable<File>, skipTop = nothing as (name: strin
 export async function atHand(handle: FileSystemDirectoryHandle): Promise<boolean> {
   try { return (await (handle as Permitted).queryPermission?.({ mode: 'read' })) === 'granted' && (await listed(handle)) } catch { return false }
 }
+/** `unsure`: the browser would have to ask first. */
+export type There = 'here' | 'away' | 'unsure'
+/** Is the player on that drive now? Another stick under the same letter is not the player. */
+export async function isThere(handle: FileSystemDirectoryHandle): Promise<There> {
+  try {
+    if (((await (handle as Permitted).queryPermission?.({ mode: 'read' })) ?? 'granted') !== 'granted') return 'unsure'
+    for await (const h of (handle as Walkable).values()) if (h.kind === 'directory' && isCategory(h.name)) return 'here'
+  } catch { /* gone */ }
+  return 'away'
+}
 /** May it be read? Asks if it has to. */
 export async function allowed(handle: FileSystemDirectoryHandle): Promise<boolean> {
   const h = handle as Permitted

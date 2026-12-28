@@ -11,11 +11,12 @@ import { EMPTY, type Album, type Library, type Reading, type Todo, type Trouble 
 import { alreadyFiled, readArrivals, type Arrival } from '../lib/arrivals'
 import { absent, checklist, twiceOver, TROUBLE } from '../lib/checks'
 import { albumKey, dayOf, looksWrong, mergeAlbum, mergePublished, mergeReading, settle, sortedOut } from '../lib/merge'
-import { askPublished, type Asking } from '../lib/published'
+import { useConnected } from './connected'
+import { askPublished, Busy, type Asking } from '../lib/published'
 import type { NewTodo } from '../lib/suggest'
 import { plural } from '../lib/words'
 import { scanPlayer, Unplugged, type Found, type HeardBefore, type Progress } from '../lib/scan'
-import { allowed, atHand, canRemember, folderOf, fromHandle, fromList, notThePlayer, pickFolder, reopen, type Picked, type SourceFile } from '../lib/source'
+import { allowed, atHand, canRemember, folderOf, fromHandle, fromList, notThePlayer, pickFolder, reopen, type Picked, type SourceFile, type There } from '../lib/source'
 import { CHANNEL, DB, LIBRARY } from '../store/backup'
 import { elsewhere, absorb, countUnsent, linkTo, markAlbum, markTodo, pull, push, readSaid, sayRead, setUp, tell, type Ids, type Link, type Refused } from '../store/notion'
 import { connected, loadSettings, saveSettings, SHOWING_KEY, type Settings } from '../store/settings'
@@ -54,6 +55,9 @@ interface Notes {
   readPlayer: (files?: FileList) => Promise<void>
   /** Another folder than last time. */
   pickPlayer: () => Promise<void>
+  /** Is the player connected? Null when there is no telling. */
+  there: There | null
+  askThere: () => Promise<There | null>
   /** Has every file been read once, so that none can be hidden without our knowing? */
   sawAll: boolean
   reading: Progress | null
@@ -70,7 +74,7 @@ interface Notes {
   rechecking: string | null
   /** Ask MusicBrainz for the track lists of these albums. */
   lookUp: (albums: Album[]) => Promise<void>
-  looking: { done: number; total: number } | null
+  looking: { done: number; total: number; /** Being asked about now. */ name: string; /** The catalogue turns us away, and is asked again. */ busy: boolean; /** Seconds to go, once there is something to judge by. */ left: number | null } | null
   stopLooking: () => void
   setNote: (id: string, note: string) => void
   setFine: (id: string, trouble: Trouble, fine: boolean) => void
@@ -127,6 +131,7 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
   const nowRef = useRef(now)
   nowRef.current = now
   const abort = useRef<AbortController | null>(null)
+  const { there, ask: askThere } = useConnected(store, ready && showing === 'mine', !!reading || !!rechecking)
   const open = useRef(new Map<string, SourceFile[]>())
   const urls = useRef(new Map<string, string>())
   const lookAbort = useRef<AbortController | null>(null)
@@ -313,7 +318,15 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
     const h = await store.get<FileSystemDirectoryHandle>(`handle:${which}`).catch(() => undefined)
     return (h && (await reopen(h, skip))) || pickFolder(which, skip)
   }, [store])
-  const readPlayer = useCallback((files?: FileList) => read(async () => (files ? fromList(files) : canRemember() ? remembered('player') : null)), [read, remembered])
+  const pickPlayer = useCallback(() => read(() => pickFolder('player')), [read])
+  const readPlayer = useCallback(async (files?: FileList) => {
+    // Forgotten on the desk: say so, and don't open a window to choose a folder in.
+    if (!files && showingRef.current === 'mine' && !abort.current && (await askThere()) === 'away') {
+      toast({ message: 'The player isn’t connected. Connect it and try again. If it is, it may have another drive letter now.', tone: 'danger', actionLabel: 'Choose the drive', onAction: () => void pickPlayer() })
+      return
+    }
+    await read(async () => (files ? fromList(files) : canRemember() ? remembered('player') : null))
+  }, [askThere, pickPlayer, read, remembered, toast])
   // The player is there and the browser needn't ask: read it without being told to, once a visit.
   const readItself = useRef(false)
   useEffect(() => {
@@ -332,8 +345,8 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
     const again = () => void look()
     document.addEventListener('visibilitychange', again)
     return () => { here = false; document.removeEventListener('visibilitychange', again) }
-  }, [ready, showing, settings.autoRead, store, read])
-  const pickPlayer = useCallback(() => read(() => pickFolder('player')), [read])
+    // `there`: also when it is connected later on.
+  }, [ready, showing, settings.autoRead, store, read, there])
   const stopReading = useCallback(() => abort.current?.abort(), [])
   const filesOf = useCallback((a: Album) => open.current.get(a.folder) ?? [], [])
 
@@ -373,9 +386,9 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
   }, [])
 
   /* ── the published track lists ───────────────────────────────────────── */
-  const askFor = useCallback(async (a: Album, signal: AbortSignal, where: Showing) => {
+  const askFor = useCallback(async (a: Album, signal: AbortSignal, where: Showing, onBusy?: () => void) => {
     const day = dayOf(nowRef.current())
-    const published = where === 'demo' ? await new Promise<ReturnType<typeof demoPublished>>((r) => setTimeout(() => r(demoPublished(a, day)), given ? 0 : 90)) : await askPublished(a, day, { ...asking, signal })
+    const published = where === 'demo' ? await new Promise<ReturnType<typeof demoPublished>>((r) => setTimeout(() => r(demoPublished(a, day)), given ? 0 : 90)) : await askPublished(a, day, { ...asking, signal, onBusy })
     signal.throwIfAborted()
     await change((l) => mergePublished(l, a.id, published, nowRef.current()), where)
   }, [asking, change, given])
@@ -385,18 +398,33 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
     lookAbort.current = stop
     const where = showingRef.current
     let done = 0
+    const began = Date.now()
+    const asked = new Set<string>()
     try {
-      for (const a of albums) {
-        setLooking({ done, total: albums.length })
-        await askFor(a, stop.signal, where)
-        done += 1
+      // One that got no answer waits for a second round. Three in a row, and the catalogue is down rather than busy.
+      let late: Album[] = []
+      let inARow = 0
+      const round = async (list: Album[], last: boolean) => {
+        for (const a of list) {
+          const now_ = { done, total: albums.length, name: a.title, busy: false, left: done > 2 ? ((Date.now() - began) / 1000 / done) * (albums.length - done) : null }
+          setLooking(now_)
+          try { await askFor(a, stop.signal, where, () => setLooking({ ...now_, busy: true })) } catch (e) {
+            if (!(e instanceof Busy) || last || albums.length === 1 || ++inARow === 3) throw e
+            late.push(a)
+            continue
+          }
+          inARow = 0
+          done += 1
+          asked.add(a.id)
+        }
       }
+      await round(albums, false)
+      if (late.length) { const again = late; late = []; await round(again, true) }
     } catch (e) { if (!stop.signal.aborted) toast({ message: message(e), tone: 'danger' }) } finally {
       lookAbort.current = null
       setLooking(null)
       if (done && where === showingRef.current) {
-        const ids = new Set(albums.slice(0, done).map((a) => a.id))
-        const now_ = libRef.current.albums.filter((a) => ids.has(a.id))
+        const now_ = libRef.current.albums.filter((a) => asked.has(a.id))
         const [none, holes] = [now_.filter((a) => !a.published?.id).length, now_.filter((a) => a.published?.id && absent(a).length)]
         if (albums.length === 1) toast(none ? 'MusicBrainz has no list that fits this album.' : holes.length ? 'Compared. Something is missing.' : 'Compared. Every published track is there.')
         else toast(`${plural(done, 'album')} compared. ${holes.length ? `${holes.length} ${holes.length === 1 ? 'has' : 'have'} tracks missing` : 'No track is missing'}${none ? `, and for ${none} no list was found` : ''}.`)
@@ -520,7 +548,7 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
   // What is only waiting to be taken out of Notion is no longer on any screen.
   const shown = useMemo<Library>(() => ({ ...lib, albums: lib.albums.filter((a) => !a.dropped), todos: lib.todos.filter((t) => !t.dropped) }), [lib])
   const value: Notes = {
-    lib: shown, ready, today, showing, show, settings, updateSettings, readPlayer, pickPlayer, sawAll, reading, stopReading, filesOf, newFiles, checkNew, clearNew, editNew, recheck, rechecking, lookUp, looking, stopLooking,
+    lib: shown, ready, today, showing, show, settings, updateSettings, readPlayer, pickPlayer, there, askThere, sawAll, reading, stopReading, filesOf, newFiles, checkNew, clearNew, editNew, recheck, rechecking, lookUp, looking, stopLooking,
     setNote, setFine, forget, saveTodo, addTodo, addTodos, dropTodo, coverOf, sync, syncNow, unsent: linked && showing === 'mine' ? unsent : 0, online, toast, toasts, ask, question, store, reload, erase,
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

@@ -37,6 +37,17 @@ export function ReadButton({ main = true }: { main?: boolean }) {
   return <FolderButton className={main ? styles.main : styles.plain} onFiles={(f) => void readPlayer(f)} onPick={plain ? undefined : () => void readPlayer()}><Disc3 size={18} aria-hidden /> Read the player</FolderButton>
 }
 
+/** Whether the player is there, where the browser can know. */
+export function Connected() {
+  const { there, askThere, reading } = useNotes()
+  if (!there || reading) return null
+  return (
+    <p className={styles.there} data-there={there} role="status">
+      {there === 'here' ? 'The player is connected.' : there === 'away' ? 'The player isn’t connected.' : <button type="button" className={styles.link} onClick={() => void askThere()}>Is the player connected?</button>}
+    </p>
+  )
+}
+
 function Row({ album, says, checks, onOpen, onAdd }: { album: Album; says: string; checks: AlbumCheck[]; onOpen: () => void; onAdd?: () => void }) {
   return (
     <li className={styles.news}>
@@ -85,6 +96,7 @@ export function Player({ open, browse }: { open: (id: string) => void; browse: (
         <ReadButton main={!phone} />
         <a className={styles.plain} href="#/new"><FolderSearch size={18} aria-hidden /> Check the Music folder</a>
       </div>
+      <Connected />
       <p className={styles.quiet}>{last ? `Last read ${dayWords(dayOf(new Date(last.at)), today)}.` : 'Not read yet.'} {(lib.past?.length ?? 0) > 0 && <><a href="#/history">History</a>. </>}{sync.state === 'idle' && !unsent ? `Notion has all ${plural(lib.albums.length, 'album')}.` : ''}</p>
       {!sawAll && !reading && !phone && <EveryFile onFiles={(f) => void readPlayer(f)}>Not every file may be here: Chrome hides those with broken characters in their names. It’s worth looking once.</EveryFile>}
       <BackupReminder app="liner-notes" source={source} worth={showing === 'mine' && lib.albums.length > 0 && sync.state === 'off'} what="what is on your player, your notes and the list" />
@@ -156,11 +168,12 @@ export function Player({ open, browse }: { open: (id: string) => void; browse: (
             ? (
               <div className={styles.progress} role="status">
                 <div className={styles.track}><span style={{ transform: `scaleX(${looking.done / looking.total})` }} /></div>
-                <p><span>{looking.done} of {plural(looking.total, 'album')}</span> <button type="button" className={styles.link} onClick={stopLooking}>Stop</button></p>
+                <p><span>{looking.done} of {plural(looking.total, 'album')} compared{looking.left ? `, about ${Math.max(1, Math.round(looking.left / 60))} min to go` : ''}</span> <button type="button" className={styles.link} onClick={stopLooking}>Stop</button></p>
+                <p className={styles.quiet}>{looking.busy ? `MusicBrainz is busy. Asking again about ${looking.name}…` : `Asking MusicBrainz about ${looking.name}…`}</p>
               </div>
             )
             : <button type="button" className={styles.small} onClick={() => void lookUp(unlisted)}><ListMusic size={16} aria-hidden /> Compare {plural(unlisted.length, 'album')}</button>}
-          <p className={styles.quiet}>{looking ? 'You can go on using the app. What is compared is kept, also when you stop.' : `Finds a missing last track, and knows which short tracks are meant to be short. It asks MusicBrainz, a free public catalogue, for each album by artist and title${showing === 'mine' && unlisted.length > 5 ? `: about ${Math.max(1, Math.round((unlisted.length * 7) / 60))} min` : ''}. No tokens.`}</p>
+          <p className={styles.quiet}>{looking ? 'It answers about one album at a time, so this is slow. You can go on using the app, and what is compared is kept when you stop.' : `Finds a missing last track, and knows which short tracks are meant to be short. It asks MusicBrainz, a free public catalogue, for each album by artist and title${showing === 'mine' && unlisted.length > 5 ? `: about ${Math.max(1, Math.round((unlisted.length * 7) / 60))} min` : ''}. No tokens.`}</p>
         </section>
       )}
       <section className={styles.section} aria-labelledby="quality">

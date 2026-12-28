@@ -7,11 +7,11 @@ import type { Todo } from '../domain'
 import { brief, KIND, lookFor, nameOf, shoppingList } from '../lib/brief'
 import { blank, needsFiles, type NewTodo } from '../lib/suggest'
 import { dayWords, plural } from '../lib/words'
-import { ReadButton } from './Player'
+import { Connected, ReadButton } from './Player'
 import styles from '../styles/ui.module.css'
 
 export function Todos() {
-  const { lib, today, saveTodo, dropTodo, toast } = useNotes()
+  const { lib, today, saveTodo, dropTodo, toast, there } = useNotes()
   const [form, setForm] = useState<NewTodo | Todo | null>(null)
   const [copied, setCopied] = useState(false)
   const [allDone, setAllDone] = useState(false)
@@ -51,7 +51,8 @@ export function Todos() {
           <>
             <ul className={styles.todos}>{ready.map(row)}</ul>
             <div className={styles.handover}>
-              <button type="button" className={styles.main} onClick={() => void copy(brief(lib.todos), 'Copied. Paste it to Claude, with the player connected.').then(setCopied)}><ClipboardCopy size={18} aria-hidden /> Copy for the skill</button>
+              <button type="button" className={styles.main} onClick={() => void copy(brief(lib.todos, there === 'away'), there === 'away' ? 'Copied. The player isn’t connected: connect it before you paste this to Claude.' : 'Copied. Paste it to Claude, with the player connected.').then(setCopied)}><ClipboardCopy size={18} aria-hidden /> Copy for the skill</button>
+              <Connected />
               <p className={styles.quiet}>{copied ? 'Paste it to Claude where the music-library skill is. When it has finished, read the player: what was done is ticked off by itself.' : 'Copies these as one message with every decision in it. Copying costs nothing.'}</p>
               {copied && <ReadButton main={false} />}
             </div>

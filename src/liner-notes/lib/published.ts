@@ -10,14 +10,18 @@ import type { Album, Published, Track } from '../domain'
 import { sameKey } from './names'
 
 const API = 'https://musicbrainz.org/ws/2/'
-/** They ask for no more than one question a second. */
-const PAUSE = 1100
-const TRIES = 5
+/**
+ * They ask for no more than one question a second, and turn many away when busy, whoever asks: two of three on a
+ * bad evening. The next try has the same odds as the last, so it is worth trying often and not worth waiting long.
+ */
+const PAUSES = [1100, 1500, 2000, 3000, 4000, 5000, 6000, 8000]
+/** Not answering, however often it was asked. The album can be asked for later. */
+export class Busy extends Error {}
 /** Editions looked into, at most, for one album. */
 const EDITIONS = 4
 
 type Entry = Published['tracks'][number]
-export interface Asking { fetch?: typeof fetch; wait?: (ms: number) => Promise<void>; signal?: AbortSignal }
+export interface Asking { fetch?: typeof fetch; wait?: (ms: number) => Promise<void>; signal?: AbortSignal; /** Turned away, and trying again. */ onBusy?: () => void }
 
 const CLOSE = 5
 const near = (t: Track, p: Entry, by = CLOSE) => p.secs > 0 && Math.abs(t.secs - p.secs) <= by
@@ -65,11 +69,11 @@ const countOf = (r: Release) => r['track-count'] ?? r.media?.reduce((s, m) => s 
 const plain = (s: string) => s.replace(/[+\-!(){}[\]^"~*?:\\/&|]/g, ' ').replace(/\b(AND|OR|NOT)\b/g, (w) => w.toLowerCase()).replace(/\s+/g, ' ').trim()
 
 const aborted = (signal?: AbortSignal) => signal?.throwIfAborted()
-async function get(path: string, params: Record<string, string>, { fetch: f = fetch, wait = (ms) => new Promise((r) => setTimeout(r, ms)), signal }: Asking): Promise<any> {
+async function get(path: string, params: Record<string, string>, { fetch: f = fetch, wait = (ms) => new Promise((r) => setTimeout(r, ms)), signal, onBusy }: Asking): Promise<any> {
   const url = `${API}${path}?${new URLSearchParams({ ...params, fmt: 'json' })}`
   for (let i = 0; ; i++) {
     aborted(signal)
-    await wait(PAUSE * (i ? 2 ** i : 1))
+    await wait(PAUSES[i])
     aborted(signal)
     let status = 0
     try {
@@ -78,7 +82,8 @@ async function get(path: string, params: Record<string, string>, { fetch: f = fe
       status = res.status
     } catch (e) { if (signal?.aborted) throw e }
     if (status && status !== 503 && status !== 429 && status < 500) throw new Error('MusicBrainz didn’t understand the question.')
-    if (i + 1 >= TRIES) throw new Error('MusicBrainz isn’t answering just now. Try again later: what was checked is kept.')
+    if (i + 1 >= PAUSES.length) throw new Busy('MusicBrainz isn’t answering just now. Try again later: what was checked is kept.')
+    onBusy?.()
   }
 }
 
