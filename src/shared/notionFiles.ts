@@ -55,7 +55,8 @@ export function hash(value: unknown): string {
   return (h >>> 0).toString(36)
 }
 
-const FILES_VERSION = '2025-09-03'
+/** Notion's version that knows uploaded files. */
+export const FILES_VERSION = '2025-09-03'
 /** Vercel takes and gives 4.5 MB a request; Notion's free plan 5 MB a file. A year of the main hall is about 1 MB. */
 export const MAX_FILE_BYTES = 4 * 1024 * 1024
 

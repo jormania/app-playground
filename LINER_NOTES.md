@@ -1,0 +1,85 @@
+# Liner Notes
+
+What is on the owner's music player, how good each copy is, and what still has to be done to it. The companion of the
+`music-library` skill (a Claude plugin, not in this repo). App: `src/liner-notes/`, page `liner-notes-react.html`,
+guide `public/liner-notes-guide.html`.
+
+## The bargain
+
+- **The app reads; the skill works.** The app opens the player's drive in the browser, measures every file and says what
+  is wrong. Copying, tagging and removing is the skill's: it makes backups, compares hashes and never overwrites. The app
+  asks the browser for `mode: 'read'` and never for more. Keep it so.
+- **No tokens.** No model is called, so `joins.claude` is false. The only thing that costs is the conversation with the
+  skill, and the brief is written to keep it short.
+- **Managing files, nothing else.** No recommendations, ratings, playlists or listening history (the owner's words:
+  "Nothing more").
+
+## The round
+
+1. **Read the player** (`lib/scan.ts`, `lib/merge.ts`). The first reading opens each file; later ones open only what has another size or date.
+   What was there and isn't is marked as gone, after a question when that is much of it (`looksWrong`: another card, a half-mounted drive).
+2. **What needs a look** (`lib/checks.ts`), as stickers. Filled is wrong, outlined is a question. "It's fine" silences one trouble of one album.
+3. **To do** (`lib/suggest.ts`): *To find* (needs files) → *Ready for the skill* → *Done*.
+4. **Check new files** (`lib/arrivals.ts`) runs the same checklist on the music folder and compares with the player: already there, every track, lengths within 5 seconds, better or not.
+5. **Copy for the skill** (`lib/brief.ts`): one message with every decision in it.
+6. The next reading **settles** the list (`settle` in `lib/merge.ts`): what it finds done is ticked off with what came of it, and an album
+   that still has something wrong is offered as a new to-do. Nobody has to tell the app anything.
+
+## The checks
+
+| | Rule |
+|---|---|
+| Low bitrate | under 192 kbps; variable under 144 on average (a V2 is about 190, a V4 about 165) |
+| Missing tracks | a gap in the numbers, or fewer than "of N" says |
+| Cut off | the length in the file's own header (Xing/Info/VBRI, FLAC STREAMINFO) is longer than what is there |
+| Very short | under 20 seconds |
+| Mixed quality, Tags, No cover, Twice | questions, never "wrong" |
+| The sound test | decodes three tracks of middling length and looks for the pitch where the treble ends (`lib/audio/ceiling.ts`). A wall under 18.5 kHz is an encoder's; a slope is quiet or old music and says nothing |
+
+192 is the owner's floor, and it is the skill's too: change it in both. An album is as good as its worst track.
+
+**Limits, all of them told in the guide:** reading needs Chrome or Edge on a computer to remember the drive (elsewhere a
+folder is chosen each time, and a phone shows what Notion has); a browser can't ask for free space, so it is the card's size less the files;
+an MP3 with no header can't be known to be cut off; a mono 128 keeps its treble, so the sound test passes it (the bitrate check doesn't).
+MP3 and FLAC only.
+
+## Data
+
+On the device in IndexedDB (`store/`), and in Notion when connected: `joins.data` is both. Settings, theme and the
+demo/own choice are `liner-notes:*` in localStorage. The demo (`data/demo.ts`) is invented, kept apart, and never sent.
+
+**Two databases, found by name on one page** (`store/schema.ts` is the list of columns; the app adds a missing one and
+says so when one has the wrong type):
+
+- **Liner Notes — Albums**, a row an album. *Track list* holds the tracks as lines a person can read and the app reads back
+  (`lib/lines.ts`; a round-trip test holds it), so 1,500 tracks cost about 120 rows and not 1,500.
+  The database's description says when the player was last read.
+- **Liner Notes — To do.**
+
+A reading owns the facts; *Note*, *Marked fine* and to-dos are the person's and can be changed in Notion too. What is
+changed here and not yet sent wins over what is there. A row Notion refuses is named in Settings and the rest goes on. Another page in Settings
+means everything is sent there anew (`elsewhere`), and the old page is left as it was.
+
+Live page: Dev → App Databases → Liner Notes. A new column goes in the Starter Template on the same day.
+
+## Look
+
+The back of a record sleeve; the header of `styles/palette.css` rules it and `palette.test.ts` holds it. Its two drawings are the
+barcode (the player, a bar an album) and the groove (an album, a bar a track). Orange means "this needs you" and nothing else.
+
+## For the skill
+
+The brief works without the skill knowing the app. These lines, added to the skill under "The player", would let it also
+start from the list itself:
+
+> **Liner Notes.** Gabriel's app that reads the player and keeps the list of what to do. A message that says "my decisions
+> from Liner Notes" is settled: artist, title, year, category and folder are not to be asked again. If Gabriel says "do what is
+> in Liner Notes" with no list, read the Notion database "Liner Notes — To do", rows with Status "Ready for the skill".
+> Questions about what is on the player (what is under 192, what has missing tracks) can be answered from "Liner Notes — Albums",
+> whose description says when the player was last read; if that is older than the last change, look at the player.
+> Never write to either database: the app's next reading ticks off what was done.
+
+## Tests
+
+`npm test -- src/liner-notes`. Most MP3s are made from nothing by `lib/audio/fixtures/make.ts`; the four files beside it are a few seconds of generated sound. No real music is in the repo.
+`store/fixtures/fakeNotion.ts` refuses what the real one would.

@@ -1,0 +1,199 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, it } from 'vitest'
+import { EMPTY, type Library, type Todo } from '../domain'
+import { album } from '../lib/audio/fixtures/make'
+import { linesOf, tracksFrom } from '../lib/lines'
+import { mergeReading } from '../lib/merge'
+import { scanPlayer } from '../lib/scan'
+import { notion } from './fixtures/fakeNotion'
+import { absorb, countUnsent, elsewhere, markAlbum, markTodo, pull, push, readSaid, sayRead, setUp, tell, type Ids, type Link } from './notion'
+
+let N: ReturnType<typeof notion>
+let ids: Ids
+beforeEach(async () => { N = notion(); ids = (await setUp(N.link)).ids; N.calls.length = 0 })
+
+/** One device: a library, and its sync. */
+function device(lib: Library) {
+  const d = {
+    lib,
+    change: (fn: (l: Library) => Library) => { d.lib = fn(d.lib) },
+    sync: async () => {
+      const got = await pull(N.link, ids, '2026-12-28')
+      d.change((l) => absorb(l, got))
+      return push(N.link, ids, {
+        library: () => d.lib,
+        albumSent: (id, nid, sent) => d.change((l) => ({ ...l, albums: nid ? l.albums.map((a) => (a.id === id ? markAlbum(a, nid, sent) : a)) : l.albums.filter((a) => a.id !== id) })),
+        todoSent: (id, nid, sent) => d.change((l) => ({ ...l, todos: nid ? l.todos.map((t) => (t.id === id ? markTodo(t, nid, sent) : t)) : l.todos.filter((t) => t.id !== id) })),
+        cover: async () => new Blob(['jpg']),
+      })
+    },
+  }
+  return d
+}
+const read = async (lib: Library, files: Parameters<typeof scanPlayer>[0], on: string) => mergeReading(lib, await scanPlayer(files, {}), new Date(`${on}T12:00:00`)).library
+const HARBOUR = 'Album/Ann Lee/1999 - Harbour'
+const files = (o = {}) => [...album(HARBOUR, 'Ann Lee', 'Harbour', '1999', 3, o), ...album('OST/2004 - Night Train', 'Bo', 'Night Train', '2004', 2)]
+const todo = (o: Partial<Todo> = {}): Todo => ({ id: 't1', kind: 'add', state: 'looking', artist: 'Cy', title: 'Fresh', year: '2020', category: 'Album', folder: '', source: '', detail: '', was: '', added: '2026-12-01', doneOn: null, result: '', unsent: true, ...o })
+
+describe('the databases', () => {
+  it('are made on the page, and only once', async () => {
+    expect([...N.dbs.values()].map((d) => d.title)).toEqual(['Liner Notes — Albums', 'Liner Notes — To do'])
+    expect((await setUp(N.link)).ids).toEqual(ids)
+    expect(N.dbs.size).toBe(2)
+  })
+  it('get back a column that was deleted, and a changed one is explained', async () => {
+    const d = N.dbs.get(ids.albums)!
+    delete d.properties.Genre
+    await setUp(N.link)
+    expect(d.properties.Genre).toBeTruthy()
+    d.properties.Year = { type: 'rich_text' }
+    await expect(setUp(N.link)).rejects.toThrow('“Year” should be of type number')
+  })
+  it('carry when the player was last read', async () => {
+    const said = sayRead({ at: '2026-12-28T15:04:05.000Z', bytes: 19.42e9 }, 117)
+    await tell(N.link, ids, said)
+    expect((await setUp(N.link)).said).toBe('Player last read 2026-12-28T15:04Z: 117 albums, 19.4 GB.')
+    expect(readSaid(said)).toEqual({ at: '2026-12-28T15:04:00.000Z', bytes: 19.4e9 })
+    expect(readSaid('My own words')).toBeNull()
+  })
+})
+
+describe('the track list', () => {
+  it('reads back as it was written', async () => {
+    const lib = await read(EMPTY, [...album('Album/A/2001 - Discs/CD1', 'A', 'Discs', '2001', 2, { disc: '1', each: (i) => (i === 2 ? { part: 0.5, title: 'One · Two' } : {}) }), ...album('Album/A/2001 - Discs/CD2', 'A', 'Discs', '2001', 2, { disc: '2' })], '2026-12-28')
+    const text = linesOf(lib.albums[0].tracks)
+    expect(text.split('\n')[1]).toBe('1-02 · 0:31 · MP3 320 · 44.1 kHz · 1.2 MB · cut off, should be 1:02 · One · Two')
+    expect(linesOf(tracksFrom(`typed by hand\n${text}`))).toBe(text)
+    const flac = linesOf([{ file: 'x', disc: 1, no: null, title: 'Hi', secs: 3725, codec: 'flac', kbps: 2847, vbr: true, hz: 96000, bits: 24, bytes: 5e8 }])
+    expect(flac).toBe('– · 1:02:05 · FLAC 24-bit 2847 · 96 kHz · 477 MB · Hi')
+    expect(linesOf(tracksFrom(flac))).toBe(flac)
+  })
+})
+
+describe('sync', () => {
+  it('sends everything once, and then nothing', async () => {
+    const d = device({ ...(await read(EMPTY, files(), '2026-12-28')), todos: [todo()] })
+    expect(await d.sync()).toEqual([])
+    expect(countUnsent(d.lib)).toBe(0)
+    expect(N.rows(/Albums/)).toHaveLength(2)
+    expect(N.covers.size).toBe(2)
+    expect(N.rows(/Albums/)[0].properties).toMatchObject({ Quality: { select: { name: '320 and near it' } }, 'Lowest kbps': { number: 320 }, Tracks: { number: 3 }, 'On the player': { checkbox: true } })
+    N.calls.length = 0
+    await d.sync()
+    expect(N.calls.filter((c) => !c.endsWith('/query'))).toEqual([])
+  })
+  it('gives a second device the same library, which a reading there finds unchanged', async () => {
+    const one = device({ ...(await read(EMPTY, files(), '2026-12-28')), todos: [todo()] })
+    await one.sync()
+    const two = device(EMPTY)
+    await two.sync()
+    expect(two.lib.albums.map((a) => [a.id, a.folder, linesOf(a.tracks), a.hasCover])).toEqual(one.lib.albums.map((a) => [a.id, a.folder, linesOf(a.tracks), a.hasCover]))
+    expect(two.lib.todos).toHaveLength(1)
+    expect(countUnsent(two.lib)).toBe(0)
+    const { reading } = mergeReading(two.lib, await scanPlayer(files(), {}), new Date('2026-12-29T12:00:00'))
+    expect(reading).toMatchObject({ added: [], changed: [], gone: [] })
+  })
+  it('takes your note from Notion, unless you wrote one here since', async () => {
+    const d = device(await read(EMPTY, files(), '2026-12-28'))
+    await d.sync()
+    const row = N.rows(/Albums/)[0]
+    row.properties.Note = { rich_text: [{ plain_text: 'From Notion' }] }
+    row.properties['Marked fine'] = { multi_select: [{ name: 'No cover' }] }
+    await d.sync()
+    expect(d.lib.albums[0]).toMatchObject({ note: 'From Notion', fine: ['cover'] })
+    d.change((l) => ({ ...l, albums: l.albums.map((a, i) => (i ? a : { ...a, note: 'From here', unsent: { note: true } })) }))
+    row.properties.Note = { rich_text: [{ plain_text: 'Later in Notion' }] }
+    await d.sync()
+    expect(d.lib.albums[0].note).toBe('From here')
+    expect(row.properties.Note.rich_text[0].text.content).toBe('From here')
+  })
+  it('lets the later reading say what an album is', async () => {
+    const one = device(await read(EMPTY, files({ kbps: 128 }), '2026-12-28'))
+    await one.sync()
+    const two = device(EMPTY)
+    await two.sync()
+    two.lib = await read(two.lib, files(), '2027-01-03')
+    await two.sync()
+    await one.sync()
+    expect(one.lib.albums.find((a) => a.folder === HARBOUR)!.tracks[0].kbps).toBe(320)
+    expect(countUnsent(one.lib)).toBe(0)
+    expect(N.rows(/Albums/)).toHaveLength(2)
+  })
+  it('adopts a row that is already there instead of making a second', async () => {
+    const one = device(await read(EMPTY, files(), '2026-12-28'))
+    await one.sync()
+    const fresh = device(await read(EMPTY, files(), '2026-12-30'))
+    await fresh.sync()
+    expect(N.rows(/Albums/)).toHaveLength(2)
+  })
+  it('brings back the row of an album that is on the player, and lets one that left go', async () => {
+    const d = device(await read(EMPTY, files(), '2026-12-28'))
+    d.lib = await read(d.lib, files().slice(0, 3), '2026-12-30')
+    await d.sync()
+    N.rows(/Albums/).length = 0
+    await d.sync()
+    expect(d.lib.albums.map((a) => a.folder)).toEqual([HARBOUR])
+    expect(N.rows(/Albums/)).toHaveLength(1)
+  })
+  it('takes a to-do typed in Notion, and one deleted on either side goes from both', async () => {
+    const d = device({ ...EMPTY, todos: [todo()] })
+    await d.sync()
+    N.rows(/To do/).push({ id: 'typed', properties: { Name: { title: [{ plain_text: 'That live album from Cluj' }] } } })
+    await d.sync()
+    const typed = d.lib.todos.find((t) => t.notionId === 'typed')!
+    expect(typed).toMatchObject({ kind: 'ask', state: 'looking', detail: 'That live album from Cluj' })
+    expect(d.lib.todos).toHaveLength(2)
+    N.rows(/To do/).splice(0, 1)
+    d.change((l) => ({ ...l, todos: l.todos.map((t) => (t.notionId === 'typed' ? { ...t, dropped: true } : t)) }))
+    await d.sync()
+    expect(d.lib.todos).toEqual([])
+    expect(N.rows(/To do/)).toEqual([])
+  })
+  it('sent to another page, starts there from nothing and loses nothing here', async () => {
+    const d = device({ ...(await read(EMPTY, files(), '2026-12-28')), todos: [todo()] })
+    await d.sync()
+    N = notion(); ids = (await setUp(N.link)).ids
+    d.change(elsewhere)
+    await d.sync()
+    expect([N.rows(/Albums/).length, N.rows(/To do/).length, d.lib.albums.length, d.lib.todos.length, countUnsent(d.lib)]).toEqual([2, 1, 2, 1, 0])
+  })
+  it('forgets an album that left, on both sides', async () => {
+    const d = device(await read(EMPTY, files(), '2026-12-28'))
+    await d.sync()
+    d.change((l) => ({ ...l, albums: l.albums.map((a, i) => (i ? a : { ...a, dropped: true })) }))
+    await d.sync()
+    await d.sync()
+    expect(d.lib.albums).toHaveLength(1)
+    expect(N.rows(/Albums/)).toHaveLength(1)
+  })
+  it('names the one Notion refuses and sends the rest', async () => {
+    const d = device(await read(EMPTY, files(), '2026-12-28'))
+    N.refuseWhen((p, b) => (p === 'pages' && b.properties.Name.title[0].text.content === 'Harbour' ? 400 : null))
+    expect(await d.sync()).toEqual([{ id: d.lib.albums[0].id, name: 'Harbour', why: 'Notion said no' }])
+    expect(N.rows(/Albums/)).toHaveLength(1)
+    expect(countUnsent(d.lib)).toBe(1)
+    N.refuseWhen(null)
+    expect(await d.sync()).toEqual([])
+    expect(countUnsent(d.lib)).toBe(0)
+  })
+  it('stops on a lost connection and picks up where it was', async () => {
+    const d = device(await read(EMPTY, files(), '2026-12-28'))
+    let n = 0
+    N.refuseWhen((p) => (p === 'pages' && ++n > 1 ? 503 : null))
+    await expect(d.sync()).rejects.toThrow()
+    N.refuseWhen(null)
+    await d.sync()
+    expect(N.rows(/Albums/)).toHaveLength(2)
+    expect(countUnsent(d.lib)).toBe(0)
+  })
+  it('keeps a change made while its row was being written', async () => {
+    const d = device({ ...EMPTY, todos: [todo()] })
+    const call = N.link.call
+    N.link.call = (async (c: any) => { if (c.path === 'pages') d.change((l) => ({ ...l, todos: l.todos.map((t) => ({ ...t, detail: 'changed meanwhile', unsent: true as const })) })); return call(c) }) as Link['call']
+    await d.sync()
+    expect(d.lib.todos[0]).toMatchObject({ detail: 'changed meanwhile', unsent: true })
+    N.link.call = call
+    await d.sync()
+    expect(N.rows(/To do/)[0].properties.Details.rich_text[0].text.content).toBe('changed meanwhile')
+  })
+})

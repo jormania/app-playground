@@ -1,0 +1,143 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { memoryStore, type KeyValueStore } from '../shared/kvStore'
+import App from './App'
+import { album } from './lib/audio/fixtures/make'
+import type { SourceFile } from './lib/source'
+import { notion } from './store/fixtures/fakeNotion'
+
+// jsdom has no canvas and never finishes loading a picture.
+vi.mock('../shared/photo', async (original) => ({ ...(await original<object>()), resizePhoto: async (b: Blob) => b }))
+
+const now = () => new Date('2026-12-28T12:00:00')
+let copied = ''
+beforeEach(() => {
+  localStorage.clear()
+  location.hash = ''
+  copied = ''
+  URL.createObjectURL = () => 'blob:cover'
+  URL.revokeObjectURL = () => {}
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t: string) => { copied = t } } })
+})
+afterEach(cleanup)
+
+const words = (el: Element) => (el.textContent ?? '').replace(/\s+/g, ' ')
+const go = async (hash: string) => { await act(async () => { location.hash = hash; window.dispatchEvent(new HashChangeEvent('hashchange')) }) }
+const press = (name: string | RegExp, within_: HTMLElement = document.body) => fireEvent.click(within(within_).getByRole('button', { name }))
+const open = async (store: KeyValueStore = memoryStore()) => { render(<App store={store} now={now} />); await screen.findByRole('heading', { level: 1 }) }
+/** What a folder picker hands over: files that know their path under the folder. */
+const picked = async (top: string, files: SourceFile[]) => Promise.all(files.map(async (f) => { const file = await f.open(); Object.defineProperty(file, 'webkitRelativePath', { value: `${top}/${f.path}` }); return file }))
+const choose = async (label: RegExp, files: File[]) => { const input = screen.getByLabelText(label); await act(async () => { fireEvent.change(input, { target: { files } }) }) }
+
+const HARBOUR = 'Album/Ann Lee/1999 - Harbour'
+const player = (o = {}) => [...album(HARBOUR, 'Ann Lee', 'Harbour', '1999', 4, o), ...album('OST/2004 - Night Train', 'Bo', 'Night Train', '2004', 3)]
+
+describe('the demo', () => {
+  it('goes the whole round: read, ticked off, followed up', async () => {
+    await open()
+    expect(words(screen.getByRole('heading', { level: 1 }))).toContain('34 albums by 13 artists. 8 need a look.')
+    press('Read the player')
+    const news = (await screen.findByText(/^Done, and ticked off:/)).closest('section')!
+    await waitFor(() => expect(words(news)).toMatch(/Afterimage/))
+    expect(words(news)).toContain('One still needs something.')
+    expect(words(news)).toContain('Track 7 not there')
+    press('Put on the list', news)
+    await go('#/todo')
+    expect(words(screen.getByRole('region', { name: 'To find' }))).toContain('Tessera, Afterimage (2005)')
+  })
+  it('checks new files, and hands over what passes', async () => {
+    await open()
+    await go('#/new')
+    press(/Check the music folder/)
+    const choir = await screen.findByRole('region', { name: 'Choirboys' })
+    expect(words(choir)).toContain('Better than the player’s copy')
+    expect(words(choir)).toContain('It passes.')
+    press('Swap it in', choir)
+    expect(words(screen.getByRole('region', { name: 'Ordinary Thunder' }))).toContain('Worse than the player’s copy')
+    const meridian = screen.getByRole('region', { name: 'Meridian' })
+    press(/Use 2021/, meridian)
+    press('Add it anyway', meridian)
+    await go('#/todo')
+    press('Copy for the skill')
+    await waitFor(() => expect(copied).toContain('Replace Vera Lund, Choirboys (1998)\n   new files: "Choirboys FLAC" in the music folder\n   on the player: "Album/Vera Lund/1998 - Choirboys", now MP3 128, 12 tracks'))
+    expect(copied).toContain('Add Hollis Ferriter, Meridian (2021)')
+  })
+})
+
+describe('your own player', () => {
+  it('is read, flagged, put on the list, and ticked off by the next reading', async () => {
+    await open()
+    press('Use my own')
+    await screen.findByText('Connect the player and let me read it.')
+    await choose(/Read the player/, await picked('F', player({ kbps: 128 })))
+    await waitFor(() => expect(words(screen.getByRole('heading', { level: 1 }))).toContain('2 albums by 2 artists. 1 needs a look.'), { timeout: 4000 })
+    fireEvent.click(screen.getByRole('button', { name: '1 needs a look.' }))
+    await go('#/albums')
+    fireEvent.click(await screen.findByRole('button', { name: /Harbour/ }))
+    await go(location.hash)
+    expect(screen.getByText('Every track at 128 kbps')).toBeTruthy()
+    press('Put it on the list')
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('radio', { name: 'In the music folder' }))
+    press('Put it on the list', screen.getByRole('dialog'))
+    await go('#/player')
+    await choose(/Read the player/, await picked('F', player()))
+    await screen.findByText('Done, and ticked off: Harbour.', {}, { timeout: 4000 })
+    expect(words(screen.getByRole('heading', { level: 1 }))).toContain('All in order.')
+  })
+  it('refuses a folder that isn’t the player, and changes nothing', async () => {
+    localStorage.setItem('liner-notes:showing', '"mine"')
+    await open()
+    await choose(/Read the player/, await picked('Downloads', album('Some album', 'A', 'B', '2000', 1)))
+    expect(await screen.findByText(/That doesn’t look like the player/)).toBeTruthy()
+    expect(screen.getByText('Connect the player and let me read it.')).toBeTruthy()
+  })
+  it('asks before believing that most of it has gone', async () => {
+    localStorage.setItem('liner-notes:showing', '"mine"')
+    await open()
+    const many = Array.from({ length: 8 }, (_, i) => album(`Album/A/200${i} - Part ${i}`, 'A', `Part ${i}`, `200${i}`, 1)).flat()
+    await choose(/Read the player/, await picked('F', many))
+    await waitFor(() => expect(words(screen.getByRole('heading', { level: 1 }))).toContain('8 albums'))
+    await choose(/Read the player/, await picked('F', many.slice(0, 1)))
+    press('Leave it as it was', await screen.findByRole('dialog'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(words(screen.getByRole('heading', { level: 1 }))).toContain('8 albums')
+  })
+  it('keeps your word that something is fine, and takes a removal back', async () => {
+    await open()
+    await go('#/albums')
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'fold tessera' } })
+    fireEvent.click(await screen.findByRole('button', { name: /^Fold/ }))
+    await go(location.hash)
+    press('It’s fine')
+    expect(await screen.findByRole('heading', { name: 'All in order' })).toBeTruthy()
+    await go('#/todo')
+    press(/Vera Lund, Choirboys/)
+    press('Remove', screen.getByRole('dialog'))
+    await waitFor(() => expect(words(screen.getByRole('region', { name: 'To find' }))).toContain('Nothing to look for.'))
+    press('Undo')
+    expect(await screen.findByRole('button', { name: /Vera Lund, Choirboys/ })).toBeTruthy()
+  })
+})
+
+describe('with Notion', () => {
+  beforeEach(() => localStorage.setItem('liner-notes:showing', '"mine"'))
+  it('a reading here is the library on another device, and moves whole to another page', async () => {
+    const N = notion()
+    const here = memoryStore()
+    render(<App store={here} now={now} link={N.link} />)
+    await choose(await screen.findByLabelText(/Read the player/) && /Read the player/, await picked('F', player({ kbps: 128 })))
+    await waitFor(() => { expect(N.rows(/Albums/)).toHaveLength(2); expect(N.covers.size).toBe(2); expect([...N.dbs.values()][0].description[0].plain_text).toContain('2 albums') }, { timeout: 5000 })
+    cleanup()
+
+    render(<App store={memoryStore()} now={now} link={N.link} />)
+    await waitFor(() => expect(words(screen.getByRole('heading', { level: 1 }))).toContain('2 albums by 2 artists. 1 needs a look.'), { timeout: 5000 })
+    cleanup()
+
+    const M = notion('another')
+    render(<App store={here} now={now} link={M.link} />)
+    await waitFor(() => expect(M.rows(/Albums/)).toHaveLength(2), { timeout: 5000 })
+    expect(words(screen.getByRole('heading', { level: 1 }))).toContain('2 albums')
+    expect(N.rows(/Albums/)).toHaveLength(2)
+  })
+})

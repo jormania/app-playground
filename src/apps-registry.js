@@ -60,6 +60,32 @@ export const TAGS = {
 
 export const APPS = [
   {
+    emoji: "💿",
+    iconBg: "rgba(20,20,20,0.10)",
+    title: "Liner Notes",
+    subtitle: "your music player · what is on it, how good it is",
+    deployed: "Dec 2026",
+    tech: "React + Vite",
+    tags: ["music", "notion"],
+    ds: true,
+    kind: "react-vite",
+    manifest: "/liner-notes.webmanifest",
+    description: "Keeps the record of a portable MP3 and FLAC player. Plug it in and the app reads every file in the browser: album by album, the bitrate, the lengths, the tags and the cover. What is below standard, missing a track or cut off shows in orange. New files are checked against the same list before they go on, and everything still to be done waits as one message for the Claude skill that moves the files.",
+    features: [
+      "The whole player as a barcode: a bar an album, blacker the better its copy, orange where something needs you. Slide along it to see what each one is",
+      "Reads MP3 and FLAC tags, bitrates and lengths itself, in the browser. Nothing is uploaded, nothing on the player is changed, and no AI is asked",
+      "Eight checks on every album: bitrate, missing tracks, tracks cut off, tracks suspiciously short, mixed encodings, tags, cover, the same album twice. Mark one as fine and it stays quiet",
+      "Check new files before they go on: is the release whole, is it good enough, is it better than the copy already there. A sound test finds a 128 dressed up as a 320 or a FLAC",
+      "A to-do list for the music-library skill: add, swap, fill gaps, take off, fix tags or ask. One button copies it as a message with every decision in it",
+      "Read the player again and what was done is ticked off by itself, with what changed and what still needs following up",
+      "Search by artist, album, song, year or format; filter by quality or by what is wrong; copy any list as text, or a shopping list of what to find",
+      "Two Notion databases, an album a row with its full track list, kept in step from any device; or this device only, with a backup file. A demo player to try it on",
+    ],
+    file: "liner-notes-react.html",
+    src: "liner-notes",
+    joins: { data: ["notion", "device"], theme: true, claude: false, reminders: false, guide: ["App.tsx", "/liner-notes-guide.html"] },
+  },
+  {
     emoji: "🌊",
     iconBg: "rgba(30,107,87,0.14)",
     title: "InFlow",

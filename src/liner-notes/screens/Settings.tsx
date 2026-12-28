@@ -1,0 +1,81 @@
+import { useMemo } from 'react'
+import { SegmentedControl, SelectField } from '../../ds'
+import { BackupPanel } from '../../shared/BackupPanel'
+import { NotionPanel } from '../../shared/NotionPanel'
+import { parseNotionId } from '../../shared/notionId'
+import { SettingsLayout } from '../../shared/SettingsLayout'
+import { useNotes } from '../app/state'
+import type { ThemeChoice } from '../app/theme'
+import { backupSource } from '../store/backup'
+import { linkTo, look } from '../store/notion'
+import { CARDS, connected } from '../store/settings'
+import styles from '../styles/ui.module.css'
+
+/** Look without changing anything. */
+export async function testNotion({ token, page }: Record<string, string>) {
+  const found = await look(linkTo(token, parseNotionId(page)))
+  const both = found.albums && found.todos
+  return { ok: true, message: both ? 'Connected. Both databases are on the page.' : found.albums || found.todos ? 'Connected. One of the two databases is there; the other is made on saving.' : 'Connected. The page has no databases yet: the app makes its two there on saving.' }
+}
+
+export function Settings({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t: ThemeChoice) => void }) {
+  const { settings, updateSettings, showing, show, sync, syncNow, store, reload, erase, ask, toast, pickPlayer } = useNotes()
+  const source = useMemo(() => backupSource(store, async () => { show('mine'); await reload() }), [store, reload, show])
+  const on = connected(settings)
+  return (
+    <div className={styles.settings}>
+      <h1 className={styles.title}>Settings</h1>
+      <SettingsLayout
+        notion={
+          <section className={styles.section}>
+            <NotionPanel
+              connected={on} saved={{ token: settings.notionToken, page: settings.notionPage }} without="Everything is kept on this device, and nowhere else."
+              links={[{ key: 'page', label: 'Liner Notes page', hint: 'An ordinary page, shared with your integration. The app keeps its two databases on it, Albums and To do.' }]}
+              guide="/liner-notes-guide.html#notion" test={testNotion}
+              onSave={({ token, page }) => { updateSettings({ notionToken: token, notionPage: parseNotionId(page) }); show('mine') }}
+              onDisconnect={() => updateSettings({ notionToken: '' })}
+              actions={<button type="button" className={styles.small} disabled={sync.state === 'busy' || showing === 'demo'} onClick={() => void syncNow()}>{sync.state === 'busy' ? (sync.total ? `Sending ${sync.done} of ${sync.total}` : 'Syncing…') : 'Sync now'}</button>}
+            >
+              {on && showing === 'demo' && <p>The demo never goes to Notion. <button type="button" className={styles.link} onClick={() => show('mine')}>Show my player</button></p>}
+              {on && sync.state === 'failed' && <p className={styles.warn}>{sync.error}</p>}
+              {on && <p><a href={`https://www.notion.so/${settings.notionPage}`} target="_blank" rel="noopener noreferrer">Open the page in Notion</a></p>}
+            </NotionPanel>
+          </section>
+        }
+        backup={
+          <section className={styles.section}>
+            <BackupPanel source={source} what="what is on your player, your notes and the list" intro={on ? 'Notion holds a full copy. A file of your own does no harm.' : undefined} without="the music, the covers and your Notion token" />
+          </section>
+        }
+        erase={
+          <section className={styles.section}>
+            <h2>{showing === 'demo' ? 'Start the demo over' : 'Forget everything here'}</h2>
+            <p className={styles.quiet}>{showing === 'demo' ? 'Puts the demo back as it was.' : `Clears the albums, notes and list from this device. The player${on ? ' and Notion are' : ' is'} not touched.`}</p>
+            <button type="button" className={styles.small} onClick={async () => {
+              if (showing === 'mine' && !(await ask({ title: 'Forget everything here?', message: on ? 'What Notion has comes back at the next sync, unless you disconnect it first.' : 'Without Notion or a backup, your notes and the list can’t be brought back. The albums can be read again.', yes: 'Forget it', danger: true }))) return
+              await erase()
+              toast(showing === 'demo' ? 'The demo is as it was' : 'Cleared')
+            }}>{showing === 'demo' ? 'Reset the demo' : 'Forget it all'}</button>
+          </section>
+        }
+      >
+        <section className={styles.section}>
+          <h2>Showing</h2>
+          <SegmentedControl label="Showing" value={showing} onChange={(v) => show(v as 'demo' | 'mine')} options={[{ value: 'mine', label: 'My player' }, { value: 'demo', label: 'The demo' }]} />
+          <p className={styles.quiet}>The demo is an invented player to try things on. The two never mix.</p>
+        </section>
+        <section className={styles.section}>
+          <h2>Look</h2>
+          <SegmentedControl label="Look" value={theme} onChange={(v) => setTheme(v as ThemeChoice)} options={[{ value: 'system', label: 'As the device' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
+        </section>
+        <section className={styles.section}>
+          <h2>The player</h2>
+          <SelectField label="Memory card" hint="For the free space, which a browser can’t ask a drive for." value={settings.cardGb} onChange={(e) => updateSettings({ cardGb: Number(e.target.value) })}>
+            {CARDS.map((c) => <option key={c} value={c}>{c} GB</option>)}
+          </SelectField>
+          {showing === 'mine' && 'showDirectoryPicker' in globalThis && <p className={styles.quiet}>The drive has another letter now? <button type="button" className={styles.link} onClick={() => void pickPlayer()}>Choose the player again</button></p>}
+        </section>
+      </SettingsLayout>
+    </div>
+  )
+}

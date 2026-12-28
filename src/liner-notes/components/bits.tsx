@@ -1,0 +1,52 @@
+import type { ReactNode } from 'react'
+import { Check, HelpCircle, Minus, TriangleAlert } from 'lucide-react'
+import { ConfirmModal } from '../../ds'
+import type { Trouble } from '../domain'
+import type { Check as OneCheck, State } from '../lib/checks'
+import { TROUBLE } from '../lib/checks'
+import { useNotes } from '../app/state'
+import styles from '../styles/ui.module.css'
+
+/** The orange sticker: filled where something is wrong, outlined where only you can say. */
+export const Sticker = ({ id, children }: { id: Trouble; children?: ReactNode }) => <span className={styles.sticker} data-state={TROUBLE[id].state}>{children ?? TROUBLE[id].filter}</span>
+
+const ICON: Record<State, typeof Check> = { ok: Check, bad: TriangleAlert, look: HelpCircle, unknown: Minus }
+const SAID: Record<State, string> = { ok: 'Fine', bad: 'Wrong', look: 'Have a look', unknown: 'Not checked' }
+
+type Row = OneCheck & { fine?: boolean }
+/** The checklist: every question with its answer. What needs you has room and comes first; what passed is one line each. */
+export function Checklist({ checks, action }: { checks: Row[]; action?: (c: Row) => ReactNode }) {
+  const quiet = (c: Row) => c.state === 'ok' || !!c.fine
+  return (
+    <ul className={styles.checks}>
+      {[...checks.filter((c) => !quiet(c)), ...checks.filter(quiet)].map((c) => {
+        const state: State = c.fine ? 'ok' : c.state
+        const Icon = ICON[state]
+        return (
+          <li key={c.id} data-state={state}>
+            <span className={styles.mark} role="img" aria-label={c.fine ? 'Marked fine' : SAID[state]}><Icon size={14} strokeWidth={2.4} aria-hidden /></span>
+            <span className={styles.what}><b>{c.label}</b> <span>{c.detail}{c.fine && '. You marked it fine.'}</span></span>
+            {action?.(c)}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/** Files or folders by the browser's plain picker, where it can't be asked for a folder it remembers. */
+export function FolderButton({ onFiles, onPick, className, children, disabled }: { onFiles: (f: FileList) => void; onPick?: () => void; className: string; children: ReactNode; disabled?: boolean }) {
+  if (onPick) return <button type="button" className={className} disabled={disabled} onClick={onPick}>{children}</button>
+  return (
+    <label className={className} data-disabled={disabled || undefined}>
+      {children}
+      <input type="file" className={styles.hidden} disabled={disabled} multiple {...{ webkitdirectory: '' }} onChange={(e) => { const f = e.target.files; if (f?.length) onFiles(f); e.target.value = '' }} />
+    </label>
+  )
+}
+
+export function Ask() {
+  const { question: q } = useNotes()
+  return <ConfirmModal isOpen={!!q} title={q?.title ?? ''} message={q?.message ?? ''} confirmText={q?.yes} cancelText={q?.no ?? 'Cancel'} variant={q?.danger ? 'danger' : 'primary'} onConfirm={() => q?.answer(true)} onCancel={() => q?.answer(false)} />
+}
+export async function copyText(text: string): Promise<boolean> { try { await navigator.clipboard.writeText(text); return true } catch { return false } }

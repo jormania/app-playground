@@ -63,6 +63,7 @@ export const PARTS = [
       }
     },
   },
+  { id: 'liner-notes', title: 'Liner Notes', what: 'what is on the player, your notes and the list', open: async () => (await import('../../liner-notes/store/backup.ts')).deviceBackup() },
   {
     id: 'keypath', title: 'KeyPath', what: 'every player’s progress and songs',
     open: async () => {

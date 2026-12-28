@@ -31,6 +31,11 @@ const rect = (x, y, w, h, rx, extra = '') =>
 const SOLID = 'fill="currentColor" stroke="none"'
 
 const MARKS = {
+  // Liner Notes — a barcode, one bar running on below the rest
+  'liner-notes-react.html': g(
+    path('M3.8 5v12M11 5v12M13.8 5v12M20.2 5v12M17 5v15'),
+    rect(6.3, 4.4, 2.6, 13.2, '.4', SOLID),
+  ),
   // InFlow — money moving: two waves
   'inflow-react.html': g(
     path('M3 9.5c1.5-1.6 3-1.6 4.5 0s3 1.6 4.5 0 3-1.6 4.5 0 3 1.6 4.5 0'),

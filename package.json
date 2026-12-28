@@ -29,6 +29,7 @@
     "gen:wanderlist-icons": "node scripts/generate-wanderlist-icons.mjs",
     "gen:mat-days-icons": "node scripts/generate-mat-days-icons.mjs",
     "gen:inflow-icons": "node scripts/generate-inflow-icons.mjs",
+    "gen:liner-notes-icons": "node scripts/generate-liner-notes-icons.mjs",
     "gen:kobo-fixture": "node scripts/generate-kobo-sample-db.mjs",
     "gen:where-it-went-demo-data": "node scripts/generate-where-it-went-demo-data.mjs"
   },

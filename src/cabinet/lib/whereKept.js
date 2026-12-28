@@ -6,8 +6,8 @@ import { PARTS } from './allBackups'
 import { CONNECTIONS } from './notionSetup'
 
 // These work from the device and keep a full copy in Notion: The Long Listen a room at a time (its
-// notion/copy.ts), the others through src/shared/notionCopy.ts. Not connected on this device, they are only here.
-export const COPIED = ['daily-stoic', 'law-of-the-day', 'lexi5', 'long-listen', 'mat-days']
+// notion/copy.ts), Liner Notes an album a row (its store/notion.ts), the others through src/shared/notionCopy.ts. Not connected on this device, they are only here.
+export const COPIED = ['daily-stoic', 'law-of-the-day', 'lexi5', 'liner-notes', 'long-listen', 'mat-days']
 
 /** InFlow not switched to Notion on this device keeps its data here, whatever the list says (as buildDevice asks it). */
 export const inflowIsHere = () => loadSettings().mode === 'device'
