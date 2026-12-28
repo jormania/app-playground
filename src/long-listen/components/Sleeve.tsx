@@ -9,7 +9,7 @@ import s from '../styles/editorial.module.css'
  * year and label (27 December 2026: the album's title went, the cover beside it already says it). The line is "The recording" on the programme, whose heading already names the composer,
  * and the composer in Listen along. The cover opens at full size; the icon opens the work in Spotify.
  */
-export function Sleeve({ imageUrl, albumName, label, corner, credits, facts }: {
+export function Sleeve({ imageUrl, albumName, label, corner, credits, facts, albumWork }: {
   imageUrl?: string
   albumName: string
   label: ReactNode
@@ -17,10 +17,12 @@ export function Sleeve({ imageUrl, albumName, label, corner, credits, facts }: {
   credits: ReactNode
   /** Its year and label (albumFacts). */
   facts?: string
+  /** The work is the whole album (the side and back rooms): its year stays beside the cover while it plays. */
+  albumWork?: boolean
 }) {
   const img = imageUrl ? <img className={`${s.cover} ${s.sleeveCover}`} src={imageUrl} alt="" loading="lazy" width={104} height={104} /> : null
   return (
-    <div className={s.sleeve}>
+    <div className={albumWork ? `${s.sleeve} ${s.sleeveWhole}` : s.sleeve}>
       {img && imageUrl && <CoverZoom imageUrl={imageUrl} alt={`The album: ${albumName}`}>{img}</CoverZoom>}
       <div className={s.sleeveText}>
         <p className={`${s.label} ${s.labelRow} ${s.sleeveLabel}`}>{label}{corner}</p>

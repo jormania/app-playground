@@ -157,8 +157,10 @@ const tokens = (s: string) => s.split(' ').filter(Boolean)
  *       when no title names the curator's work ("Ligeti: Romanian Concerto" for "Concert Românesc").
  *  17 — an album named with its translation in brackets ("C'era una volta il West (Once Upon a Time in
  *       the West)") agrees with either title billed alone.
+ *  23 — of albums alike in title, maker and strength, the one nearer the curator's length, not the fuller
+ *       (NEU!'s 1972 debut, not the 39-track box set also titled "NEU!").
  */
-export const MATCHER_VERSION = 22
+export const MATCHER_VERSION = 23
 
 /**
  * The curator often adds a version note in brackets — "(original piano

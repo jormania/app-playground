@@ -109,7 +109,7 @@ export async function verifyRecording(repo: Repo, spotify: SpotifyClient, record
 
   const rejected = new Set(recording.rejectedAlbumIds ?? [])
   // The side room's whole album as the work is found as an album; everything else as a work in its run.
-  const found = proposed.album ? await findAlbum(spotify, proposed, rejected) : await findWork(spotify, proposed, rejected)
+  const found = proposed.album ? await findAlbum(spotify, proposed, rejected, await usualMinutesOf(repo, recordingId)) : await findWork(spotify, proposed, rejected)
 
   // The search took a while; the listener may have answered meanwhile. Their
   // word wins: "Yes, this is it" or "Not this one" said during the look is
@@ -222,7 +222,21 @@ function wholeAlbum(a: { album_type?: string; total_tracks?: number }): boolean 
   return a.album_type !== 'single' && (a.total_tracks === undefined || a.total_tracks >= 3)
 }
 
-async function findAlbum(spotify: SpotifyClient, proposed: ProposedRecording, rejected: Set<string>): Promise<Found | null> {
+/** How long the curator said the work runs, from the programme item this recording belongs to, if it said. */
+async function usualMinutesOf(repo: Repo, recordingId: string): Promise<number | undefined> {
+  for (const p of await repo.programmes.all()) {
+    for (const s of p.sections) for (const i of s.items) if (i.recordingId === recordingId && i.usualMinutes) return i.usualMinutes
+  }
+  return undefined
+}
+
+/** One disc's worth: past it, an album found as the work is a box set or a collection, not the record. */
+const ONE_DISC_MINUTES = 80
+/** An album billed as a box set or an anthology of records, never the record itself. */
+const BOX_SET = /\b(box(ed)?[\s-]?set|anthology|complete (albums|recordings|studio|works)|the albums|collected (albums|recordings)|\d+\s*(cd|lp|disc)s?\b)/i
+const minutesOf = (work: { duration_ms?: number }[]) => work.reduce((ms, t) => ms + (t.duration_ms ?? 0), 0) / 60000
+
+async function findAlbum(spotify: SpotifyClient, proposed: ProposedRecording, rejected: Set<string>, usualMinutes?: number): Promise<Found | null> {
   const byAlbum = new Map<string, { track: SpotifyTrackLike; level: 'strong' | 'probable'; whole?: true; tracks?: number }>()
   // The album searched as an album first (December 2026): Once Upon a Time in the West's track results were all
   // compilations of its theme, so the original soundtrack was never among them, and a song from another record stood in.
@@ -254,14 +268,37 @@ async function findAlbum(spotify: SpotifyClient, proposed: ProposedRecording, re
   // the fullest: a score's own album before a reissue of its theme. A compilation of several films' themes is passed by.
   const rank = (x: { track: SpotifyTrackLike }) => albumRank(proposed, x.track.album!.name, x.track.album!.artists ?? x.track.artists)
   const ranked = [...byAlbum.values()].filter((x) => !coverOfTranslation(proposed, x.track.album!.name, x.track.album!.artists ?? x.track.artists)).sort((a, b) => rank(a) - rank(b) || (a.level === b.level ? (b.tracks ?? 0) - (a.tracks ?? 0) : a.level === 'strong' ? -1 : 1))
-  for (const best of ranked.slice(0, 4)) {
+  const open = async (best: (typeof ranked)[number]): Promise<Found | null> => {
     const [album, tracks] = await Promise.all([spotify.album(best.track.album!.id), spotify.albumTracks(best.track.album!.id)])
     // Of an edition (a remaster with its outtakes, a deluxe's bonus disc), the album's own tracks alone (26 December 2026).
     const work = albumOwnTracks([...tracks].sort((a, b) => (a.disc_number ?? 1) - (b.disc_number ?? 1) || (a.track_number ?? 0) - (b.track_number ?? 0)), best.track.album!.name, proposed.album ?? '')
-    if (!work.length || isThemeCompilation(work.map((t) => t.name))) continue
+    if (!work.length || isThemeCompilation(work.map((t) => t.name))) return null
+    // Never a box set (28 December 2026, the owner's word): one billed as one, unless the curator named it so, or one
+    // past a disc's worth and past half again the curator's length, whatever it is titled ("NEU!", 39 tracks).
+    if (BOX_SET.test(best.track.album!.name) && !BOX_SET.test(proposed.album ?? '')) return null
+    if (minutesOf(work) > Math.max(ONE_DISC_MINUTES, (usualMinutes ?? 0) * 1.5)) return null
     // Found as an album: its first track stands for it, given the album Spotify's album-tracks list leaves out (26 December
     // 2026: without it, every album found this way read as not found, Under the Skin among them).
     return { track: best.whole ? { ...work[0], album: best.track.album } : best.track, level: best.level, album, work }
+  }
+  const top = ranked.slice(0, 4)
+  for (let i = 0; i < top.length; i++) {
+    const found = await open(top[i])
+    if (!found) continue
+    // Two albums alike in title, maker and strength (28 December 2026): Spotify has NEU!'s 1972 debut, six tracks and
+    // 46 minutes, and a 39-track box set, both titled "NEU!"; the fuller won and the box set's 1986 tracks played under
+    // a note about Hallogallo. The tie goes to the length nearer the curator's; with no length given, to one disc's
+    // worth over a box set.
+    const tied = top.slice(i + 1).filter((x) => rank(x) === rank(top[i]) && x.level === top[i].level)
+    const minutes = (f: Found) => minutesOf(f.work)
+    if (!tied.length || (!usualMinutes && minutes(found) <= ONE_DISC_MINUTES)) return found
+    const off = (f: Found) => usualMinutes ? Math.abs(minutes(f) - usualMinutes) : minutes(f) <= ONE_DISC_MINUTES ? 0 : minutes(f)
+    let nearest = found
+    for (const other of tied) {
+      const f = await open(other)
+      if (f && off(f) < off(nearest)) nearest = f
+    }
+    return nearest
   }
   return null
 }

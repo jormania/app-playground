@@ -427,6 +427,7 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
           corner={<SpotifyCorner albumId={sp.albumId} open={{ trackIds: sp.trackIds, durationMs: sp.durationMs, durationsMs: sp.trackDurationsMs }} />}
           credits={<Credits r={credit} className={s.credit} empty="Performers not named" programme composer={item.proposed.composer} />}
           facts={albumFacts(undefined, sp.releaseDate?.slice(0, 4), shortPhonographic(sp.phonographic)?.replace(/^℗ /, ''))}
+          albumWork={Boolean(item.proposed.album)}
         />
       ) : (
         performers && <PerformerLine r={credit} roles bareConductor composer={item.proposed.composer} className={s.listenPerformers} />
