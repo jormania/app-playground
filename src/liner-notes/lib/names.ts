@@ -26,4 +26,12 @@ export function fromFolder(folder: string): { category: Category | null; artist:
 /** "03 - Name" without its number, for a file whose title tag is empty. */
 export const titleFromFile = (file: string) => file.split('/').at(-1)!.replace(/\.[^.]+$/, '').replace(/^\s*(\d+[-.])?\d+\s*[-._ ]\s*/, '').trim()
 export const numberFromFile = (file: string) => { const m = /^(?:\d+-)?(\d{1,3})\b/.exec(file.split('/').at(-1)!.trim()); return m ? Number(m[1]) : null }
+/**
+ * Characters nobody typed. Chrome leaves a file with one in its name out of a folder it was given to read, and
+ * says nothing (its folder input lists it). They come from tags written in another alphabet and read in ours:
+ * a Japanese "…" becomes an invisible U+0081 and a "c". The two joiners are real letters' and are let through.
+ */
+export const hidesFile = (path: string) => /(?![\u200c\u200d])[\p{Cc}\p{Cf}]/u.test(path)
+/** The same damage in a tag, where only what can't be meant counts. */
+export const broken = (s: string | undefined) => /(?!\s)[\p{Cc}\ufffd]/u.test(s ?? '')
 export const DISC = /^(?:cd|dis[ck])[ _-]*(\d+)\b/i

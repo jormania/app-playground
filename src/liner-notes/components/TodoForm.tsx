@@ -13,6 +13,8 @@ export function TodoForm({ start, onClose }: { start: NewTodo | Todo; onClose: (
   const [t, setT] = useState(start)
   const old = 'id' in start
   const about = !!start.folder
+  // What is wrong was written in for the first choice. Under another it would mislead.
+  const prefilled = !old && !!start.detail
   const set = (patch: Partial<Todo>) => setT((x) => ({ ...x, ...patch }))
   const files = needsFiles(t.kind)
   const named = t.kind === 'ask' ? t.detail.trim() : t.artist.trim() || t.title.trim()
@@ -29,7 +31,7 @@ export function TodoForm({ start, onClose }: { start: NewTodo | Todo; onClose: (
       <form className={styles.form} onSubmit={(e) => { e.preventDefault(); save() }}>
         {about ? <p className={styles.quiet}>{[t.artist, t.title].filter(Boolean).join(', ')}{t.year && ` (${t.year})`}. Now {t.was.replace(/ \([^)]*\)$/, '')}.</p> : null}
         <ChoiceGroup heading="What should happen">
-          <ChoiceChips mode="one" label="What should happen" value={t.kind} onChange={(k: Kind) => set({ kind: k, state: firstState(k) })}
+          <ChoiceChips mode="one" label="What should happen" value={t.kind} onChange={(k: Kind) => set({ kind: k, state: firstState(k), ...(prefilled && (t.detail === start.detail || !t.detail) ? { detail: k === start.kind ? start.detail : '' } : {}) })}
             options={KINDS.filter((k) => (about ? k !== 'add' : k === 'add' || k === 'ask' || k === t.kind)).map((k) => ({ value: k, label: KIND[k].label, hint: KIND[k].about }))} />
         </ChoiceGroup>
         {!about && t.kind !== 'ask' && (

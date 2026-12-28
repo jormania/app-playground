@@ -45,6 +45,11 @@ export function FolderButton({ onFiles, onPick, className, children, disabled }:
   )
 }
 
+/** Chrome leaves out files whose names have broken characters. An ordinary folder picker shows them all. */
+export function EveryFile({ onFiles, children }: { onFiles: (f: FileList) => void; children?: ReactNode }) {
+  return <p className={styles.every}>{children ?? 'A track you know is there? Chrome hides files whose names have broken characters in them.'} <FolderButton className={styles.link} onFiles={onFiles}>Read every file</FolderButton></p>
+}
+
 export function Ask() {
   const { question: q } = useNotes()
   return <ConfirmModal isOpen={!!q} title={q?.title ?? ''} message={q?.message ?? ''} confirmText={q?.yes} cancelText={q?.no ?? 'Cancel'} variant={q?.danger ? 'danger' : 'primary'} onConfirm={() => q?.answer(true)} onCancel={() => q?.answer(false)} />

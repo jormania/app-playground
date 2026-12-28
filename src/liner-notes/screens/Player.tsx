@@ -4,7 +4,7 @@ import { BackupReminder } from '../../shared/BackupReminder'
 import { SyncBanner } from '../../shared/SyncBanner'
 import { COVERS, useNotes } from '../app/state'
 import { Barcode } from '../components/Barcode'
-import { FolderButton, Sticker } from '../components/bits'
+import { EveryFile, FolderButton, Sticker } from '../components/bits'
 import { Sleeve } from '../components/Sleeve'
 import { TROUBLES, type Album, type Trouble } from '../domain'
 import { openTroubles, twiceOver, TROUBLE, type AlbumCheck } from '../lib/checks'
@@ -49,7 +49,7 @@ function Row({ album, says, checks, onOpen, onAdd }: { album: Album; says: strin
 
 export function Player({ open, browse }: { open: (id: string) => void; browse: (f: Partial<Filter>) => void }) {
   const n = useNotes()
-  const { lib, today, settings, sync, online, unsent, syncNow, addTodo, toast, showing, store, reload } = n
+  const { lib, today, settings, sync, online, unsent, syncNow, addTodo, toast, showing, store, reload, readPlayer, reading, sawAll } = n
   const here = useMemo(() => lib.albums.filter((a) => !a.gone), [lib.albums])
   const twice = useMemo(() => twiceOver(lib.albums), [lib.albums])
   const open_ = useMemo(() => new Map(here.map((a) => [a.id, openTroubles(a, twice)])), [here, twice])
@@ -89,6 +89,7 @@ export function Player({ open, browse }: { open: (id: string) => void; browse: (
         <a className={styles.plain} href="#/new"><FolderSearch size={18} aria-hidden /> Check new files</a>
       </div>
       <p className={styles.quiet}>{last ? `Last read ${dayWords(dayOf(new Date(last.at)), today)}.` : 'Not read yet.'} {sync.state === 'idle' && !unsent ? `Notion has all ${plural(lib.albums.length, 'album')}.` : ''}</p>
+      {!sawAll && !reading && <EveryFile onFiles={(f) => void readPlayer(f)}>Not every file may be here: Chrome hides those with broken characters in their names. It’s worth looking once.</EveryFile>}
       <BackupReminder app="liner-notes" source={source} worth={showing === 'mine' && lib.albums.length > 0 && sync.state === 'off'} what="what is on your player, your notes and the list" />
 
       {news && r && (
