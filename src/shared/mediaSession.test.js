@@ -54,3 +54,92 @@ it('holds through new callbacks, and lets go at the end', () => {
   expect(paused).toHaveBeenCalledTimes(1)
   expect(navigator.mediaSession.playbackState).toBe('none')
 })
+
+const ACTIONS = ['play', 'pause', 'stop', 'nexttrack', 'previoustrack']
+const handlerFor = (name) => {
+  const calls = navigator.mediaSession.setActionHandler.mock.calls.filter(([n]) => n === name)
+  return calls.length ? calls[calls.length - 1][1] : undefined
+}
+
+it('sets each action to the handler given, and to null when left out', () => {
+  const play = () => 1
+  const stop = () => 2
+  show({ actions: { play, stop } })
+  expect(handlerFor('play')).toBe(play)
+  expect(handlerFor('stop')).toBe(stop)
+  for (const name of ['pause', 'nexttrack', 'previoustrack']) expect(handlerFor(name)).toBeNull()
+})
+
+it('resets all five actions to null when active flips false', () => {
+  show({ actions: Object.fromEntries(ACTIONS.map((n) => [n, () => n])) })
+  navigator.mediaSession.setActionHandler.mockClear()
+  show({ active: false })
+  const calls = navigator.mediaSession.setActionHandler.mock.calls
+  expect(calls).toHaveLength(5)
+  expect(calls.map(([n]) => n).sort()).toEqual([...ACTIONS].sort())
+  expect(calls.every(([, fn]) => fn === null)).toBe(true)
+})
+
+it('resets all five actions to null on unmount', () => {
+  show({ actions: Object.fromEntries(ACTIONS.map((n) => [n, () => n])) })
+  navigator.mediaSession.setActionHandler.mockClear()
+  act(() => root.render(null))
+  const calls = navigator.mediaSession.setActionHandler.mock.calls
+  expect(calls).toHaveLength(5)
+  expect(calls.every(([, fn]) => fn === null)).toBe(true)
+  root = createRoot(document.createElement('div'))
+})
+
+it('maps status to playbackState: running, paused, anything else', () => {
+  show({ status: 'running' })
+  expect(navigator.mediaSession.playbackState).toBe('playing')
+  show({ status: 'paused' })
+  expect(navigator.mediaSession.playbackState).toBe('paused')
+  show({ status: 'idle' })
+  expect(navigator.mediaSession.playbackState).toBe('none')
+})
+
+it('publishes the metadata when MediaMetadata exists, and skips it when not', () => {
+  vi.stubGlobal('MediaMetadata', class { constructor(init) { Object.assign(this, init) } })
+  show({ title: 'Box', artist: 'Tempo', album: 'Calm' })
+  expect(navigator.mediaSession.metadata).toMatchObject({ title: 'Box', artist: 'Tempo', album: 'Calm' })
+  vi.unstubAllGlobals()
+  vi.stubGlobal('Audio', class { play() { return Promise.resolve() } pause() {} })
+  expect(() => show({ title: 'Other' })).not.toThrow()
+})
+
+it('does nothing, and does not throw, without navigator.mediaSession', () => {
+  delete navigator.mediaSession
+  expect(() => show({ actions: { play: () => 1 } })).not.toThrow()
+})
+
+it('swallows a play() the browser refuses', () => {
+  vi.stubGlobal('Audio', class {
+    paused = true
+    play() { return Promise.reject(new Error('NotAllowedError')) }
+    pause() {}
+  })
+  expect(() => show({ holdAudio: true })).not.toThrow()
+})
+
+it('creates the shared audio once and loops it', async () => {
+  const made = vi.fn()
+  const instances = []
+  vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x')
+  vi.stubGlobal('Audio', class {
+    paused = true
+    constructor() { made(); instances.push(this) }
+    play() { this.paused = false; return Promise.resolve() }
+    pause() { this.paused = true }
+  })
+  vi.resetModules()
+  const fresh = await import('./mediaSession')
+  const Probe = () => { fresh.useMediaSession({ active: true, status: 'running', holdAudio: true }); return null }
+  act(() => root.render(createElement(Probe)))
+  act(() => root.render(null))
+  root = createRoot(document.createElement('div'))
+  act(() => root.render(createElement(Probe)))
+  expect(made).toHaveBeenCalledTimes(1)
+  expect(instances[0].loop).toBe(true)
+  vi.restoreAllMocks()
+})

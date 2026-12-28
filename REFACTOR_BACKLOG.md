@@ -2645,7 +2645,7 @@ two `'off'` lines removed for the full list. Do it one app per run; sol-odyssey 
 its own CLAUDE.md. Attaching a `cause` is behaviour-preserving for callers that read
 `.message`, but check each catch site first.
 
-## R-040 — `src/shared/mediaSession.js` has no test, in the two apps that keep running with the screen locked · `modernise` · `open`
+## R-040 — `src/shared/mediaSession.js` has no test, in the two apps that keep running with the screen locked · `modernise` · `done 2026-12-28`
 
 **Impact:** none visible. Puts tests under the hook that keeps Tempo's
 lock-screen controls and Yoru's soundscape alive once the phone sleeps. Today a
@@ -2676,6 +2676,8 @@ newer than the other four. A throw inside the effect would take the player down
 with it. That doesn't affect the owner's Chrome on Android. Guarding it would
 change behaviour, so the test run should pin what happens today and leave a
 note. If it's wanted, it is a `qol` proposal of its own.
+
+**Done 2026-12-28:** `mediaSession.test.js` already held the WAV and hold-audio cases (#354); this run added the action handlers (given / `null` / reset on cleanup and on `active` false), the `status` → `playbackState` map, metadata, no-`mediaSession`, a refused `play()` and the once-only looping audio. The throwing `stop` is deliberately not pinned: P-005 changes it.
 
 Write `src/shared/mediaSession.test.js` with a fake `navigator.mediaSession`
 (a `setActionHandler` spy, writable `metadata` / `playbackState`) and a stubbed
