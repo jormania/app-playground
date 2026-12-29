@@ -1,4 +1,5 @@
 import { VARIOUS, type Album, type Category, type Kind, type Library, type Todo, type Track } from '../domain'
+import { foldText } from '../../shared/text'
 import { yearOf, type Picture } from './audio'
 import { absent as holes, checklist, clock, missingWords, shortOnes, type Check } from './checks'
 import { albumFor, albumKey, folderKey, sameAlbum, wasOf } from './merge'
@@ -34,16 +35,47 @@ export interface Arrival {
 const distinct = (xs: (string | undefined)[]) => [...new Set(xs.map((x) => x?.trim()).filter((x): x is string => !!x))]
 const one = (xs: (string | undefined)[]) => { const d = distinct(xs); return d.length === 1 ? d[0] : '' }
 
+/** Series that are compilations whoever curates a volume (29 December 2026: Late Night Tales always goes to VA). */
+export const COMPILATION_SERIES = /^\s*(late ?night ?tales|dj-?kicks|back to mine|fabric(live)?|global underground|kitsun[eé] maison|caf[eé] del mar|buddha[- ]bar)\b/i
 /**
- * The skill's guess, by the same signs: genre and title words, or a conductor and a work; then a compilation,
- * by its album artist (Various Artists, VA) or, with none, by tracks from more than two artists.
+ * A compilation series' album still waiting to go to the player under Album goes under VA (29 December 2026, the
+ * owner's word: Late Night Tales always goes to VA). Only what the skill hasn't been given or answered: an album
+ * put back where it was keeps its folder. The same library when nothing changes.
  */
-export function suggest(tags: { genre?: string; album?: string; conductor?: string; work?: string; artist?: string; albumArtist?: string }[]): Category {
+export function seriesToVA(lib: Library): Library {
+  const moves = (t: Todo) => t.kind === 'add' && t.category === 'Album' && !t.folder && !t.said && !t.doneOn && !t.dropped
+    && (COMPILATION_SERIES.test(t.title) || /late ?night ?tales/i.test(t.artist))
+  if (!lib.todos.some(moves)) return lib
+  return { ...lib, todos: lib.todos.map((t) => (moves(t) ? { ...t, category: 'VA' as const, unsent: true as const } : t)) }
+}
+/** A track's own artist without its guests: "Ann feat. Bo" and "Ann (with Bo)" are Ann's. */
+export const leadArtist = (s: string) => foldText(s.replace(/\s*[([](feat|ft|featuring|with)\b.*$/i, '').replace(/\s+(feat\.?|ft\.?|featuring|with|vs\.?)\s+.*$/i, '')).replace(/[^\p{L}\p{N}]+/gu, '')
+/**
+ * Many artists, few of them the album's own: a curator's mix (Bonobo's Late Night Tales) as much as a label's sampler.
+ * Four tracks or more, three lead artists or more, and the album's artist (its album artist, else the most frequent) leading
+ * fewer than half. One artist's record with guests, or a split of two, stays an album.
+ */
+export function manyArtists(tags: { artist?: string; albumArtist?: string }[]): boolean {
+  const leads = tags.map((t) => leadArtist(t.artist ?? '')).filter(Boolean)
+  if (leads.length < 4 || new Set(leads).size < 3) return false
+  const named = distinct(tags.flatMap((t) => (t.albumArtist ?? '').split(/[;,/]/))).map(leadArtist).filter(Boolean)
+  const counts = new Map<string, number>(); for (const l of leads) counts.set(l, (counts.get(l) ?? 0) + 1)
+  const own = named.length ? named : [[...counts].sort((a, b) => b[1] - a[1])[0][0]]
+  return leads.filter((l) => own.some((o) => l.includes(o) || o.includes(l))).length * 2 < leads.length
+}
+
+/**
+ * The skill's guess, by the same signs: genre and title words, or a conductor and a work; then a compilation: the
+ * compilation flag, an album artist of Various Artists or VA, a compilation series (Late Night Tales and its like),
+ * many artists and few of them the album's own (`manyArtists`), or, with no album artist, more than two.
+ */
+export function suggest(tags: { genre?: string; album?: string; conductor?: string; work?: string; artist?: string; albumArtist?: string; compilation?: string }[]): Category {
   const genre = tags.map((t) => t.genre ?? '').join(' ').toLowerCase()
   if (/soundtrack|\bost\b|\bscore\b/.test(`${genre} ${tags.map((t) => t.album ?? '').join(' ').toLowerCase()}`)) return 'OST'
   if (/classical|baroque|opera|symphon|chamber|romantic era/.test(genre) || tags.some((t) => t.conductor || t.work)) return 'Classical'
-  if (tags.some((t) => /^\s*(various( artists)?|va)\s*$/i.test(t.albumArtist ?? ''))) return 'VA'
-  if (!tags.some((t) => t.albumArtist?.trim()) && distinct(tags.map((t) => t.artist)).length > 2) return 'VA'
+  if (tags.some((t) => /^\s*1\b/.test(t.compilation ?? '') || /^\s*(various( artists)?|va)\s*$/i.test(t.albumArtist ?? ''))) return 'VA'
+  if (tags.some((t) => COMPILATION_SERIES.test(t.album ?? '') || /late ?night ?tales/i.test(t.albumArtist ?? ''))) return 'VA'
+  if (manyArtists(tags) || (!tags.some((t) => t.albumArtist?.trim()) && distinct(tags.map((t) => t.artist)).length > 2)) return 'VA'
   return 'Album'
 }
 

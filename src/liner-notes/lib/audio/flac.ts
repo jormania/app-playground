@@ -4,7 +4,7 @@ import type { TagRead, Tags } from './tags'
 
 const COMMENT: Record<string, keyof Tags> = {
   title: 'title', artist: 'artist', albumartist: 'albumArtist', 'album artist': 'albumArtist', album: 'album', tracknumber: 'track', discnumber: 'disc',
-  date: 'date', year: 'date', originaldate: 'originalDate', originalyear: 'originalDate', genre: 'genre', composer: 'composer', conductor: 'conductor', work: 'work',
+  date: 'date', year: 'date', originaldate: 'originalDate', originalyear: 'originalDate', genre: 'genre', composer: 'composer', conductor: 'conductor', work: 'work', compilation: 'compilation',
 }
 
 const crc8 = (b: Uint8Array, from: number, to: number) => {
