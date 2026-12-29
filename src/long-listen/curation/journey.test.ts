@@ -350,6 +350,21 @@ describe('listening and feedback', () => {
     expect(stored.target).toEqual({ type: 'recording', id: first.recordingId })
     expect((await repo.events.all()).map((e) => e.kind)).toEqual(['opened', 'heard'])
   })
+
+  it('mends a typo in the note in place, keeping its reaction, its day and its reading (29 December 2026)', async () => {
+    const c = fakeCurator({ themes: () => themes(['A', 'B', 'C']), programme: () => programme('Colour', FRENCH) })
+    const j = journey(c.client)
+    const p = await j.choose((await j.ensureWeek()).optionIds[0])
+    const first = p.sections[0].items[0]
+    const fb = await j.giveFeedback({ target: { type: 'recording', id: first.recordingId }, programmeId: p.id, reaction: 'interesting', note: 'At yhr same time it was sad' })
+    await repo.feedback.put({ ...fb, interpretedAt: '2026-12-29T10:00:00Z' })
+    const mended = await j.correctNote(first.recordingId, 'At yhr same time it was sad', '  At the same time it was sad ')
+    expect(mended?.id).toBe(fb.id)
+    const all = await repo.feedback.all()
+    expect(all).toHaveLength(1)
+    expect(all[0]).toMatchObject({ note: 'At the same time it was sad', reaction: 'interesting', at: fb.at, interpretedAt: '2026-12-29T10:00:00Z' })
+    expect(await j.correctNote(first.recordingId, 'x', '   ')).toBeUndefined()
+  })
 })
 
 describe('the long view', () => {
