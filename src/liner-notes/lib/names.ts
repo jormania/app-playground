@@ -1,5 +1,5 @@
 import { foldText } from '../../shared/text'
-import { CATEGORIES, type Category } from '../domain'
+import { CATEGORIES, VARIOUS, type Category } from '../domain'
 
 /** For "is this the same album": no accents, case, punctuation, or "(Original Soundtrack)" and its like. */
 export function sameKey(...parts: string[]): string {
@@ -11,8 +11,9 @@ export function sameKey(...parts: string[]): string {
 export const isCategory = (s: string): s is Category => (CATEGORIES as readonly string[]).includes(s)
 
 /**
- * What the folders say, which is how the player is kept: Album/Artist/Year - Title, and for soundtracks
- * OST/Year - Title or OST/Show/Year - Title. A folder without a year is its own title.
+ * What the folders say, which is how the player is kept: Album/Artist/Year - Title, for soundtracks
+ * OST/Year - Title or OST/Show/Year - Title, and for compilations VA/Year - Title or VA/Series/Year - Title,
+ * whose artist is Various Artists unless a series folder names it. A folder without a year is its own title.
  */
 export function fromFolder(folder: string): { category: Category | null; artist: string; title: string; year: string } {
   const parts = folder.split('/').filter(Boolean)
@@ -20,7 +21,7 @@ export function fromFolder(folder: string): { category: Category | null; artist:
   const rest = category ? parts.slice(1) : parts
   const last = rest.at(-1) ?? ''
   const m = /^(\d{4})(?:-\d\d)*\s*-\s*(.+)$/.exec(last)
-  return { category, year: m?.[1] ?? '', title: (m?.[2] ?? last).trim(), artist: rest.length > 1 ? rest.at(-2)! : '' }
+  return { category, year: m?.[1] ?? '', title: (m?.[2] ?? last).trim(), artist: rest.length > 1 ? rest.at(-2)! : category === 'VA' ? VARIOUS : '' }
 }
 
 /** "03 - Name" without its number, for a file whose title tag is empty. */

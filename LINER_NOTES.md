@@ -30,6 +30,12 @@ guide `public/liner-notes-guide.html`.
 6. The next reading **settles** the list (`settle` in `lib/merge.ts`): what it finds done is ticked off with what came of it, and an album
    that still has something wrong is offered as a new to-do. Nobody has to tell the app anything.
 
+**The player's top folders** (`CATEGORIES` in `domain.ts`): `Album/Artist/Year - Title`, `OST/Year - Title` (or `OST/Show/…`),
+`Classical/…` as agreed each time, and since 2026-12-29 `VA/Year - Title` (or `VA/Series/…`) for compilations, whose artist is
+Various Artists unless a series folder names it (`fromFolder`). A release is guessed VA by an album artist of Various Artists or VA, or,
+with none, by tracks from more than two artists (`suggest`, after OST and Classical); the skill guesses the same way. Notion's
+Category select takes the new option on the first row that carries it.
+
 ## The checks
 
 | | Rule |
@@ -90,7 +96,7 @@ changed here and not yet sent wins over what is there. A row Notion refuses is n
 means everything is sent there anew (`elsewhere`), and the old page is left as it was.
 
 An album whose folder is gone is looked for elsewhere before it counts as gone (`mergeReading`): by name, by its music (`sameMusic`: as many tracks,
-each as long), then as the same title and year under another artist (`sameAlbum`; a soundtrack's artist is whatever its folder says). It keeps its
+each as long), then as the same title and year under another artist (`sameAlbum`; a soundtrack's or a compilation's artist is whatever its folder says). It keeps its
 row, note and dates, and its jobs follow it. `reunite` puts back together the ones an earlier version took for two.
 
 One tab sends at a time (`oneTab`, a browser lock): two open tabs once sent every new job twice within the same second. Before it
@@ -143,3 +149,4 @@ whole list at once: `music.py jobs <file>` previews, `go` carries out and picks 
 
 `npm test -- src/liner-notes`. Most MP3s are made from nothing by `lib/audio/fixtures/make.ts`; the four files beside it are a few seconds of generated sound. No real music is in the repo.
 `store/fixtures/fakeNotion.ts` refuses what the real one would.
+- **VA, a fourth top folder (29 December 2026, the owner's ask).** Compilations by various artists go under `VA/Year - Title` (or `VA/Series/…`); see *The player's top folders* above. The `music-library` skill files them the same way (script version 7).
