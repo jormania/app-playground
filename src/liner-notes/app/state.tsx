@@ -6,6 +6,7 @@ import { indexedDbStore, type KeyValueStore } from '../../shared/kvStore'
 import { readJson, writeJson } from '../../shared/storage'
 import { useConfirm, type OpenQuestion, type Question } from '../../shared/useConfirm'
 import { useOnline } from '../../shared/useOnline'
+import { useReadsItself } from '../../shared/useReadsItself'
 import { oneTab as oneTabOf } from '../../shared/oneTab'
 import { buildDemo, demoArrivals, demoFound, demoPublished } from '../data/demo'
 import { EMPTY, type Album, type Library, type Reading, type Todo, type Trouble } from '../domain'
@@ -36,8 +37,6 @@ const SAW_ALL = 'saw-all'
 /** Which files in the music folder have been acted on, and which of the skill's answers were heard. */
 const ACTED = 'music:acted'
 const ANSWERED = 'music:answered'
-/** A reading this fresh isn't made again by itself. */
-const FRESH = 30 * 60_000
 /** Albums compared at a time: well inside the fifty questions in five seconds that Deezer allows. */
 const ASK_AT_ONCE = 3
 /** What `reading.name` says while the pictures are taken in, after the last file. */
@@ -366,26 +365,8 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
     }
     await read(async () => (files ? fromList(files) : canRemember() ? remembered('player') : null))
   }, [askThere, pickPlayer, read, remembered, toast])
-  // The player is there and the browser needn't ask: read it without being told to, once a visit.
-  const readItself = useRef(false)
-  useEffect(() => {
-    if (!ready || showing !== 'mine' || !settings.autoRead || !canRemember()) return undefined
-    let here = true
-    const look = async () => {
-      if (readItself.current || abort.current || working.current || document.visibilityState !== 'visible') return
-      const last = libRef.current.reading?.at
-      if (!last || nowRef.current().getTime() - Date.parse(last) < FRESH) return
-      const h = await store.get<FileSystemDirectoryHandle>('handle:player').catch(() => undefined)
-      if (!h || !(await atHand(h)) || !here || readItself.current || showingRef.current !== 'mine') return
-      readItself.current = true
-      await read(() => fromHandle(h), true)
-    }
-    void look()
-    const again = () => void look()
-    document.addEventListener('visibilitychange', again)
-    return () => { here = false; document.removeEventListener('visibilitychange', again) }
-    // `there`: also when it is connected later on.
-  }, [ready, showing, settings.autoRead, store, read, there])
+  // The player is there and the browser needn't ask: read it without being told to.
+  useReadsItself({ store, key: 'handle:player', on: ready && showing === 'mine' && settings.autoRead, there, last: () => libRef.current.reading?.at, now, hold: () => !!abort.current || !!working.current || showingRef.current !== 'mine', read: (h) => read(() => fromHandle(h), true) })
   const stopReading = useCallback(() => abort.current?.abort(), [])
   const filesOf = useCallback((a: Album) => open.current.get(a.folder) ?? [], [])
 

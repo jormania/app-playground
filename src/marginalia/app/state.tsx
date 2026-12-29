@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useToastStack, type ToastInput } from '../../ds'
 import { useBusy } from '../../shared/busy'
-import { allowed, atHand, canRemember, type There } from '../../shared/drive'
+import { allowed, type There } from '../../shared/drive'
 import { indexedDbStore, type KeyValueStore } from '../../shared/kvStore'
 import { oneTab as oneTabOf } from '../../shared/oneTab'
 import { resizePhoto } from '../../shared/photo'
@@ -9,6 +9,7 @@ import { readJson, writeJson } from '../../shared/storage'
 import { useConfirm, type OpenQuestion, type Question } from '../../shared/useConfirm'
 import { useDrive } from '../../shared/useDrive'
 import { useOnline } from '../../shared/useOnline'
+import { useReadsItself } from '../../shared/useReadsItself'
 import { plural } from '../../shared/words'
 import { buildDemo, demoFound, demoOpened } from '../data/demo'
 import { EMPTY, type Book, type Library, type Mine, type Note, type PastReading, type Want } from '../domain'
@@ -29,8 +30,6 @@ const SENT_TO = 'sent-to'
 /** Where each file of each book begins: only this device needs it, to place a note. */
 const STARTS = 'starts'
 export const DRIVE = 'handle:kobo'
-/** A reading this fresh isn't made again by itself. */
-const FRESH = 30 * 60_000
 /** Books whose files are opened before what they said is kept. */
 const AT_ONCE = 8
 const cover = (id: string) => `cover:${id}`
@@ -384,20 +383,7 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
     })
   }, [askThere, pickIt, read, store, toast])
   // The Kobo is there and the browser needn't ask: read it without being told to, once each time it is connected.
-  const readItself = useRef(false)
-  useEffect(() => { if (there === 'away') readItself.current = false }, [there])
-  useEffect(() => {
-    if (!ready || showing !== 'mine' || !settings.autoRead || there !== 'here' || !canRemember()) return
-    void (async () => {
-      if (readItself.current || abort.current) return
-      const last = libRef.current.reading?.at
-      if (!last || nowRef.current().getTime() - Date.parse(last) < FRESH) return
-      const h = await store.get<FileSystemDirectoryHandle>(DRIVE).catch(() => undefined)
-      if (!h || !(await atHand(h)) || readItself.current || showingRef.current !== 'mine') return
-      readItself.current = true
-      await read(async () => fromHandle(h), true)
-    })()
-  }, [ready, showing, settings.autoRead, store, read, there])
+  useReadsItself({ store, key: DRIVE, on: ready && showing === 'mine' && settings.autoRead, there, last: () => libRef.current.reading?.at, now, hold: () => !!abort.current || showingRef.current !== 'mine', read: (h) => read(async () => fromHandle(h), true) })
   const stopReading = useCallback(() => abort.current?.abort(), [])
 
   /* ── what you change ─────────────────────────────────────────────────── */

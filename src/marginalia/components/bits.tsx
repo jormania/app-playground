@@ -2,7 +2,7 @@ import { useId, type ReactNode } from 'react'
 import { BookOpen } from 'lucide-react'
 import { ConfirmModal } from '../../ds'
 import { canRemember } from '../../shared/drive'
-import { FolderButton } from '../../shared/FolderButton'
+import { Connected as Sign, DriveButton } from '../../shared/DriveStatus'
 import { useLibrary } from '../app/state'
 import { VERDICTS, type Book, type News, type Verdict } from '../domain'
 import { VERDICT_NAME } from '../store/schema'
@@ -23,25 +23,18 @@ export function Ask() {
 /** The button that reads the Kobo, and what it shows while it does. */
 export function ReadButton({ main = true }: { main?: boolean }) {
   const { reading, stopReading, readIt, showing } = useLibrary()
-  if (reading) {
-    const part = reading.total ? reading.done / reading.total : 0
-    return (
-      <div className={styles.progress} role="status">
-        <span><i style={{ width: `${(part * 100).toFixed(1)}%` }} /></span>
-        <p>{reading.what === 'books' ? <>Opening each book once: {reading.done} of {reading.total}. <em>{reading.name}</em></> : 'Reading what the Kobo remembers'} <button type="button" className={styles.link} onClick={stopReading}>Stop</button></p>
-      </div>
-    )
-  }
-  const plain = showing === 'mine' && !canRemember()
-  return <FolderButton className={main ? styles.main : styles.plain} onFiles={(f) => void readIt(f)} onPick={plain ? undefined : () => void readIt()}><BookOpen size={18} aria-hidden /> Read the Kobo</FolderButton>
+  return (
+    <DriveButton part={reading && (reading.total ? reading.done / reading.total : 0)} meter={(part) => <span><i style={{ width: `${(part * 100).toFixed(1)}%` }} /></span>} stop={stopReading} styles={styles}
+      says={reading?.what === 'books' ? <>Opening each book once: {reading.done} of {reading.total}. <em>{reading.name}</em></> : 'Reading what the Kobo remembers'}
+      className={main ? styles.main : styles.plain} onFiles={(f) => void readIt(f)} onPick={showing === 'mine' && !canRemember() ? undefined : () => void readIt()}>
+      <BookOpen size={18} aria-hidden /> Read the Kobo
+    </DriveButton>
+  )
 }
-/** In the top bar: is the Kobo connected? Only where the browser can know. */
+/** In the top bar: is the Kobo connected? */
 export function Connected() {
   const { there, askThere } = useLibrary()
-  if (!there) return null
-  if (there === 'unsure') return <button type="button" className={styles.there} data-there="unsure" title="Let the browser look whether the Kobo is connected" onClick={() => void askThere()}>Kobo?</button>
-  const says = there === 'here' ? 'The Kobo is connected' : 'The Kobo isn’t connected'
-  return <span className={styles.there} data-there={there} role="status" title={says}><span aria-hidden="true">{there === 'here' ? 'Kobo' : 'No Kobo'}</span><span className={styles.unseen}>{says}</span></span>
+  return <Sign there={there} ask={() => void askThere()} name="Kobo" styles={styles} />
 }
 
 /** What you thought of it: one of three words, or none. */

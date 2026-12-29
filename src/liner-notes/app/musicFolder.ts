@@ -1,22 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import type { KeyValueStore } from '../../shared/kvStore'
+import { EVERY, useFolderWatch, type FolderState } from '../../shared/useFolderWatch'
 import { ANSWERS, parseAnswers, type FromSkill } from '../lib/answers'
 import { alreadyFiled, readArrivals, type Arrival } from '../lib/arrivals'
 import type { HeardBefore } from '../lib/scan'
-import { allowed, canRemember, noteIn, peek } from '../lib/source'
+import { noteIn, peek } from '../lib/source'
 import { lookAt, OTHER_MUSIC, PACKED, stampAll, stampOf, type Stamped, type Standing } from '../lib/watch'
 
 export const MUSIC = 'handle:music'
 /** What each release's folder was at the last look, so that what came while the app was closed is seen to be new. */
 const STANDING = 'music:standing'
 const HEARD = 'music:heard'
-/** Between two looks. Behind another window the browser makes it a minute by itself. A large folder is given rest in proportion. */
-const EVERY = 4000
-const REST = 15
 
 export interface Folder {
-  /** `none`: not chosen yet. `unsure`: the browser would have to ask first. */
-  state: 'none' | 'unsure' | 'away' | 'here'
+  state: FolderState
   /** Music files that are still being copied in. */
   arriving: number
   /** Archives nobody has unpacked, and music that is neither MP3 nor FLAC. */
@@ -41,14 +38,12 @@ export function useMusicFolder(store: KeyValueStore, on: boolean, take: (t: Take
   const [folder, setFolder] = useState<Folder | null>(null)
   const calls = useRef({ take, hear })
   calls.current = { take, hear }
-  const busy = useRef<Promise<Folder['state']> | null>(null)
   const standing = useRef<Map<string, Standing> | null | undefined>(undefined)
   const taken = useRef('')
   const heardAt = useRef('')
 
-  const look = useCallback(async (asked: boolean): Promise<Folder['state']> => {
+  const look = useCallback(async (h: FileSystemDirectoryHandle | undefined, asked: boolean): Promise<FolderState> => {
     const say = (f: Folder) => { setFolder((was) => (JSON.stringify(was) === JSON.stringify(f) ? was : f)); return f.state }
-    const h = await store.get<FileSystemDirectoryHandle>(MUSIC).catch(() => undefined)
     if (!h) { standing.current = undefined; taken.current = ''; return say(NOT_YET) }
     const files = await peek(h, alreadyFiled)
     if (typeof files === 'string') return say({ ...NOT_YET, state: files })
@@ -79,31 +74,6 @@ export function useMusicFolder(store: KeyValueStore, on: boolean, take: (t: Take
     }
     return state
   }, [store])
-  /** One look at a time. Asked by a person, it waits for the one that is going on. */
-  const run = useCallback(async (asked: boolean): Promise<Folder['state']> => {
-    if (busy.current) { const r = await busy.current.catch(() => 'away' as const); if (!asked) return r }
-    const p = look(asked)
-    busy.current = p
-    try { return await p } finally { if (busy.current === p) busy.current = null }
-  }, [look])
-  const ask = useCallback(async () => { const h = await store.get<FileSystemDirectoryHandle>(MUSIC); if (h) await allowed(h); await run(false) }, [run, store])
-
-  useEffect(() => {
-    if (!on || !canRemember()) { setFolder(null); standing.current = undefined; taken.current = ''; heardAt.current = ''; return undefined }
-    let here = true
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const round = async () => {
-      clearTimeout(timer)
-      const t = Date.now()
-      await run(false).catch(() => {})
-      clearTimeout(timer)
-      if (here) timer = setTimeout(() => void round(), Math.max(EVERY, (Date.now() - t) * REST))
-    }
-    const back = () => { if (document.visibilityState === 'visible') void round() }
-    void round()
-    document.addEventListener('visibilitychange', back)
-    window.addEventListener('focus', back)
-    return () => { here = false; clearTimeout(timer); document.removeEventListener('visibilitychange', back); window.removeEventListener('focus', back) }
-  }, [on, run])
-  return { folder, now: useCallback(() => run(true), [run]), ask }
+  const { now, ask } = useFolderWatch(store, MUSIC, on, look, () => { setFolder(null); standing.current = undefined; taken.current = ''; heardAt.current = '' })
+  return { folder, now, ask }
 }
