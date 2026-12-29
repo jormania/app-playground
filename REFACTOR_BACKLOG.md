@@ -2708,7 +2708,7 @@ would then add one case, a `setActionHandler` that throws for `'stop'`, and the
 hook should still set the other four. No screenshots needed, since nothing on
 screen changes on a browser that supports every action.
 
-## R-041 — The Long Listen's `app/settings.ts` has no test, and it is what keeps demo mode out of production · `modernise` · `open`
+## R-041 — The Long Listen's `app/settings.ts` has no test, and it is what keeps demo mode out of production · `modernise` · `done 2026-12-29`
 
 **Impact:** none visible. Gives coverage to the 56 lines that hold the
 listener's Anthropic key and Notion token, and that decide whether the curator
