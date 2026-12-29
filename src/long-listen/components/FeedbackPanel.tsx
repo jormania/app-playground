@@ -95,6 +95,22 @@ export function FeedbackPanel({
   const [saving, setSaving] = useState(false)
 
   const said = targets.map((t) => ({ t, f: latestFeedback(feedback, t.id) })).filter(({ f }) => f.reaction || f.notes.length)
+  // The note being mended: whose it is and the words as they stand (29 December 2026).
+  const [mending, setMending] = useState<{ id: string; was: string; words: string } | null>(null)
+
+  async function mend() {
+    if (!mending?.words.trim()) return
+    setSaving(true)
+    try {
+      await journey.correctNote(mending.id, mending.was, mending.words)
+      setMending(null)
+      bump()
+    } catch (e) {
+      say(messageOf(e), 'danger')
+    } finally {
+      setSaving(false)
+    }
+  }
 
   async function save() {
     if (!reaction && !more && !note.trim()) return
@@ -120,11 +136,22 @@ export function FeedbackPanel({
 
   return (
     <div>
-      {said.map(({ t, f }) => (
+      {said.map(({ t, f }) => mending?.id === t.id ? (
+        <div key={t.id} className={s.feedback}>
+          <label className={s.feedbackQ} htmlFor={`mend-${t.id}`}>Your note</label>
+          <textarea id={`mend-${t.id}`} className={s.textarea} maxLength={MAX_ASK} value={mending.words} onChange={(e) => setMending({ ...mending, words: e.target.value })} disabled={saving} autoFocus />
+          <div className={s.actions}>
+            <button className={s.primaryButton} onClick={() => void mend()} disabled={saving || !mending.words.trim()}>{saving ? 'Keeping it…' : 'Keep the correction'}</button>
+            <button className={s.textButton} onClick={() => setMending(null)} disabled={saving}>Cancel</button>
+          </div>
+        </div>
+      ) : (
         <p key={t.id} className={s.said}>
           {targets.length > 1 && <span className={s.label}>{t.label} · </span>}
           {reactionLabel(f.reaction)}
-          {f.notes.length > 0 && <>{f.reaction ? ' — ' : ''}<q>{f.notes[f.notes.length - 1]}</q></>}
+          {f.notes.length > 0 && <>{f.reaction ? ' — ' : ''}<q>{f.notes[f.notes.length - 1]}</q>{' '}
+            <button type="button" className={`${s.textButton} ${s.inlineButton}`} onClick={() => setMending({ id: t.id, was: f.notes[f.notes.length - 1], words: f.notes[f.notes.length - 1] })} aria-label="Correct this note">Edit</button>
+          </>}
         </p>
       ))}
       {!open ? (

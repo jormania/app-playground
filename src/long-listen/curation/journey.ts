@@ -1212,6 +1212,23 @@ export class Journey {
   }
 
   /**
+   * A typo mended (29 December 2026, the owner's ask): the latest note said about `targetId` is rewritten in
+   * place, its reaction, its day and its reading into taste kept. A correction mends the words; a change of
+   * mind is a new thought. Returns the note as kept, or undefined when there was none to mend.
+   */
+  async correctNote(targetId: string, was: string, note: string): Promise<Feedback | undefined> {
+    const words = note.trim()
+    if (!words) return undefined
+    // The record holding the words shown: the latest with them, or the latest note when none matches exactly.
+    const notes = (await this.repo.feedback.all()).filter((f) => f.target.id === targetId && f.note).sort((a, b) => b.at.localeCompare(a.at))
+    const latest = notes.find((f) => f.note!.trim() === was.trim()) ?? notes[0]
+    if (!latest) return undefined
+    const mended: Feedback = { ...latest, note: words }
+    await this.repo.feedback.put(mended)
+    return mended
+  }
+
+  /**
    * Every sitting made beside a week's programme before evenings of their own
    * existed was filed into the week's thread, however far the evening strayed
    * from it ("Pulse, Voices, Light" under Northern Light). Once per device —
