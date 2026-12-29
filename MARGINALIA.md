@@ -43,8 +43,8 @@ To be looked at on the owner's Kobo the first time, and struck off here:
 - [ ] Finished dates are there (`LastTimeFinishedReading`), and those read long ago aren't all one day.
 - [ ] Covers come up for PDFs too: they are found by a hash of the image's id (`coverPaths`).
 - [ ] Manga is sorted as such, from CBZ and from EPUBs made of pictures.
-- [ ] Open Library answers from the live site: its shape is from its documentation, the site couldn't be reached while building. The names of
-  the rating fields (`ratings_average`, `ratings_count`) are from other people's documentation; without them no rating is shown.
+- [x] Open Library answers from the live site, ratings too (29 December 2026). It files a work under its first title and in its own script, so
+  `lib/openLibrary.ts` asks in free text and matches editions; a year resting on fewer than three editions isn't used.
 - [ ] *How it begins* shows the book's first words and not a preface or a note on the text (`beginningIn`).
 - [ ] *Find it in Calibre* opens Calibre at the book (`calibre://search/<library>?q=…`), on the computer that has Calibre.
 - [ ] On the phone, sharing a book's page to Marginalia opens *To find* with the title filled in.

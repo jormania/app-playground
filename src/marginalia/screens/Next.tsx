@@ -8,6 +8,7 @@ import { Cover } from '../components/Cover'
 import { LookInside } from '../components/LookInside'
 import { ToFind } from '../components/Wants'
 import { GENRES, PERIODS, type Genre, type Period, type Want } from '../domain'
+import { knowingOf } from '../lib/choose'
 import { sentenceEnds } from '../lib/epub'
 import { kindOf, periodFor, whenOf, whenWords, yearWords } from '../lib/kinds'
 import { deal, MOODS, NO_WISH, tasteOf, TIMES, weighAll, type Mood, type Time, type Wish } from '../lib/next'
@@ -83,7 +84,7 @@ export function Next({ open, given, taken }: { open: (id: string) => void; given
 const firstWords = (t: string) => { const line = t.replace(/\n/g, ' '); const end = sentenceEnds(line).find((n) => n >= 20); return end && end <= 170 ? line.slice(0, end) : `${line.slice(0, 150).replace(/\s+\S*$/, '')} …` }
 /** Beyond the Kobo: what else the authors you liked best wrote. Open Library is asked only on a press. */
 function Elsewhere() {
-  const { lib, showing, store, asking, toast, want } = useLibrary()
+  const { lib, today, showing, store, asking, toast, want } = useLibrary()
   const [ideas, setIdeas] = useState<Record<string, Idea[]>>({})
   const [busy, setBusy] = useState('')
   const best = useMemo(() => [...tasteOf(lib).authors].filter(([a, x]) => x.w >= 1 && !a.includes(', ')).sort((x, y) => y[1].w - x[1].w).slice(0, 8), [lib])
@@ -92,7 +93,7 @@ function Elsewhere() {
   const ask = async (author: string) => {
     setBusy(author)
     try {
-      const found = await moreBy(author, lib.books.filter((b) => b.author === author).map((b) => b.title), asking)
+      const found = await moreBy(author, lib.books.filter((b) => b.author === author).map((b) => ({ title: b.title, key: b.asked?.key })), knowingOf(lib, today).language, asking)
       const next = { ...ideas, [author]: found.slice(0, 12) }
       setIdeas(next)
       await store.set('ideas', next)
