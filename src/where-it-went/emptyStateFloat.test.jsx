@@ -98,4 +98,20 @@ describe('the float rule in index.css', () => {
     expect(block).not.toBeNull();
     expect(block[0]).toMatch(/\.flair-empty \.empty-state-icon \{\s*animation: none !important;/);
   });
+
+  it('also switches off the Add button pulse and the budget bar grow-in', () => {
+    const block = css.match(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\n\}/)[0];
+    const off = block.match(/([^{}]+)\{\s*animation: none !important;/g).join('\n');
+    for (const selector of [
+      '.flair-pulse .nav-add-btn:hover',
+      '.flair-pulse .nav-add-btn-classic:hover',
+      '.flair-budget .budget-bar-fill',
+      '.flair-budget .budget-bar-fill-large'
+    ]) {
+      expect(off).toContain(selector);
+    }
+    // The rules being guarded still exist, so the guard isn't pinning nothing.
+    expect(cssRules).toMatch(/\.flair-pulse \.nav-add-btn:hover[^{]*\{\s*animation: fab-pulse/);
+    expect(cssRules).toMatch(/\.flair-budget \.budget-bar-fill,[^{]*\{\s*animation: slideRight/);
+  });
 });

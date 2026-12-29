@@ -1736,8 +1736,9 @@ rendered and asserted to carry the hook, App's error state is checked as source,
 and the stylesheet is parsed to assert the animation hangs off that class and on
 nothing attribute- or `svg`-shaped.
 
-Not touched: the other flair animations (`fab-pulse`, `slideRight`) are still
-outside the reduced-motion block. Filed as a proposal rather than fixed here.
+Not touched here: the other flair animations (`fab-pulse`, `slideRight`). Since
+2026-12-29 (P-003) both are switched off inside the reduced-motion block too, and
+`emptyStateFloat.test.jsx` pins their selectors.
 
 ## The emoji are drawn (2026-12-21)
 
