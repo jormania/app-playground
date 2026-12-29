@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { EMPTY, type Album, type Library, type Todo } from '../domain'
 import { album, fileAt, mp3 } from './audio/fixtures/make'
-import { compare, readArrivals, suggest, undecided, weigh } from './arrivals'
+import { compare, readArrivals, seriesToVA, suggest, undecided, weigh } from './arrivals'
 import { brief, shoppingList } from './brief'
 import { openTroubles, twiceOver } from './checks'
 import { looksWrong, mergeReading, settle, sortedOut, wasOf } from './merge'
@@ -35,6 +35,32 @@ describe('names', () => {
     expect(suggest([{ artist: 'Ann' }, { artist: 'Ann feat. Bo' }])).toBe('Album')
     expect(suggest([{ albumArtist: 'Ann', artist: 'Bo' }, { albumArtist: 'Ann', artist: 'Cy' }, { albumArtist: 'Ann', artist: 'Di' }])).toBe('Album')
     expect(suggest([{ albumArtist: 'Various Artists', genre: 'Soundtrack' }])).toBe('OST')
+  })
+  it('moves a Late Night Tales still waiting under Album to VA, and nothing else (29 December 2026)', () => {
+    const lib = { albums: [], todos: [
+      todo({ id: 'a', title: 'Late Night Tales: Bonobo', artist: 'Bonobo' }),
+      todo({ id: 'b', title: 'LateNightTales - Air', artist: 'Various Artists; LateNightTales' }),
+      todo({ id: 'c', title: 'Harbour' }),
+      todo({ id: 'd', title: 'Late Night Tales: Four Tet', folder: 'Album/Four Tet/2004 - Late Night Tales' }),
+      todo({ id: 'e', title: 'Late Night Tales: Air', category: 'VA' }),
+    ] } as unknown as Library
+    const out = seriesToVA(lib)
+    expect(out.todos.map((t) => t.category)).toEqual(['VA', 'VA', 'Album', 'Album', 'VA'])
+    expect(out.todos[0].unsent).toBe(true)
+    expect(seriesToVA(out)).toBe(out)
+  })
+  it('sends every Late Night Tales, and any album mostly by others, to VA (29 December 2026)', () => {
+    const by = (albumArtist: string, album: string, ...artists: string[]) => artists.map((artist) => ({ albumArtist, album, artist }))
+    // A curator's volume: the album artist is the curator, the tracks are everyone else's.
+    expect(suggest(by('Bonobo', 'Late Night Tales: Bonobo', 'Nina Simone', 'Bonobo', 'Bibio', 'Grace Jones', 'Lapalux'))).toBe('VA')
+    expect(suggest(by('Groove Armada; LateNightTales, LateNightTales', 'LateNightTales - Groove Armada', 'Groove Armada'))).toBe('VA')
+    expect(suggest(by('Four Tet', 'Late Night Tales- Four Tet', 'Four Tet'))).toBe('VA')
+    expect(suggest([{ compilation: '1', artist: 'Ann', album: 'Mix' }])).toBe('VA')
+    expect(suggest(by('Ann', 'Mixed', 'Bo', 'Cy', 'Di', 'Ann'))).toBe('VA')
+    // One artist's record with guests, or a split of two, stays an album.
+    expect(suggest(by('Ann', 'Harbour', 'Ann', 'Ann feat. Bo', 'Ann (with Cy)', 'Ann ft. Di', 'Ann & Ed'))).toBe('Album')
+    expect(suggest(by('Ann / Bo', 'Split', 'Ann', 'Ann', 'Bo', 'Bo'))).toBe('Album')
+    expect(suggest(by('Ann', 'Harbour', 'Ann', 'Ann', 'Ann', 'Bo', 'Cy'))).toBe('Album')
   })
   it('knows an album by any of its spellings', () => {
     expect(sameKey('The Şoim', 'Harbour (Deluxe Edition)')).toBe(sameKey('soim', 'Harbour'))

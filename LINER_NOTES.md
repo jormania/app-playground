@@ -32,8 +32,12 @@ guide `public/liner-notes-guide.html`.
 
 **The player's top folders** (`CATEGORIES` in `domain.ts`): `Album/Artist/Year - Title`, `OST/Year - Title` (or `OST/Show/…`),
 `Classical/…` as agreed each time, and since 2026-12-29 `VA/Year - Title` (or `VA/Series/…`) for compilations, whose artist is
-Various Artists unless a series folder names it (`fromFolder`). A release is guessed VA by an album artist of Various Artists or VA, or,
-with none, by tracks from more than two artists (`suggest`, after OST and Classical); the skill guesses the same way. Notion's
+Various Artists unless a series folder names it (`fromFolder`). A release is guessed VA (`suggest`, after OST and Classical) by the
+compilation flag (TCMP, COMPILATION), an album artist of Various Artists or VA, a compilation series (`COMPILATION_SERIES`: **Late
+Night Tales always goes to VA**, the owner's word, and DJ-Kicks, Back to Mine, fabric and their like), many artists with few
+tracks by the album's own (`manyArtists`: four tracks or more, three lead artists or more, the album artist leading fewer than
+half, guests after "feat." not counted), or, with no album artist, more than two artists. The skill guesses the same way. A
+Late Night Tales job still waiting under Album is moved to VA when the app opens (`seriesToVA`). Notion's
 Category select takes the new option on the first row that carries it.
 
 ## The checks
@@ -154,4 +158,5 @@ whole list at once: `music.py jobs <file>` previews, `go` carries out and picks 
 `npm test -- src/liner-notes`. Most MP3s are made from nothing by `lib/audio/fixtures/make.ts`; the four files beside it are a few seconds of generated sound. No real music is in the repo.
 `store/fixtures/fakeNotion.ts` refuses what the real one would.
 - **VA, a fourth top folder (29 December 2026, the owner's ask).** Compilations by various artists go under `VA/Year - Title` (or `VA/Series/…`); see *The player's top folders* above. The `music-library` skill files them the same way (script version 7).
-- **Track names in OST and VA (29 December 2026, the owner's ask).** The `music-library` skill (script version 9) names a soundtrack's and a compilation's tracks `NN - Artist - Title`, by each track's own artist tag, said once when the title repeats it; with no artist tag it proposes the one in a `1-01 - Artist - Title` file name. Older soundtracks keep their names. The app reads albums by folder and tags, so it needed no change.
+- **Track names in OST and VA (29 December 2026, the owner's ask).** The `music-library` skill names a soundtrack's and a compilation's tracks `NN - Artist - Title`, by each track's own artist tag, said once when the title repeats it; with no artist tag it proposes the one in a `1-01 - Artist - Title` file name. Older soundtracks keep their names. The app reads albums by folder and tags, so it needed no change.
+- **Late Night Tales always to VA, and a stricter compilation guess (29 December 2026, the owner's word).** See *The player's top folders*: the compilation flag, a series title and `manyArtists` join the album-artist rule, in the app and the skill alike (script version 8 on the owner's account); jobs already waiting under Album for a series volume move to VA when the app opens (`seriesToVA`).

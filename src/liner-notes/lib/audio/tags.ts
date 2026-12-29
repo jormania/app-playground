@@ -12,6 +12,8 @@ export interface Tags {
   composer?: string
   conductor?: string
   work?: string
+  /** iTunes' and foobar's "part of a compilation" flag: TCMP, or COMPILATION in FLAC. "1" when set. */
+  compilation?: string
   picture?: boolean
 }
 /** Where the cover's bytes are, so that a reading takes one cover an album and not twelve. */

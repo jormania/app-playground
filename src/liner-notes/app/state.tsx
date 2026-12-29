@@ -11,7 +11,7 @@ import { oneTab as oneTabOf } from '../../shared/oneTab'
 import { buildDemo, demoArrivals, demoFound, demoPublished } from '../data/demo'
 import { EMPTY, type Album, type Library, type Reading, type Todo, type Trouble } from '../domain'
 import { newsWords, takeAnswers, type FromSkill, type Work } from '../lib/answers'
-import { alreadyFiled, jobFor, joined, readArrivals, takeUp, weigh, type Acted, type Arrival, type Weighed } from '../lib/arrivals'
+import { alreadyFiled, jobFor, joined, readArrivals, seriesToVA, takeUp, weigh, type Acted, type Arrival, type Weighed } from '../lib/arrivals'
 import { absent, checklist, twiceOver, TROUBLE } from '../lib/checks'
 import { albumKey, dayOf, looksWrong, mergeAlbum, mergePublished, mergeReading, reunite, settle, sortedOut } from '../lib/merge'
 import { useConnected } from './connected'
@@ -190,6 +190,7 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
     setShowing(s)
     setSawAll(s === 'demo' || !canRemember() || !!(await store.get<boolean>(SAW_ALL)))
     if (s === 'mine' && reunite(libRef.current) !== libRef.current) await change(reunite, s)
+    if (s === 'mine' && seriesToVA(libRef.current) !== libRef.current) await change(seriesToVA, s)
     setReady(true)
   }, [store, change])
   useEffect(() => {

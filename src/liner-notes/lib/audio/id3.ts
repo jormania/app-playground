@@ -5,7 +5,7 @@ import type { Picture, TagRead, Tags } from './tags'
 const FRAME: Record<string, keyof Tags> = {
   TIT2: 'title', TT2: 'title', TPE1: 'artist', TP1: 'artist', TPE2: 'albumArtist', TP2: 'albumArtist', TALB: 'album', TAL: 'album',
   TRCK: 'track', TRK: 'track', TPOS: 'disc', TPA: 'disc', TDRC: 'date', TYER: 'date', TYE: 'date', TDOR: 'originalDate', TORY: 'originalDate', TOR: 'originalDate',
-  TCON: 'genre', TCO: 'genre', TCOM: 'composer', TCM: 'composer', TPE3: 'conductor', TP3: 'conductor', TIT1: 'work', TT1: 'work',
+  TCON: 'genre', TCO: 'genre', TCOM: 'composer', TCM: 'composer', TPE3: 'conductor', TP3: 'conductor', TIT1: 'work', TT1: 'work', TCMP: 'compilation', TCP: 'compilation',
 }
 /** The genres people meet most; a number without a name here is left as nothing rather than guessed. */
 const GENRES: Record<number, string> = {
