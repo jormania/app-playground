@@ -2,7 +2,8 @@
 export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`
 /** Sizes in the billions a card is sold by, so they add up to what is printed on it. */
 export const gb = (bytes: number) => { const n = bytes / 1e9; return n >= 10 ? `${Math.round(n)} GB` : n >= 1 ? `${n.toFixed(1)} GB` : `${Math.round(bytes / 1e6)} MB` }
-export const hours = (secs: number) => { const m = Math.round(secs / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60 ? `${m % 60} min` : ''}`.trim() }
+/** A number and its unit stay on one line. */
+export const hours = (secs: number) => { const m = Math.round(secs / 60); return m < 60 ? `${m}\u00a0min` : `${Math.floor(m / 60)}\u00a0h${m % 60 ? ` ${m % 60}\u00a0min` : ''}` }
 const at = (day: string) => { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d) }
 export function dayWords(day: string, today: string): string {
   if (!/^\d{4}-\d\d-\d\d$/.test(day)) return ''

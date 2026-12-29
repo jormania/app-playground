@@ -32,6 +32,8 @@
   }
   .right {
     margin-left: 0;
+    /* A long label on a very narrow phone, or in large type: one under the other, never past the edge. */
+    flex-wrap: wrap;
   }
   .right > *,
   .left > * {

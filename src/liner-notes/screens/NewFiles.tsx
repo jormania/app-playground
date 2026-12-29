@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowRight, FolderSearch, ListPlus, TriangleAlert } from 'lucide-react'
 import { ChoiceChips, Field } from '../../ds'
 import { useNotes, type Edit } from '../app/state'
+import { albumHash } from '../app/nav'
 import { useWeighed } from '../app/weighed'
 import { Checklist, EveryFile, FolderButton, Panel, setWide } from '../components/bits'
 import { DrawnSleeve } from '../components/drawn'
@@ -10,6 +11,7 @@ import { Sleeve } from '../components/Sleeve'
 import { CATEGORIES, type Category } from '../domain'
 import { fits, isNamed, undecided, VERDICT, type Weighed } from '../lib/arrivals'
 import { KIND, toHandOver } from '../lib/brief'
+import { absent } from '../lib/checks'
 import { formatOf } from '../lib/quality'
 import { canRemember } from '../lib/source'
 import { gb, hours, list, plural } from '../lib/words'
@@ -115,7 +117,7 @@ function Release({ x, free, heard }: { x: Weighed; free: number; heard: (id: str
   const act = (
       <div className={styles.actions}>
         <button type="button" className={bad || no ? styles.plain : styles.main} disabled={!named} onClick={() => putOn([x])}>{c.kind === 'add' ? (bad ? 'Add it to the player anyway' : 'Add it to the player') : c.kind === 'fill' ? 'Add the missing tracks' : no || bad ? 'Replace the one you have anyway' : 'Replace the one you have'}</button>
-        <p className={styles.quiet}>{!named ? 'It needs an artist, a title and a year.' : bad ? `${plural(bad, 'thing')} to fix first, if you can.` : look ? `${plural(look, 'thing')} to look at. The rest is fine.` : 'All good.'}</p>
+        <p className={styles.quiet}>{!named ? 'It needs an artist, a title and a year.' : c.verdict === 'worse' ? 'You already have a better copy.' : c.verdict === 'same' ? 'It wouldn’t sound any better.' : bad ? `${plural(bad, 'thing')} to fix first, if you can.` : look ? `${plural(look, 'thing')} to look at. The rest is fine.` : 'All good.'}</p>
       </div>
   )
   return (
@@ -134,8 +136,16 @@ function Release({ x, free, heard }: { x: Weighed; free: number; heard: (id: str
       <Groove album={a} tall={44} />
       <Checklist checks={c.checks} />
       {a.files.length > 0 && <SoundTest test={sound.state} go={() => void sound.run(a.tracks, (t) => a.files.find((f) => f.path === (a.source ? `${a.source}/${t.file}` : t.file)))} />}
-      {!asks && act}
+      {!asks && !c.onPlayer && act}
       </div>
+      {c.onPlayer && (
+        <div>
+          <h3><a href={albumHash(c.onPlayer.id)}>The one you have</a></h3>
+          <p>{formatOf(c.onPlayer.tracks)}, {plural(c.onPlayer.tracks.length, 'track')}, {hours(totalSecs(c.onPlayer))}</p>
+          <Groove album={{ ...c.onPlayer, missing: absent(c.onPlayer).map((g) => g.key) }} tall={44} />
+          {act}
+        </div>
+      )}
       {asks && (
         <div>
         <div className={styles.form}>

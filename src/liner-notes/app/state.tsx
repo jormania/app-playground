@@ -706,7 +706,10 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
     const keys = await store.keys()
     await store.replace(showingRef.current === 'demo' ? [DEMO] : keys.filter((k) => k !== DEMO), [])
     open.current.clear()
-    if (showingRef.current === 'mine') known.current = null
+    // What is on screen goes with it: the new music that was found, what was typed over it, the skill’s progress.
+    edits.current.clear()
+    setNewFiles(null)
+    if (showingRef.current === 'mine') { known.current = null; working.current = null; setWork(null) }
     await load(showingRef.current)
   }, [store, load])
 

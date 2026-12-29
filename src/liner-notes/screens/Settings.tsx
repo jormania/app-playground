@@ -5,6 +5,7 @@ import { NotionPanel } from '../../shared/NotionPanel'
 import { parseNotionId } from '../../shared/notionId'
 import { SettingsLayout } from '../../shared/SettingsLayout'
 import { useNotes } from '../app/state'
+import { usePhone } from '../app/usePhone'
 import { EveryFile } from '../components/bits'
 import type { ThemeChoice } from '../app/theme'
 import { backupSource } from '../store/backup'
@@ -23,6 +24,8 @@ export function Settings({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t
   const { settings, updateSettings, showing, show, sync, syncNow, store, reload, erase, ask, toast, pickPlayer, readPlayer } = useNotes()
   const source = useMemo(() => backupSource(store, async () => { show('mine'); await reload() }), [store, reload, show])
   const on = connected(settings)
+  // The player and the Music folder are the computer's: a phone is only asked about the card.
+  const desk = !usePhone() && 'showDirectoryPicker' in globalThis
   return (
     <div className={styles.settings}>
       <h1 className={styles.title}>Settings</h1>
@@ -70,14 +73,14 @@ export function Settings({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t
           <SegmentedControl label="Look" value={theme} onChange={(v) => setTheme(v as ThemeChoice)} options={[{ value: 'system', label: 'Like my device' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
         </section>
         <section className={styles.panel}>
-          <h2>The player and your Music folder</h2>
+          <h2>{desk ? 'The player and your Music folder' : 'The player'}</h2>
           <SelectField label="Memory card" hint="So the app can work out how much room is left." value={settings.cardGb} onChange={(e) => updateSettings({ cardGb: Number(e.target.value) })}>
             {CARDS.map((c) => <option key={c} value={c}>{c} GB</option>)}
           </SelectField>
-          {'showDirectoryPicker' in globalThis && <SettingsToggle label="Read it when I open the app" hint="If it’s plugged in. When Chrome asks, choose “Allow on every visit”." checked={settings.autoRead} onChange={(e) => updateSettings({ autoRead: e.target.checked })} />}
-          {'showDirectoryPicker' in globalThis && <SettingsToggle label="Watch the Music folder" hint="While the app is open it looks there every few seconds. New music that’s good goes on your to-do list, and you see how the skill is getting on." checked={settings.watch} onChange={(e) => updateSettings({ watch: e.target.checked })} />}
-          {showing === 'mine' && 'showDirectoryPicker' in globalThis && <p className={styles.quiet}>Has the drive letter changed? <button type="button" className={styles.link} onClick={() => void pickPlayer()}>Choose the player again</button></p>}
-          {showing === 'mine' && 'showDirectoryPicker' in globalThis && <EveryFile onFiles={(f) => void readPlayer(f)}>Chrome quietly hides files with odd characters in their names. This finds those too. It may ask to “upload” them, but nothing leaves this computer.</EveryFile>}
+          {desk && <SettingsToggle label="Read it when I open the app" hint="If it’s plugged in. When Chrome asks, choose “Allow on every visit”." checked={settings.autoRead} onChange={(e) => updateSettings({ autoRead: e.target.checked })} />}
+          {desk && <SettingsToggle label="Watch the Music folder" hint="While the app is open it looks there every few seconds. New music that’s good goes on your to-do list, and you see how the skill is getting on." checked={settings.watch} onChange={(e) => updateSettings({ watch: e.target.checked })} />}
+          {showing === 'mine' && desk && <p className={styles.quiet}>Has the drive letter changed? <button type="button" className={styles.link} onClick={() => void pickPlayer()}>Choose the player again</button></p>}
+          {showing === 'mine' && desk && <EveryFile onFiles={(f) => void readPlayer(f)}>Chrome quietly hides files with odd characters in their names. This finds those too. It may ask to “upload” them, but nothing leaves this computer.</EveryFile>}
         </section>
       </SettingsLayout>
     </div>

@@ -93,7 +93,8 @@
   --out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --toast-offset: calc(92px + env(safe-area-inset-bottom));
 }
-@media (min-width: 1000px) { :root { --toast-offset: 24px; } }
+@media (max-height: 520px) and (max-width: 1179px) { :root { --toast-offset: calc(52px + env(safe-area-inset-bottom)); } }
+@media (min-width: 1180px) { :root { --toast-offset: 24px; } }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -169,6 +170,8 @@ body {
 :root [class*='_button_'][class*='_main_'] { border-color: transparent; border-radius: 22px; background: var(--wash); }
 :root [class*='_rows_'] > div { border-top: 0; }
 :root [class*='_page_'] [class*='_notice_'] { padding: 0; border: 0; }
+/* While a form is open it is said above it, not over its fields and buttons. */
+:root:has([role='dialog']) [role='status']:has(> [class*='_toast_']) { bottom: auto; top: calc(8px + env(safe-area-inset-top)); }
 /* What has just happened, and a question: they float, so it is a shade that lifts them, not a frame. */
 :root [role='status'] > [class*='_toast_'], :root [role='dialog'] { border-color: transparent; }
 :root [role='status'] > [class*='_toast_'] { border-radius: 22px; background: color-mix(in srgb, var(--color-surface-2) 90%, transparent); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: var(--shadow-lg); }

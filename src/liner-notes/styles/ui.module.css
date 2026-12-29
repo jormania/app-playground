@@ -22,7 +22,7 @@
 .tag:hover { color: var(--color-ink) !important; }
 .tag[data-state='failed'] { color: var(--color-warning) !important; font-weight: 600; }
 .wide { display: contents; }
-@media (max-width: 560px) { .wide { display: none; } }
+@media (max-width: 560px), (min-width: 1180px) and (max-width: 1299px) { .wide { display: none; } }
 @media (max-width: 460px) { .brand:not(:has(~ .icon:first-of-type)) span { display: inline; } .header:has(.there) .brand span { display: none; } }
 .icon { position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--color-muted) !important; cursor: pointer; transition: background 160ms ease; }
 .icon:hover { color: var(--color-ink) !important; background: var(--wash); }
@@ -52,12 +52,22 @@ button.there { cursor: pointer; }
 .tabs a { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 58px; padding: 0 4px; font-size: 0.78125rem; font-weight: 560; text-decoration: none; color: var(--color-muted); white-space: nowrap; transition: color 200ms ease; }
 .tabs a:hover, .tabs a[aria-current] { color: var(--color-ink); }
 .tabs a[aria-current] { font-weight: 680; }
+.tabs svg { flex: none; }
 .tabs b { position: absolute; top: 5px; left: calc(50% + 14px); font-size: 0.8125rem; font-weight: 700; line-height: 16px; font-variant-numeric: tabular-nums; color: var(--color-ink); }
-@media (min-width: 1000px) {
+/* A phone on its side has little height to give away. */
+@media (max-height: 520px) and (max-width: 1179px) {
+  .tabs a { flex-direction: row; gap: 8px; min-height: 44px; }
+  .tabs a svg { width: 17px; height: 17px; }
+  .tabs b { position: static; }
+  .tabs::before { inset: -26px 0 0; background: linear-gradient(transparent, var(--color-bg) 26px); }
+  .tabs > div { --step: calc((min(100vw - 28px, 560px)) / var(--n)); width: min(100%, 560px); }
+}
+/* Up there once the four fit between the name and what the bar says at its other end. */
+@media (min-width: 1180px) {
   .tabs { inset: calc(9px + env(safe-area-inset-top)) 0 auto; padding: 0; }
   .tabs::before { display: none; }
-  .tabs > div { --step: 132px; width: max-content; grid-template-columns: repeat(var(--n), 132px); }
-  .tabs > div::before { bottom: 0; left: 53px; }
+  .tabs > div { --step: 128px; width: max-content; grid-template-columns: repeat(var(--n), 128px); }
+  .tabs > div::before { bottom: 0; left: 51px; }
   .tabs a { flex-direction: row; gap: 8px; min-height: 46px; font-size: 0.9375rem; }
   .tabs a svg { width: 17px; height: 17px; }
   .tabs b { position: static; font-size: 0.875rem; }
@@ -96,7 +106,7 @@ button.there { cursor: pointer; }
 .panel[data-tone='needs'] > header > i:first-child { color: var(--sticker); }
 .panel[data-tone='main']::before { content: ''; position: absolute; z-index: -1; inset: -48px -60px; background: radial-gradient(closest-side, color-mix(in srgb, var(--lamp-soft) 46%, transparent), transparent); pointer-events: none; }
 .columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 88px; align-items: start; }
-@media (min-width: 900px) { .columns { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); } }
+@media (min-width: 900px) { .columns { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); } }
 
 .notice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 22px !important; font-size: 0.9375rem; }
 .notice > svg { flex: none; }
@@ -293,7 +303,8 @@ button.rowMain { cursor: pointer; }
 .deck > div { position: absolute; right: 0; top: 2%; width: auto; height: 96%; }
 .enlarge { position: absolute; left: 0; top: 0; height: 100%; aspect-ratio: 1; padding: 0; border: 0; background: none; cursor: zoom-in; }
 .enlarge .sleeve { box-shadow: var(--sleeve-shade), 10px 0 26px -8px rgba(0, 0, 0, 0.6); }
-@media (min-width: 900px) { .album header:has(.deck) { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 44px; } }
+@media (max-height: 520px) and (min-width: 600px) { .album header:has(.deck) { grid-template-columns: min(82vh, 48%) minmax(0, 1fr); gap: 28px; } .album header:has(.deck) h1 { font-size: 2rem; } }
+@media (min-width: 900px) and (min-height: 521px) { .album header:has(.deck) { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 44px; } }
 .groove { width: 100%; }
 .groove svg { display: block; }
 .groove g { cursor: pointer; transition: opacity 160ms ease; }
@@ -399,6 +410,10 @@ button.rowMain { cursor: pointer; }
 @media (max-width: 460px) { .release header { grid-template-columns: 84px 1fr; align-items: start; } }
 .verdict { justify-self: start; font-size: 0.875rem; font-weight: 640; color: var(--color-muted); }
 .verdict[data-verdict='worse'], .verdict[data-verdict='same'] { color: var(--color-warning); }
+/* What it would take the place of, across from it. */
+.release h3 { margin: 0; font-size: 1.1875rem; font-weight: 640; line-height: 1.2; }
+.release h3 a { display: inline-block; padding: 10px 0; margin: -10px 0; }
+.release h3 + p { margin-top: -12px; }
 .sought { font-size: 0.9375rem; font-weight: 700; }
 
 /* Two columns where there is room, each section whole. */

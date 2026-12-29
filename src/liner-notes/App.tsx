@@ -80,7 +80,7 @@ function Shell() {
         <div>
           <a href="#/player" className={styles.brand} aria-label="Liner Notes, to the player"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M2 4h3v16H2zM6.5 4H8v16H6.5zM9.5 4h4v16h-4zM15 4h1v16h-1zM20.5 4H22v16h-1.5z" /><path fill="var(--sticker)" d="M17.5 4H19v18.5h-1.5z" /></svg><span>Liner Notes</span></a>
           <Connected />
-          {showing === 'demo' ? <a href="#/settings" className={styles.tag}>Demo</a> : sync.state !== 'off' && <a href="#/settings" className={styles.tag} data-state={sync.state}>{sync.state === 'busy' ? (sync.total ? <><span className={styles.wide}>Saving to </span>Notion {sync.done}/{sync.total}</> : 'Notion…') : sync.state === 'failed' ? <>Notion<span className={styles.wide}>: not reached</span></> : 'Notion'}</a>}
+          {showing === 'demo' ? <a href="#/settings" className={styles.tag}>Demo</a> : sync.state !== 'off' && <a href="#/settings" className={styles.tag} data-state={sync.state}>{sync.state === 'busy' ? (sync.total ? `Notion ${sync.done}/${sync.total}` : 'Notion…') : sync.state === 'failed' ? <>Notion<span className={styles.wide}>: not reached</span></> : 'Notion'}</a>}
           <GuideLink href="/liner-notes-guide.html" className={styles.icon} />
           <a href="#/settings" className={styles.icon} aria-label="Settings" title="Settings" aria-current={screen === 'settings' ? 'page' : undefined}><SlidersHorizontal size={20} strokeWidth={1.8} aria-hidden /></a>
         </div>

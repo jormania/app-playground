@@ -44,7 +44,8 @@ export function Crate({ albums, twice, today, open }: { albums: Album[]; twice: 
   const target = useRef(first)
   const frame = useRef(0)
   const cards = useRef(new Map<number, HTMLElement>())
-  const size = Math.round(Math.max(172, Math.min(width * 0.54, 340)))
+  // A phone on its side is low: the sleeve, its name and the menu should all be in view. Asked with the width, not as the address bar comes and goes.
+  const size = useMemo(() => Math.round(Math.max(150, Math.min(width * 0.54, 340, window.innerHeight < 520 ? window.innerHeight * 0.42 : 340), Math.min(172, window.innerHeight * 0.42))), [width])
 
   const place = useCallback(() => { for (const [i, el] of cards.current) Object.assign(el.style, stand(i - pos.current, size), { zIndex: String(stand(i - pos.current, size).zIndex) }) }, [size])
   const run = useCallback(() => {
@@ -52,7 +53,8 @@ export function Crate({ albums, twice, today, open }: { albums: Album[]; twice: 
     setSettled(false)
     let t0 = performance.now()
     const step = (t: number) => {
-      const gone = Math.min(50, t - t0)
+      // A frame is stamped when it began, which can be before the press that asked for it.
+      const gone = Math.max(0, Math.min(50, t - t0))
       t0 = t
       const left = target.current - pos.current
       if (Math.abs(left) > FAR) pos.current = target.current - Math.sign(left) * FAR
@@ -186,14 +188,26 @@ function Fader({ albums, troubles, at, to, open }: { albums: Album[]; troubles: 
   }, [albums, width])
   const nearest = (clientX: number) => { const x = clientX - box.current!.getBoundingClientRect().left; return bars.reduce((best, b, i) => (Math.abs(b.x - x) < Math.abs(bars[best].x - x) ? i : best), 0) }
   const now = bars[Math.min(at, bars.length - 1)]
+  // A finger that only scrolls the page passes over it: it is pulled once it goes sideways, or pressed.
+  const touch = useRef<number | null>(null)
   const wrong = troubles.get(now.a.id)!
   return (
     <div
       ref={box} className={styles.fader} role="slider" tabIndex={0} aria-label="Every album on the player" aria-valuemin={1} aria-valuemax={bars.length} aria-valuenow={at + 1}
       aria-valuetext={`${[now.a.artist, now.a.title].filter(Boolean).join(', ')}. ${formatOf(now.a.tracks)}, ${plural(now.a.tracks.length, 'track')}${wrong.length ? `. ${wrong.map((c) => c.detail).join('. ')}` : ''}`}
       style={{ height: TALL + FOOT }}
-      onPointerDown={(e) => { if (e.button) return; e.currentTarget.setPointerCapture?.(e.pointerId); to(nearest(e.clientX)) }}
-      onPointerMove={(e) => { if (e.buttons) to(nearest(e.clientX)) }}
+      onPointerDown={(e) => {
+        if (e.button) return
+        if (e.pointerType === 'touch') { touch.current = e.clientX; return }
+        e.currentTarget.setPointerCapture?.(e.pointerId)
+        to(nearest(e.clientX))
+      }}
+      onPointerMove={(e) => {
+        if (touch.current !== null) { if (Math.abs(e.clientX - touch.current) < 6) return; touch.current = null; e.currentTarget.setPointerCapture?.(e.pointerId) }
+        if (e.buttons) to(nearest(e.clientX))
+      }}
+      onPointerUp={(e) => { if (touch.current !== null) { touch.current = null; to(nearest(e.clientX)) } }}
+      onPointerCancel={() => { touch.current = null }}
       onKeyDown={(e) => {
         const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[e.key]
         if (step) { e.preventDefault(); to(at + step) }

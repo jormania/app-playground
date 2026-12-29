@@ -23,7 +23,7 @@ import { todoFor } from '../lib/suggest'
 import { dayWords, gb, hours, list, plural } from '../lib/words'
 import { totalSecs } from '../lib/scan'
 import { backupSource } from '../store/backup'
-import { roomOn } from '../store/settings'
+import { connected, roomOn } from '../store/settings'
 import styles from '../styles/ui.module.css'
 import stage from '../styles/stage.module.css'
 
@@ -49,7 +49,11 @@ export function Player({ open, browse }: { open: (id: string) => void; browse: (
   const open_ = useMemo(() => new Map(here.map((a) => [a.id, openTroubles(a, twice)])), [here, twice])
   const source = useMemo(() => backupSource(store, reload), [store, reload])
   const { open: undecided } = useWeighed()
-  if (!here.length && !lib.todos.length) return <Start />
+  const banner = (
+    <SyncBanner offline={!online && sync.state !== 'off'} offlineNote="The list and your notes still work." pending={Math.max(0, unsent - sync.refused.length)} syncing={sync.state === 'busy'} failed={sync.error ?? sync.state === 'failed'} onRetry={() => void syncNow()}
+      stuck={sync.refused.map((x) => ({ ...x, actions: [{ label: 'Try again', onClick: () => void syncNow() }] }))} />
+  )
+  if (!here.length && !lib.todos.length) return <>{banner}<Start phone={phone} /></>
 
   const troubled = here.filter((a) => open_.get(a.id)!.length)
   const artists = new Set(here.map((a) => a.artist).filter(Boolean)).size
@@ -83,8 +87,7 @@ export function Player({ open, browse }: { open: (id: string) => void; browse: (
   )
   return (
     <>
-      <SyncBanner offline={!online && sync.state !== 'off'} offlineNote="The list and your notes still work." pending={Math.max(0, unsent - sync.refused.length)} syncing={sync.state === 'busy'} failed={sync.error ?? sync.state === 'failed'} onRetry={() => void syncNow()}
-        stuck={sync.refused.map((x) => ({ ...x, actions: [{ label: 'Try again', onClick: () => void syncNow() }] }))} />
+      {banner}
       {phone && <div className={styles.first}><Ask search={(query) => browse({ query })} /></div>}
       {here.length > 0 && <Crate albums={here} twice={twice} today={today} open={open} />}
       <section className={styles.hero}>
@@ -181,15 +184,25 @@ function Ask({ search }: { search: (q: string) => void }) {
 
 const EMPTY_CRATE = [['Tessera', 'Fold'], ['Paper Harbour', 'Breakwater'], ['Cold Orchard', 'Windfall'], ['Vera Lund', 'Attic Songs'], ['Ilse Korrin', 'Glasshouse'], ['Marlow Vane', 'Tin Parade'], ['The Quiet Ferries', 'Low Water']]
 /** Nothing read yet. */
-function Start() {
-  const { show, settings } = useNotes()
+function Start({ phone }: { phone: boolean }) {
+  const { show, sync, syncNow, settings, online } = useNotes()
+  const linked = connected(settings) || sync.state !== 'off'
+  const fetching = online && linked && (sync.state === 'busy' || sync.state === 'off')
+  const lost = linked && (!online || sync.state === 'failed')
+  const demo = <button type="button" className={styles.plain} onClick={() => show('demo')}><Disc3 size={18} aria-hidden /> Look at the demo first</button>
   return (
     <section className={styles.start}>
       <div className={stage.stage} aria-hidden="true" style={{ '--size': '210px' } as React.CSSProperties}><div className={stage.floor}>{EMPTY_CRATE.map(([artist, title], i) => <div key={title} className={stage.card} style={stand(i - 3, 210)}><span className={styles.sleeve}><DrawnSleeve artist={artist} title={title} /></span></div>)}</div></div>
+      {fetching ? <><h1>Getting your albums from Notion…</h1><p role="status">The first time takes a little while.</p></> : phone ? <>
+        <h1>{lost ? 'Notion can’t be reached just now.' : linked ? 'Nothing in Notion yet.' : 'Your player, on your phone.'}</h1>
+        <p>{lost ? 'Your albums show up here as soon as it can.' : linked ? 'Open Liner Notes on the computer and read the player there. What it finds shows up here.' : 'The player is read on your computer. Connect Notion here, and the same albums and to-do list show up on this phone.'}</p>
+        <div className={styles.actions}>{!linked ? <a className={styles.main} href="#/settings">Connect Notion</a> : lost && online && <button type="button" className={styles.main} onClick={() => void syncNow()}>Try again</button>}{demo}</div>
+      </> : <>
       <h1>Connect the player and let me read it.</h1>
       <p>Plug it in and choose its drive, usually F:. In a few minutes you’ll see every album, how good each copy is, and what’s missing or cut off. Nothing on the player is changed and nothing is uploaded.</p>
-      <div className={styles.actions}><ReadButton /><button type="button" className={styles.plain} onClick={() => show('demo')}><Disc3 size={18} aria-hidden /> Look at the demo first</button></div>
-      <p className={styles.quiet}>This works in Chrome or Edge on the computer the player is plugged into. {settings.notionToken ? '' : <>On your phone, <a href="#/settings">connect Notion</a> and the same list appears there.</>}</p>
+      <div className={styles.actions}><ReadButton />{demo}</div>
+      <p className={styles.quiet}>This works in Chrome or Edge on the computer the player is plugged into. {!linked && <>On your phone, <a href="#/settings">connect Notion</a> and the same list appears there.</>}</p>
+      </>}
     </section>
   )
 }

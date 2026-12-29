@@ -72,6 +72,59 @@ describe('the demo', () => {
   })
 })
 
+describe('starting over', () => {
+  it('takes the new music off the screen too', async () => {
+    await open()
+    await go('#/new')
+    press(/Check the Music folder/)
+    expect(await screen.findByRole('region', { name: 'Meridian' })).toBeTruthy()
+    await go('#/settings')
+    press('Reset the demo')
+    await go('#/new')
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Meridian' })).toBeNull())
+  })
+})
+
+describe('the fader', () => {
+  it('follows a finger that presses or goes sideways, not one that scrolls the page', async () => {
+    const wide = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400)
+    await open()
+    const fader = screen.getByRole('slider')
+    const at = () => fader.getAttribute('aria-valuenow')
+    const touch = (type: string, x: number, y: number) => { const e = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, buttons: type === 'pointerup' ? 0 : 1 }); Object.assign(e, { pointerType: 'touch', pointerId: 1 }); fireEvent(fader, e) }
+    const start = at()
+    touch('pointerdown', 5000, 10)
+    touch('pointermove', 5002, 80)
+    touch('pointercancel', 5002, 80)
+    expect(at()).toBe(start)
+    touch('pointerdown', 5000, 10)
+    touch('pointerup', 5000, 10)
+    await waitFor(() => expect(at()).toBe('34'))
+    touch('pointerdown', 5000, 10)
+    touch('pointermove', -5000, 10)
+    await waitFor(() => expect(at()).toBe('1'))
+    wide.mockRestore()
+  })
+})
+
+describe('on a phone', () => {
+  it('starts with Notion, not with a player it can’t read, and leaves out what is the computer’s', async () => {
+    localStorage.setItem('liner-notes:showing', '"mine"')
+    const real = window.matchMedia
+    window.matchMedia = ((q: string) => ({ matches: q.includes('coarse'), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} })) as unknown as typeof matchMedia
+    vi.stubGlobal('showDirectoryPicker', () => {})
+    try {
+      await open()
+      expect(screen.getByText('Your player, on your phone.')).toBeTruthy()
+      expect(screen.getByRole('link', { name: 'Connect Notion' }).getAttribute('href')).toBe('#/settings')
+      expect(screen.queryByRole('button', { name: /Read the player/ })).toBeNull()
+      await go('#/settings')
+      expect(screen.queryByText('Watch the Music folder')).toBeNull()
+      expect(screen.getByLabelText('Memory card')).toBeTruthy()
+    } finally { window.matchMedia = real; vi.unstubAllGlobals() }
+  })
+})
+
 describe('one finding', () => {
   it('goes away when it is checked again and solved, and says so when it is not', async () => {
     await open()
