@@ -54,7 +54,7 @@ named, not a page to browse for what's on. See its row below and Step 1c.
 | **Zile și Nopți** | Aggregator, always current | Fetch directly: `zilesinopti.ro/evenimente-bucuresti-weekend/` — no search needed |
 | **Recomandata** | Newsletter (Scena9/Fundația9), publishes Thu | Fetch `recomandata9.substack.com` to find the latest issue link, then fetch the article. Covers current week + upcoming events. Curated, editorial, highly relevant to Gabriel's taste. |
 | **Harta Muzeelor / Weekend Sessions** | Aggregator, always current | Fetch directly: `hartamuzeelor.ro/recomandari.html` — stable URL, no search needed. Focus: museums, galleries, guided tours, workshops, concerts in cultural venues. |
-| **Eventbook** | Box office — **confirmation only, scoped by Step 1c** | Still the authority for art-house film: the real title, the real showtime and a bookable link rather than a listing someone retyped. Use it to **CONFIRM or correct a film another source already named**. **Do NOT open a Marquee-covered venue's programme page as a discovery source** — most art-house cinemas are covered now (Elvire Popesco, Apollo111, Union, MȚR), and `eventbook.ro/program/<venue>` is the exact page Marquee's `eventbook` adapter reads, so browsing it here reproduces Marquee's output row for row. Check the Step 1c set before fetching any `eventbook.ro/program/…` URL; browse it only for a cinema that set did not exclude (e.g. Cinema Pro). **"Atenție! Toate intrările au fost folosite" is hidden ticket-scanner text on every Eventbook page, never a sold-out sign**: while a date has an *Add to cart* or *Choose seats* button, it is on sale. |
+| **Eventbook** | Box office — **confirmation only, scoped by Step 1c** | Still the authority for art-house film: the real title, the real showtime and a bookable link rather than a listing someone retyped. Use it to **CONFIRM or correct a film another source already named**. **Do NOT open a Marquee-covered venue's programme page as a discovery source** — most art-house cinemas are covered now (Elvire Popesco, Apollo111, Union, MȚR, Cinemateca Eforie), and `eventbook.ro/program/<venue>` is the exact page Marquee's `eventbook` adapter reads, so browsing it here reproduces Marquee's output row for row. Check the Step 1c set before fetching any `eventbook.ro/program/…` URL; browse it only for a cinema that set did not exclude (e.g. Cinema Pro). **"Atenție! Toate intrările au fost folosite" is hidden ticket-scanner text on every Eventbook page, never a sold-out sign**: while a date has an *Add to cart* or *Choose seats* button, it is on sale. |
 
 After retrieving all available sources:
 - Replace the entire content of the **Suggested events** Notion page with a `## DD luna YYYY` section containing a table of article links + a Zile și Nopți highlights block
@@ -156,6 +156,14 @@ still include it here — note in `Summary` that it's at a Marquee-covered venue
 easy to spot as a duplicate later if Marquee itself picks it up once the date comes into
 range. Ordinary, everyday programme items at an excluded venue are exactly the case this
 step exists to drop; leave those out.
+
+**A repertory cinema's retrospectives are its everyday rotation, not a special booking.**
+Cinemateca Eforie and Cinema Union (both Cinemateca Română) programme a month of
+retrospectives, cycles and classics at a time; that *is* what they always show. So a
+cycle, a director's retrospective or a restored classic there is never a carve-out case,
+however far ahead it is announced: leave it out, and Marquee shows it once it is ten days
+away. Only a genuine one-off outside the film programme (a festival gala with a guest, a
+launch, a concert in the hall) still qualifies.
 
 **Second carve-out — a venue's adapter reads one channel, not everything that happens
 there.** Control's `Adapter` is `eventbook` — it reads Control's Eventbook programme,
@@ -457,7 +465,7 @@ the online-only rule does, and a row he has hidden (`Dismissed`) stays hidden an
 - **Gallery openings and vernisaje of any size**, including one-evening ones
 - **Artist talks, portfolio nights, studio visits, open studios**
 - **Independent dance and choreography**, at venues Step 1c did not exclude. Theatre is not on this list: see "Theatre" below
-- **Film clubs, cinemateca screenings, embassy/institute programmes** (Institut Francais, Goethe, Cervantes, Institutul Polonez, British Council)
+- **Film clubs, Cinemateca screenings outside Cinemateca Eforie and Cinema Union (Marquee reads those two halls, Step 1c), embassy/institute programmes** (Institut Francais, Goethe, Cervantes, Institutul Polonez, British Council)
 - **University and institute public lectures** on art, architecture, urbanism, philosophy
 - **Record fairs, zine fairs, print sales, artist-book launches**
 - **Neighbourhood and community events with cultural character** — courtyard concerts, garden screenings
