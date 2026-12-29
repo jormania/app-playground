@@ -6,7 +6,7 @@
 import type { Chapter } from '../domain'
 import { plainText, yearIn } from './kobo'
 
-export interface FromFile { subjects: string[]; year?: number; words?: number; pages?: number; chapters: Chapter[]; /** Where every file of it begins, those that name no chapter too. */ starts?: [string, number][]; cover?: Blob; series?: string; seriesNo?: number; isbn?: string; language?: string }
+export interface FromFile { subjects: string[]; year?: number; words?: number; pages?: number; chapters: Chapter[]; /** Where every file of it begins, those that name no chapter too. */ starts?: [string, number][]; cover?: Blob; series?: string; seriesNo?: number; isbn?: string; language?: string; /** Its first paragraph or two. */ begins?: string }
 interface Entry { name: string; method: number; packed: number; size: number; at: number }
 
 const bytesOf = async (f: Blob, from: number, to: number) => new Uint8Array(await f.slice(from, to).arrayBuffer())
@@ -61,6 +61,25 @@ export function wordsIn(html: string): number {
   return (s.replace(/[\u3040-\u30ff\u3400-\u9fff]/g, ' ').match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu)?.length ?? 0) + Math.round(east / 2)
 }
 
+/** Where each sentence ends. "Mrs." and an initial don't end one. */
+export const sentenceEnds = (t: string) => [...t.matchAll(/(?<!(?:^|[^\p{L}])(?:Mrs?|Ms|Messrs|Dr|St|Prof|Rev|Capt|Col|Gen|Lt|No|vs|dl|dna|\p{Lu}))[.!?…]+[”"’»)]*(?=\s|$)/gu)].map((m) => m.index + m[0].length)
+/** What stands before a book begins, in the languages on this shelf. */
+const FRONT = /^\W*(front ?matter|cover|half ?title|title|copyright|(table of )?contents|dedicat|epigraph|also by|by the same|about|acknowledg|praise|imprint|colophon|foreword|preface|introduc|translator|editor|publisher|a? ?note|chronology|timeline|maps?\b|list of|series|newsletter|(the )?project gutenberg|cuprins|coperta|prefa|cuv[âa]nt|not[ăa]\b|dedica)/i
+/** The first paragraphs of one of its files, without the headings over them. */
+export function beginningIn(html: string): string {
+  const body = html.replace(/<head[\s\S]*?<\/head>/i, ' ').replace(/<(script|style|svg|h[1-6]|sup)\b[\s\S]*?<\/\1>/gi, ' ').replace(/\s+/g, ' ')
+  const all = (body.match(/<p\b[^>]*>[\s\S]*?<\/p>/gi) ?? body.match(/<div\b[^>]*>(?:(?!<div)[\s\S])*?<\/div>/gi) ?? []).map((p) => plainText(p).trim()).filter(Boolean)
+  // A number, a chapter's name or a date set as a paragraph is still a heading.
+  const from = all.findIndex((p) => p.split(/\s+/).length >= 12 || (p.split(/\s+/).length >= 3 && /[.!?…]["”’»]?$/.test(p) && p !== p.toUpperCase()))
+  if (from < 0) return ''
+  let out = ''
+  for (const p of all.slice(from)) { if (out.length >= 380) break; out += (out ? '\n' : '') + p }
+  if (out.length <= 760) return out
+  const cut = out.slice(0, 760)
+  const end = sentenceEnds(cut).at(-1) ?? 0
+  return end > 250 ? cut.slice(0, end) : `${cut.replace(/\s+\S*$/, '')} …`
+}
+
 export async function readFile(file: Blob, format: string): Promise<FromFile | null> {
   const zip = await zipOf(file)
   if (!zip) return null
@@ -100,11 +119,18 @@ export async function readFile(file: Blob, format: string): Promise<FromFile | n
     if (s !== undefined && !chapters.some((c) => c.file === at)) chapters.push({ title, at: Math.round(s * 1e4) / 1e4, file: at })
   }
   chapters.sort((a, b) => a.at - b.at)
+  let begins = ''
+  if (!drawn && words) {
+    const first = chapters.find((c) => !FRONT.test(c.title))?.file
+    const at = Math.max(0, first ? spine.indexOf(first) : counts.findIndex((n) => n >= 150))
+    for (const file_ of spine.slice(at, at + 4)) { begins = beginningIn(await read(file_)); if (begins.split(/\s+/).length >= 25) break }
+  }
   const cover = [...items.values()].find((i) => /cover-image/.test(i.props))?.at ?? items.get(meta('cover'))?.at ?? all(opf, 'reference').filter((r) => /cover/i.test(r.getAttribute('type') ?? '')).map((r) => join(base, r.getAttribute('href') ?? ''))[0] ?? [...zip.keys()].find((n) => /cover[^/]*$/i.test(n) && PICTURE.test(n))
   const isbn = said('identifier').map((s) => s.replace(/[^\dXx]/g, '')).find((s) => /^97[89]\d{10}$/.test(s))
   return {
     subjects: said('subject'), year: yearIn(said('date')[0] ?? ''), language: said('language')[0], isbn, chapters, starts: [...start].map(([f, s]) => [f, Math.round(s * 1e4) / 1e4]),
     series: meta('calibre:series') || undefined, seriesNo: Number(meta('calibre:series_index')) || undefined,
+    begins: begins || undefined,
     ...(drawn ? { pages: spine.length } : { words: words || undefined }),
     cover: await picture(file, zip, cover, read),
   }

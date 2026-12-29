@@ -1,7 +1,7 @@
 import { indexedDbStore, type KeyValueStore } from '../../shared/kvStore'
 import { readJson, writeJson } from '../../shared/storage'
 import { dayStamp, saveFile, type BackupSource, type SaveResult } from '../../shared/backup'
-import { EMPTY, type Book, type Library, type Note, type PastReading } from '../domain'
+import { EMPTY, type Book, type Library, type Note, type PastReading, type Want } from '../domain'
 import { countUnsent } from './notion'
 
 export const DB = 'marginalia'
@@ -12,13 +12,14 @@ export const CHANNEL = 'marginalia'
 
 /** Everything the library knows, without the covers: those come back with a reading, or from Notion. */
 export interface BackupFile { app: 'marginalia'; version: 1; exportedAt: string; library: Library }
-export const fileOf = (library: Library, now = new Date()): BackupFile | null => (library.books.length ? { app: 'marginalia', version: 1, exportedAt: now.toISOString(), library } : null)
+export const fileOf = (library: Library, now = new Date()): BackupFile | null => (library.books.length || library.wants.length ? { app: 'marginalia', version: 1, exportedAt: now.toISOString(), library } : null)
 
 const str = (x: unknown): x is string => typeof x === 'string'
 const words = (x: unknown): x is string[] => Array.isArray(x) && x.every(str)
 const isBook = (b: any): b is Book => b && str(b.id) && str(b.kobo) && str(b.title) && str(b.author) && str(b.added) && ['unread', 'reading', 'finished'].includes(b.status) && Number.isFinite(b.percent) && Number.isFinite(b.secsRead) && words(b.tags) && words(b.shelves) && b.mine && typeof b.mine === 'object'
   && (b.chapters === undefined || (Array.isArray(b.chapters) && b.chapters.every((c: any) => c && str(c.title) && Number.isFinite(c.at))))
 const isNote = (n: any): n is Note => n && str(n.id) && str(n.book) && str(n.text) && str(n.said) && str(n.on)
+const isWant = (w: any): w is Want => w && str(w.id) && str(w.title) && str(w.author) && str(w.on)
 const isPast = (r: any): r is PastReading => r && !Number.isNaN(Date.parse(r.at)) && Number.isFinite(r.books) && Array.isArray(r.news) && r.news.every((n: any) => n && str(n.what) && str(n.title) && str(n.said))
 
 export function parseBackup(raw: unknown): { ok: true; value: BackupFile } | { ok: false; error: string } {
@@ -34,6 +35,7 @@ export const restored = ({ library }: BackupFile): Library => ({
   ...EMPTY, ...library, past: Array.isArray(library.past) ? library.past.filter(isPast) : [],
   books: library.books.map((b) => ({ ...b, unsent: { ...b.unsent, facts: true, mine: true } })),
   notes: library.notes.map((n) => ({ ...n, unsent: true })),
+  wants: (Array.isArray(library.wants) ? library.wants.filter(isWant) : []).map((w) => ({ ...w, unsent: true })),
 })
 export const announce = () => { if (typeof BroadcastChannel === 'undefined') return; const c = new BroadcastChannel(CHANNEL); c.postMessage('changed'); c.close() }
 

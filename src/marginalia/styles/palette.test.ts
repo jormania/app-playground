@@ -27,10 +27,19 @@ describe('Marginalia’s palette', () => {
     // Your words, on the pencil's own wash.
     expect(ratio(hex(t['color-ink']), over(t['pencil-soft'], hex(t.page)))).toBeGreaterThan(4.5)
   })
-  it('has no strong colour of its own but the pencil, and never on a button', () => {
+  it.each([['light', light], ['dark', dark]])('can be read on the lit book, on the cloth and on the stamp, %s', (_, t) => {
+    for (const ground of ['lit-page', 'lit-low']) for (const ink of ['lit-ink', 'lit-muted', 'lit-faint', 'lit-pencil']) expect(ratio(hex(t[ink]), hex(t[ground])), `${ink} on ${ground}`).toBeGreaterThan(4.5)
+    // The weave and the hover lighten the cloth a little.
+    for (const ground of ['cloth', 'cloth-deep']) for (const ink of ['gilt', 'gilt-soft']) expect(ratio(hex(t[ink]), over('rgba(255, 240, 200, 0.17)', hex(t[ground]))), `${ink} on ${ground}`).toBeGreaterThan(4.5)
+    expect(ratio(hex(t.stamp), hex(t.page))).toBeGreaterThan(4.5)
+    // What was read of a book stands out from what wasn't.
+    expect(ratio(hex(t['color-accent']), hex(t['color-surface-2']))).toBeGreaterThan(3)
+  })
+  it('gives strong colour to the materials only, and never the pencil or the stamp to a button', () => {
     const strong = [...Object.entries(light), ...Object.entries(dark)].filter(([, v]) => { if (!/^#[0-9a-f]{6}$/i.test(v)) return false; const c = hex(v); return Math.max(...c) - Math.min(...c) > 60 }).map(([n]) => n)
-    expect([...new Set(strong)].filter((n) => !/warning|danger/.test(n))).toEqual(['pencil'])
-    for (const [, name, css] of sheets.matchAll(/\.(main|plain|small|link|tabs[^{]*|go)(?:\s*\{)([^}]*)\}/g)) expect(css, name).not.toMatch(/--pencil/)
+    expect([...new Set(strong)].filter((n) => !/^(cloth|gilt|wood|pencil|stamp|lit|rule|page-edge|color-(accent|warning|danger|success|ring))/.test(n))).toEqual([])
+    for (const [, name, css] of sheets.matchAll(/\.(main|plain|small|link|tabs[^{]*|go)(?:\s*\{)([^}]*)\}/g)) expect(css, name).not.toMatch(/--pencil|--stamp/)
+    expect([...sheets.matchAll(/([^{}]+)\{[^}]*--stamp/g)].map((m) => m[1].trim())).toEqual(['.slip time'])
   })
   it('has no text too small to read', () => {
     const sizes = [...sheets.matchAll(/font-size:\s*(?:clamp\()?([\d.]+)rem/g)].map((m) => Number(m[1]) * 16)

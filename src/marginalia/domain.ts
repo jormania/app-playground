@@ -24,7 +24,7 @@ export interface When { period: Period; year?: number; how: How }
 /** Where a chapter starts, as a part of the book (0 to 1). `file` is its file in the book, to find a bookmark by. */
 export interface Chapter { title: string; at: number; file?: string }
 /** What Open Library said of a book, on the day it was asked. Without a `key` it didn't know the book. */
-export interface Asked { on: string; key?: string; year?: number; subjects?: string[]; pages?: number }
+export interface Asked { on: string; key?: string; year?: number; subjects?: string[]; pages?: number; /** What its readers give it, out of 5, and how many of them. */ rating?: number; raters?: number }
 
 /** What you said. Never overwritten by a reading. */
 export interface Mine { type?: Type; genres?: Genre[]; year?: number; verdict?: Verdict; note?: string; /** Read elsewhere, or given up. */ status?: 'finished' | 'dropped'; /** On your own next pile. */ next?: boolean }
@@ -42,6 +42,8 @@ export interface Book {
   language?: string
   isbn?: string
   about?: string
+  /** How it begins: its first paragraph or two, out of the file. */
+  begins?: string
   /** EPUB, PDF, CBZ… */
   format: string
   /** Counted in the file itself; comics have pages instead. */
@@ -105,11 +107,14 @@ export interface Note {
 export type Happened = 'added' | 'back' | 'started' | 'moved' | 'finished' | 'again' | 'noted' | 'removed'
 /** One thing that happened between two readings. The title is kept, so the line stays when the book is forgotten. */
 export interface News { what: Happened; book: string; title: string; author: string; said: string; /** Seconds read, for a book that was read. */ secs?: number }
+/** A book you want and don't have. `found`: the day it turned up on the Kobo. */
+export interface Want { id: string; title: string; author: string; why?: string; link?: string; year?: number; on: string; found?: string; notionId?: string; unsent?: true; dropped?: true }
 export interface PastReading { at: string; first?: true; books: number; notes: number; news: News[] }
 export interface Library {
   version: 1
   books: Book[]
   notes: Note[]
+  wants: Want[]
   /** The last reading, and what the Kobo calls itself. */
   reading: { at: string; device: string } | null
   /** Newest first. */
@@ -117,4 +122,4 @@ export interface Library {
   /** What another device last read, by its word in Notion. */
   elsewhere?: { at: string }
 }
-export const EMPTY: Library = { version: 1, books: [], notes: [], reading: null, past: [] }
+export const EMPTY: Library = { version: 1, books: [], notes: [], wants: [], reading: null, past: [] }

@@ -10,12 +10,14 @@ export const SHOWING_KEY = 'marginalia:showing'
 
 export interface Settings {
   notionToken: string
-  /** The page the two databases are on. */
+  /** The page the three databases are on. */
   notionPage: string
   /** Read the Kobo when the app opens, if it is connected and the browser needn't ask. */
   autoRead: boolean
   /** Ask Open Library about new books by itself. Off until you have asked it once yourself. */
   askLibrary: boolean
+  /** The name of the library in Calibre, for a link to a book in it. '' gives none. */
+  calibre: string
 }
 export function loadSettings(): Settings {
   const s = readJson<Partial<Settings>>(SETTINGS_KEY, {})
@@ -24,6 +26,7 @@ export function loadSettings(): Settings {
     notionPage: typeof s.notionPage === 'string' ? parseNotionId(s.notionPage) || '' : '',
     autoRead: s.autoRead !== false,
     askLibrary: s.askLibrary === true,
+    calibre: typeof s.calibre === 'string' ? s.calibre : '',
   }
 }
 /** Written over whatever is there, so a field another version (or the Cabinet) keeps stays. */

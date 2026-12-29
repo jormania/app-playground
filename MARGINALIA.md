@@ -43,7 +43,11 @@ To be looked at on the owner's Kobo the first time, and struck off here:
 - [ ] Finished dates are there (`LastTimeFinishedReading`), and those read long ago aren't all one day.
 - [ ] Covers come up for PDFs too: they are found by a hash of the image's id (`coverPaths`).
 - [ ] Manga is sorted as such, from CBZ and from EPUBs made of pictures.
-- [ ] Open Library answers from the live site: its shape is from its documentation, the site couldn't be reached while building.
+- [ ] Open Library answers from the live site: its shape is from its documentation, the site couldn't be reached while building. The names of
+  the rating fields (`ratings_average`, `ratings_count`) are from other people's documentation; without them no rating is shown.
+- [ ] *How it begins* shows the book's first words and not a preface or a note on the text (`beginningIn`).
+- [ ] *Find it in Calibre* opens Calibre at the book (`calibre://search/<library>?q=…`), on the computer that has Calibre.
+- [ ] On the phone, sharing a book's page to Marginalia opens *To find* with the title filled in.
 
 ## Sorting
 
@@ -52,12 +56,34 @@ To be looked at on the owner's Kobo the first time, and struck off here:
 The period comes from what you set, then the author's life, then Open Library. *Set it right* can give an author's other
 books the same type and genres.
 
+## Insights
+
+What was read, where the interest is, how it is going: `lib/insights.ts` works all of it out of the library itself, so it is right after one
+reading and on a phone. The months, the comparison with last year and the years need the Kobo's finish dates. *Lately* is the last
+180 days: a book's time is spread evenly between its first day and its last. Nothing is said on too few books, and each threshold is beside its
+sentence. *Put down* means given up, or untouched for sixty days before 90%. `lib/choose.ts` uses the same figures for *Worth knowing*.
+
 ## What next
 
 Each unread book is weighed against the mood, the time, and what finished, loved and abandoned books say of authors and genres.
 Every point has a reason that can be said in words, and the reasons are shown. Later volumes of a series wait for the
 earlier ones. What is on the table stays while a book is put on the pile; a new wish or *Three others* deals again.
 *Not on the Kobo yet* asks Open Library what else a loved author wrote, when pressed.
+
+To choose with open eyes: the first words on each card, *Look inside* (the opening, what it is about, and what is worth knowing: the hours at
+your pace and rate, a volume you skipped, a length or a genre you tend to put down, readers' rating). Reasons are for a book; *Worth knowing* may speak against it.
+
+**To find** (`lib/wants.ts`) is what you want and don't have. A book gets there by hand, from an idea of Open Library's, or shared from another
+app (`share_target` in the manifest, a first guess to put right, always on your own list). It is ticked off when the same work turns up on the Kobo.
+
+## Links to other things
+
+Each opens the other app with a draft, and writes nothing there (INTEGRATION_ROADMAP.md, 3):
+
+- **Silva**: a passage with its source, through the address its share target reads. Silva's own Kobo import doesn't know it has that one, so
+  importing the same book there as well makes a second seed.
+- **Loom**: *Get the book: …*, through `?add=`.
+- **Calibre**: finds the book, once Settings has the library's name. No name, no link.
 
 ## Copying notes
 
@@ -71,11 +97,12 @@ On the device in IndexedDB `marginalia`, and in Notion when connected: `joins.da
 localStorage. The history of readings (`past`), and where each file begins (`starts`), stay on the device. The example
 (`data/demo.ts`) is invented, kept apart, and never sent.
 
-Two databases found by name on one page (`store/schema.ts` is the list of columns; the app adds a missing one):
+Three databases found by name on one page (`store/schema.ts` is the list of columns; the app adds a missing one):
 
 - **Marginalia — Books**, a row a book. *Verdict*, *My note*, *Read next*, *Type*, *Genres*, *Year* can be changed in Notion.
   *Set by me* says which of the last three are yours and not worked out. The description says when the Kobo was last read.
 - **Marginalia — Notes**, a row a mark, related to its book. *Star* and *Added later* can be changed there.
+- **Marginalia — To find**, a row a book wanted. It can be typed there too: a name is enough. These belong to no device, and the latest change wins.
 
 The facts belong to the device that read the Kobo last; what you say of a book goes everywhere (`store/notion.ts`). The rest (rows a
 query leaves out, two tabs, another page) works as in LINER_NOTES.md, from the same `src/shared/notionTables.ts`.
@@ -85,7 +112,11 @@ Live page: Dev → App Databases → [Marginalia](https://app.notion.com/p/445d3
 
 ## Look
 
-A reader's desk by a north window: cool paper, blue-black ink, an open book as thick on each side as the pages read and left, a shelf of
-spines, and a red pencil. The header of `styles/palette.css` rules it and `palette.test.ts` holds the contrast. Red means *your hand*
-(a mark, a note, a verdict) and nothing else. A spine is as wide as its book is long, creased when read, with a ribbon while it is being read.
-Literata for what was written, Instrument Sans for what the app says. A book without a cover gets a drawn jacket (`components/jacket.ts`), always the same one.
+One reading room at two hours: by **day** sun through tall panes, pale green walls, green cloth with gilt, an oak desk and shelves; by **night**
+the same room dark, in walnut and brass, with one lamp over the desk and the open book the brightest thing on the screen. The owner asked for
+character and for a day and a night that speak of books (2026-12-29). The header of `styles/palette.css` rules it and `palette.test.ts` holds the
+contrast. Red means *your hand* (a mark, a note, a verdict) and nothing else; the violet stamp is only the dates on the lending slip.
+The open book is as thick on each side as the pages read and left. A spine is as wide as its book is long, creased when read, with a ribbon while it is being read.
+Moods are bookmarks, picks are catalogue cards, months are piles of the books finished in them. The light never falls on the words.
+EB Garamond for titles, Literata for what was written, Instrument Sans for what the app says. A book without a cover gets a drawn jacket
+(`components/jacket.ts`), always the same one.

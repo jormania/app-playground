@@ -4,6 +4,7 @@
  * gives has a reason that can be said in words, and the reasons are what is shown.
  */
 import type { Book, Genre, Library, Period, Type } from '../domain'
+import { habitsOf, lengthOf } from './insights'
 import { isSure, kindOf, whenOf } from './kinds'
 import { paceOf, pagesOf, secsFor, statusOf, roundTime } from './shelf'
 import { hours } from '../../shared/words'
@@ -58,6 +59,7 @@ const monthWords = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateStri
 export function weighAll(lib: Library, wish: Wish, today: string): Pick[] {
   const taste = tasteOf(lib)
   const { wpm, yours } = paceOf(lib.books)
+  const habits = habitsOf(lib, today)
   const mood = wish.mood ? (MOODS[wish.mood] as { name: string; types: Partial<Record<Type, number>>; genres: Partial<Record<Genre, number>>; long: number; periods?: Partial<Record<Period, number>> }) : null
   const inSeries = (b: Book, no: number) => lib.books.find((x) => x.series === b.series && x.seriesNo === no && x.id !== b.id)
   return lib.books.flatMap((b): Pick[] => {
@@ -101,6 +103,12 @@ export function weighAll(lib: Library, wish: Wish, today: string): Pick[] {
     if (b.mine.next) say(2.5, 'You put it on your next pile')
     if (stale) say(1.2, `You stopped at ${b.percent}% in ${monthWords(b.lastRead!)}`)
     else { const m = months(b.added, today); if (m >= 12) say(Math.min(1, m / 36), `It’s been waiting since ${monthWords(b.added)}`); else if (m <= 1) say(0.4, 'It’s new here') }
+    // What others thought tips a balance, no more; and a long one weighs less with someone who puts long ones down.
+    const [stars, raters] = [b.asked?.rating, b.asked?.raters ?? 0]
+    if (stars && raters >= 20) { const p = Math.max(-0.6, Math.min(0.8, (stars - 3.7) * 1.2)); if (stars >= 4.2) say(p, `Open Library’s readers give it ${stars.toFixed(1)} out of 5`); else score += p }
+    const long = lengthOf(b)
+    const tried = long && habits.lengths.get(long)
+    if (tried && tried.left >= 2 && tried.left >= tried.done) score -= 0.6
     if (secs) why.push([wish.time === 'any' ? 0.3 : 0.9, `About ${hours(roundTime(secs))}${stale ? ' left' : ''}${yours ? ' at your pace' : ''}`])
     else { const p = pagesOf(b); if (p) why.push([0.2, `${p} pages`]) }
     return [{ book: b, score, why: why.sort((x, y) => y[0] - x[0]).slice(0, 3).map(([, t]) => t) }]

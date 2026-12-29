@@ -34,3 +34,13 @@ export function manyNotes(lib: Library, notes: Note[]): Copied {
   })
   return { plain: books.map((x) => x.plain).join('\n\n\n'), html: books.map((x) => x.html).join('') }
 }
+
+/**
+ * Silva opened with the passage in its field, to look at and keep: nothing is written there from here. Silva reads
+ * `text` and `title` (its lib/sharedIntake.ts). A passage too long for an address isn't offered; it can be copied.
+ */
+export function toSilva(n: Note, b: Book | undefined): string | null {
+  const text = n.text || n.said
+  const url = `/silva-react.html?${new URLSearchParams({ text, ...(b ? { title: `${b.title}${b.author ? `, ${b.author}` : ''}` } : {}) })}`
+  return text && url.length < 6000 ? url : null
+}

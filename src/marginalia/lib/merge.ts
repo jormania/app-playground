@@ -12,6 +12,8 @@ import type { Book, Chapter, Library, News, Note, PastReading } from '../domain'
 import type { FromFile } from './epub'
 import { chapterName, fileIn, isComic, type FromCalibre, type KoboBook, type KoboLibrary, type KoboNote } from './kobo'
 import { plural } from '../../shared/words'
+import { sameWork } from './openLibrary'
+import { settle } from './wants'
 
 /** Where each file of a book begins (0 to 1): how a place on the Kobo becomes a place in the book. */
 export type Starts = Record<string, [string, number][]>
@@ -141,9 +143,13 @@ export function mergeReading(lib: Library, found: Found, now: Date): { library: 
   const kept = new Set(notes.map((n) => n.id))
   const lost = lib.notes.filter((n) => !kept.has(n.id)).map((n): Note => (n.gone ? n : { ...n, gone: day, unsent: true }))
 
+  const wants = settle(lib.wants, all, day)
+  const arrived = new Set(wants.filter((w, i) => w.found && !lib.wants[i].found).map((w) => all.find((b) => !b.gone && sameWork(b, w))?.id))
+  for (const n of news) if (n.what === 'added' && arrived.has(n.book)) n.said = 'It was on your list to find'
+
   const reading: PastReading = { at: now.toISOString(), ...(first ? { first: true as const } : {}), books: books.length, notes: notes.length, news: inOrder(news) }
   return {
-    library: { ...lib, books: all, notes: [...notes, ...lost], reading: { at: reading.at, device: found.device }, past: first || news.length ? [reading, ...lib.past].slice(0, KEEP) : lib.past },
+    library: { ...lib, books: all, notes: [...notes, ...lost], wants, reading: { at: reading.at, device: found.device }, past: first || news.length ? [reading, ...lib.past].slice(0, KEEP) : lib.past },
     reading, missing,
   }
 }
@@ -160,7 +166,7 @@ export function applyFile(lib: Library, id: string, f: FromFile | null, bytes: n
   const at = book.status === 'reading' && bookmark ? placeIn(fileIn(bookmark, book.kobo), undefined, starts, chapters).chapter : undefined
   const next: Book = clean({
     ...book, bytes, chapters, chapter: at ?? book.chapter, words: f?.words ?? (isComic(book.format) ? undefined : book.words), pages: f?.pages ?? book.pages, tags: book.tags.length ? book.tags : f?.subjects ?? [], editionYear: book.editionYear ?? f?.year,
-    series: book.series ?? f?.series, seriesNo: book.seriesNo ?? (book.series ? undefined : f?.seriesNo), language: book.language ?? f?.language, isbn: book.isbn ?? f?.isbn,
+    series: book.series ?? f?.series, seriesNo: book.seriesNo ?? (book.series ? undefined : f?.seriesNo), language: book.language ?? f?.language, isbn: book.isbn ?? f?.isbn, begins: f?.begins ?? book.begins,
   })
   if (facts(next) !== facts(book)) next.unsent = { ...next.unsent, facts: true }
   const by = new Map(from.map((n) => [n.id, n]))

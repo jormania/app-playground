@@ -7,13 +7,15 @@ import { usePhone } from '../../shared/usePhone'
 import { useLibrary } from '../app/state'
 import { BookCard } from '../components/BookCard'
 import { NewsList, ReadButton, Section } from '../components/bits'
+import { Desk } from '../components/Desk'
 import { OpenBook } from '../components/OpenBook'
 import { Passage } from '../components/Passage'
 import { Shelf, type Stretch } from '../components/Shelf'
 import { PERIODS, type Book } from '../domain'
+import { doneBy, rateOf } from '../lib/insights'
 import { periodFor } from '../lib/kinds'
 import { dayOf } from '../lib/merge'
-import { atYear, countUp, lastTouched, paceOf, passageOf, statusOf, type Filter, type Tally } from '../lib/shelf'
+import { atYear, lastTouched, paceOf, passageOf, secsFor, statusOf, type Filter } from '../lib/shelf'
 import { backupSource } from '../store/backup'
 import { connected } from '../store/settings'
 import styles from '../styles/ui.module.css'
@@ -46,10 +48,12 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
   const order = chosen ?? (books.filter(periodFor).length * 2 >= books.length ? 'written' : 'author')
   const pace = useMemo(() => paceOf(lib.books), [lib.books])
   const stretches = useMemo(() => stand(books, order), [books, order])
-  const counts = useMemo(() => countUp(books), [books])
   if (!lib.books.length) return <Start />
   const now = books.filter((b) => statusOf(b) === 'reading').sort((a, b) => lastTouched(b).localeCompare(lastTouched(a)))
   const [front, ...others] = now
+  const [rate, togo] = [rateOf(lib, today), front && secsFor(front, pace.wpm, true)]
+  const ends = rate && togo ? doneBy(togo, rate, today) : undefined
+  const by = ends && new Date(`${ends}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })
   const [read, unread] = [books.filter((b) => statusOf(b) === 'finished').length, books.filter((b) => statusOf(b) === 'unread').length]
   const news = lib.past.find((r) => r.news.length)
   const passage = passageOf(lib.notes.filter((n) => n.book !== front?.id), today)
@@ -59,44 +63,24 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
     <>
       <div className={styles.bar}>
         {(!phone || showing === 'demo') && <ReadButton />}
-        {when && <p>{lib.reading && lib.reading.at === when ? lib.reading.device : 'Your Kobo'} was last read {dayWords(dayOf(new Date(when)), today)}{!online && ', and you’re offline'}. <a href="#/history">History</a></p>}
+        {when && <p>{lib.reading && lib.reading.at === when ? lib.reading.device : 'Your Kobo'} was last read {dayWords(dayOf(new Date(when)), today)}{!online && ', and you’re offline'}. <a href="#/insights">How your reading looks</a></p>}
       </div>
-      {front ? <OpenBook book={front} notes={lib.notes.filter((n) => n.book === front.id)} open={open} pace={pace} /> : (
+      <Desk>{front ? <OpenBook book={front} notes={lib.notes.filter((n) => n.book === front.id)} open={open} pace={pace} by={by} /> : (
         <div className={styles.nothing}><h1>Nothing is open just now</h1><p>{unread ? `${plural(unread, 'book')} on the Kobo ${unread === 1 ? 'is' : 'are'} waiting.` : 'You’ve read everything on it.'} <a href="#/next">What to read next</a></p></div>
-      )}
+      )}</Desk>
       <BackupReminder app="marginalia" source={source} worth={showing === 'mine' && lib.books.length > 0 && sync.state === 'off'} what="your books, your notes and what you said of them" />
       <div className={styles.columns}>
-        {news && <Section title={news === lib.past[0] && dayOf(new Date(news.at)) === today ? 'Since last time' : 'What changed'} side={<span className={styles.quiet}>{dayWords(dayOf(new Date(news.at)), today)}</span>}><NewsList news={news.news.slice(0, 12)} books={lib.books} open={open} />{news.news.length > 12 && <a href="#/history" className={styles.go}>All of it</a>}</Section>}
+        {news && <Section title={news === lib.past[0] && dayOf(new Date(news.at)) === today ? 'Since last time' : 'What changed'} side={<span className={styles.quiet}>{dayWords(dayOf(new Date(news.at)), today)}</span>}><NewsList news={news.news.slice(0, 12)} books={lib.books} open={open} />{news.news.length > 12 && <a href="#/insights" className={styles.go}>All of it</a>}</Section>}
         {others.length > 0 && <Section title="Also open"><div className={styles.also}>{others.slice(0, 6).map((b) => <BookCard key={b.id} book={b} open={open} extra={`${b.percent}%, ${dayWords(lastTouched(b), today)}`} />)}</div>{others.length > 6 && <button type="button" className={styles.link} onClick={() => browse({ status: 'reading' })}>All {others.length}</button>}</Section>}
       </div>
       <Section className={styles.wideSection} title={plural(books.length, 'book')} side={<label className={styles.order}><span>By</span><select value={order} onChange={(e) => setOrder(e.target.value as Order)} aria-label="Order of the shelf">{Object.entries(ORDERS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>}>
         <p className={styles.quiet}>You’ve read {read}, the ones with a creased spine. {unread} {unread === 1 ? 'hasn’t' : 'haven’t'} been opened.{thisYear > 0 && ` ${thisYear} finished this year.`}</p>
         <Shelf stretches={stretches} open={open} />
       </Section>
-      <Section title="What you have">
-        <div className={styles.have}>
-          <Tallies name="Type" of={counts.types} pick={(type) => browse({ type })} rest={counts.unsorted ? <button type="button" className={styles.link} onClick={() => browse({ only: 'unsorted' })}>{counts.unsorted} not sorted yet</button> : null} />
-          <Tallies name="Genre" of={counts.genres.slice(0, 10)} pick={(genre) => browse({ genre })} />
-          <Tallies name="Written" of={counts.periods} pick={(period) => browse({ period })} rest={counts.undated ? <button type="button" className={styles.link} onClick={() => browse({ only: 'undated' })}>{counts.undated} with no sure date</button> : null} />
-        </div>
-      </Section>
       <Catalogue />
       {passage && <Section title="You once marked"><div className={styles.again}><Passage note={passage} book={lib.books.find((b) => b.id === passage.book)} open={open} quiet /></div></Section>}
       {showing === 'mine' && !connected(settings) && lib.notes.length > 0 && <p className={styles.quiet}>This is only on this device. <a href="#/settings">Connect Notion</a> to have it on your phone as well.</p>}
     </>
-  )
-}
-/** How many of each, as a bar whose dark part is what you have read. */
-function Tallies<T extends string>({ name, of, pick, rest }: { name: string; of: Tally<T>[]; pick: (x: T) => void; rest?: React.ReactNode }) {
-  const most = Math.max(1, ...of.map((t) => t.n))
-  return (
-    <div>
-      <h3>{name}</h3>
-      <ul className={styles.tallies}>
-        {of.map((t) => <li key={t.name}><button type="button" onClick={() => pick(t.name)} aria-label={`${t.name}: ${t.n}, ${t.read} read`}><span>{t.name}</span><i style={{ width: `${(t.n / most) * 100}%` }}><i style={{ width: `${(t.read / t.n) * 100}%` }} /></i><b>{t.n}</b></button></li>)}
-      </ul>
-      {rest}
-    </div>
   )
 }
 /** Books Open Library hasn't been asked about: what it would add, and what it is told. */

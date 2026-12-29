@@ -28,7 +28,8 @@ Cabinet only reads them, and calls neither Notion nor Claude.
 ## 3. From one app to the next
 
 **Now.** Radar-B, Marquee and Wanderlist hand each other the day, the kind and the event
-([`src/city/handoff.js`](src/city/handoff.js)). Nothing else does.
+([`src/city/handoff.js`](src/city/handoff.js)). Marginalia hands a passage to **Silva** and a book to get to **Loom**, and takes a
+shared book itself (2026-12-29, [`MARGINALIA.md`](MARGINALIA.md)). Nothing else does.
 
 **The idea.** Four more, each useful on its own, in this order of worth:
 - Wanderlist → **The Long Listen**: a concert on the list becomes "prepare for this concert".

@@ -4,24 +4,31 @@ import { ChoiceChips, Field, Modal, ModalFooter, SelectField, SettingsToggle } f
 import { Dictated } from '../../shared/Dictated'
 import { copyRich } from '../../shared/share'
 import { dayWords, hours, plural } from '../../shared/words'
+import { usePhone } from '../../shared/usePhone'
 import { useLibrary } from '../app/state'
 import { Section, VerdictPicker } from '../components/bits'
 import { Cover } from '../components/Cover'
 import { ForeEdge } from '../components/ForeEdge'
+import { Beginning, Knowing } from '../components/LookInside'
 import { Passage } from '../components/Passage'
 import { GENRES, TYPES, type Book, type Genre, type Note, type Type } from '../domain'
 import { isSure, kindOf, whenOf, whenWords, yearWords } from '../lib/kinds'
+import { inCalibre } from '../lib/calibre'
+import { knowingOf, languageName, ratingWords, worthKnowing } from '../lib/choose'
 import { manyNotes } from '../lib/copy'
 import { inBookOrder, pagesOf, paceOf, roundTime, secsFor, statusOf, type Filter } from '../lib/shelf'
 import styles from '../styles/ui.module.css'
 
 export function BookPage({ book: b, back, beside, step, open, browse }: { book: Book; back: () => void; beside: { at: number; of: number; before?: string; after?: string } | null; step: (id: string) => void; open: (id: string) => void; browse: (f: Partial<Filter>) => void }) {
-  const { lib, today, say, forget, forgetNotes, ask, toast, lookUp, looking, showing } = useLibrary()
+  const { lib, today, say, forget, forgetNotes, ask, toast, lookUp, looking, showing, settings } = useLibrary()
+  const phone = usePhone()
   const [editing, setEditing] = useState(false)
   const notes = inBookOrder(lib.notes.filter((n) => n.book === b.id))
   const lost = notes.filter((n) => n.gone && !b.gone)
   const [k, w, status, pages, pace] = [kindOf(b), whenOf(b), statusOf(b), pagesOf(b), paceOf(lib.books)]
   const secs = secsFor(b, pace.wpm, status === 'reading')
+  const calibre = !phone && !b.gone ? inCalibre(settings.calibre, b) : null
+  const know = status === 'finished' ? [] : worthKnowing(b, lib, knowingOf(lib, today))
   const more = lib.books.filter((x) => x.id !== b.id && !x.gone && (b.series ? x.series === b.series : b.author && x.author === b.author)).sort((x, y) => (x.seriesNo ?? 0) - (y.seriesNo ?? 0))
   const byAuthor = b.series ? lib.books.filter((x) => x.id !== b.id && !x.gone && b.author && x.author === b.author && x.series !== b.series) : []
   const to = (n: Note) => { const el = document.getElementById(`note-${n.id}`); el?.scrollIntoView?.({ behavior: matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); el?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true }) }
@@ -71,6 +78,12 @@ export function BookPage({ book: b, back, beside, step, open, browse }: { book: 
           <div className={styles.passages}>{notes.map((n) => <Passage key={n.id} note={n} />)}</div>
         </Section>
       )}
+      {(b.begins || know.length > 0) && (
+        <div className={styles.columns}>
+          {b.begins && <Section title="How it begins"><Beginning text={b.begins} /></Section>}
+          {know.length > 0 && <Section title="Worth knowing"><Knowing of={know} /></Section>}
+        </div>
+      )}
       <div className={styles.columns}>
         {b.about && <Section title="About it"><About text={b.about} /></Section>}
         <Section title="The copy">
@@ -78,10 +91,12 @@ export function BookPage({ book: b, back, beside, step, open, browse }: { book: 
             {([
               ['Length', [pages && plural(pages, 'page'), secs && status !== 'finished' && `about ${hours(roundTime(secs))}${status === 'reading' ? ' left' : ''}`].filter(Boolean).join(', ')],
               ['Time read', b.secsRead >= 60 ? hours(b.secsRead) : ''], ['Put on', dayWords(b.added, today)], ['Started', b.started && dayWords(b.started, today)], ['Finished', b.finished && dayWords(b.finished, today)],
-              ['Collections', b.shelves.join(', ')], ['Language', languageOf(b.language)], ['Publisher', b.publisher], ['Format', b.format], ['Tags', b.tags.slice(0, 12).join(', ')],
+              ['Collections', b.shelves.join(', ')], ['Language', languageName(b.language)], ['Publisher', b.publisher], ['Format', b.format], ['Tags', b.tags.slice(0, 12).join(', ')],
               ['First published', b.asked?.year !== undefined ? yearWords(b.asked.year) : ''],
             ] as [string, string | undefined][]).filter(([, v]) => v).map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{v}</dd></div>)}
           </dl>
+          {b.asked?.rating && <p className={styles.quiet}>{ratingWords(b) || `Rated ${b.asked.rating.toFixed(1)} out of 5 in Open Library, by only ${b.asked.raters}`}.</p>}
+          {calibre && <p><a className={styles.go} href={calibre}>Find it in Calibre</a></p>}
           {b.asked?.key && showing === 'mine' ? <a className={styles.go} href={`https://openlibrary.org${b.asked.key}`} target="_blank" rel="noopener noreferrer">Its page in Open Library</a>
             : showing === 'mine' && b.author && <button type="button" className={styles.link} disabled={!!looking} onClick={() => void lookUp([b])}>{looking ? 'Asking…' : b.asked ? 'Ask Open Library again' : 'Ask Open Library about it'}</button>}
         </Section>
@@ -94,7 +109,6 @@ export function BookPage({ book: b, back, beside, step, open, browse }: { book: 
   )
 }
 const Row = ({ books, open }: { books: Book[]; open: (id: string) => void }) => <ul className={styles.row}>{books.slice(0, 12).map((x) => <li key={x.id}><button type="button" onClick={() => open(x.id)} data-book={x.id}><Cover book={x} /><span>{x.seriesNo ? `${x.seriesNo}. ` : ''}{x.title}</span></button></li>)}</ul>
-const languageOf = (code?: string) => { if (!code) return ''; try { return new Intl.DisplayNames(['en'], { type: 'language' }).of(code.replace('_', '-')) ?? code } catch { return code } }
 
 function About({ text }: { text: string }) {
   const [all, setAll] = useState(false)

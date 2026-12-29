@@ -1,3 +1,4 @@
+import '../shared/fonts/eb-garamond.css'
 import '../shared/fonts/literata.css'
 import '../shared/fonts/instrument-sans.css'
 import '../ds/tokens.css'

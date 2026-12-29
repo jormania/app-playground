@@ -11,13 +11,14 @@ import { useDrive } from '../../shared/useDrive'
 import { useOnline } from '../../shared/useOnline'
 import { plural } from '../../shared/words'
 import { buildDemo, demoFound, demoOpened } from '../data/demo'
-import { EMPTY, type Book, type Library, type Mine, type Note, type PastReading } from '../domain'
+import { EMPTY, type Book, type Library, type Mine, type Note, type PastReading, type Want } from '../domain'
 import { fromFiles, fromHandle, isThere, koboCover, NotAKobo, pickKobo, readDevice, type Device, type FromKobo } from '../lib/device'
 import { readFile } from '../lib/epub'
+import { newWant } from '../lib/wants'
 import { applyFile, clean, dayOf, fileOf, looksWrong, mergeReading, type Starts } from '../lib/merge'
 import { askAbout, BETWEEN, type Asking } from '../lib/openLibrary'
 import { CHANNEL, DB, LIBRARY } from '../store/backup'
-import { absorb, behind, countUnsent, elsewhere, linkTo, markBook, markNote, pull, push, readSaid, sayRead, setUp, tell, type Ids, type Link, type Refused } from '../store/notion'
+import { absorb, behind, countUnsent, elsewhere, linkTo, markBook, markNote, markWant, pull, push, readSaid, sayRead, setUp, tell, type Ids, type Link, type Refused } from '../store/notion'
 import { connected, loadSettings, saveSettings, SHOWING_KEY, type Settings } from '../store/settings'
 import { lightUp } from './lights'
 
@@ -66,6 +67,10 @@ interface Marginalia {
   /** Forget a book that has left the Kobo, with its notes, or notes that have. Here and in Notion. */
   forget: (b: Book) => void
   forgetNotes: (ns: Note[]) => void
+  /** Put a book on the list to find, change what is said of it, or take it off. */
+  want: (w: Pick<Want, 'title' | 'author'> & Partial<Want>) => void
+  changeWant: (id: string, patch: Partial<Pick<Want, 'title' | 'author' | 'why' | 'link' | 'found'>>) => void
+  unwant: (w: Want) => void
   coverOf: (b: Book) => Promise<string | null>
   coverNow: (id: string) => string | null
   sync: SyncState
@@ -132,7 +137,7 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
   const catchUp = useCallback(async () => {
     for (let n = -1; n !== made.current;) {
       n = made.current
-      const l = await store.update<Library>(LIBRARY, (x) => x ?? EMPTY)
+      const l = await store.update<Library>(LIBRARY, (x) => ({ ...EMPTY, ...x }))
       if (showingRef.current !== 'mine') return
       if (n === made.current && JSON.stringify(l) !== JSON.stringify(libRef.current)) { libRef.current = l; setLib(l) }
     }
@@ -140,7 +145,7 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
   const change = useCallback(async (fn: (l: Library) => Library, where = showingRef.current) => {
     if (where === showingRef.current) { made.current += 1; libRef.current = fn(libRef.current); setLib(libRef.current) }
     try {
-      await store.update<Library>(keyOf(where), (l) => fn(l ?? EMPTY))
+      await store.update<Library>(keyOf(where), (l) => fn({ ...EMPTY, ...l }))
       channel.current?.postMessage('changed')
     } catch (e) { toast({ message: `That couldn’t be kept on this device: ${message(e)}`, tone: 'danger' }) }
   }, [store, toast])
@@ -148,7 +153,7 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
     let l = await store.get<Library>(keyOf(s))
     if (!l && s === 'demo') { l = buildDemo(nowRef.current()); await store.set(DEMO, l) }
     showingRef.current = s
-    libRef.current = l ?? EMPTY
+    libRef.current = { ...EMPTY, ...l }
     setLib(libRef.current)
     setShowing(s)
     setReady(true)
@@ -197,7 +202,7 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
         const was = await store.get<string>(SENT_TO)
         if (was && was !== link.page) await mine(elsewhere)
         if (was !== link.page) await store.set(SENT_TO, link.page)
-        const got = await pull(link, ids, libRef.current, known.current.said)
+        const got = await pull(link, ids, libRef.current, known.current.said, dayOf(nowRef.current()))
         await mine((l) => behind(absorb(l, got)))
         for (const { book, coverUrl } of got.books) if (coverUrl) coverAt.current.set(book.notionId!, coverUrl)
         // The example may have been opened meanwhile: what is sent is read from where it is kept.
@@ -207,6 +212,7 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
           library: () => (showingRef.current === 'mine' ? libRef.current : now_),
           bookSent: (id, nid, sent) => { const f = (l: Library) => ({ ...l, books: nid ? l.books.map((b) => (b.id === id ? markBook(b, nid, sent) : b)) : l.books.filter((b) => b.id !== id) }); now_ = f(now_); void mine(f) },
           noteSent: (id, nid, sent) => { const f = (l: Library) => ({ ...l, notes: nid ? l.notes.map((n) => (n.id === id ? markNote(n, nid, sent) : n)) : l.notes.filter((n) => n.id !== id) }); now_ = f(now_); void mine(f) },
+          wantSent: (id, nid, sent) => { const f = (l: Library) => ({ ...l, wants: nid ? l.wants.map((w) => (w.id === id ? markWant(w, nid, sent) : w)) : l.wants.filter((w) => w.id !== id) }); now_ = f(now_); void mine(f) },
           cover: async (id) => (await store.get<Blob>(cover(id))) ?? null,
           onProgress: (done, total) => setSync((s) => ({ ...s, state: 'busy', done, total })),
         })
@@ -397,6 +403,13 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
   /* ── what you change ─────────────────────────────────────────────────── */
   const say = useCallback((id: string, patch: Partial<Mine>) => void change((l) => ({ ...l, books: l.books.map((b) => (b.id === id ? { ...b, mine: clean({ ...b.mine, ...patch }), unsent: { ...b.unsent, mine: true as const } } : b)) })), [change])
   const changeNote = useCallback((id: string, patch: Partial<Pick<Note, 'star' | 'later'>>) => void change((l) => ({ ...l, notes: l.notes.map((n) => (n.id === id ? clean({ ...n, ...patch, unsent: true as const }) : n)) })), [change])
+  const want = useCallback((w: Pick<Want, 'title' | 'author'> & Partial<Want>) => { const next = newWant(w, dayOf(nowRef.current()), String(nowRef.current().getTime())); void change((l) => ({ ...l, wants: [...l.wants, next] })) }, [change])
+  const changeWant = useCallback((id: string, patch: Partial<Want>) => void change((l) => ({ ...l, wants: l.wants.map((w) => (w.id === id ? clean({ ...w, ...patch, unsent: true as const }) : w)) })), [change])
+  const unwant = useCallback((w: Want) => {
+    void change((l) => ({ ...l, wants: l.wants.map((x) => (x.id === w.id ? { ...x, dropped: true as const } : x)) }))
+    // Its row may be gone from Notion by the time it is wanted back: then it gets another.
+    toast({ message: `${w.title} taken off the list`, actionLabel: 'Undo', onAction: () => void change((l) => ({ ...l, wants: l.wants.some((x) => x.id === w.id) ? l.wants.map((x) => (x.id === w.id ? clean({ ...x, dropped: undefined }) : x)) : [...l.wants, clean({ ...w, notionId: undefined, unsent: true as const })] })) })
+  }, [change, toast])
   const putAway = useCallback((books: Set<string>, notes: Set<string>, said: string) => {
     void change((l) => ({ ...l, books: l.books.map((b) => (books.has(b.id) ? { ...b, dropped: true as const } : b)), notes: l.notes.map((n) => (notes.has(n.id) ? { ...n, dropped: true as const } : n)) }))
     const kept = { books: libRef.current.books.filter((b) => books.has(b.id)), notes: libRef.current.notes.filter((n) => notes.has(n.id)) }
@@ -448,9 +461,9 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
   }, [store, load])
 
   // What is only waiting to be taken out of Notion is no longer on any screen.
-  const shown = useMemo<Library>(() => ({ ...lib, books: lib.books.filter((b) => !b.dropped), notes: lib.notes.filter((n) => !n.dropped) }), [lib])
+  const shown = useMemo<Library>(() => ({ ...lib, books: lib.books.filter((b) => !b.dropped), notes: lib.notes.filter((n) => !n.dropped), wants: lib.wants.filter((w) => !w.dropped) }), [lib])
   const value: Marginalia = {
-    lib: shown, ready, today, showing, show, settings, updateSettings, readIt, pickIt, there, askThere, reading, stopReading, lookUp: lookUpAsked, looking, stopLooking, say, changeNote, forget, forgetNotes,
+    lib: shown, ready, today, showing, show, settings, updateSettings, readIt, pickIt, there, askThere, reading, stopReading, lookUp: lookUpAsked, looking, stopLooking, say, changeNote, forget, forgetNotes, want, changeWant, unwant,
     coverOf, coverNow, sync, syncNow, unsent: linked && showing === 'mine' ? unsent : 0, online, toast, toasts, ask, question, store, asking, reload, erase,
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

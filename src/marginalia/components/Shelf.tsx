@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { lightOf, useLights } from '../app/lights'
+import type { Light } from '../../shared/coverLight'
 import type { Book } from '../domain'
 import { pagesOf, statusOf, STATUS_NAME } from '../lib/shelf'
 import { clothOf, pick } from './jacket'
@@ -9,8 +10,7 @@ import styles from '../styles/objects.module.css'
 /** How light a spine made from a cover may be: dark enough for white words, or light enough for dark ones, and nothing between. */
 export const DEPTHS = [0.32, 0.4, 0.47, 0.36, 0.86, 0.44, 0.9]
 /** The colours of a spine. A book whose jacket is drawn has that jacket's own cloth. */
-function dress(b: Book) {
-  const l = lightOf(b)
+export function dress(b: Book, l: Light = lightOf(b)) {
   if (!b.hasCover) { const { cloth, ink, label } = clothOf(b.author, b.title); return { '--spine': cloth, '--on-spine': ink, '--band': label } }
   const depth = DEPTHS[pick(b.title, DEPTHS.length)]
   const pale = depth > 0.7

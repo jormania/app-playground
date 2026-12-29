@@ -8,7 +8,7 @@ import { Stroke, Words } from './Passage'
 import styles from '../styles/objects.module.css'
 
 /** What you are in the middle of, lying open: as thick on the left as what you have read, on the right as what is left. */
-export function OpenBook({ book: b, notes, open, pace }: { book: Book; notes: Note[]; open: (id: string) => void; pace: { wpm: number; yours: boolean } }) {
+export function OpenBook({ book: b, notes, open, pace, by }: { /** The day you'd be done with it, said. */ by?: string; book: Book; notes: Note[]; open: (id: string) => void; pace: { wpm: number; yours: boolean } }) {
   const [pages, left] = [pagesOf(b), secsFor(b, pace.wpm, true)]
   const marks = inBookOrder(notes.filter((n) => n.text)).slice(-2)
   // The last one you marked, and one before it where both fit on a page.
@@ -23,7 +23,7 @@ export function OpenBook({ book: b, notes, open, pace }: { book: Book; notes: No
           <h1><button type="button" onClick={() => open(b.id)}>{b.title}</button></h1>
           <p className={styles.by}>{b.author}</p>
           <p className={styles.where}>{b.chapter ?? 'You’re'}{b.chapter ? <span>, {b.percent}% in</span> : ` ${b.percent}% in`}</p>
-          {left !== undefined && <p className={styles.leftTo}>About {hours(roundTime(left))} left{pace.yours && ' at your pace'}</p>}
+          {left !== undefined && <p className={styles.leftTo}>About {hours(roundTime(left))} left{pace.yours && ' at your pace'}{by && `, so done around ${by}`}</p>}
         </div>
         {pages && <span className={styles.folio}>{Math.max(1, Math.round((pages * b.percent) / 100))}</span>}
       </div>

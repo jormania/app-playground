@@ -1,82 +1,119 @@
 /* ─────────────────────────────────────────────────────────────────────────
    Marginalia — the app's own palette.
 
-   The look: a reader's desk by a north window. Cool grey-white paper, blue-black
-   ink, an open book, a shelf of spines, and a red pencil.
+   The look: one reading room, at two hours of the day.
+   Day    Sun through a tall window. Pale green walls, green book cloth with gilt
+          on it, an oak desk and shelves, ivory paper.
+   Night  The same room after closing, and one lamp left on over the desk. The
+          book under it is the brightest thing on the screen; the rest is dark
+          green, walnut and brass.
 
-   - One colour is the app's: the carmine of the pencil. It means your hand: a
-     passage you marked, a note you wrote, what you think of a book. It is never
-     a button, a link, a warning or a decoration.
-   - The only other colours are the books' own. A spine is the colour of its
-     cover (app/lights.ts); how light or dark it is stays with this file and
-     Spine.tsx, so its title can always be read.
+   - The room is made of what a library is made of, and each material has its
+     place: cloth is the binding (the top bar, a pressed or main button), gilt is
+     lettering on cloth, wood is what books lie or stand on, paper is what is read.
+   - The pencil is carmine and means your hand: a passage you marked, a note you
+     wrote, what you think of a book. It is never a button, a link, a warning or
+     a decoration.
+   - The stamp is violet and says when: only the dates on the lending slip.
+   - Other colours are the books' own. A spine is the colour of its cover
+     (app/lights.ts); how light it is stays with Shelf.tsx, so its title can be read.
    - Things are what a book is. The open book is as thick on each side as the
      pages read and the pages left. A spine is as wide as the book is long, and
-     creased once it has been read. A ribbon hangs from what you are in.
-   - What an author wrote is set in Literata, and so is what you wrote, in italic.
-     What the app says for itself, its buttons and its figures, is in Instrument Sans.
-   - Hairlines, as on a printed page. No cards, no shadows under words; only what
-     is an object (a cover, a spine, the open book) casts one.
+     creased once it has been read; so are the books in a month's pile.
+   - Titles are set in EB Garamond. What an author wrote is in Literata, and so is
+     what you wrote, in italic. Buttons and figures are in Instrument Sans.
+   - Texture lies on materials (grain, weave, laid lines), never under small words
+     strongly enough to be noticed there.
    - Things move when you touch them, or arrive once. Under reduced motion
      nothing moves.
 
-   Its neighbour Liner Notes is a dark room lit by a record; this one is a page.
+   Its neighbour Liner Notes is a dark room lit by a record.
    Unlayered on purpose, so it states over src/ds/tokens.css's layered defaults.
    Held by palette.test.ts.
    ───────────────────────────────────────────────────────────────────────── */
 
 :root {
   color-scheme: light;
-  --font-display: 'Literata Variable', Georgia, serif;
+  --font-display: 'EB Garamond Variable', Georgia, serif;
   --font-sans:    'Instrument Sans Variable', system-ui, sans-serif;
   --font-read:    'Literata Variable', Georgia, serif;
 
-  --color-bg:        #eef0f2;
-  --color-bg-sunken: #e1e4e8;
-  --color-surface:   #fafbfc;
-  --color-surface-2: #e6e9ed;
-  --color-border:    #cbd0d7;
-  --color-border-2:  #737b88;
+  /* The wall, and the paper. */
+  --color-bg:        #dfe5dc;
+  --color-bg-sunken: #d1d9ce;
+  --color-surface:   #fdfbf4;
+  --color-surface-2: #ebe8dc;
+  --color-border:    #c9cabb;
+  --color-border-2:  #717a6c;
 
-  --color-ink:   #161b26;
-  --color-muted: #434a58;
-  --color-faint: #525a68;
+  --color-ink:   #1c231f;
+  --color-muted: #444c45;
+  --color-faint: #525a52;
 
-  --color-accent:       #161b26;
-  --color-accent-hover: #343c4d;
-  --color-on-accent:    #ffffff;
-  --color-success:      #161b26;
-  --color-warning:      #7a4a00;
-  --color-danger:       #7a4a00;
+  --color-accent:       #1d4738;
+  --color-accent-hover: #2a5c4a;
+  --color-on-accent:    #fbf3dc;
+  --color-success:      #1d4738;
+  --color-warning:      #7a4700;
+  --color-danger:       #7a4700;
   --color-on-danger:    #ffffff;
-  --color-ring:  #161b26;
-  --color-scrim: rgba(22, 27, 38, 0.42);
+  --color-ring:  #1d4738;
+  --color-scrim: rgba(18, 28, 23, 0.5);
+
+  --cloth:      #1d4738;
+  --cloth-deep: #143529;
+  --gilt:       #f0dca6;
+  --gilt-soft:  #ebe2c2;
+  --gilt-line:  #b99a52;
 
   /* The pencil, and its softer side for a wash behind a word. */
-  --pencil:      #c01f43;
-  --pencil-soft: rgba(192, 31, 67, 0.12);
+  --pencil:      #b01c3a;
+  --pencil-soft: rgba(176, 28, 58, 0.11);
+  --stamp:       #4b3f94;
 
-  /* The open book: its page, the edges of its pages, the fold. */
-  --page:      #fdfdfd;
-  --page-edge: #c3c9d1;
-  --page-line: #edf0f3;
-  --fold:      rgba(22, 27, 38, 0.13);
-  /* The board the books stand on. */
-  --board:     #d3d8de;
-  --board-low: #b9c0c9;
+  --page:      #fbf8ee;
+  --page-edge: #cfc6ac;
+  --fold:      rgba(74, 54, 22, 0.2);
+  --laid:      rgba(90, 70, 30, 0.035);
 
-  --wash:   rgba(22, 27, 38, 0.06);
-  --wash-2: rgba(22, 27, 38, 0.12);
-  --object: 0 1px 2px rgba(22, 27, 38, 0.18), 0 12px 24px -12px rgba(22, 27, 38, 0.38);
+  /* The open book, which has the light on it. */
+  --lit-page:   #fdfaf0;
+  --lit-low:    #f3ecd9;
+  --lit-ink:    #1c231f;
+  --lit-muted:  #444c45;
+  --lit-faint:  #525a52;
+  --lit-pencil: #b01c3a;
+  --lit-edge:   #cdbf9c;
+  --lit-read:   #1d4738;
+
+  /* Oak. */
+  --wood:       #b68651;
+  --wood-low:   #7f5630;
+  --wood-back:  #6b4728;
+  --wood-light: #d3a873;
+  --light:      rgba(255, 247, 214, 0.42);
+  --room:       linear-gradient(116deg, transparent 58%, rgba(255, 252, 232, 0.55) 58.4% 69%, transparent 69.4% 71%, rgba(255, 252, 232, 0.55) 71.4% 82%, transparent 82.4%);
+  --glow:       0;
+
+  --wash:   rgba(28, 48, 38, 0.07);
+  --wash-2: rgba(28, 48, 38, 0.13);
+  --object: 0 1px 2px rgba(40, 26, 10, 0.28), 0 12px 22px -12px rgba(40, 26, 10, 0.55);
 
   --radius-sm: 3px;
   --radius-md: 5px;
   --radius-lg: 8px;
-  --shadow-lg: 0 30px 70px -24px rgba(22, 27, 38, 0.5);
+  --shadow-lg: 0 30px 70px -24px rgba(28, 30, 16, 0.55);
 
-  --segment-on-bg: transparent;
-  --segment-on-ink: var(--color-ink);
-  --segment-on-edge: var(--color-ink);
+  --segment-on-bg: var(--cloth);
+  --segment-on-ink: var(--gilt);
+  --segment-on-edge: var(--cloth);
+
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='320'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0045 .16' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .1 0 0 0 0 .03 1.7 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='900' height='320' filter='url(%23g)'/%3E%3C/svg%3E");
+  --weave: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.12) 0 1px, transparent 1px 3px);
+
+  --flower: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 40'%3E%3Cpath d='M58 33C44 38 30 34 24 25 14 29 4 24 2 14 14 8 24 12 27 21c1-9 9-17 20-15 1 11-7 19-18 18 7 8 17 11 28 7z'/%3E%3C/svg%3E");
+  /* The upright rule on a catalogue card. */
+  --rule: #9fb4a6;
 
   --out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --toast-offset: calc(84px + env(safe-area-inset-bottom));
@@ -85,40 +122,68 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-bg:        #12161f;
-  --color-bg-sunken: #0c0f16;
-  --color-surface:   #1b212d;
-  --color-surface-2: #262d3b;
-  --color-border:    #343c4b;
-  --color-border-2:  #818a9a;
+  --color-bg:        #0d1613;
+  --color-bg-sunken: #08100d;
+  --color-surface:   #26211a;
+  --color-surface-2: #332c22;
+  --color-border:    #453c2e;
+  --color-border-2:  #94876d;
 
-  --color-ink:   #e6e9ef;
-  --color-muted: #bac1cd;
-  --color-faint: #a7afbd;
+  --color-ink:   #f0e6cf;
+  --color-muted: #c9bea4;
+  --color-faint: #b5aa91;
 
-  --color-accent:       #e6e9ef;
-  --color-accent-hover: #c5cbd6;
-  --color-on-accent:    #12161f;
-  --color-success:      #e6e9ef;
-  --color-warning:      #f0c47a;
-  --color-danger:       #f0c47a;
-  --color-on-danger:    #12161f;
-  --color-ring:  #e6e9ef;
-  --color-scrim: rgba(4, 6, 10, 0.68);
+  --color-accent:       #e5c57d;
+  --color-accent-hover: #f1d798;
+  --color-on-accent:    #221a0a;
+  --color-success:      #e5c57d;
+  --color-warning:      #f2bd72;
+  --color-danger:       #f2bd72;
+  --color-on-danger:    #221a0a;
+  --color-ring:  #e5c57d;
+  --color-scrim: rgba(3, 7, 5, 0.72);
 
-  --pencil:      #ff8093;
-  --pencil-soft: rgba(255, 128, 147, 0.16);
+  --cloth:      #143328;
+  --cloth-deep: #0d241c;
+  --gilt:       #ecd08c;
+  --gilt-soft:  #d2c59e;
+  --gilt-line:  #8d7338;
 
-  --page:      #1e2532;
-  --page-edge: #4a5466;
-  --page-line: #262e3c;
-  --fold:      rgba(0, 0, 0, 0.42);
-  --board:     #2b3341;
-  --board-low: #1a202b;
+  --pencil:      #ff8f97;
+  --pencil-soft: rgba(255, 143, 151, 0.15);
+  --stamp:       #b9b0f2;
 
-  --wash:   rgba(230, 233, 239, 0.08);
-  --wash-2: rgba(230, 233, 239, 0.15);
-  --object: 0 1px 2px rgba(0, 0, 0, 0.5), 0 14px 28px -12px rgba(0, 0, 0, 0.8);
+  --page:      #1e1a14;
+  --page-edge: #5a4c33;
+  --fold:      rgba(0, 0, 0, 0.4);
+  --laid:      rgba(255, 236, 190, 0.022);
+
+  --lit-page:   #dcc795;
+  --lit-low:    #c3ac7a;
+  --lit-ink:    #20170a;
+  --lit-muted:  #3f301a;
+  --lit-faint:  #3f301a;
+  --lit-pencil: #7d0c2a;
+  --lit-edge:   #8f7544;
+  --lit-read:   #2f8a64;
+
+  --rule: #6f5d3a;
+  /* Walnut. */
+  --wood:       #4d3220;
+  --wood-low:   #2a1a10;
+  --wood-back:  #1c120b;
+  --wood-light: #6b4830;
+  --light:      rgba(255, 205, 120, 0.4);
+  --room:       radial-gradient(ellipse 60% 100% at 50% 0, rgba(255, 196, 104, 0.13), transparent);
+  --glow:       1;
+
+  --segment-on-bg: var(--color-accent);
+  --segment-on-ink: var(--color-on-accent);
+  --segment-on-edge: var(--color-accent);
+
+  --wash:   rgba(240, 220, 170, 0.07);
+  --wash-2: rgba(240, 220, 170, 0.14);
+  --object: 0 1px 2px rgba(0, 0, 0, 0.6), 0 14px 26px -12px rgba(0, 0, 0, 0.9);
   --shadow-lg: 0 30px 80px -20px rgba(0, 0, 0, 0.9);
 }
 

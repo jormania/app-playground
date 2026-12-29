@@ -5,7 +5,7 @@
  * books get there by Calibre. MARGINALIA.md has the whole of it.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { BookOpen, Library, PenLine, SlidersHorizontal, Sparkle } from 'lucide-react'
+import { BookOpen, ChartNoAxesColumn, Library, PenLine, SlidersHorizontal, Sparkle } from 'lucide-react'
 import { ToastStack } from '../ds'
 import { GuideLink } from '../shared/GuideLink'
 import { readJson, writeJson } from '../shared/storage'
@@ -14,9 +14,10 @@ import { LibraryProvider, useLibrary, type ProviderProps } from './app/state'
 import { useTheme } from './app/theme'
 import { Ask, Connected } from './components/bits'
 import { asFilter, find, NO_FILTER, type Filter } from './lib/shelf'
+import { sharedWant } from './lib/wants'
 import { BookPage } from './screens/BookPage'
 import { Books, type Layout } from './screens/Books'
-import { History } from './screens/History'
+import { Insights } from './screens/Insights'
 import { Next } from './screens/Next'
 import { Notes } from './screens/Notes'
 import { Reading } from './screens/Reading'
@@ -25,11 +26,11 @@ import styles from './styles/ui.module.css'
 
 const TABS = [
   { screen: 'reading', label: 'Reading', icon: BookOpen }, { screen: 'books', label: 'Books', icon: Library },
-  { screen: 'notes', label: 'Notes', icon: PenLine }, { screen: 'next', label: 'What next', icon: Sparkle },
+  { screen: 'notes', label: 'Notes', icon: PenLine }, { screen: 'insights', label: 'Insights', icon: ChartNoAxesColumn }, { screen: 'next', label: 'What next', icon: Sparkle },
 ] as const
 const LAYOUT_KEY = 'marginalia:layout'
 /** Which tab a page belongs to. */
-const TAB: Record<Screen, (typeof TABS)[number]['screen'] | 'settings'> = { reading: 'reading', history: 'reading', books: 'books', book: 'books', notes: 'notes', next: 'next', settings: 'settings' }
+const TAB: Record<Screen, (typeof TABS)[number]['screen'] | 'settings'> = { reading: 'reading', insights: 'insights', books: 'books', book: 'books', notes: 'notes', next: 'next', settings: 'settings' }
 
 function Shell() {
   const { lib, ready, showing, show, sync, toasts } = useLibrary()
@@ -41,6 +42,14 @@ function Shell() {
   const setLayout = (l: Layout) => { setLayoutState(l); writeJson(LAYOUT_KEY, l) }
   const open = useCallback((id: string) => go(bookHash(id)), [go])
   const browse = (f: Partial<Filter>) => { setFilter({ ...NO_FILTER, ...f }); go('#/books', true) }
+
+  // A book shared from another app (public/marginalia.webmanifest) is put on the list to find, once you have looked at it.
+  const [given, setGiven] = useState(() => sharedWant(location.search))
+  const taken = useCallback(() => setGiven(null), [])
+  useEffect(() => { if (given) { history.replaceState(history.state, '', `${location.pathname}#/next`); swap('#/next') } }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // It is for your own list, never for the example's.
+  useEffect(() => { if (given && ready && showing === 'demo') show('mine') }, [given, ready, showing, show])
 
   const book = route.screen === 'book' ? lib.books.find((b) => b.id === route.id) : undefined
   const screen: Screen = route.screen === 'book' && ready && !book ? 'books' : route.screen
@@ -56,7 +65,7 @@ function Shell() {
     const i = of.indexOf(book)
     return { at: i + 1, of: of.length, before: of[i - 1]?.id, after: of[i + 1]?.id }
   }, [book, lib, filter])
-  useEffect(() => { document.title = `${book?.title ?? (screen === 'history' ? 'History' : screen === 'settings' ? 'Settings' : TABS.find((t) => t.screen === tab)?.label ?? '')} · Marginalia` }, [book, screen, tab])
+  useEffect(() => { document.title = `${book?.title ?? (screen === 'settings' ? 'Settings' : TABS.find((t) => t.screen === tab)?.label ?? '')} · Marginalia` }, [book, screen, tab])
 
   return (
     <div className={styles.app}>
@@ -81,11 +90,11 @@ function Shell() {
           <>
             {showing === 'demo' && screen !== 'settings' && <p className={styles.demo}>This is an example reader. <button type="button" className={styles.link} onClick={() => { show('mine'); location.hash = '#/reading' }}>Use my own Kobo</button></p>}
             {screen === 'reading' && <Reading open={open} browse={browse} />}
-            {screen === 'history' && <History back={() => back('#/reading')} open={open} />}
+            {screen === 'insights' && <Insights open={open} browse={browse} />}
             {screen === 'books' && <Books filter={filter} setFilter={setFilter} layout={layout} setLayout={setLayout} open={open} />}
             {screen === 'book' && book && <BookPage key={book.id} book={book} back={() => back('#/books')} beside={beside} step={(id) => swap(bookHash(id))} open={open} browse={browse} />}
             {screen === 'notes' && <Notes open={open} />}
-            {screen === 'next' && <Next open={open} />}
+            {screen === 'next' && <Next open={open} given={given} taken={taken} />}
             {screen === 'settings' && <Settings theme={theme} setTheme={setTheme} />}
           </>
         )}

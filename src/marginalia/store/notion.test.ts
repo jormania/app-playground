@@ -6,7 +6,7 @@ import { EMPTY, type Book, type Library, type Note } from '../domain'
 import { kindOf } from '../lib/kinds'
 import { mergeReading } from '../lib/merge'
 import { statusOf } from '../lib/shelf'
-import { absorb, behind, countUnsent, elsewhere, markBook, markNote, pull, push, readSaid, sayRead, setUp, tell, type Pushing } from './notion'
+import { absorb, behind, countUnsent, elsewhere, markBook, markNote, markWant, pull, push, readSaid, sayRead, setUp, tell, type Pushing } from './notion'
 
 const NOW = new Date(2026, 11, 29, 12)
 /** One of your devices: its own copy, and a sync as the app does it. */
@@ -20,6 +20,7 @@ function device(lib: Library, fake: ReturnType<typeof fakeTables>) {
         library: () => d.lib,
         bookSent: (id, nid, sent) => { d.lib = { ...d.lib, books: nid ? d.lib.books.map((b) => (b.id === id ? markBook(b, nid, sent) : b)) : d.lib.books.filter((b) => b.id !== id) } },
         noteSent: (id, nid, sent) => { d.lib = { ...d.lib, notes: nid ? d.lib.notes.map((n) => (n.id === id ? markNote(n, nid, sent) : n)) : d.lib.notes.filter((n) => n.id !== id) } },
+        wantSent: (id, nid, sent) => { d.lib = { ...d.lib, wants: nid ? d.lib.wants.map((w) => (w.id === id ? markWant(w, nid, sent) : w)) : d.lib.wants.filter((w) => w.id !== id) } },
         cover: async () => new Blob(['x']),
       }
       const refused = await push(fake.link, ids, p)
@@ -96,6 +97,29 @@ describe('Notion', () => {
     expect(fake.rows(/Books/).find((r) => r.properties.Name.title[0].text.content === 'Solaris').properties['Set by me'].multi_select.map((x: any) => x.name)).toEqual(['Type', 'Year'])
     expect(countUnsent(d.lib)).toBe(0)
   })
+  it('keeps the list of books to find on every device, one typed in Notion too', async () => {
+    const fake = fakeTables()
+    const want = (id: string, title: string) => ({ id, title, author: 'A. Writer', why: 'a friend', year: 1970, link: 'https://x.org/1', on: '2026-12-01', unsent: true as const })
+    const [desk, phone] = [device({ ...EMPTY, wants: [want('w1', 'One'), want('w2', 'Two')] }, fake), device(EMPTY, fake)]
+    await desk.sync(); await phone.sync()
+    const bare = (l: Library) => l.wants.map(({ notionId: _, ...w }) => w).sort((a, b) => a.id.localeCompare(b.id))
+    expect(bare(phone.lib)).toEqual([want('w1', 'One'), want('w2', 'Two')].map(({ unsent: _, ...w }) => w))
+    // Found on the phone, taken off on the desk: each goes to the other.
+    phone.lib = { ...phone.lib, wants: phone.lib.wants.map((w) => (w.id === 'w1' ? { ...w, found: '2026-12-20', unsent: true as const } : w)) }
+    desk.lib = { ...desk.lib, wants: desk.lib.wants.map((w) => (w.id === 'w2' ? { ...w, dropped: true as const } : w)) }
+    await phone.sync(); await desk.sync(); await phone.sync()
+    for (const d of [desk, phone]) expect(d.lib.wants.map((w) => [w.id, w.found])).toEqual([['w1', '2026-12-20']])
+    // A row with only a name gets its id and its day, once.
+    const row = fake.rows(/To find/).find((r) => r.properties.Name.title[0].text.content === 'One')
+    Object.assign(row.properties, { 'App ID': { rich_text: [] }, Name: { title: [{ plain_text: 'Typed there', text: { content: 'Typed there' } }] } })
+    const third = device(EMPTY, fake)
+    await third.sync()
+    expect(third.lib.wants[0]).toMatchObject({ title: 'Typed there', id: expect.stringMatching(/^w/) })
+    const n = fake.calls.length
+    await third.sync()
+    expect(fake.calls.slice(n).filter((c) => /^(POST pages|PATCH pages)/.test(c))).toEqual([])
+    expect(countUnsent(desk.lib) + countUnsent(phone.lib) + countUnsent(third.lib)).toBe(0)
+  })
   it('gives up and finishes by hand, both ways', async () => {
     const fake = fakeTables()
     const [desk, phone] = [device(small(), fake), device(EMPTY, fake)]
@@ -127,7 +151,7 @@ describe('Notion', () => {
   })
   it('sends everything again to another page', () => {
     const l = elsewhere(small())
-    expect(countUnsent(l)).toBe(l.books.length + l.notes.length)
+    expect(countUnsent(l)).toBe(l.books.length + l.notes.length + l.wants.length)
     expect(readSaid(sayRead('2026-12-29T10:11:12.000Z', 3))).toEqual({ at: '2026-12-29T10:11:00.000Z' })
     expect(readSaid('anything')).toBeNull()
   })

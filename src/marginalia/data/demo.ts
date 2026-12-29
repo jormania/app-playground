@@ -137,10 +137,21 @@ export function demoOpened(lib: Library): Library {
     const b = out.books.find((x) => x.title === r.t && x.author === r.a)
     if (!b || b.bytes) continue
     const chapters: Chapter[] = (r.ch ?? []).map(([at, title], n) => ({ title, at, file: `c${n}.xhtml` }))
-    out = applyFile(out, b.id, { subjects: r.tags.split(', ').filter(Boolean), year: r.year, words: r.k ? r.k * 1000 : undefined, pages: r.pages, chapters }, 1, [])
+    out = applyFile(out, b.id, { subjects: r.tags.split(', ').filter(Boolean), year: r.year, words: r.k ? r.k * 1000 : undefined, begins: BEGINS[r.t], pages: r.pages, chapters }, 1, [])
   }
   return out
 }
+/** How a few of them begin, all long out of copyright. */
+const BEGINS: Record<string, string> = {
+  'Moby-Dick': 'Call me Ishmael. Some years ago—never mind how long precisely—having little or no money in my purse, and nothing particular to interest me on shore, I thought I would sail about a little and see the watery part of the world.',
+  'The Time Machine': 'The Time Traveller (for so it will be convenient to speak of him) was expounding a recondite matter to us.',
+  'The War of the Worlds': 'No one would have believed in the last years of the nineteenth century that this world was being watched keenly and closely by intelligences greater than man’s and yet as mortal as his own; that as men busied themselves about their various concerns they were scrutinised and studied, perhaps almost as narrowly as a man with a microscope might scrutinise the transient creatures that swarm and multiply in a drop of water.',
+  'Crime and Punishment': 'On an exceptionally hot evening early in July a young man came out of the garret in which he lodged in S. Place and walked slowly, as though in hesitation, towards K. bridge.',
+  'Jane Eyre': 'There was no possibility of taking a walk that day. We had been wandering, indeed, in the leafless shrubbery an hour in the morning; but since dinner (Mrs. Reed, when there was no company, dined early) the cold winter wind had brought with it clouds so sombre, and a rain so penetrating, that further out-door exercise was now out of the question.',
+  'The Sign of the Four': 'Sherlock Holmes took his bottle from the corner of the mantel-piece and his hypodermic syringe from its neat morocco case. With his long, white, nervous fingers he adjusted the delicate needle, and rolled back his left shirt-cuff.',
+  'To the Lighthouse': '“Yes, of course, if it’s fine to-morrow,” said Mrs. Ramsay. “But you’ll have to be up with the lark,” she added.',
+}
+const WANTS: [string, string, string, number][] = [['The Summer Book', 'Tove Jansson', 'Recommended by a friend, for the summer', 20], ['The Cyberiad', 'Stanisław Lem', 'After Solaris', 48]]
 export function buildDemo(now: Date): Library {
   let lib = EMPTY
   for (const step of [0, 1, 2] as const) lib = demoOpened(mergeReading(lib, demoFound(step, now), new Date(now.getTime() - READ_AT[step] * DAY)).library)
@@ -148,6 +159,7 @@ export function buildDemo(now: Date): Library {
   const day = dayOf(now)
   return {
     ...lib,
+    wants: WANTS.map(([title, author, why, ago], n) => ({ id: `demo-want-${n}`, title, author, why, on: dayOf(new Date(now.getTime() - ago * DAY)) })),
     books: lib.books.map((b) => ({ ...b, mine: { ...mine.get(`${b.title}|${b.author}`) }, unsent: undefined, ...(b.author ? { asked: { on: day, key: '/works/demo' } } : {}) })),
     notes: lib.notes.map((n) => ({ ...n, unsent: undefined, ...(/true places|unvisited tombs|live deliberately/.test(n.text) ? { star: true as const } : {}) })),
   }

@@ -1,11 +1,11 @@
 import { useId, useState } from 'react'
-import { Check, Copy, PenLine, Star } from 'lucide-react'
+import { Check, Copy, PenLine, Sprout, Star } from 'lucide-react'
 import { copyRich } from '../../shared/share'
 import { Dictated } from '../../shared/Dictated'
 import { dayWords } from '../../shared/words'
 import { useLibrary } from '../app/state'
 import type { Book, Note } from '../domain'
-import { oneNote } from '../lib/copy'
+import { oneNote, toSilva } from '../lib/copy'
 import { pick } from './jacket'
 import styles from '../styles/objects.module.css'
 
@@ -27,6 +27,7 @@ export function Passage({ note: n, book, open, quiet }: { note: Note; /** Said u
     toast((await copyRich(plain, html)) ? 'Copied' : { message: 'This browser wouldn’t copy it. Select the words and copy them yourself.', tone: 'danger' })
   }
   const keep = () => { if (writing !== null) changeNote(n.id, { later: writing.trim() || undefined }); setWriting(null) }
+  const silva = toSilva(n, lib.books.find((b) => b.id === n.book))
   const mine = n.said || n.later || writing !== null
   return (
     <article className={styles.passage} data-mine={mine ? '' : undefined} data-gone={n.gone ? '' : undefined} id={`note-${n.id}`}>
@@ -51,6 +52,7 @@ export function Passage({ note: n, book, open, quiet }: { note: Note; /** Said u
             <button type="button" className={styles.tool} aria-pressed={!!n.star} aria-label={n.star ? 'Take the star off' : 'Star it'} title={n.star ? 'Starred' : 'Star it'} onClick={() => changeNote(n.id, { star: n.star ? undefined : true })}><Star size={17} fill={n.star ? 'currentColor' : 'none'} aria-hidden /></button>
             <button type="button" className={styles.tool} aria-label={n.later ? 'Change your later thought' : 'Add a thought'} title={n.later ? 'Change your later thought' : 'Add a thought'} onClick={() => setWriting(n.later ?? '')}><PenLine size={17} aria-hidden /></button>
             <button type="button" className={styles.tool} aria-label="Copy this note" title="Copy" onClick={() => void copy()}><Copy size={17} aria-hidden /></button>
+            {silva && <a className={styles.tool} href={silva} aria-label="Keep this in Silva" title="Keep it in Silva"><Sprout size={18} aria-hidden /></a>}
           </span>
         )}
       </footer>

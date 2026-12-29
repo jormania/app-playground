@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest'
+import { buildDemo } from '../data/demo'
+import { EMPTY, type Book, type Library } from '../domain'
+import { inCalibre } from './calibre'
+import { knowingOf, worthKnowing } from './choose'
+import { toSilva } from './copy'
+import { beginningIn, sentenceEnds } from './epub'
+import { doneBy, habitsOf, howYouRead, interestsOf, lasting, monthsOf, putDown, rateOf, standsOut, yearSoFar } from './insights'
+import { haveIt, settle, sharedWant } from './wants'
+
+const today = '2026-12-29'
+let n = 0
+const b = (p: Partial<Book>): Book => ({ id: `b${n++}`, title: `Book ${n}`, author: 'A. Writer', tags: [], format: 'EPUB', status: 'unread', percent: 0, secsRead: 0, added: '2026-01-01', shelves: [], mine: {}, ...p }) as Book
+const done = (finished: string, p: Partial<Book> = {}) => b({ status: 'finished', percent: 100, finished, lastRead: finished, words: 90_000, ...p })
+const lib = (...books: Book[]): Library => ({ ...EMPTY, books })
+
+describe('what you read, and when', () => {
+  it('has twelve months, over a new year, and leaves out what has no date', () => {
+    const m = monthsOf(lib(done('2026-01-31'), done('2025-02-01'), done('2025-01-31'), done('2026-01-02'), b({ status: 'finished' })), '2026-01-31')
+    expect([m.length, m[0].key, m[11].key]).toEqual([12, '2025-02', '2026-01'])
+    expect(m.map((x) => x.books.length)).toEqual([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2])
+  })
+  it('sets this year beside last year up to the same day, and only with a last year to go by', () => {
+    expect(yearSoFar(lib(done('2026-03-01'), done('2025-02-01'), done('2025-11-01')), '2026-06-01')).toEqual({ year: '2026', n: 1, before: 1 })
+    expect(yearSoFar(lib(done('2026-03-01')), '2026-06-01').before).toBeNull()
+  })
+})
+describe('how fast you go', () => {
+  it('says nothing on too little, and spreads a book over its own days', () => {
+    expect(rateOf(lib(done('2026-12-20', { started: '2026-12-15', secsRead: 20_000 })), today)).toBeNull()
+    // 100 days of one book, 50 hours: half an hour a day, less the days since.
+    const r = rateOf(lib(done('2026-12-29', { started: '2026-09-21', secsRead: 180_000 })), today)!
+    expect(r / 60).toBeCloseTo(30, 0)
+    expect(rateOf(lib(done('2025-12-29', { started: '2025-09-21', secsRead: 180_000 })), today)).toBeNull()
+  })
+  it('gives a day only when it is near enough to mean something', () => {
+    expect(doneBy(36_000, 3600, today)).toBe('2027-01-08')
+    expect(doneBy(3_600_000, 3600, today)).toBeUndefined()
+    expect([lasting(3600, 3600), lasting(36_000, 3600), lasting(3600 * 30, 3600), lasting(3600 * 100, 3600), lasting(3600 * 900, 3600)]).toEqual(['a day or so', '10 days', '4 weeks', '3 months', '2 years'])
+  })
+})
+describe('what interests you', () => {
+  const books = [done('2026-01-01', { tags: ['History'], mine: { verdict: 'loved' } }), done('2026-02-01', { tags: ['History'] }), b({ tags: ['History'] }), b({ tags: ['Poetry', 'Nature'] }), b({ tags: ['History'], gone: '2026-01-01' })]
+  it('counts what you have and what you read of it, but not what left unread', () => {
+    expect(interestsOf(lib(...books), 'genre')[0]).toMatchObject({ name: 'History', have: 3, read: 2, loved: 1 })
+  })
+  it('keeps quiet on a handful of books', () => { expect(standsOut(lib(...books))).toEqual([]) })
+  it('has something to say of the example, all of it whole sentences', () => {
+    const demo = buildDemo(new Date('2026-12-29T12:00:00'))
+    const all = [...standsOut(demo), ...howYouRead(demo, today)]
+    expect(all.length).toBeGreaterThan(4)
+    for (const x of all) expect(x).toMatch(/^[A-Z].*\.$/)
+    expect(all.join(' ')).not.toMatch(/NaN|undefined|Infinity/)
+  })
+})
+describe('what is worth knowing before you start', () => {
+  const long = { words: 180_000 }
+  it('minds the lengths you put down, the books before it, and new ground', () => {
+    const put = () => b({ ...long, status: 'reading', percent: 20, lastRead: '2026-05-01' })
+    const wish = b({ ...long, title: 'Third', series: 'Saga', seriesNo: 3, tags: ['Poetry', 'Nature'] })
+    const l = lib(put(), put(), put(), done('2026-01-01', { ...long, tags: ['History'] }), b({ title: 'First', series: 'Saga', seriesNo: 1 }), wish)
+    const said = worthKnowing(wish, l, knowingOf(l, today)).join('. ')
+    expect(said).toContain('You put down 3 of the 4 books this long')
+    expect(said).toContain('you haven’t finished no. 1, First')
+    expect(said).toContain('New ground')
+    expect(habitsOf(l, today).lengths.get('long')).toEqual({ done: 1, left: 3 })
+  })
+  it('gives a rating only when enough people gave one', () => {
+    const say = (raters: number) => { const x = b({ asked: { on: today, rating: 4.3, raters } }); const l = lib(x); return worthKnowing(x, l, knowingOf(l, today)).join() }
+    expect(say(80)).toContain('4.3 out of 5')
+    expect(say(2)).not.toContain('4.3')
+  })
+  it('counts one nearly done as read on, not put down', () => {
+    expect(putDown(b({ status: 'reading', percent: 95, lastRead: '2026-01-01' }), today)).toBe(false)
+    expect(putDown(b({ status: 'reading', percent: 40, lastRead: '2026-12-01' }), today)).toBe(false)
+  })
+})
+describe('how a book begins', () => {
+  const p = (...xs: string[]) => `<html><head><title>x</title></head><body>${xs.join('')}</body></html>`
+  const words = 'It was a long road and nobody had walked it since the rains, so we went slowly.'
+  it('passes over headings, numbers and dates', () => {
+    expect(beginningIn(p('<h1>One</h1>', '<p>I</p>', '<p>CHAPTER THE FIRST.</p>', `<p>${words}</p>`))).toBe(words)
+    expect(beginningIn(p('<p>Contents</p>'))).toBe('')
+  })
+  it('stops at the end of a sentence, and Mrs. is not one', () => {
+    const long = beginningIn(p(`<p>${`${words} `.repeat(20)}</p>`))
+    expect(long.length).toBeLessThanOrEqual(760)
+    expect(long).toMatch(/slowly\.$/)
+    const t = '“Yes,” said Mrs. Ramsay to J. Smith. Then she left.'
+    expect(sentenceEnds(t).map((i) => t.slice(0, i))).toEqual(['“Yes,” said Mrs. Ramsay to J. Smith.', t])
+  })
+})
+describe('books to find', () => {
+  it('knows the same work under a longer title', () => {
+    expect(haveIt(lib(b({ title: 'Walden: Or, Life in the Woods', author: 'Henry David Thoreau' })), { title: 'Walden', author: 'Thoreau' })).toBeTruthy()
+    expect(haveIt(lib(b({ title: 'Essays', author: 'Montaigne' })), { title: 'Essays', author: 'Francis Bacon' })).toBeUndefined()
+  })
+  it('is ticked off by what is on the Kobo, not by what left it', () => {
+    const w = [{ id: 'w', title: 'Fiasco', author: 'Stanisław Lem', on: today }]
+    expect(settle(w, [b({ title: 'Fiasco', author: 'Stanislaw Lem' })], today)[0]).toMatchObject({ found: today, unsent: true })
+    expect(settle(w, [b({ title: 'Fiasco', author: 'Stanislaw Lem', gone: today })], today)[0]).toBe(w[0])
+  })
+  it.each([
+    ['?text=Check out this book on Goodreads: Piranesi https://www.goodreads.com/book/1', { title: 'Piranesi', author: '', link: 'https://www.goodreads.com/book/1' }],
+    ['?title=Piranesi by Susanna Clarke | Goodreads&url=https://x.org/1', { title: 'Piranesi', author: 'Susanna Clarke', link: 'https://x.org/1' }],
+    ['?text=Stand by Me', { title: 'Stand by Me', author: '' }],
+    ['?text=stand by the river', { title: 'stand by the river', author: '' }],
+    ['?utm=1', null],
+  ])('reads %s', (q, want) => { expect(sharedWant(q)).toEqual(want) })
+})
+describe('ways out to other apps', () => {
+  it('opens Calibre at the book, only with a library to name', () => {
+    expect(inCalibre('', b({}))).toBeNull()
+    expect(decodeURIComponent(inCalibre('D:\\Books\\Calibre Library', b({ title: 'Walden: Or', author: 'Henry David Thoreau, X' }))!)).toBe('calibre://search/Calibre_Library?q=title:"Walden" author:"Henry David Thoreau"')
+  })
+  it('hands Silva the passage and its source, unless it is too long for an address', () => {
+    const note = { id: 'n', book: 'b', text: 'A & B', said: '', on: today }
+    const u = new URL(toSilva(note, b({ title: 'T', author: 'W' }))!, 'https://x.org')
+    expect([u.pathname, u.searchParams.get('text'), u.searchParams.get('title')]).toEqual(['/silva-react.html', 'A & B', 'T, W'])
+    expect(toSilva({ ...note, text: 'word '.repeat(2000) }, undefined)).toBeNull()
+  })
+})
