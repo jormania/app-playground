@@ -11,12 +11,12 @@ import styles from '../styles/objects.module.css'
 export const DEPTHS = [0.32, 0.4, 0.47, 0.36, 0.86, 0.44, 0.9]
 /** The colours of a spine. A book whose jacket is drawn has that jacket's own cloth. */
 export function dress(b: Book, l: Light = lightOf(b)) {
-  if (!b.hasCover) { const { cloth, ink, label } = clothOf(b.author, b.title); return { '--spine': cloth, '--on-spine': ink, '--band': label } }
+  if (!b.hasCover) { const { cloth, ink } = clothOf(b.author, b.title); return { '--spine': cloth, '--on-spine': ink } }
   const depth = DEPTHS[pick(b.title, DEPTHS.length)]
   const pale = depth > 0.7
-  return { '--spine': `oklch(${depth} ${Math.min(l.c, pale ? 0.05 : 0.12).toFixed(3)} ${l.h.toFixed(0)})`, '--on-spine': pale ? '#161b26' : '#ffffff', '--band': `oklch(${pale ? depth - 0.2 : depth + 0.16} ${Math.min(l.c2, 0.11).toFixed(3)} ${l.h2.toFixed(0)})` }
+  return { '--spine': `oklch(${depth} ${Math.min(l.c, pale ? 0.05 : 0.12).toFixed(3)} ${l.h.toFixed(0)})`, '--on-spine': pale ? '#161b26' : '#ffffff' }
 }
-/** As wide as the book is long: 100 pages a hair over a finger, 1,000 a fist. */
+/** As wide as the book is long: 100 pages a finger, 1,000 a fist. */
 export const spineWidth = (pages: number | undefined) => Math.round(Math.max(20, Math.min(62, 14 + (pages ?? 220) ** 0.62 * 0.66)))
 
 function Spine({ book: b, open }: { book: Book; open: (id: string) => void }) {
@@ -26,9 +26,9 @@ function Spine({ book: b, open }: { book: Book; open: (id: string) => void }) {
   const name = b.author.split(', ')[0].split(' ').at(-1) ?? ''
   // The author's name goes on where there is room for it beside the title.
   const roomy = w > 25 && b.title.length * 7 + name.length * 6.6 + 8 < tall - 26
-  const style = { '--w': `${w}px`, '--tall': `${tall}px`, '--read': `${b.percent}%`, ...dress(b) } as CSSProperties
+  const style = { '--w': `${w}px`, '--tall': `${tall}px`, ...dress(b) } as CSSProperties
   return (
-    <button type="button" className={styles.spine} style={style} data-status={status} data-look={pick(b.author || b.title, 4)} data-book={b.id} data-cover={b.id} onClick={() => open(b.id)}
+    <button type="button" className={styles.spine} style={style} data-status={status} data-book={b.id} data-cover={b.id} onClick={() => open(b.id)}
       aria-label={`${b.title}${b.author ? `, ${b.author}` : ''}. ${status === 'reading' ? `${b.percent}% read` : STATUS_NAME[status]}`} title={`${b.title}${b.author ? `\n${b.author}` : ''}`}>
       <span><b>{b.title}</b>{roomy && name && <i>{name}</i>}</span>
     </button>
@@ -36,7 +36,7 @@ function Spine({ book: b, open }: { book: Book; open: (id: string) => void }) {
 }
 
 export interface Stretch { name: string; books: Book[] }
-/** One long shelf to go along, its stretches named on the board under them. */
+/** One long shelf to go along, its stretches named under them. */
 export const Shelf = memo(function Shelf({ stretches, open }: { stretches: Stretch[]; open: (id: string) => void }) {
   useLights()
   const row = useRef<HTMLDivElement>(null)
@@ -67,7 +67,7 @@ export const Shelf = memo(function Shelf({ stretches, open }: { stretches: Stret
     </div>
   )
 })
-/** The same books in a bookcase: as many shelves as they need. */
+/** The same books on as many lines as they need. */
 export function Bookcase({ books, open }: { books: Book[]; open: (id: string) => void }) {
   useLights()
   return <div className={styles.case}>{books.map((b) => <Spine key={b.id} book={b} open={open} />)}</div>

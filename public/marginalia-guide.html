@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Marginalia — Guide</title>
 <meta name="description" content="How Marginalia reads your Kobo, what it makes of your books and notes, how it picks what to read next, and how it keeps its record in Notion." />
-<meta name="theme-color" content="#1d4738" />
+<meta name="theme-color" content="#f7f5f0" />
 <script>
   // Follow the app's theme (shared localStorage key) before first paint.
   try {
     var t = JSON.parse(localStorage.getItem('marginalia:theme') || '"system"');
     var dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
     if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
-    document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#143328' : '#1d4738');
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#14110e' : '#f7f5f0');
   } catch (e) {}
 </script>
 <link rel="icon" type="image/svg+xml" href="/marginalia-logo.svg" />
@@ -20,34 +20,31 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400..700&family=Instrument+Sans:wght@400..700&family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..700&display=swap" rel="stylesheet" />
 <style>
-  /* The app's room (src/marginalia/styles/palette.css): green cloth and gilt, wood, paper. The red pencil is the reader's hand and nothing else. */
-  :root { --bg: #dfe5dc; --sheet: #fbf8ec; --ink: #1c211d; --muted: #474d45; --faint: #596057; --line: #d3cfbd; --pencil: #b01c3a; --page: #fffdf5; --edge: #cdbf9c; --wood: #b07d49; --cloth: #1d4738; --gilt: #f0d78f; --head: #1d4738; --glow: transparent; color-scheme: light; }
-  html[data-theme='dark'] { --bg: #0d1512; --sheet: #1e1b16; --ink: #f3ead6; --muted: #cdc2aa; --faint: #b5a98f; --line: #453d30; --pencil: #ff8494; --page: #dfca98; --edge: #a68a55; --wood: #3a2517; --cloth: #143328; --gilt: #efd48b; --head: #efd48b; --glow: rgba(255,196,104,.16); color-scheme: dark; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --bg: #0d1512; --sheet: #1e1b16; --ink: #f3ead6; --muted: #cdc2aa; --faint: #b5a98f; --line: #453d30; --pencil: #ff8494; --page: #dfca98; --edge: #a68a55; --wood: #3a2517; --cloth: #143328; --gilt: #efd48b; --head: #efd48b; --glow: rgba(255,196,104,.16); color-scheme: dark; } }
+  /* The app's page (src/marginalia/styles/palette.css): ink on paper, and nothing in a box. The red pencil is the reader's hand and nothing else. */
+  :root { --bg: #f7f5f0; --ink: #1b1916; --muted: #46423b; --faint: #57524a; --pencil: #b01c3a; color-scheme: light; }
+  html[data-theme='dark'] { --bg: #14110e; --ink: #f2eadb; --muted: #cdc4b4; --faint: #b8ae9d; --pencil: #ff8f97; color-scheme: dark; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --bg: #14110e; --ink: #f2eadb; --muted: #cdc4b4; --faint: #b8ae9d; --pencil: #ff8f97; color-scheme: dark; } }
   * { box-sizing: border-box; }
   html { background: var(--bg); -webkit-text-size-adjust: 100%; }
   body { margin: 0; color: var(--ink); font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 1.0625rem; line-height: 1.6; -webkit-font-smoothing: antialiased; }
-  .top { position: relative; background: linear-gradient(var(--cloth), var(--cloth)); color: var(--gilt); border-bottom: 1px solid var(--gilt); }
-  .top > div { max-width: 51rem; margin: 0 auto; padding: 3.25rem 1.25rem 2.25rem; } .top .lede { color: inherit; opacity: .92; }
-  .desk { background: radial-gradient(ellipse 60% 120% at 50% 0, var(--glow), transparent), var(--wood); } .desk svg { display: block; width: 100%; max-width: 46rem; margin: 0 auto; padding: 2rem 1.25rem; height: auto; }
-  .wrap { max-width: 51rem; margin: 0 auto; padding: 1.5rem 1.25rem 5rem; background: var(--sheet); box-shadow: 0 0 40px rgba(0,0,0,.14); }
-  .wrap > * { max-width: 41rem; margin-inline: auto !important; }
+  .top, .wrap { max-width: 43.5rem; margin: 0 auto; padding: 0 1.25rem; }
+  .top { padding-top: 4rem; } .wrap { padding-bottom: 5rem; }
   h1, h2, h3 { font-family: 'EB Garamond', 'Literata', Georgia, serif; line-height: 1.15; letter-spacing: -0.012em; }
   h1 { font-size: clamp(2.5rem, 10vw, 4rem); font-weight: 500; margin: 0; }
   .lede { font-size: 1.25rem; line-height: 1.45; color: var(--muted); margin: .9rem 0 0; max-width: 36ch; }
-  nav { margin: 2rem 0 0; padding: 1rem 0; border-block: 1px solid var(--line); }
+  nav { margin: 2rem 0 0; padding: 0; }
   nav ol { display: flex; flex-wrap: wrap; gap: .1rem 1.75rem; margin: 0; padding: 0; list-style: none; }
   nav li { margin: 0; } nav a { display: inline-block; padding: .5rem 0; font-weight: 600; text-decoration: none; } nav a:hover { text-decoration: underline; }
   section { margin: 4.5rem 0 0; scroll-margin-top: 1.5rem; }
-  h2 { color: var(--head); font-size: clamp(1.625rem, 5.5vw, 2.125rem); font-weight: 550; margin: 0 0 1rem; text-wrap: balance; }
+  h2 { font-size: clamp(1.625rem, 5.5vw, 2.125rem); font-weight: 550; margin: 0 0 1rem; text-wrap: balance; }
   h3 { font-size: 1.25rem; font-weight: 600; margin: 2.25rem 0 .25rem; }
   p { margin: .75rem 0; }
   a { color: inherit; text-underline-offset: 3px; }
   a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 2px; }
   ul, ol { padding-left: 1.3rem; }
   li { margin: .4rem 0; }
-  dl { margin: 1.25rem 0; border-top: 1px solid var(--line); }
-  dl > div { display: grid; grid-template-columns: 9.5rem 1fr; gap: 1rem; padding: .7rem 0; border-bottom: 1px solid var(--line); }
+  dl { margin: 1.25rem 0; }
+  dl > div { display: grid; grid-template-columns: 9.5rem 1fr; gap: 1rem; padding: .5rem 0; }
   dt { font-weight: 600; } dd { margin: 0; color: var(--muted); }
   @media (max-width: 34rem) { dl > div { grid-template-columns: 1fr; gap: .2rem; } }
   code { font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace; font-size: .9em; }
@@ -56,18 +53,9 @@
 </style>
 </head>
 <body>
-<header>
-  <div class="top"><div>
+<header class="top">
   <h1>Marginalia</h1>
   <p class="lede">What’s on your Kobo, how far you are in it, and everything you marked on the way.</p>
-  </div></div>
-  <div class="desk"><svg viewBox="0 0 640 210" role="img" aria-label="An open book with a passage marked in red pencil in the margin">
-    <path fill="var(--edge)" d="M26 40c96-22 210-20 294 12 84-32 198-34 294-12v150c-96-22-210-20-294 10-84-30-198-32-294-10z"/>
-    <path fill="var(--page)" d="M40 30c92-20 200-16 280 14 80-30 188-34 280-14v150c-92-20-200-18-280 12-80-30-188-32-280-12z"/>
-    <path fill="none" stroke="#161b26" stroke-opacity=".16" stroke-width="2" d="M320 44v148"/>
-    <g fill="none" stroke="#161b26" stroke-opacity=".34" stroke-width="3" stroke-linecap="round"><path d="M78 58c66-8 132-5 196 9M78 78c66-8 132-5 196 9M78 98c66-8 132-5 196 9M78 118c66-8 132-5 196 9M78 138c40-5 80-6 118-3"/><path d="M366 67c64-14 130-17 184-10M366 87c64-14 130-17 184-10M366 107c64-14 130-17 184-10M366 127c64-14 130-17 184-10M366 147c40-9 80-13 118-13"/></g>
-    <path fill="none" stroke="#c01f43" stroke-width="5" stroke-linecap="round" d="M572 52c-5 14 4 26-1 40-3 9 2 14 0 20"/>
-  </svg></div>
 </header>
 <div class="wrap">
 
@@ -101,7 +89,7 @@
 
 <section id="books">
 <h2>Your books</h2>
-<p>On the front page they stand on a shelf. A thick spine is a long book, a creased one has been read, and a ribbon hangs from what you’re in. <strong>Books</strong> has them all as covers, as spines or as a list, with a search and filters.</p>
+<p>On the front page they stand in a row. A thick spine is a long book, a creased one has been read, and a ribbon hangs from what you’re in. <strong>Books</strong> has them all as covers, as spines or as a list, with a search and filters.</p>
 <p>A Kobo knows nothing of genres or periods, so the app works them out:</p>
 <dl>
   <div><dt>Type and genre</dt><dd>From the tags you gave the book in Calibre, then the subjects in its file, then its author if the app knows them.</dd></div>

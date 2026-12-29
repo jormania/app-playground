@@ -12,8 +12,9 @@ import { readJson, writeJson } from '../shared/storage'
 import { bookHash, keepFor, recall, useRoute, useSettled, type Screen } from './app/nav'
 import { LibraryProvider, useLibrary, type ProviderProps } from './app/state'
 import { useTheme } from './app/theme'
+import { useTint } from './app/tint'
 import { Ask, Connected } from './components/bits'
-import { asFilter, find, NO_FILTER, type Filter } from './lib/shelf'
+import { asFilter, find, NO_FILTER, underWay, type Filter } from './lib/shelf'
 import { sharedWant } from './lib/wants'
 import { BookPage } from './screens/BookPage'
 import { Books, type Layout } from './screens/Books'
@@ -54,6 +55,8 @@ function Shell() {
   const book = route.screen === 'book' ? lib.books.find((b) => b.id === route.id) : undefined
   const screen: Screen = route.screen === 'book' && ready && !book ? 'books' : route.screen
   const tab = TAB[screen]
+  const front = useMemo(() => underWay(lib.books)[0], [lib.books])
+  useTint(book ?? front)
   // A book that isn't here any more: the address shouldn't go on naming it.
   useEffect(() => { if (route.screen === 'book' && ready && !book) swap('#/books') }, [route, ready, book, swap])
   useSettled(route, ready, settle)

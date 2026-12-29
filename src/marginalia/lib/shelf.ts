@@ -151,3 +151,6 @@ export function asMarkdown(lib: Library, notes: Note[]): string {
 
 /** A guess at a time shouldn’t look like a measurement. */
 export const roundTime = (secs: number) => { const step = secs >= 3600 ? 1800 : 600; return Math.max(600, Math.round(secs / step) * step) }
+
+/** What you are in the middle of, the one you last had in hand first. */
+export const underWay = (books: Book[]) => books.filter((b) => !b.gone && statusOf(b) === 'reading').sort((a, b) => lastTouched(b).localeCompare(lastTouched(a)))

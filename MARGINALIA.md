@@ -112,11 +112,13 @@ Live page: Dev → App Databases → [Marginalia](https://app.notion.com/p/445d3
 
 ## Look
 
-One reading room at two hours: by **day** sun through tall panes, pale green walls, green cloth with gilt, an oak desk and shelves; by **night**
-the same room dark, in walnut and brass, with one lamp over the desk and the open book the brightest thing on the screen. The owner asked for
-character and for a day and a night that speak of books (2026-12-29). The header of `styles/palette.css` rules it and `palette.test.ts` holds the
-contrast. Red means *your hand* (a mark, a note, a verdict) and nothing else; the violet stamp is only the dates on the lending slip.
-The open book is as thick on each side as the pages read and left. A spine is as wide as its book is long, creased when read, with a ribbon while it is being read.
-Moods are bookmarks, picks are catalogue cards, months are piles of the books finished in them. The light never falls on the words.
+A page: ink on paper by **day**, the same page with the lights down by **night**. The measure is Liner Notes: the app has no colour of its own,
+nothing is in a box, and a section is held together by air and the size of its name.
+**Books are hinted at and never staged.** The owner asked for character (2026-12-29), got a reading room with a lamp, oak shelves, cloth and
+catalogue cards, and said the same day: "you're overdoing it with the graphics, only hint at books, take cue from Liner Notes in UI design and
+themes, don't go overboard". The hints there are, and no others: a serif, the fold between the book you are reading and what you marked in it,
+its fore-edge as the measure of progress, and spines on a line, as wide as the book is long, creased when read, with a ribbon while it is being read.
+Colour comes from the books, and a faint tint at the head of the page from the one in front (`app/tint.ts`). Red means *your hand* (a mark, a
+note, a verdict) and nothing else. The header of `styles/palette.css` rules it, and `palette.test.ts` holds the contrast and keeps the props out.
 EB Garamond for titles, Literata for what was written, Instrument Sans for what the app says. A book without a cover gets a drawn jacket
 (`components/jacket.ts`), always the same one.

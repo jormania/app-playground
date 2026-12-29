@@ -7,7 +7,6 @@ import { usePhone } from '../../shared/usePhone'
 import { useLibrary } from '../app/state'
 import { BookCard } from '../components/BookCard'
 import { NewsList, ReadButton, Section } from '../components/bits'
-import { Desk } from '../components/Desk'
 import { OpenBook } from '../components/OpenBook'
 import { Passage } from '../components/Passage'
 import { Shelf, type Stretch } from '../components/Shelf'
@@ -15,7 +14,7 @@ import { PERIODS, type Book } from '../domain'
 import { doneBy, rateOf } from '../lib/insights'
 import { periodFor } from '../lib/kinds'
 import { dayOf } from '../lib/merge'
-import { atYear, lastTouched, paceOf, passageOf, secsFor, statusOf, type Filter } from '../lib/shelf'
+import { atYear, lastTouched, paceOf, passageOf, secsFor, statusOf, underWay, type Filter } from '../lib/shelf'
 import { backupSource } from '../store/backup'
 import { connected } from '../store/settings'
 import styles from '../styles/ui.module.css'
@@ -49,7 +48,7 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
   const pace = useMemo(() => paceOf(lib.books), [lib.books])
   const stretches = useMemo(() => stand(books, order), [books, order])
   if (!lib.books.length) return <Start />
-  const now = books.filter((b) => statusOf(b) === 'reading').sort((a, b) => lastTouched(b).localeCompare(lastTouched(a)))
+  const now = underWay(books)
   const [front, ...others] = now
   const [rate, togo] = [rateOf(lib, today), front && secsFor(front, pace.wpm, true)]
   const ends = rate && togo ? doneBy(togo, rate, today) : undefined
@@ -65,9 +64,9 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
         {(!phone || showing === 'demo') && <ReadButton />}
         {when && <p>{lib.reading && lib.reading.at === when ? lib.reading.device : 'Your Kobo'} was last read {dayWords(dayOf(new Date(when)), today)}{!online && ', and you’re offline'}. <a href="#/insights">How your reading looks</a></p>}
       </div>
-      <Desk>{front ? <OpenBook book={front} notes={lib.notes.filter((n) => n.book === front.id)} open={open} pace={pace} by={by} /> : (
+      {front ? <OpenBook book={front} notes={lib.notes.filter((n) => n.book === front.id)} open={open} pace={pace} by={by} /> : (
         <div className={styles.nothing}><h1>Nothing is open just now</h1><p>{unread ? `${plural(unread, 'book')} on the Kobo ${unread === 1 ? 'is' : 'are'} waiting.` : 'You’ve read everything on it.'} <a href="#/next">What to read next</a></p></div>
-      )}</Desk>
+      )}
       <BackupReminder app="marginalia" source={source} worth={showing === 'mine' && lib.books.length > 0 && sync.state === 'off'} what="your books, your notes and what you said of them" />
       <div className={styles.columns}>
         {news && <Section title={news === lib.past[0] && dayOf(new Date(news.at)) === today ? 'Since last time' : 'What changed'} side={<span className={styles.quiet}>{dayWords(dayOf(new Date(news.at)), today)}</span>}><NewsList news={news.news.slice(0, 12)} books={lib.books} open={open} />{news.news.length > 12 && <a href="#/insights" className={styles.go}>All of it</a>}</Section>}

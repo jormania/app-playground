@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="Marginalia" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="color-scheme" content="light dark" />
-  <meta name="theme-color" content="#1d4738" />
+  <meta name="theme-color" content="#f7f5f0" />
   <script>
     // Applies the saved light/dark choice (or the phone's) before first paint.
     // Kept in step with useTheme in src/marginalia/app/theme.ts.
@@ -17,7 +17,7 @@
       var choice = JSON.parse(localStorage.getItem('marginalia:theme') || '"system"');
       var dark = choice === 'dark' || (choice !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
       document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-      if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#143328');
+      if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#14110e');
     } catch (e) {}
   </script>
   <link rel="icon" type="image/svg+xml" href="/marginalia-logo.svg" />

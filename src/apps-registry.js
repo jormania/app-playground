@@ -70,7 +70,7 @@ export const APPS = [
     ds: true,
     kind: "react-vite",
     manifest: "/marginalia.webmanifest",
-    description: "Everything your Kobo knows about your reading, in one place. Connect it and the app shows the book you’re in, lying open where you left it, and every other book as a spine on a shelf that runs from Homer to this year. Whatever you highlighted or typed in a margin is there, under its book and in reading order, with room for what you think of it now. When you can’t decide what to read next, tell it your mood and how much time you have, and it picks three from what’s already on the Kobo and says why.",
+    description: "Everything your Kobo knows about your reading, in one place. Connect it and the app shows the book you’re in, open where you left it, and every other book as a spine on a shelf that runs from Homer to this year. Whatever you highlighted or typed in a margin is there, under its book and in reading order, with room for what you think of it now. When you can’t decide what to read next, tell it your mood and how much time you have, and it picks three from what’s already on the Kobo and says why.",
     features: [
       "Tells you what happened since last time: read on from this chapter to that one, finished, started, marked, added, taken off",
       "The shelf: a spine for every book in the colour of its cover, as thick as the book is long, creased once you’ve read it, with a ribbon hanging from the ones you’re in",
@@ -85,7 +85,7 @@ export const APPS = [
       "Can ask Open Library for the year a book was first published, and what else an author you loved has written. Only when you press the button",
       "Reads the Kobo by itself once you’ve chosen it. It never changes anything on it, and your books stay where Calibre put them",
       "Sends a passage to Silva, a book to get to Loom, and finds a book in Calibre",
-      "Two looks: a sunlit reading room by day, one lamp over the desk by night",
+      "Two looks: ink on paper by day, the same page with the lights down by night",
       "On your phone too, through your own Notion: every book and every note a row there. Or only on your device",
     ],
     file: "marginalia-react.html",

@@ -10,7 +10,7 @@ export function BookCard({ book: b, open, extra }: { book: Book; open: (id: stri
   const s = statusOf(b)
   return (
     <button type="button" className={styles.card} data-book={b.id} data-status={s} onClick={() => open(b.id)}>
-      <span className={styles.cardCover}><Cover book={b} />{s === 'reading' && <i className={styles.ribbon} style={{ height: `${Math.max(12, b.percent * 0.8)}%` }} aria-hidden />}</span>
+      <span className={styles.cardCover}><Cover book={b} />{s === 'reading' && <span className={styles.sofar} aria-hidden="true"><i style={{ width: `${b.percent}%` }} /></span>}</span>
       <span className={styles.cardText}><b>{b.title}</b>{b.author && <span>{b.author.split(', ')[0]}</span>}<small data-mine={b.mine.verdict ? '' : undefined}>{extra ?? standing(b)}</small></span>
     </button>
   )

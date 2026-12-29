@@ -176,7 +176,7 @@ function Readings({ open }: { open: (id: string) => void }) {
     <Section title="Each time the Kobo was read" id="readings">
       {!lib.past.length && <p className={styles.quiet}>Nothing yet. This is kept on the computer that reads the Kobo.</p>}
       {lib.past.length > 0 && (
-        <ol className={styles.slip}>
+        <ol className={styles.log}>
           {past.map((r) => {
             const day = dayOf(new Date(r.at))
             return <li key={r.at}><h3><time dateTime={day}>{new Date(r.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</time></h3>{r.first ? <p className={styles.quiet}>The first time: {plural(r.books, 'book')} and {plural(r.notes, 'note')}.</p> : r.news.length ? <NewsList news={r.news} books={lib.books} open={open} /> : <p className={styles.quiet}>{day === today ? 'Nothing new since the time before.' : 'Nothing new.'}</p>}</li>
