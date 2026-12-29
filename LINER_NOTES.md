@@ -19,7 +19,7 @@ guide `public/liner-notes-guide.html`.
 1. **Read the player** (`lib/scan.ts`, `lib/merge.ts`). The first reading opens each file; later ones open only what has another size or date.
    What was there and isn't is marked as gone, after a question when that is much of it (`looksWrong`: another card, a half-mounted drive).
    When a file fails, the drive itself is asked whether it is still there (`alive`): a pulled cable stops the reading and changes nothing (`Unplugged`), a damaged file is `unread`, not missing.
-   What was heard is put away as it goes, so a reading that was stopped carries on. `app/connected.ts` looks every few seconds whether the player is there, where the browser may look without asking, and a green or red dot in the top bar says so on every screen. With permission already given it reads by itself on opening, once a visit, and never asks anything then.
+   What was heard is put away as it goes, so a reading that was stopped carries on. `app/connected.ts` looks every few seconds whether the player is there, where the browser may look without asking, and a green or red dot in the top bar says so on every screen. With permission already given it reads by itself, once each time it is connected and not within half an hour of the last reading, and never asks anything then.
 2. **What needs a look** (`lib/checks.ts`), as stickers. A full dot is wrong, a hollow one is a question. "It's fine" silences one trouble of one album; "Check again" (`recheck`) reads that album's folder alone and drops the finding if it is solved.
 3. **To do** (`lib/suggest.ts`): *To find* (needs files) → *Ready for the skill* → *Done*.
 4. **New music.** While the app is open it looks in the music folder every four seconds (`app/musicFolder.ts`, `lib/watch.ts`); a page can't while it is closed, so what came meanwhile is found on opening.
@@ -74,7 +74,8 @@ MP3 and FLAC only.
 
 ## Data
 
-What Marginalia, its sibling for books, needs as well (the drive, the databases on a page, the trail, the light of a cover) is in `src/shared/`;
+What Marginalia, its sibling for books, needs as well (the drive, the databases on a page, the trail, the light of a cover) is in `src/shared/`,
+with the read button, the sign in the top bar, reading by itself and the folder watch (`DriveStatus`, `useReadsItself`, `useFolderWatch`);
 the old paths here re-export it.
 
 On the device in IndexedDB (`store/`), and in Notion when connected: `joins.data` is both. Settings, theme and the

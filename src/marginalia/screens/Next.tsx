@@ -84,7 +84,7 @@ export function Next({ open, given, taken }: { open: (id: string) => void; given
 const firstWords = (t: string) => { const line = t.replace(/\n/g, ' '); const end = sentenceEnds(line).find((n) => n >= 20); return end && end <= 170 ? line.slice(0, end) : `${line.slice(0, 150).replace(/\s+\S*$/, '')} …` }
 /** Beyond the Kobo: what else the authors you liked best wrote. Open Library is asked only on a press. */
 function Elsewhere() {
-  const { lib, today, showing, store, asking, toast, want } = useLibrary()
+  const { lib, today, showing, store, asking, toast, want, onlyThere } = useLibrary()
   const [ideas, setIdeas] = useState<Record<string, Idea[]>>({})
   const [busy, setBusy] = useState('')
   const best = useMemo(() => [...tasteOf(lib).authors].filter(([a, x]) => x.w >= 1 && !a.includes(', ')).sort((x, y) => y[1].w - x[1].w).slice(0, 8), [lib])
@@ -106,7 +106,7 @@ function Elsewhere() {
         {best.map(([author, x]) => (
           <li key={author}>
             <p><b>{author}</b> <span>{x.best.mine.verdict === 'loved' ? 'You loved' : 'You read'} {x.best.title}</span></p>
-            {ideas[author] ? <p className={styles.ideas}>{ideas[author].filter((i) => !haveIt(lib, { title: i.title, author })).slice(0, 6).map((i) => { const on = !!wantIt(lib, { title: i.title, author }); return <span key={i.key}><a href={`https://openlibrary.org${i.key}`} target="_blank" rel="noopener noreferrer">{i.title}</a>{i.year !== undefined && ` ${yearWords(i.year)}`}{i.rating && `, ${i.rating} of 5`} <button type="button" className={styles.link} disabled={on} aria-label={on ? `${i.title} is on your list` : `Put ${i.title} on the list to find`} onClick={() => { want({ title: i.title, author, year: i.year, link: `https://openlibrary.org${i.key}`, why: `By the author of ${x.best.title}` }); toast(`${i.title} is on the list to find`) }}>{on ? 'On the list' : 'I want it'}</button></span> })}{!ideas[author].length && 'Nothing you don’t have already.'}</p>
+            {ideas[author] ? <p className={styles.ideas}>{ideas[author].filter((i) => !haveIt(lib, { title: i.title, author }) && !onlyThere({ title: i.title, author })).slice(0, 6).map((i) => { const on = !!wantIt(lib, { title: i.title, author }); return <span key={i.key}><a href={`https://openlibrary.org${i.key}`} target="_blank" rel="noopener noreferrer">{i.title}</a>{i.year !== undefined && ` ${yearWords(i.year)}`}{i.rating && `, ${i.rating} of 5`} <button type="button" className={styles.link} disabled={on} aria-label={on ? `${i.title} is on your list` : `Put ${i.title} on the list to find`} onClick={() => { want({ title: i.title, author, year: i.year, link: `https://openlibrary.org${i.key}`, why: `By the author of ${x.best.title}` }); toast(`${i.title} is on the list to find`) }}>{on ? 'On the list' : 'I want it'}</button></span> })}{!ideas[author].length && 'Nothing you don’t have already.'}</p>
               : <button type="button" className={styles.small} disabled={!!busy} onClick={() => void ask(author)}>{busy === author ? 'Asking…' : 'What else?'}</button>}
           </li>
         ))}

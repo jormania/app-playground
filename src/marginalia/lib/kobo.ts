@@ -178,7 +178,7 @@ export function coverPaths(imageId: string): string[] {
 }
 
 /* ── Calibre ─────────────────────────────────────────────────────────────── */
-export interface FromCalibre { path: string; title: string; author: string; tags: string[]; year?: number; series?: string; seriesNo?: number; language?: string; isbn?: string; publisher?: string; about?: string }
+export interface FromCalibre { path: string; uuid?: string; title: string; author: string; tags: string[]; year?: number; series?: string; seriesNo?: number; language?: string; isbn?: string; publisher?: string; about?: string }
 /** `metadata.calibre`, the list Calibre leaves at the top of a device it sends to. It is where your own tags are. */
 export function readCalibre(json: string): FromCalibre[] {
   let raw: unknown
@@ -188,10 +188,15 @@ export function readCalibre(json: string): FromCalibre[] {
     if (!x || typeof x !== 'object' || typeof x.lpath !== 'string') return []
     const words = (v: unknown) => (Array.isArray(v) ? v.filter((t): t is string => typeof t === 'string') : [])
     return [{
-      path: x.lpath, title: str(x.title), author: words(x.authors).join(', '), tags: words(x.tags), year: yearIn(str(x.pubdate)), series: some(str(x.series)), seriesNo: num(x.series_index),
+      path: x.lpath, uuid: some(str(x.uuid)), title: str(x.title), author: words(x.authors).join(', '), tags: words(x.tags), year: yearIn(str(x.pubdate)), series: some(str(x.series)), seriesNo: num(x.series_index),
       language: some(words(x.languages)[0] ?? ''), isbn: normalizeIsbn(x.identifiers?.isbn ?? x.isbn) ?? undefined, publisher: some(str(x.publisher)), about: some(plainText(str(x.comments))),
     }]
   })
 }
 /** Calibre writes the year 101 for "no date". */
 export const yearIn = (s: string): number | undefined => { const m = /^\s*(\d{4})/.exec(s); const y = m ? Number(m[1]) : NaN; return y > 1000 && y < 2200 ? y : undefined }
+
+/* ── where it is ─────────────────────────────────────────────────────────── */
+export const pathOf = (id: string) => { const p = id.replace(/^file:\/\/\/mnt\/(onboard|sd)\//, ''); try { return decodeURIComponent(p) } catch { return p } }
+/** A path on the drive for a book you put there, or null for one from the shop. */
+export const fileOf = (kobo: string): string | null => (/^file:\/\/\/mnt\/onboard\//.test(kobo) ? pathOf(kobo) : null)

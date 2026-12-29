@@ -11,16 +11,21 @@ import { useDrive } from '../../shared/useDrive'
 import { useOnline } from '../../shared/useOnline'
 import { useReadsItself } from '../../shared/useReadsItself'
 import { plural } from '../../shared/words'
-import { buildDemo, demoFound, demoOpened } from '../data/demo'
+import { buildDemo, demoCalibre, demoFound, demoOpened } from '../data/demo'
 import { EMPTY, type Book, type Library, type Mine, type Note, type PastReading, type Want } from '../domain'
 import { fromFiles, fromHandle, isThere, koboCover, NotAKobo, pickKobo, readDevice, type Device, type FromKobo } from '../lib/device'
 import { readFile } from '../lib/epub'
 import { newWant } from '../lib/wants'
-import { applyFile, clean, dayOf, fileOf, looksWrong, mergeReading, type Starts } from '../lib/merge'
+import { apart, inCalibre, matcher, type Apart } from '../lib/calibre'
+import type { Trouble } from '../lib/care'
+import { fileOf } from '../lib/kobo'
+import { applyCalibre, applyFile, clean, dayOf, looksWrong, mergeReading, type Starts } from '../lib/merge'
 import { askAbout, BETWEEN, type Asking } from '../lib/openLibrary'
 import { CHANNEL, DB, LIBRARY } from '../store/backup'
 import { absorb, behind, countUnsent, elsewhere, linkTo, markBook, markNote, markWant, pull, push, readSaid, sayRead, setUp, tell, type Ids, type Link, type Refused } from '../store/notion'
 import { connected, loadSettings, saveSettings, SHOWING_KEY, type Settings } from '../store/settings'
+import { useCalibre, type Calibre } from './calibre'
+import { DRIVE } from './drives'
 import { lightUp } from './lights'
 
 export type Showing = 'demo' | 'mine'
@@ -29,7 +34,6 @@ const DEMO = 'demo-library'
 const SENT_TO = 'sent-to'
 /** Where each file of each book begins: only this device needs it, to place a note. */
 const STARTS = 'starts'
-export const DRIVE = 'handle:kobo'
 /** Books whose files are opened before what they said is kept. */
 const AT_ONCE = 8
 const cover = (id: string) => `cover:${id}`
@@ -70,6 +74,15 @@ interface Marginalia {
   want: (w: Pick<Want, 'title' | 'author'> & Partial<Want>) => void
   changeWant: (id: string, patch: Partial<Pick<Want, 'title' | 'author' | 'why' | 'link' | 'found'>>) => void
   unwant: (w: Want) => void
+  /** Calibre's library, where the app may read it, and what is only there or only on the Kobo. */
+  calibre: Calibre
+  apart: Apart | null
+  /** The address that opens Calibre at a book, or null. */
+  calibreLink: (b: Pick<Book, 'title' | 'author' | 'uuid' | 'isbn'>) => string | null
+  /** Only in Calibre: not to be suggested. */
+  onlyThere: (b: { title: string; author: string }) => boolean
+  /** What was found wrong with a book is as it should be, or isn't after all. */
+  fine: (b: Book, t: Trouble, on: boolean) => void
   coverOf: (b: Book) => Promise<string | null>
   coverNow: (id: string) => string | null
   sync: SyncState
@@ -271,11 +284,24 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
   }, [lookUp, updateSettings])
   const stopLooking = useCallback(() => lookAbort.current?.abort(), [])
 
+  /* ── Calibre ─────────────────────────────────────────────────────────── */
+  const example = useMemo(() => (showing === 'demo' && ready ? demoCalibre(nowRef.current()) : null), [showing, ready])
+  const calibre = useCalibre({
+    store, on: ready && showing === 'mine', there, example, now, toast,
+    named: useCallback((name: string) => updateSettings({ calibre: name }), [updateSettings]),
+    take: useCallback((books) => { if (applyCalibre(libRef.current, books) !== libRef.current) void change((l) => applyCalibre(l, books), 'mine') }, [change]),
+  })
+  const calibreRef = useRef(calibre)
+  calibreRef.current = calibre
+  // A backup put back, or another device's reading: what Calibre says of those books is said again.
+  useEffect(() => { if (ready && showing === 'mine' && !reading && calibre.shelf) { const { books } = calibre.shelf; if (applyCalibre(libRef.current, books) !== libRef.current) void change((l) => applyCalibre(l, books), 'mine') } }, [ready, showing, reading, calibre.shelf, lib.books.length, change])
+
   /* ── the Kobo ────────────────────────────────────────────────────────── */
   const reveal = (id: string) => { const u = urls.current.get(id); if (u) URL.revokeObjectURL(u); urls.current.delete(id) }
   /** False when it was not to be believed, and nothing was changed. `quiet`: nobody asked for this reading, so it asks nothing. */
   const takeIn = useCallback(async (from: FromKobo, starts: Starts, where: Showing, quiet: boolean): Promise<boolean> => {
-    const found = { ...from, starts }
+    const library = where === 'mine' ? calibreRef.current.shelf?.books : undefined
+    const found = { ...from, starts, library }
     const at = nowRef.current()
     const { reading: r, missing } = mergeReading(libRef.current, found, at)
     if (looksWrong(missing.length, libRef.current.books.filter((b) => !b.gone).length)) {
@@ -305,9 +331,11 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
         signal.throwIfAborted()
         setReading({ what: 'books', done: i, total: wanted.length, name: b.title })
         let f: Awaited<ReturnType<typeof readFile>> = null
-        try { f = file && (await readFile(file, k.format)) } catch {
+        let shut = false
+        try { f = file && (await readFile(file, k.format)); shut = !!file && !f && (k.format === 'EPUB' || k.format === 'Comic') } catch {
           if (!(await d.alive())) throw new Unplugged()
           // A book that can't be opened is still a book: its title and its place are in the database.
+          shut = true
         }
         // A drive that is gone answers "no such file" just as well.
         if (!file && fileOf(k.id) && !(await d.alive())) throw new Unplugged()
@@ -319,7 +347,7 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
         const size = file?.size ?? 0
         ready_.push((l) => {
           const next = applyFile(l, b.id, f, size, starts[k.id] ?? [], marks, k.bookmark)
-          return pictured ? { ...next, books: next.books.map((x) => (x.id === b.id ? { ...x, hasCover: true, unsent: { ...x.unsent, cover: true as const } } : x)) } : next
+          return { ...next, books: next.books.map((x) => (x.id === b.id ? clean({ ...x, unread: shut || undefined, ...(pictured ? { hasCover: true, unsent: { ...x.unsent, cover: true as const } } : {}) }) : x)) }
         })
         if (ready_.length >= AT_ONCE) await keep()
       }
@@ -357,6 +385,7 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
       if (showingRef.current !== 'mine') return
       const starts = (await store.get<Starts>(STARTS)) ?? {}
       if (!(await takeIn(from, starts, 'mine', quiet))) return
+      await calibreRef.current.sentIs(from.calibre)
       if (!d.whole) { if (!quiet) toast('Without the books’ own files there are no covers, lengths or subjects. Everything else is here.'); return }
       await openBooks(d, from, starts, stop.signal)
       if (settingsRef.current.askLibrary) void lookUp(libRef.current.books.filter((b) => !b.gone && !b.asked && b.author), true)
@@ -389,6 +418,11 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
   /* ── what you change ─────────────────────────────────────────────────── */
   const say = useCallback((id: string, patch: Partial<Mine>) => void change((l) => ({ ...l, books: l.books.map((b) => (b.id === id ? { ...b, mine: clean({ ...b.mine, ...patch }), unsent: { ...b.unsent, mine: true as const } } : b)) })), [change])
   const changeNote = useCallback((id: string, patch: Partial<Pick<Note, 'star' | 'later'>>) => void change((l) => ({ ...l, notes: l.notes.map((n) => (n.id === id ? clean({ ...n, ...patch, unsent: true as const }) : n)) })), [change])
+  const fine = useCallback((b: Book, t: Trouble, on: boolean) => {
+    const put = (yes: boolean) => void change((l) => ({ ...l, books: l.books.map((x) => { if (x.id !== b.id) return x; const rest = (x.fine ?? []).filter((y) => y !== t); const now_ = yes ? [...rest, t] : rest; return clean({ ...x, fine: now_.length ? now_ : undefined }) }) }))
+    put(on)
+    if (on) toast({ message: `${b.title} is fine as it is`, actionLabel: 'Undo', onAction: () => put(false) })
+  }, [change, toast])
   const want = useCallback((w: Pick<Want, 'title' | 'author'> & Partial<Want>) => { const next = newWant(w, dayOf(nowRef.current()), String(nowRef.current().getTime())); void change((l) => ({ ...l, wants: [...l.wants, next] })) }, [change])
   const changeWant = useCallback((id: string, patch: Partial<Want>) => void change((l) => ({ ...l, wants: l.wants.map((w) => (w.id === id ? clean({ ...w, ...patch, unsent: true as const }) : w)) })), [change])
   const unwant = useCallback((w: Want) => {
@@ -442,13 +476,21 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
   const erase = useCallback(async () => {
     const keys = await store.keys()
     await store.replace(showingRef.current === 'demo' ? [DEMO] : keys.filter((k) => k !== DEMO), [])
-    if (showingRef.current === 'mine') { known.current = null; urls.current.forEach((u) => URL.revokeObjectURL(u)); urls.current.clear() }
+    if (showingRef.current === 'mine') { known.current = null; calibreRef.current.reset(); urls.current.forEach((u) => URL.revokeObjectURL(u)); urls.current.clear() }
     await load(showingRef.current)
   }, [store, load])
 
   // What is only waiting to be taken out of Notion is no longer on any screen.
   const shown = useMemo<Library>(() => ({ ...lib, books: lib.books.filter((b) => !b.dropped), notes: lib.notes.filter((n) => !n.dropped), wants: lib.wants.filter((w) => !w.dropped) }), [lib])
+  const { shelf, sent } = calibre
+  const setApart = useMemo(() => (shelf ? apart(shown, shelf.books, sent) : null), [shown, shelf, sent])
+  const record = useMemo(() => (shelf ? matcher(shelf.books) : null), [shelf])
+  // The example's records aren't in anybody's Calibre: there it can only be searched for.
+  const calibreLink = useCallback((b: Pick<Book, 'title' | 'author' | 'uuid' | 'isbn'>) => inCalibre(settings.calibre, b, showing === 'mine' ? record?.(b) : undefined), [record, settings.calibre, showing])
+  const aside = useMemo(() => (setApart ? matcher(setApart.only.map((x) => x.c)) : null), [setApart])
+  const onlyThere = useCallback((b: { title: string; author: string }) => !!aside?.(b), [aside])
   const value: Marginalia = {
+    calibre, apart: setApart, calibreLink, onlyThere, fine,
     lib: shown, ready, today, showing, show, settings, updateSettings, readIt, pickIt, there, askThere, reading, stopReading, lookUp: lookUpAsked, looking, stopLooking, say, changeNote, forget, forgetNotes, want, changeWant, unwant,
     coverOf, coverNow, sync, syncNow, unsent: linked && showing === 'mine' ? unsent : 0, online, toast, toasts, ask, question, store, asking, reload, erase,
   }

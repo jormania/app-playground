@@ -92,7 +92,7 @@ what stretch, and who/what most often comes with it, as chips that narrow furthe
 is the "personal knowledge map", read as a list: a graph visualisation was considered
 and rejected (see decisions).
 
-**Connections** (`connections.js`). For an open delight, up to four related ones, each
+**Connections** (`connections.js`, whose working-out is in `src/shared/connections.js`, shared with Marginalia). For an open delight, up to four related ones, each
 with its reasons in words: *Also with Mara*, *Both tagged birds*, *Both mention
 "swifts", "chimney"*, *The same day, 2024*. Scoring is fixed and plain: a shared person
 0.45 (max two), a shared tag 0.12–0.3 by rarity, shared words as tf-idf cosine (counted

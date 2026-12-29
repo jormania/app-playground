@@ -4,30 +4,27 @@ import { ChoiceChips, Field, Modal, ModalFooter, SelectField, SettingsToggle } f
 import { Dictated } from '../../shared/Dictated'
 import { copyRich } from '../../shared/share'
 import { dayWords, hours, plural } from '../../shared/words'
-import { usePhone } from '../../shared/usePhone'
 import { useLibrary } from '../app/state'
 import { Section, VerdictPicker } from '../components/bits'
 import { Cover } from '../components/Cover'
+import { InCalibre } from '../components/InCalibre'
 import { ForeEdge } from '../components/ForeEdge'
 import { Beginning, Knowing } from '../components/LookInside'
 import { Passage } from '../components/Passage'
 import { GENRES, TYPES, type Book, type Genre, type Note, type Type } from '../domain'
 import { isSure, kindOf, whenOf, whenWords, yearWords } from '../lib/kinds'
-import { inCalibre } from '../lib/calibre'
 import { knowingOf, languageName, ratingWords, worthKnowing } from '../lib/choose'
 import { manyNotes } from '../lib/copy'
 import { inBookOrder, pagesOf, paceOf, roundTime, secsFor, statusOf, type Filter } from '../lib/shelf'
 import styles from '../styles/ui.module.css'
 
 export function BookPage({ book: b, back, beside, step, open, browse }: { book: Book; back: () => void; beside: { at: number; of: number; before?: string; after?: string } | null; step: (id: string) => void; open: (id: string) => void; browse: (f: Partial<Filter>) => void }) {
-  const { lib, today, say, forget, forgetNotes, ask, toast, lookUp, looking, showing, settings } = useLibrary()
-  const phone = usePhone()
+  const { lib, today, say, forget, forgetNotes, ask, toast, lookUp, looking, showing } = useLibrary()
   const [editing, setEditing] = useState(false)
   const notes = inBookOrder(lib.notes.filter((n) => n.book === b.id))
   const lost = notes.filter((n) => n.gone && !b.gone)
   const [k, w, status, pages, pace] = [kindOf(b), whenOf(b), statusOf(b), pagesOf(b), paceOf(lib.books)]
   const secs = secsFor(b, pace.wpm, status === 'reading')
-  const calibre = !phone && !b.gone ? inCalibre(settings.calibre, b) : null
   const know = status === 'finished' ? [] : worthKnowing(b, lib, knowingOf(lib, today))
   const more = lib.books.filter((x) => x.id !== b.id && !x.gone && (b.series ? x.series === b.series : b.author && x.author === b.author)).sort((x, y) => (x.seriesNo ?? 0) - (y.seriesNo ?? 0))
   const byAuthor = b.series ? lib.books.filter((x) => x.id !== b.id && !x.gone && b.author && x.author === b.author && x.series !== b.series) : []
@@ -96,7 +93,7 @@ export function BookPage({ book: b, back, beside, step, open, browse }: { book: 
             ] as [string, string | undefined][]).filter(([, v]) => v).map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{v}</dd></div>)}
           </dl>
           {b.asked?.rating && <p className={styles.quiet}>{ratingWords(b) || `Rated ${b.asked.rating.toFixed(1)} out of 5 in Open Library, by only ${b.asked.raters}`}.</p>}
-          {calibre && <p><a className={styles.go} href={calibre}>Find it in Calibre</a></p>}
+          {!b.gone && <p><InCalibre book={b} className={styles.go} /></p>}
           {b.asked?.key && showing === 'mine' ? <a className={styles.go} href={`https://openlibrary.org${b.asked.key}`} target="_blank" rel="noopener noreferrer">Its page in Open Library</a>
             : showing === 'mine' && b.author && <button type="button" className={styles.link} disabled={!!looking} onClick={() => void lookUp([b])}>{looking ? 'Asking…' : b.asked ? 'Ask Open Library again' : 'Ask Open Library about it'}</button>}
         </Section>

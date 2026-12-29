@@ -26,8 +26,11 @@ export class KoboParseError extends Error {
   }
 }
 
-/** `wal` is `KoboReader.sqlite-wal`, where there is one: the newest pages, which the main file doesn't have yet. */
-export async function openKobo(bytes: Uint8Array, wal?: Uint8Array | null): Promise<Database> {
+/**
+ * Any SQLite file: a Kobo's, or Calibre's `metadata.db`. `wal` is its write-ahead log (`KoboReader.sqlite-wal`), where
+ * there is one: the newest pages, which the main file doesn't have yet.
+ */
+export async function openDatabase(bytes: Uint8Array, wal?: Uint8Array | null): Promise<Database> {
   const SQL = await loadSqlJs()
   let db: Database | undefined
   try {
@@ -40,6 +43,8 @@ export async function openKobo(bytes: Uint8Array, wal?: Uint8Array | null): Prom
     throw new KoboParseError('This file could not be read as a SQLite database.')
   }
 }
+
+export const openKobo = openDatabase
 
 export function tableColumns(db: Database, table: string): Set<string> {
   try {

@@ -16,8 +16,11 @@ import { useTint } from './app/tint'
 import { Ask, Connected } from './components/bits'
 import { asFilter, find, NO_FILTER, underWay, type Filter } from './lib/shelf'
 import { sharedWant } from './lib/wants'
+import { Again } from './screens/Again'
 import { BookPage } from './screens/BookPage'
 import { Books, type Layout } from './screens/Books'
+import { Calibre } from './screens/Calibre'
+import { Care } from './screens/Care'
 import { Insights } from './screens/Insights'
 import { Next } from './screens/Next'
 import { Notes } from './screens/Notes'
@@ -31,7 +34,8 @@ const TABS = [
 ] as const
 const LAYOUT_KEY = 'marginalia:layout'
 /** Which tab a page belongs to. */
-const TAB: Record<Screen, (typeof TABS)[number]['screen'] | 'settings'> = { reading: 'reading', insights: 'insights', books: 'books', book: 'books', notes: 'notes', next: 'next', settings: 'settings' }
+const TAB: Record<Screen, (typeof TABS)[number]['screen'] | 'settings'> = { reading: 'reading', insights: 'insights', books: 'books', book: 'books', notes: 'notes', next: 'next', settings: 'settings', calibre: 'books', care: 'books', again: 'notes' }
+const TITLE: Partial<Record<Screen, string>> = { settings: 'Settings', calibre: 'Calibre', care: 'What needs a look', again: 'Come across again' }
 
 function Shell() {
   const { lib, ready, showing, show, sync, toasts } = useLibrary()
@@ -68,7 +72,7 @@ function Shell() {
     const i = of.indexOf(book)
     return { at: i + 1, of: of.length, before: of[i - 1]?.id, after: of[i + 1]?.id }
   }, [book, lib, filter])
-  useEffect(() => { document.title = `${book?.title ?? (screen === 'settings' ? 'Settings' : TABS.find((t) => t.screen === tab)?.label ?? '')} · Marginalia` }, [book, screen, tab])
+  useEffect(() => { document.title = `${book?.title ?? TITLE[screen] ?? TABS.find((t) => t.screen === tab)?.label ?? ''} · Marginalia` }, [book, screen, tab])
 
   return (
     <div className={styles.app}>
@@ -98,6 +102,9 @@ function Shell() {
             {screen === 'book' && book && <BookPage key={book.id} book={book} back={() => back('#/books')} beside={beside} step={(id) => swap(bookHash(id))} open={open} browse={browse} />}
             {screen === 'notes' && <Notes open={open} />}
             {screen === 'next' && <Next open={open} given={given} taken={taken} />}
+            {screen === 'calibre' && <Calibre back={() => back('#/books')} open={open} />}
+            {screen === 'care' && <Care back={() => back('#/books')} open={open} />}
+            {screen === 'again' && <Again back={() => back('#/notes')} open={open} />}
             {screen === 'settings' && <Settings theme={theme} setTheme={setTheme} />}
           </>
         )}

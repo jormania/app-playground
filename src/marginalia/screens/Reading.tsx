@@ -77,7 +77,7 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
         <Shelf stretches={stretches} open={open} />
       </Section>
       <Catalogue />
-      {passage && <Section title="You once marked"><div className={styles.again}><Passage note={passage} book={lib.books.find((b) => b.id === passage.book)} open={open} quiet /></div></Section>}
+      {passage && <Section title="You once marked" side={<a href="#/again" className={styles.go}>More that come back</a>}><div className={styles.again}><Passage note={passage} book={lib.books.find((b) => b.id === passage.book)} open={open} quiet /></div></Section>}
       {showing === 'mine' && !connected(settings) && lib.notes.length > 0 && <p className={styles.quiet}>This is only on this device. <a href="#/settings">Connect Notion</a> to have it on your phone as well.</p>}
     </>
   )

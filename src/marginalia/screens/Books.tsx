@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { BookMarked, LayoutGrid, List, Search, X } from 'lucide-react'
 import { plural } from '../../shared/words'
 import { useLibrary } from '../app/state'
+import { howMany, needsALook } from '../lib/care'
 import { BookCard, standing } from '../components/BookCard'
 import { Cover } from '../components/Cover'
 import { Bookcase } from '../components/Shelf'
@@ -15,8 +16,10 @@ const LAYOUTS = [{ id: 'covers', name: 'Covers', icon: LayoutGrid }, { id: 'spin
 const ONLY: Record<Exclude<Filter['only'], ''>, string> = { marked: 'With notes', loved: 'Loved', next: 'Read next', unsorted: 'Not sorted', undated: 'No sure date', twice: 'There twice' }
 
 export function Books({ filter, setFilter, layout, setLayout, open }: { filter: Filter; setFilter: (f: Filter) => void; layout: Layout; setLayout: (l: Layout) => void; open: (id: string) => void }) {
-  const { lib } = useLibrary()
+  const { lib, showing } = useLibrary()
   const books = useMemo(() => find(lib, filter), [lib, filter])
+  // Only where the Kobo is read: what you called fine isn't known on another device.
+  const care = useMemo(() => (lib.reading ? howMany(needsALook(lib, showing === 'mine')) : 0), [lib, showing])
   const set = (p: Partial<Filter>) => setFilter({ ...filter, ...p })
   const here = lib.books.filter((b) => !b.gone)
   const shelves = [...new Set(here.flatMap((b) => b.shelves))].sort()
@@ -45,7 +48,7 @@ export function Books({ filter, setFilter, layout, setLayout, open }: { filter: 
         {only.length > 0 && <Pick label="Only" value={filter.only} all={only} names={ONLY} on={(o) => set({ only: o })} />}
         <label className={styles.pick} data-sort><span>Sort by</span><select value={filter.sort} onChange={(e) => set({ sort: e.target.value as Sort })}>{Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
       </div>
-      <p className={styles.found} role="status">{plural(books.length, 'book')}{isFiltered(filter) && <button type="button" className={styles.link} onClick={() => setFilter({ ...NO_FILTER, sort: filter.sort })}><X size={15} aria-hidden /> Show all</button>}</p>
+      <p className={styles.found} role="status">{plural(books.length, 'book')}{isFiltered(filter) && <button type="button" className={styles.link} onClick={() => setFilter({ ...NO_FILTER, sort: filter.sort })}><X size={15} aria-hidden /> Show all</button>}{lib.reading && !isFiltered(filter) && <>{care > 0 && <a href="#/care">{care} {care === 1 ? 'needs' : 'need'} a look</a>}<a href="#/calibre">What’s in Calibre</a></>}</p>
       {!books.length && <p className={styles.empty}>{lib.books.length ? 'No book fits all of that.' : 'No books yet. Read the Kobo first.'}</p>}
       {layout === 'covers' && <div className={styles.covers}>{books.map((b) => <BookCard key={b.id} book={b} open={open} />)}</div>}
       {layout === 'spines' && books.length > 0 && <Bookcase books={books} open={open} />}

@@ -7,26 +7,24 @@
  * from the Kobo is kept here and says so.
  */
 import { hash } from '../../shared/notionFiles'
-import { foldText } from '../../shared/text'
 import type { Book, Chapter, Library, News, Note, PastReading } from '../domain'
 import type { FromFile } from './epub'
-import { chapterName, fileIn, isComic, type FromCalibre, type KoboBook, type KoboLibrary, type KoboNote } from './kobo'
+import { chapterName, fileIn, isComic, pathOf, type FromCalibre, type KoboBook, type KoboLibrary, type KoboNote } from './kobo'
 import { plural } from '../../shared/words'
+import { enrich, matcher, type CalibreBook } from './calibre'
+import { nameKey } from './names'
 import { sameWork } from './openLibrary'
 import { settle } from './wants'
 
 /** Where each file of a book begins (0 to 1): how a place on the Kobo becomes a place in the book. */
 export type Starts = Record<string, [string, number][]>
-export interface Found { device: string; kobo: KoboLibrary; calibre: FromCalibre[]; starts: Starts }
+/** `calibre` is the list Calibre left on the device, `library` Calibre's own, where the app may read it. */
+export interface Found { device: string; kobo: KoboLibrary; calibre: FromCalibre[]; library?: CalibreBook[]; starts: Starts }
 export const dayOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 /** How many readings are remembered. */
 const KEEP = 60
 
-export const nameKey = (b: { title: string; author: string }) => `${foldText(b.title).replace(/[^\p{L}\p{N}]+/gu, ' ').trim()}|${foldText(b.author).replace(/[^\p{L}\p{N}]+/gu, ' ').trim()}`
-const pathOf = (id: string) => { const p = id.replace(/^file:\/\/\/mnt\/(onboard|sd)\//, ''); try { return decodeURIComponent(p) } catch { return p } }
 const pathKey = (p: string) => p.normalize('NFC').replace(/\\/g, '/').replace(/^\/+/, '').toLowerCase()
-/** A path on the drive for a book you put there, or null for one from the shop. */
-export const fileOf = (kobo: string): string | null => (/^file:\/\/\/mnt\/onboard\//.test(kobo) ? pathOf(kobo) : null)
 
 /** Where in the book a file is, and so what chapter. */
 export function placeIn(file: string, progress: number | undefined, starts: [string, number][] | undefined, chapters: Chapter[] | undefined): { at?: number; chapter?: string } {
@@ -52,7 +50,7 @@ const fromKobo = (k: KoboBook): { chapters: Chapter[]; starts: [string, number][
 export const looksWrong = (missing: number, had: number) => missing > 5 && missing > had * 0.4
 
 /** The part of a book that a reading of the Kobo decides, to tell whether anything has to be sent. */
-const facts = (b: Book) => hash(Object.entries({ ...b, mine: 0, unsent: 0, notionId: 0, said: 0, told: 0, dropped: 0 }).filter(([, v]) => v !== undefined).sort(([x], [y]) => (x < y ? -1 : 1)))
+const facts = (b: Book) => hash(Object.entries({ ...b, uuid: 0, unread: 0, fine: 0, mine: 0, unsent: 0, notionId: 0, said: 0, told: 0, dropped: 0 }).filter(([, v]) => v !== undefined).sort(([x], [y]) => (x < y ? -1 : 1)))
 const noteFacts = (n: Note) => hash([n.text, n.said, n.chapter ?? 0, n.at === undefined ? 0 : Math.round(n.at * 1000), n.gone ?? 0, n.book])
 
 export function mergeReading(lib: Library, found: Found, now: Date): { library: Library; reading: PastReading; missing: Book[] } {
@@ -61,6 +59,7 @@ export function mergeReading(lib: Library, found: Found, now: Date): { library: 
   const news: News[] = []
   const calibre = new Map(found.calibre.map((c) => [pathKey(c.path), c]))
   const calibreByName = new Map(found.calibre.map((c) => [nameKey(c), c]))
+  const inLibrary = found.library && matcher(found.library)
   const here = new Set(found.kobo.books.map((k) => k.id))
   const byKobo = new Map(lib.books.map((b) => [b.kobo, b]))
   // A file that Calibre renamed is still the same book: one that has gone and one that has come with the same name.
@@ -77,25 +76,27 @@ export function mergeReading(lib: Library, found: Found, now: Date): { library: 
     if (!was) { const l = loose.get(nameKey(k)); if (l && !used.has(l.id)) was = l }
     if (was) used.add(was.id)
     const c = calibre.get(pathKey(pathOf(k.id))) ?? calibreByName.get(nameKey(k))
-    const own = fromKobo(k)
+    const listed = fromKobo(k)
     const opened = !!was?.bytes && was.chapters?.length
-    const chapters = opened ? was!.chapters : own.chapters.length ? own.chapters : was?.chapters
-    const starts = found.starts[k.id] ?? own.starts
+    const chapters = opened ? was!.chapters : listed.chapters.length ? listed.chapters : was?.chapters
+    const starts = found.starts[k.id] ?? listed.starts
     const place = k.status === 'unread' || !k.bookmark ? {} : placeIn(fileIn(k.bookmark, k.id), undefined, starts, chapters)
     // Kobo's own name for the chapter, should the file have none.
     const named = place.chapter ?? (k.bookmark ? chapterName(k.chapters.find((x) => x.file === fileIn(k.bookmark!, k.id))?.title ?? '') : '')
     const wasRead = was?.status === 'finished' && k.status === 'unread'
     const raw = was?.secsKobo ?? was?.secsRead ?? 0
     const secs = k.secsRead >= raw ? k.secsRead - raw : k.secsRead
-    const b: Book = {
+    let b: Book = {
       ...(was ?? { id: `b${hash(k.id)}${(k.id.length % 36).toString(36)}`, mine: {}, tags: [], hasCover: false, shelves: [] }),
-      kobo: k.id, title: k.title, author: k.author || c?.author || '', series: k.series ?? c?.series ?? was?.series, seriesNo: k.seriesNo ?? (k.series ? undefined : c?.seriesNo) ?? was?.seriesNo,
+      kobo: k.id, uuid: c?.uuid ?? was?.uuid, title: k.title, author: k.author || c?.author || '', series: k.series ?? c?.series ?? was?.series, seriesNo: k.seriesNo ?? (k.series ? undefined : c?.seriesNo) ?? was?.seriesNo,
       publisher: k.publisher ?? c?.publisher, language: k.language ?? c?.language ?? was?.language, isbn: k.isbn ?? c?.isbn ?? was?.isbn, about: k.about ?? c?.about,
       format: k.format, status: wasRead ? 'finished' : k.status, percent: wasRead ? 100 : k.percent, chapter: (k.status === 'reading' && named) || undefined, chapters,
       secsRead: (was?.secsRead ?? 0) + secs, secsKobo: k.secsRead,
       added: was?.added ?? k.added ?? day, started: was?.started ?? k.started ?? (k.status === 'unread' ? undefined : first ? k.lastRead : day),
       finished: k.finished ?? was?.finished, lastRead: [k.lastRead, was?.lastRead].filter(Boolean).sort().at(-1), tags: c?.tags.length ? c.tags : was?.tags ?? [], editionYear: c?.year ?? was?.editionYear, shelves: k.shelves, gone: null, said: undefined, dropped: undefined,
     }
+    const own = inLibrary?.(b)
+    if (own) b = enrich(b, own)
     // Opened again after you gave it up: you haven't, then.
     if (was && b.mine.status === 'dropped' && (k.percent > was.percent || secs > 300)) b.mine = { ...b.mine, status: undefined }
     idOf.set(k.id, b.id)
@@ -180,4 +181,20 @@ export function applyFile(lib: Library, id: string, f: FromFile | null, bytes: n
       return noteFacts(m) === noteFacts(n) ? n : { ...m, unsent: true as const }
     }),
   }
+}
+
+/** What Calibre's own library says of the books you have. The same library when it says nothing new. */
+export function applyCalibre(lib: Library, library: CalibreBook[]): Library {
+  const find = matcher(library)
+  let news = false
+  const books = lib.books.map((b): Book => {
+    const own = find(b)
+    if (!own) return b
+    const next = clean(enrich(b, own))
+    if (facts(next) !== facts(b)) next.unsent = { ...next.unsent, facts: true }
+    else if (next.uuid === b.uuid) return b
+    news = true
+    return next
+  })
+  return news ? { ...lib, books } : lib
 }

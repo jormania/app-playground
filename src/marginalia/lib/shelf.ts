@@ -2,7 +2,7 @@
 import { foldText } from '../../shared/text'
 import { GENRES, PERIODS, TYPES, type Book, type Genre, type Library, type Note, type Period, type Status, type Type } from '../domain'
 import { isSure, kindOf, whenOf } from './kinds'
-import { nameKey } from './merge'
+import { nameKey } from './names'
 
 /** What a book is to you: your word before the Kobo's. */
 export const statusOf = (b: Book): Status => (b.mine.status === 'finished' ? 'finished' : b.mine.status === 'dropped' && b.status !== 'finished' ? 'dropped' : b.status)

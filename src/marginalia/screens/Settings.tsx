@@ -21,7 +21,7 @@ export async function testNotion({ token, page }: Record<string, string>) {
 }
 
 export function Settings({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t: ThemeChoice) => void }) {
-  const { settings, updateSettings, showing, show, sync, syncNow, store, reload, erase, ask, toast, pickIt, readIt } = useLibrary()
+  const { settings, updateSettings, showing, show, sync, syncNow, store, reload, erase, ask, toast, pickIt, readIt, calibre } = useLibrary()
   const source = useMemo(() => backupSource(store, async () => { show('mine'); await reload() }), [store, reload, show])
   const on = connected(settings)
   const phone = usePhone()
@@ -72,7 +72,8 @@ export function Settings({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t
           <h2>The Kobo and its books</h2>
           {!phone && canRemember() && <SettingsToggle label="Read it when it’s connected" hint="While the app is open. When the browser asks, choose “Allow on every visit”." checked={settings.autoRead} onChange={(e) => updateSettings({ autoRead: e.target.checked })} />}
           <SettingsToggle label="Look up new books in Open Library" hint="For the year a book was first published and what it’s filed under. It’s sent the title, the author and the ISBN." checked={settings.askLibrary} onChange={(e) => updateSettings({ askLibrary: e.target.checked })} />
-          {!phone && <Field label="Your library in Calibre" value={settings.calibre} placeholder="Calibre Library" autoComplete="off" onChange={(e) => updateSettings({ calibre: e.target.value })} hint="The name of its folder. A book’s page then has a link that finds it in Calibre. Leave it empty for none." />}
+          {!phone && showing === 'mine' && <p className={styles.quiet}>{calibre.shelf ? `Your tags and series come from Calibre’s own library, ${calibre.shelf.name}.` : 'Your own tags and series can come straight from Calibre’s library.'} <a href="#/calibre">{calibre.shelf ? 'See it' : 'Set it up'}</a></p>}
+          {!phone && <Field label="Your library in Calibre" value={settings.calibre} placeholder="Calibre Library" autoComplete="off" onChange={(e) => updateSettings({ calibre: e.target.value })} hint="The name of its folder. A book’s page then has a link that finds it in Calibre. It fills itself in when you choose the library. Leave it empty for no link." />}
           {!phone && showing === 'mine' && canRemember() && <p className={styles.quiet}>Has the drive letter changed? <button type="button" className={styles.link} onClick={() => void pickIt()}>Choose the Kobo again</button></p>}
           {!phone && showing === 'mine' && <p className={styles.quiet}>If the drive won’t open, <FolderButton files className={styles.link} onFiles={(f) => void readIt(f)}>choose KoboReader.sqlite itself</FolderButton>, from the hidden <code>.kobo</code> folder. Take <code>KoboReader.sqlite-wal</code> along if it’s there. Covers and lengths need the whole drive.</p>}
         </section>

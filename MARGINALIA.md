@@ -46,8 +46,38 @@ To be looked at on the owner's Kobo the first time, and struck off here:
 - [x] Open Library answers from the live site, ratings too (29 December 2026). It files a work under its first title and in its own script, so
   `lib/openLibrary.ts` asks in free text and matches editions; a year resting on fewer than three editions isn't used.
 - [ ] *How it begins* shows the book's first words and not a preface or a note on the text (`beginningIn`).
-- [ ] *Find it in Calibre* opens Calibre at the book (`calibre://search/<library>?q=…`), on the computer that has Calibre.
+- [ ] *Find it in Calibre* opens Calibre at the book (`calibre://show-book/<library>/<id>` once the library is read, else
+  `calibre://search/<library>?q=…`), on the computer that has Calibre.
+- [ ] The browser gives the Calibre folder and keeps it, `metadata.db` can be read while Calibre is open, and a changed tag arrives by itself.
+- [ ] *In Calibre, not on the Kobo* holds nothing that is on the Kobo, a book sent a minute ago included.
+- [ ] *What needs a look* has no false alarms in numbers, covers above all.
 - [ ] On the phone, sharing a book's page to Marginalia opens *To find* with the title filled in.
+
+## Calibre
+
+`lib/calibre.ts` reads the library's own `metadata.db`, read only: tags, series, dates, for the books on the Kobo. `app/calibre.ts` looks at
+the file every few seconds (`src/shared/useFolderWatch.ts`), reads it when it has changed and then stood still for one look, and waits
+while Calibre's journal lies beside it. What it says goes over the older list on the Kobo (`enrich`): tags and series win, the rest fills what is
+empty, and the Kobo's title stays. A book is matched by Calibre's id, then its name, ISBN, or title without the subtitle; two candidates are no match.
+
+**Calibre is not a longer shelf** (the owner, 2026-12-29): "If I have something in Calibre and it's not on my Kobo, it's pretty much ignored … show
+them, but don't recommend from that list." What is to be read is sent to the Kobo at once, so the rest is a leftover or for somebody else. It is listed on
+`#/calibre` and is in nothing else: no count, no filter, no Insights, no *What next*, no Notion. Open Library's ideas leave those titles
+out too. A book just sent isn't in the Kobo's database until it is unplugged, so the list Calibre leaves on the device counts as "on the Kobo".
+
+The library as last read, and that list, stay on the device under keys of their own, out of the backup: they are read again.
+
+## What needs a look
+
+`lib/care.ts`, after Liner Notes' checks: a file that won't open, no cover, a title that is a file name, no author, a gap or a clash in a series, there
+twice, not sorted. Each says how it is put right, which is always in Calibre. Nothing is ticked off by hand: a finding goes when it is no longer true.
+*It's fine* (`Book.fine`) silences one, on this device and in its backup, which is why the list is linked only where the Kobo is read.
+
+## Come across again
+
+`lib/again.ts`: a passage for the day (the one on the front page) and others after it, this month in other years, and pairs from two books.
+The pairs come from the Journal's connections engine, now `src/shared/connections.js`: words both passages have and you seldom marked elsewhere.
+The words are shown, the bar is high (`ALIKE`), and no pair is better than a chance one.
 
 ## Sorting
 
@@ -83,7 +113,7 @@ Each opens the other app with a draft, and writes nothing there (INTEGRATION_ROA
 - **Silva**: a passage with its source, through the address its share target reads. Silva's own Kobo import doesn't know it has that one, so
   importing the same book there as well makes a second seed.
 - **Loom**: *Get the book: …*, through `?add=`.
-- **Calibre**: finds the book, once Settings has the library's name. No name, no link.
+- **Calibre**: finds the book, once Settings has the library's name (choosing the library fills it in). No name, no link.
 
 ## Copying notes
 

@@ -1,5 +1,6 @@
 import type { Chapter, Library, Mine } from '../domain'
 import { EMPTY } from '../domain'
+import type { CalibreBook } from '../lib/calibre'
 import type { KoboBook, KoboLibrary, KoboNote } from '../lib/kobo'
 import { applyFile, dayOf, mergeReading, type Found } from '../lib/merge'
 import { plainText } from '../lib/kobo'
@@ -93,7 +94,7 @@ const MARKED: [string, number, string, string, 0 | 1 | 2 | 3, number][] = [
   ['Middlemarch', 0.998, 'The growing good of the world is partly dependent on unhistoric acts; and that things are not so ill with you and me as they might have been, is half owing to the number who lived faithfully a hidden life, and rest in unvisited tombs.', 'Best last sentence of any novel.', 0, 430],
   ['Pride and Prejudice', 0.05, 'I could easily forgive his pride, if he had not mortified mine.', '', 0, 1000],
   ['Pride and Prejudice', 0.93, 'For what do we live, but to make sport for our neighbours, and laugh at them in our turn?', 'Mr Bennet, of course.', 0, 990],
-  ['Dubliners', 0.995, 'His soul swooned slowly as he heard the snow falling faintly through the universe and faintly falling, like the descent of their last end, upon all the living and the dead.', '', 0, 400],
+  ['Dubliners', 0.995, 'His soul swooned slowly as he heard the snow falling faintly through the universe and faintly falling, like the descent of their last end, upon all the living and the dead.', '', 0, 365],
   ['Heart of Darkness', 0.35, 'We live, as we dream—alone.', '', 0, 650],
   ['Three Men in a Boat', 0.725, 'I like work: it fascinates me. I can sit and look at it for hours.', 'Status report.', 0, 500],
   ['The Souls of Black Folk', 0.42, 'I sit with Shakespeare and he winces not.', '', 0, 350],
@@ -129,6 +130,13 @@ export function demoKobo(step: 0 | 1 | 2 | 3, now: Date): KoboLibrary {
   })
   return { books, notes }
 }
+/** What the example reader has in Calibre and never put on the Kobo. */
+const ONLY_THERE: [string, string, string, number][] = [['The Wind in the Willows', 'Kenneth Grahame', 'Fiction, Children’s literature', 12], ['The Secret Garden', 'Frances Hodgson Burnett', 'Fiction, Children’s literature', 40], ['Journey to the Centre of the Earth', 'Jules Verne', 'Fiction, Adventure', 130]]
+/** Their Calibre: everything on the Kobo but one stray scan, and a few that aren't on it. */
+export const demoCalibre = (now: Date): CalibreBook[] => [
+  ...ROWS.filter((r) => r.a).map((r) => ({ title: r.t, author: r.a, tags: r.tags.split(', '), year: r.year, ...(r.s ? { series: r.s[0], seriesNo: r.s[1] } : {}), in: r.in })),
+  ...ONLY_THERE.map(([title, author, tags, ago]) => ({ title, author, tags: tags.split(', '), in: ago })),
+].map(({ in: ago, ...b }, n) => ({ ...b, id: n + 1, uuid: `demo-${n}`, added: dayOf(new Date(now.getTime() - ago * DAY)) }))
 export function demoFound(step: 0 | 1 | 2 | 3, now: Date): Found { return { device: 'Kobo Libra 2', kobo: demoKobo(step, now), calibre: [], starts: {} } }
 /** What the books' own files would have said. */
 export function demoOpened(lib: Library): Library {

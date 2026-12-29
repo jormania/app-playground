@@ -46,6 +46,12 @@ export interface Book {
   begins?: string
   /** EPUB, PDF, CBZ… */
   format: string
+  /** Calibre's own id of it, from the list Calibre leaves on the Kobo. On this device only, as the two below are. */
+  uuid?: string
+  /** Its file is there and won't open. */
+  unread?: true
+  /** What was found to be wrong with it and you said is fine (lib/care.ts). */
+  fine?: string[]
   /** Counted in the file itself; comics have pages instead. */
   words?: number
   pages?: number

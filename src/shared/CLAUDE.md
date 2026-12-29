@@ -234,16 +234,23 @@ first app's tests prove the move was behaviour-preserving.
 
 - [`kobo/`](kobo/) — a Kobo's database in the browser: `sqlite.ts` opens it (`sql.js`, loaded when needed), `wal.ts` puts its
   write-ahead log back first, `highlights.ts` is Silva's import of marks. Kobo publishes no schema, so ask which columns are there
-  (`tableColumns`) before selecting any. Marginalia reads whole books from the same file in its own `lib/kobo.ts`.
+  (`tableColumns`) before selecting any. `openDatabase` opens any SQLite file, Calibre's too. Marginalia reads whole books from the same file in its own `lib/kobo.ts`.
 - [`drive.ts`](drive.ts), [`useDrive.ts`](useDrive.ts) and [`FolderButton.tsx`](FolderButton.tsx) — a drive the person let the
   browser read, remembered, looked for while the page is in view, and the plain picker where it can't be remembered. **Read only**: never
-  ask for `readwrite` here. For Liner Notes and Marginalia, as are the next four.
+  ask for `readwrite` here. For Liner Notes and Marginalia, as are the next seven.
+- [`DriveStatus.tsx`](DriveStatus.tsx) — the button that reads a drive, with its progress and Stop, and the sign in the top bar. It draws nothing of its
+  own: each app passes its classes, its meter and its words. [`useReadsItself.ts`](useReadsItself.ts): read without being told to, once each time
+  the drive is connected, never the first time and not within half an hour.
+- [`useFolderWatch.ts`](useFolderWatch.ts) — look into a folder every few seconds while the app is open. What it looks for is the caller's: Liner Notes'
+  music folder, Marginalia's Calibre library.
 - [`notionTables.ts`](notionTables.ts) — an app's databases on one page, found by name, made when missing, read and written a row at a time;
   `fakeNotionTables.ts` is the Notion its tests talk to. How two devices agree is each app's own. [`oneTab.ts`](oneTab.ts): one tab sends at a time.
 - [`trail.ts`](trail.ts) — where you are in an app of lists and pages, by the hash, and what Back does.
 - [`coverLight.ts`](coverLight.ts), [`coverLights.ts`](coverLights.ts) — the hue of a cover, and keeping it. How light or dark it is drawn stays with each palette.
 - [`lightDark.ts`](lightDark.ts), [`useWidth.ts`](useWidth.ts), [`usePhone.ts`](usePhone.ts), [`words.ts`](words.ts) — the light, dark or system choice; a
   drawing's real width; a phone, where nothing is plugged in; dates, sizes and plurals as a person writes them.
+- [`connections.js`](connections.js) — which of many short texts belong together, by people, tags and rare words, each with its reason. No model. Promoted from
+  the Journal (`src/journal/connections.js` re-exports it); `{ days: false }` leaves out "the same day", which means nothing for a passage in a book.
 - [`bookCover.ts`](bookCover.ts) — a cover from an ISBN, and `normalizeIsbn`. Promoted from Silva.
 
 ## Not tidy-ups waiting to happen

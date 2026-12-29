@@ -6,6 +6,7 @@ import { memoryStore, type KeyValueStore } from '../shared/kvStore'
 import App from './App'
 import { SIDE, TABLES, koboDb, type Row } from './lib/fixtures/koboDb'
 import { book } from './lib/fixtures/epub'
+import { CALIBRE } from './lib/fixtures/calibreDb'
 import type { ProviderProps } from './app/state'
 import type { Library } from './domain'
 import { LIBRARY } from './store/backup'
@@ -140,6 +141,97 @@ describe('a Kobo of your own', () => {
     await screen.findByRole('heading', { level: 1, name: 'Walden' })
     await go('#/notes')
     expect(page()).toContain('Which ones were mine?')
+  })
+})
+
+describe('Calibre', () => {
+  /** A folder the browser was given, as much of one as the app asks of it. */
+  const folder = (name: string, files: Record<string, File>) => ({ name, kind: 'directory', files, queryPermission: async () => 'granted', getFileHandle: async function (this: { files: Record<string, File> }, f: string) { if (!this.files[f]) throw new DOMException('', 'NotFoundError'); return { getFile: async () => this.files[f] } } })
+  /** A handle goes into IndexedDB whole; a copy of this one would lose its functions. */
+  const keepsHandles = (): KeyValueStore => {
+    const [store, handles] = [memoryStore(), new Map<string, unknown>()]
+    return { ...store, get: async <T,>(k: string) => (handles.has(k) ? (handles.get(k) as T) : store.get<T>(k)), set: async (k, v) => { if (k.startsWith('handle:')) handles.set(k, v); else await store.set(k, v) }, replace: async (d, p) => { d.forEach((k) => handles.delete(k)); await store.replace(d, p) } }
+  }
+  const file = async (change: (t: Record<string, Row[]>) => void = () => {}, at = 1) => { const t = CALIBRE(); change(t); return new File([(await koboDb(t)) as BlobPart], 'metadata.db', { lastModified: at }) }
+
+  it('sorts the books on the Kobo, and follows a change in the library by itself', async () => {
+    mine()
+    const store = keepsHandles()
+    await open({ store })
+    await read(await kobo())
+    await waitFor(async () => expect((await kept(store)).books.every((b) => b.bytes !== undefined)).toBe(true))
+    const shelf = folder('My Books', { 'metadata.db': await file() })
+    cleanup()
+    vi.stubGlobal('showDirectoryPicker', async () => shelf)
+    await open({ store })
+    await go('#/calibre')
+    await press('Choose the library')
+    const only = await screen.findByRole('region', { name: 'In Calibre, not on the Kobo' })
+    expect(words(only)).toContain('Strength to Love')
+    expect(words(only)).not.toContain('Walden')
+    expect(words(screen.getByRole('region', { name: 'Only on the Kobo' }))).toContain('Vol 01')
+    await waitFor(async () => expect((await kept(store)).books.find((b) => b.title === 'Walden')).toMatchObject({ uuid: 'u-walden', tags: ['Nature', 'Essays'] }))
+    // Changed in Calibre: seen at one look, read at the next.
+    shelf.files['metadata.db'] = await file((t) => { t.tags[0].name = 'Philosophy'; t.books.pop() }, 2)
+    for (let i = 0; i < 2; i++) await act(async () => { window.dispatchEvent(new Event('focus')); await new Promise((r) => setTimeout(r, 60)) })
+    await waitFor(async () => expect((await kept(store)).books.find((b) => b.title === 'Walden')!.tags).toEqual(['Nature', 'Philosophy']))
+    expect(page()).not.toContain('Strength to Love')
+    // Its page leads to its own record there.
+    await go(`#/book/${(await kept(store)).books.find((b) => b.title === 'Walden')!.id}`)
+    expect(screen.getByRole('link', { name: 'Find Walden in Calibre' }).getAttribute('href')).toBe('calibre://show-book/My_Books/1')
+  })
+  it('compares nothing before the Kobo has been read', async () => {
+    mine()
+    vi.stubGlobal('showDirectoryPicker', async () => folder('My Books', { 'metadata.db': await file() }))
+    await open({ store: keepsHandles() })
+    await go('#/calibre')
+    await press('Choose the library')
+    expect(await screen.findByText(/Once the Kobo has been read too/)).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'In Calibre, not on the Kobo' })).toBeNull()
+  })
+  it('refuses a folder that isn’t a library, and changes nothing', async () => {
+    mine()
+    const store = keepsHandles()
+    await open({ store })
+    vi.stubGlobal('showDirectoryPicker', async () => folder('Pictures', {}))
+    await go('#/calibre')
+    await press('Choose the library')
+    expect(await screen.findByText(/no Calibre library in that folder/)).toBeTruthy()
+    expect(await store.get('calibre:library')).toBeUndefined()
+  })
+  it('never suggests or counts what is only there', async () => {
+    await open()
+    await go('#/calibre')
+    expect(words(screen.getByRole('region', { name: 'In Calibre, not on the Kobo' }))).toContain('The Secret Garden')
+    for (const at of ['reading', 'books', 'next', 'insights']) { await go(`#/${at}`); expect(page(), at).not.toContain('The Secret Garden') }
+  })
+})
+
+describe('what needs a look', () => {
+  it('lists it, leads to its page, and leaves it be once you say it is fine', async () => {
+    const store = memoryStore()
+    await open({ store })
+    await go('#/books')
+    await act(async () => { screen.getByRole('link', { name: /needs? a look/ }).click(); window.dispatchEvent(new HashChangeEvent('hashchange')) })
+    const author = await screen.findByRole('region', { name: 'No author' })
+    await press(/is fine as it is$/, author)
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'No author' })).toBeNull())
+    await press('1 thing you said is fine')
+    await press(/^List .* again$/)
+    await waitFor(() => expect(screen.getByRole('region', { name: 'No author' })).toBeTruthy())
+  })
+})
+
+describe('coming across again', () => {
+  it('brings one passage, another, and two books that say the same', async () => {
+    await open()
+    await go('#/again')
+    const first = words(screen.getByRole('region', { name: 'For today' }))
+    await press('Another')
+    expect(words(screen.getByRole('region', { name: 'For today' }))).not.toBe(first)
+    const met = await screen.findByRole('region', { name: 'Two books, the same words' })
+    expect(words(met)).toMatch(/Middlemarch/)
+    expect(words(met)).toMatch(/Walden/)
   })
 })
 

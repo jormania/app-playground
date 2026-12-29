@@ -44,7 +44,7 @@ export function ToFind({ open, given, taken }: { open: (id: string) => void; /**
 }
 
 function Add({ given, close, keep, open }: { given: Pick<Want, 'title' | 'author' | 'link'> | null; close: () => void; keep: (w: Pick<Want, 'title' | 'author'> & Partial<Want>) => void; open: (id: string) => void }) {
-  const { lib } = useLibrary()
+  const { lib, onlyThere } = useLibrary()
   const [w, setW] = useState({ title: given?.title ?? '', author: given?.author ?? '', why: '' })
   const id = useId()
   const first = useRef<HTMLInputElement>(null)
@@ -58,6 +58,7 @@ function Add({ given, close, keep, open }: { given: Pick<Want, 'title' | 'author
       {field('author', 'Author')}
       {field('why', 'Why you want it', { placeholder: 'Who told you about it, what for' })}
       {have && <p className={styles.quiet} role="status">You have {have.title} already. <button type="button" className={styles.link} onClick={() => { close(); open(have.id) }}>Open its page</button></p>}
+      {named && !have && !wanted && onlyThere(named) && <p className={styles.quiet} role="status">It’s in Calibre, and not on the Kobo.</p>}
       {!have && wanted && <p className={styles.quiet} role="status">It’s on the list already.</p>}
       <p className={styles.actions}><button type="submit" className={styles.main} disabled={!!wanted && !have}>Keep it</button><button type="button" className={styles.plain} onClick={close}>Cancel</button></p>
     </form>

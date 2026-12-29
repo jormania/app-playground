@@ -72,6 +72,8 @@ button.there { cursor: pointer; }
 .notice { max-width: 68ch; margin: 26px 0 !important; font-size: 0.9375rem; line-height: 1.55; color: var(--color-muted); }
 .notice .small { margin: 0 8px 6px 0; }
 .warn { color: var(--color-warning); }
+.quiet[data-under] { margin-bottom: 20px; }
+.found a { min-height: 44px; display: inline-flex; align-items: center; }
 .empty { padding: 26px 0; max-width: 60ch; color: var(--color-muted); }
 .count { font-variant-numeric: tabular-nums; color: var(--color-muted); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin: 24px 0; }
@@ -292,6 +294,21 @@ button.there { cursor: pointer; }
 .inside .actions { margin: 0; }
 .firstWords { margin-top: 12px !important; font-family: var(--font-read); font-size: 1rem; line-height: 1.5; text-wrap: pretty; }
 .dealTools { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ── what needs a look, and what comes back ────────────────────────────── */
+.careList { margin-top: 12px !important; }
+.careList > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 24px; padding: 9px 0; }
+.careBook { flex: 1 1 300px; min-width: 0; display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 16px; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.careBook > span:last-child > * { display: block; overflow-wrap: anywhere; }
+.careBook b { font-family: var(--font-read); font-size: 1.0625rem; font-weight: 600; }
+.careBook:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.careBook small { font-size: 0.875rem; color: var(--color-muted); }
+.careTools { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; }
+@media (max-width: 640px) { .careTools { padding-left: 56px; } }
+.yearHead { margin: 26px 0 12px !important; font-size: 0.9375rem; font-weight: 600; color: var(--color-muted); }
+.meetings > li + li { margin-top: 44px; }
+.meetings > li > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 30px 56px; }
+@media (min-width: 860px) { .meetings > li > div { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ── to find ───────────────────────────────────────────────────────────── */
 .wants li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 20px; padding: 10px 0; }

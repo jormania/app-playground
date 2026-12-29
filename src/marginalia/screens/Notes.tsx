@@ -36,6 +36,7 @@ export function Notes({ open }: { open: (id: string) => void }) {
   return (
     <>
       <h1 className={styles.title}>Notes</h1>
+      <p className={styles.quiet} data-under=""><a href="#/again">Come across some again</a>: one for today, this month in other years, and books that say the same words.</p>
       <div className={styles.finder}><label className={styles.search}><Search size={18} aria-hidden /><input type="search" value={look.query} onChange={(e) => setLook({ query: e.target.value })} placeholder="A word, a book, an author" aria-label="Find a note" /></label></div>
       <div className={styles.states} role="group" aria-label="Which notes">{ONLY.filter(([o]) => !o || look.only === o || findNotes(lib, { query: '', book: '', only: o }).length).map(([o, name]) => <button key={o} type="button" aria-pressed={look.only === o} onClick={() => setLook({ only: o })}>{name}</button>)}</div>
       <div className={styles.selects}>
