@@ -1,0 +1,150 @@
+/** Questions the screens ask of the library. */
+import { foldText } from '../../shared/text'
+import { GENRES, PERIODS, TYPES, type Book, type Genre, type Library, type Note, type Period, type Status, type Type } from '../domain'
+import { isSure, kindOf, whenOf } from './kinds'
+import { nameKey } from './merge'
+
+/** What a book is to you: your word before the Kobo's. */
+export const statusOf = (b: Book): Status => (b.mine.status === 'finished' ? 'finished' : b.mine.status === 'dropped' && b.status !== 'finished' ? 'dropped' : b.status)
+export const STATUS_NAME: Record<Status, string> = { reading: 'Reading', unread: 'Not started', finished: 'Finished', dropped: 'Gave up' }
+
+/** A page of print holds about this many words. */
+const A_PAGE = 280
+export const pagesOf = (b: Book): number | undefined => b.pages ?? (b.words ? Math.max(1, Math.round(b.words / A_PAGE)) : b.asked?.pages)
+const AVERAGE = 230
+/** Your own pace, in words a minute, from the books the Kobo timed; an ordinary reader's until there are enough. */
+export function paceOf(books: Book[]): { wpm: number; yours: boolean } {
+  let [words, secs, n] = [0, 0, 0]
+  for (const b of books) {
+    if (!b.words || b.secsRead < 1800 || b.percent < 15) continue
+    const w = b.words * (b.percent / 100)
+    const wpm = w / (b.secsRead / 60)
+    // Read partly elsewhere, or left open on the table.
+    if (wpm < 80 || wpm > 600) continue
+    words += w; secs += b.secsRead; n += 1
+  }
+  return n >= 3 ? { wpm: Math.round(words / (secs / 60)), yours: true } : { wpm: AVERAGE, yours: false }
+}
+/** Seconds to read the whole of it, or what is left. */
+export function secsFor(b: Book, wpm: number, left = false): number | undefined {
+  const part = left ? 1 - b.percent / 100 : 1
+  if (b.words) return (b.words * part * 60) / wpm
+  // A page of comics takes about a quarter of a minute.
+  if (b.pages) return b.pages * part * (kindOf(b).type === 'Manga & comics' ? 15 : (A_PAGE * 60) / wpm)
+  return undefined
+}
+
+/* ── finding ─────────────────────────────────────────────────────────────── */
+export const SORTS = { recent: 'Last read', added: 'Newest', title: 'Title', author: 'Author', year: 'When written', length: 'Length' } as const
+export type Sort = keyof typeof SORTS
+export interface Filter { query: string; status: Status | ''; type: Type | ''; genre: Genre | ''; period: Period | ''; shelf: string; only: '' | 'marked' | 'loved' | 'next' | 'unsorted' | 'undated' | 'twice'; left: boolean; sort: Sort }
+export const NO_FILTER: Filter = { query: '', status: '', type: '', genre: '', period: '', shelf: '', only: '', left: false, sort: 'recent' }
+export function asFilter(x: unknown): Filter {
+  const f = (x && typeof x === 'object' ? x : {}) as Partial<Filter>
+  const one = <T extends string>(v: unknown, of: readonly T[]): T | '' => (of.includes(v as T) ? (v as T) : '')
+  return {
+    query: typeof f.query === 'string' ? f.query : '', status: one(f.status, ['unread', 'reading', 'finished', 'dropped']), type: one(f.type, TYPES), genre: one(f.genre, GENRES), period: one(f.period, PERIODS.map((p) => p.name)),
+    shelf: typeof f.shelf === 'string' ? f.shelf : '', only: one(f.only, ['marked', 'loved', 'next', 'unsorted', 'undated', 'twice']), left: !!f.left, sort: f.sort && f.sort in SORTS ? f.sort : 'recent',
+  }
+}
+export const lastTouched = (b: Book) => b.lastRead ?? b.added
+const surname = (b: Book) => { const a = b.author.split(', ')[0]; return foldText(a.includes(' ') ? `${a.split(' ').at(-1)} ${a}` : a) || '\uffff' }
+const bySort: Record<Sort, (a: Book, b: Book) => number> = {
+  recent: (a, b) => lastTouched(b).localeCompare(lastTouched(a)),
+  added: (a, b) => b.added.localeCompare(a.added),
+  title: (a, b) => sortTitle(a.title).localeCompare(sortTitle(b.title)),
+  author: (a, b) => surname(a).localeCompare(surname(b)) || (a.series ?? '').localeCompare(b.series ?? '') || (a.seriesNo ?? 0) - (b.seriesNo ?? 0),
+  year: (a, b) => atYear(a) - atYear(b),
+  length: (a, b) => (pagesOf(a) ?? 1e9) - (pagesOf(b) ?? 1e9),
+}
+const sortTitle = (t: string) => foldText(t).replace(/^(the|an?|le|la|les|un|une|der|die|das|o)\s+/, '')
+/** A year to stand a book at in a row of them: its own, or the middle of its period. */
+export function atYear(b: Book): number {
+  const w = whenOf(b)
+  if (!w) return 9999
+  if (w.year !== undefined) return w.year
+  const p = PERIODS.find((x) => x.name === w.period)!
+  return p.from === -Infinity ? 0 : p.to === Infinity ? 2010 : (p.from + p.to) / 2
+}
+/** On the Kobo more than once, by title and author. */
+export function twiceOver(books: Book[]): Set<string> {
+  const by = new Map<string, Book[]>()
+  for (const b of books) if (!b.gone) { const k = nameKey(b); by.set(k, [...(by.get(k) ?? []), b]) }
+  return new Set([...by.values()].filter((x) => x.length > 1).flat().map((b) => b.id))
+}
+export function find(lib: Library, f: Filter): Book[] {
+  const words = foldText(f.query).split(/\s+/).filter(Boolean)
+  const marked = f.only === 'marked' ? new Set(lib.notes.map((n) => n.book)) : null
+  const twice = f.only === 'twice' ? twiceOver(lib.books) : null
+  return lib.books.filter((b) => {
+    if (!!b.gone !== f.left) return false
+    if (f.status && statusOf(b) !== f.status) return false
+    if (f.shelf && !b.shelves.includes(f.shelf)) return false
+    if (marked && !marked.has(b.id)) return false
+    if (twice && !twice.has(b.id)) return false
+    if (f.only === 'loved' && b.mine.verdict !== 'loved') return false
+    if (f.only === 'next' && !b.mine.next) return false
+    if (f.type || f.genre || f.only === 'unsorted') {
+      const k = kindOf(b)
+      if ((f.type && k.type !== f.type) || (f.genre && !k.genres.includes(f.genre)) || (f.only === 'unsorted' && k.type)) return false
+    }
+    if (f.period || f.only === 'undated') { const w = whenOf(b); if ((f.period && (w?.period !== f.period || !isSure(w))) || (f.only === 'undated' && isSure(w))) return false }
+    if (!words.length) return true
+    const hay = foldText([b.title, b.author, b.series, b.mine.note, ...b.tags, ...b.shelves].filter(Boolean).join(' '))
+    return words.every((w) => hay.includes(w))
+  }).sort((a, b) => bySort[f.sort](a, b) || a.title.localeCompare(b.title))
+}
+export const isFiltered = (f: Filter) => !!(f.query || f.status || f.type || f.genre || f.period || f.shelf || f.only || f.left)
+
+/* ── counting ────────────────────────────────────────────────────────────── */
+export interface Tally<T extends string> { name: T; n: number; read: number }
+export interface Counts { types: Tally<Type>[]; genres: Tally<Genre>[]; periods: Tally<Period>[]; unsorted: number; undated: number }
+export function countUp(books: Book[]): Counts {
+  const [types, genres, periods] = [new Map<Type, Tally<Type>>(), new Map<Genre, Tally<Genre>>(), new Map<Period, Tally<Period>>()]
+  const add = <T extends string>(m: Map<T, Tally<T>>, name: T, read: boolean) => { const t = m.get(name) ?? { name, n: 0, read: 0 }; t.n += 1; if (read) t.read += 1; m.set(name, t) }
+  let [unsorted, undated] = [0, 0]
+  for (const b of books) {
+    const [k, w, read] = [kindOf(b), whenOf(b), statusOf(b) === 'finished']
+    if (k.type) add(types, k.type, read); else unsorted += 1
+    k.genres.forEach((g) => add(genres, g, read))
+    if (isSure(w)) add(periods, w!.period, read); else undated += 1
+  }
+  const most = <T extends string>(m: Map<T, Tally<T>>) => [...m.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name))
+  return { types: most(types), genres: most(genres), periods: PERIODS.flatMap((p) => periods.get(p.name) ?? []), unsorted, undated }
+}
+
+/* ── notes ───────────────────────────────────────────────────────────────── */
+export const inBookOrder = (notes: Note[]) => [...notes].sort((a, b) => (a.at ?? 2) - (b.at ?? 2) || a.on.localeCompare(b.on))
+export function findNotes(lib: Library, f: { query: string; book: string; only: '' | 'said' | 'star' | 'gone' }): Note[] {
+  const words = foldText(f.query).split(/\s+/).filter(Boolean)
+  const books = new Map(lib.books.map((b) => [b.id, b]))
+  return lib.notes.filter((n) => {
+    if (f.book && n.book !== f.book) return false
+    if ((f.only === 'said' && !n.said && !n.later) || (f.only === 'star' && !n.star) || (f.only === 'gone' && !n.gone)) return false
+    if (!words.length) return true
+    const b = books.get(n.book)
+    const hay = foldText([n.text, n.said, n.later, n.chapter, b?.title, b?.author].filter(Boolean).join(' '))
+    return words.every((w) => hay.includes(w))
+  }).sort((a, b) => b.on.localeCompare(a.on) || (a.at ?? 0) - (b.at ?? 0))
+}
+/** One a day, the same all day, from what you marked: a line to come across again. */
+export function passageOf(notes: Note[], day: string): Note | null {
+  const good = notes.filter((n) => n.text.length >= 40 && n.text.length <= 420)
+  if (!good.length) return null
+  // What you starred or wrote beside comes round more often.
+  const pool = good.flatMap((n) => (n.star || n.said ? [n, n, n] : [n])).sort((a, b) => a.id.localeCompare(b.id))
+  let h = 7
+  for (const c of day) h = (h * 31 + c.charCodeAt(0)) >>> 0
+  return pool[h % pool.length]
+}
+/** Notes as text, by book: for a document, an e-mail, anywhere. */
+export function asMarkdown(lib: Library, notes: Note[]): string {
+  const by = new Map<string, Note[]>()
+  for (const n of notes) by.set(n.book, [...(by.get(n.book) ?? []), n])
+  return [...by].map(([id, ns]) => {
+    const b = lib.books.find((x) => x.id === id)
+    return [`## ${b?.title ?? 'A book no longer here'}${b?.author ? `, ${b.author}` : ''}`, ...inBookOrder(ns).map((n) => [
+      n.text && n.text.split('\n').map((l) => `> ${l}`).join('\n'), n.said, n.later, `(${[n.chapter, n.at !== undefined && `${Math.round(n.at * 100)}%`, n.on].filter(Boolean).join(', ')})`,
+    ].filter(Boolean).join('\n\n'))].join('\n\n')
+  }).join('\n\n')
+}

@@ -1,0 +1,177 @@
+/**
+ * One reading of the Kobo brought into the library, and what came of it. Pure: the same reading twice says
+ * nothing the second time.
+ *
+ * What a Kobo forgets, the library keeps. Sending a book again from Calibre gives it a clean slate there: unread,
+ * no time, no marks. So a book once finished stays finished, time read only ever adds up, and a mark that is gone
+ * from the Kobo is kept here and says so.
+ */
+import { hash } from '../../shared/notionFiles'
+import { foldText } from '../../shared/text'
+import type { Book, Chapter, Library, News, Note, PastReading } from '../domain'
+import type { FromFile } from './epub'
+import { chapterName, fileIn, isComic, type FromCalibre, type KoboBook, type KoboLibrary, type KoboNote } from './kobo'
+import { plural } from '../../shared/words'
+
+/** Where each file of a book begins (0 to 1): how a place on the Kobo becomes a place in the book. */
+export type Starts = Record<string, [string, number][]>
+export interface Found { device: string; kobo: KoboLibrary; calibre: FromCalibre[]; starts: Starts }
+export const dayOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+/** How many readings are remembered. */
+const KEEP = 60
+
+export const nameKey = (b: { title: string; author: string }) => `${foldText(b.title).replace(/[^\p{L}\p{N}]+/gu, ' ').trim()}|${foldText(b.author).replace(/[^\p{L}\p{N}]+/gu, ' ').trim()}`
+const pathOf = (id: string) => { const p = id.replace(/^file:\/\/\/mnt\/(onboard|sd)\//, ''); try { return decodeURIComponent(p) } catch { return p } }
+const pathKey = (p: string) => p.normalize('NFC').replace(/\\/g, '/').replace(/^\/+/, '').toLowerCase()
+/** A path on the drive for a book you put there, or null for one from the shop. */
+export const fileOf = (kobo: string): string | null => (/^file:\/\/\/mnt\/onboard\//.test(kobo) ? pathOf(kobo) : null)
+
+/** Where in the book a file is, and so what chapter. */
+export function placeIn(file: string, progress: number | undefined, starts: [string, number][] | undefined, chapters: Chapter[] | undefined): { at?: number; chapter?: string } {
+  if (!file) return {}
+  const same = (a: string) => a === file || a.endsWith(`/${file}`) || file.endsWith(`/${a}`)
+  const i = starts?.findIndex(([f]) => same(f)) ?? -1
+  const list = chapters ?? []
+  const by = (at: number) => { let c: string | undefined; for (const x of list) { if (x.at > at + 1e-6) break; c = x.title } return c }
+  if (i >= 0) {
+    const [from, to] = [starts![i][1], starts![i + 1]?.[1] ?? 1]
+    const at = from + (progress ?? 0) * (to - from)
+    return { ...(progress !== undefined || from > 0 ? { at } : {}), chapter: list.find((c) => c.file && same(c.file))?.title ?? by(from) }
+  }
+  const own = list.find((c) => c.file && same(c.file))
+  return own ? { at: own.at, chapter: own.title } : {}
+}
+/** The chapters as the Kobo has them, until the book's own file has been opened. */
+const fromKobo = (k: KoboBook): { chapters: Chapter[]; starts: [string, number][] } => {
+  const placed = k.chapters.filter((c) => c.at !== undefined)
+  return { chapters: placed.filter((c) => c.title).map((c) => ({ title: c.title, at: c.at!, file: c.file })), starts: placed.map((c) => [c.file, c.at!]) }
+}
+
+export const looksWrong = (missing: number, had: number) => missing > 5 && missing > had * 0.4
+
+/** The part of a book that a reading of the Kobo decides, to tell whether anything has to be sent. */
+const facts = (b: Book) => hash(Object.entries({ ...b, mine: 0, unsent: 0, notionId: 0, said: 0, told: 0, dropped: 0 }).filter(([, v]) => v !== undefined).sort(([x], [y]) => (x < y ? -1 : 1)))
+const noteFacts = (n: Note) => hash([n.text, n.said, n.chapter ?? 0, n.at === undefined ? 0 : Math.round(n.at * 1000), n.gone ?? 0, n.book])
+
+export function mergeReading(lib: Library, found: Found, now: Date): { library: Library; reading: PastReading; missing: Book[] } {
+  const day = dayOf(now)
+  const first = !lib.reading
+  const news: News[] = []
+  const calibre = new Map(found.calibre.map((c) => [pathKey(c.path), c]))
+  const calibreByName = new Map(found.calibre.map((c) => [nameKey(c), c]))
+  const here = new Set(found.kobo.books.map((k) => k.id))
+  const byKobo = new Map(lib.books.map((b) => [b.kobo, b]))
+  // A file that Calibre renamed is still the same book: one that has gone and one that has come with the same name.
+  const loose = new Map(lib.books.filter((b) => !here.has(b.kobo)).map((b) => [nameKey(b), b]))
+  const used = new Set<string>()
+  const idOf = new Map<string, string>()
+
+  const marked = new Map<string, KoboNote[]>()
+  for (const n of found.kobo.notes) marked.set(n.book, [...(marked.get(n.book) ?? []), n])
+  const had = new Map(lib.notes.map((n) => [n.id, n]))
+
+  const books = found.kobo.books.map((k): Book => {
+    let was = byKobo.get(k.id)
+    if (!was) { const l = loose.get(nameKey(k)); if (l && !used.has(l.id)) was = l }
+    if (was) used.add(was.id)
+    const c = calibre.get(pathKey(pathOf(k.id))) ?? calibreByName.get(nameKey(k))
+    const own = fromKobo(k)
+    const opened = !!was?.bytes && was.chapters?.length
+    const chapters = opened ? was!.chapters : own.chapters.length ? own.chapters : was?.chapters
+    const starts = found.starts[k.id] ?? own.starts
+    const place = k.status === 'unread' || !k.bookmark ? {} : placeIn(fileIn(k.bookmark, k.id), undefined, starts, chapters)
+    // Kobo's own name for the chapter, should the file have none.
+    const named = place.chapter ?? (k.bookmark ? chapterName(k.chapters.find((x) => x.file === fileIn(k.bookmark!, k.id))?.title ?? '') : '')
+    const wasRead = was?.status === 'finished' && k.status === 'unread'
+    const raw = was?.secsKobo ?? was?.secsRead ?? 0
+    const secs = k.secsRead >= raw ? k.secsRead - raw : k.secsRead
+    const b: Book = {
+      ...(was ?? { id: `b${hash(k.id)}${(k.id.length % 36).toString(36)}`, mine: {}, tags: [], hasCover: false, shelves: [] }),
+      kobo: k.id, title: k.title, author: k.author || c?.author || '', series: k.series ?? c?.series ?? was?.series, seriesNo: k.seriesNo ?? (k.series ? undefined : c?.seriesNo) ?? was?.seriesNo,
+      publisher: k.publisher ?? c?.publisher, language: k.language ?? c?.language ?? was?.language, isbn: k.isbn ?? c?.isbn ?? was?.isbn, about: k.about ?? c?.about,
+      format: k.format, status: wasRead ? 'finished' : k.status, percent: wasRead ? 100 : k.percent, chapter: (k.status === 'reading' && named) || undefined, chapters,
+      secsRead: (was?.secsRead ?? 0) + secs, secsKobo: k.secsRead,
+      added: was?.added ?? k.added ?? day, started: was?.started ?? k.started ?? (k.status === 'unread' ? undefined : first ? k.lastRead : day),
+      finished: k.finished ?? was?.finished, lastRead: [k.lastRead, was?.lastRead].filter(Boolean).sort().at(-1), tags: c?.tags.length ? c.tags : was?.tags ?? [], editionYear: c?.year ?? was?.editionYear, shelves: k.shelves, gone: null, said: undefined, dropped: undefined,
+    }
+    // Opened again after you gave it up: you haven't, then.
+    if (was && b.mine.status === 'dropped' && (k.percent > was.percent || secs > 300)) b.mine = { ...b.mine, status: undefined }
+    idOf.set(k.id, b.id)
+
+    const say = (what: News['what'], said = '') => news.push({ what, book: b.id, title: b.title, author: b.author, said, ...(secs >= 60 && was && (what === 'moved' || what === 'finished' || what === 'started' || what === 'again') ? { secs } : {}) })
+    const at = b.chapter ? `${b.chapter}, ${b.percent}%` : `${b.percent}%`
+    if (!was) { if (!first) { say('added'); if (b.status === 'finished') say('finished'); else if (b.status === 'reading') say('started', `Now at ${at}`) } } else {
+      if (was.gone) say('back')
+      if (b.status === 'finished' && was.status !== 'finished') say('finished')
+      else if (b.status === 'reading' && was.status === 'finished') say('again', `Now at ${at}`)
+      else if (b.status === 'reading' && was.status === 'unread') say('started', `Now at ${at}`)
+      else if (b.status === 'reading' && b.percent !== was.percent) say('moved', was.chapter && b.chapter && was.chapter !== b.chapter ? `From ${was.chapter}, ${was.percent}%, to ${at}` : b.chapter ? `In ${b.chapter}, from ${was.percent}% to ${b.percent}%` : `From ${was.percent}% to ${b.percent}%`)
+      else if (secs >= 60) say('moved', b.status === 'reading' ? `Still at ${at}` : '')
+    }
+    const fresh = (marked.get(k.id) ?? []).filter((n) => !had.has(n.id)).length
+    if (fresh && !first) say('noted', plural(fresh, 'new note'))
+    const next = { ...b, unsent: b.unsent }
+    if (!was || facts(was) !== facts(next)) next.unsent = { ...next.unsent, facts: true }
+    if (was && hash(was.mine) !== hash(next.mine)) next.unsent = { ...next.unsent, mine: true }
+    return clean(next)
+  })
+
+  const missing: Book[] = []
+  const left = lib.books.filter((b) => !used.has(b.id)).map((b): Book => {
+    if (b.gone) return b
+    missing.push(b)
+    news.push({ what: 'removed', book: b.id, title: b.title, author: b.author, said: '' })
+    return { ...b, gone: day, unsent: { ...b.unsent, facts: true } }
+  })
+
+  const all = [...books, ...left]
+  const byId = new Map(all.map((b) => [b.id, b]))
+  const notes = found.kobo.notes.flatMap((n): Note[] => {
+    const book = idOf.get(n.book)
+    if (!book) return []
+    const was = had.get(n.id)
+    const b = byId.get(book)!
+    const own = found.kobo.books.find((k) => k.id === n.book)!
+    const place = placeIn(fileIn(n.chapterId, n.book), n.progress, found.starts[n.book] ?? fromKobo(own).starts, b.chapters)
+    const next: Note = clean({
+      ...(was ?? { id: n.id }), book, text: n.text, said: n.said, chapter: place.chapter ?? (chapterName(own.chapters.find((c) => c.file === fileIn(n.chapterId, n.book))?.title ?? '') || was?.chapter), at: place.at ?? was?.at, on: n.on ?? was?.on ?? day, gone: undefined, dropped: undefined,
+    })
+    return [!was || noteFacts(was) !== noteFacts(next) ? { ...next, unsent: true } : next]
+  })
+  const kept = new Set(notes.map((n) => n.id))
+  const lost = lib.notes.filter((n) => !kept.has(n.id)).map((n): Note => (n.gone ? n : { ...n, gone: day, unsent: true }))
+
+  const reading: PastReading = { at: now.toISOString(), ...(first ? { first: true as const } : {}), books: books.length, notes: notes.length, news: inOrder(news) }
+  return {
+    library: { ...lib, books: all, notes: [...notes, ...lost], reading: { at: reading.at, device: found.device }, past: first || news.length ? [reading, ...lib.past].slice(0, KEEP) : lib.past },
+    reading, missing,
+  }
+}
+const ORDER: News['what'][] = ['finished', 'started', 'again', 'moved', 'noted', 'added', 'back', 'removed']
+const inOrder = (news: News[]) => [...news].sort((a, b) => ORDER.indexOf(a.what) - ORDER.indexOf(b.what))
+/** Fields that say nothing are left out, so that two equal books look equal. */
+export function clean<T extends object>(x: T): T { return Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined)) as T }
+
+/** What a book's own file added: its words, its chapters, its subjects. Its notes find their place by it. */
+export function applyFile(lib: Library, id: string, f: FromFile | null, bytes: number, starts: [string, number][], from: KoboNote[] = [], bookmark = ''): Library {
+  const book = lib.books.find((b) => b.id === id)
+  if (!book) return lib
+  const chapters = f?.chapters.length ? f.chapters : book.chapters
+  const at = book.status === 'reading' && bookmark ? placeIn(fileIn(bookmark, book.kobo), undefined, starts, chapters).chapter : undefined
+  const next: Book = clean({
+    ...book, bytes, chapters, chapter: at ?? book.chapter, words: f?.words ?? (isComic(book.format) ? undefined : book.words), pages: f?.pages ?? book.pages, tags: book.tags.length ? book.tags : f?.subjects ?? [], editionYear: book.editionYear ?? f?.year,
+    series: book.series ?? f?.series, seriesNo: book.seriesNo ?? (book.series ? undefined : f?.seriesNo), language: book.language ?? f?.language, isbn: book.isbn ?? f?.isbn,
+  })
+  if (facts(next) !== facts(book)) next.unsent = { ...next.unsent, facts: true }
+  const by = new Map(from.map((n) => [n.id, n]))
+  return {
+    ...lib, books: lib.books.map((b) => (b.id === id ? next : b)),
+    notes: lib.notes.map((n) => {
+      const k = n.book === id ? by.get(n.id) : undefined
+      if (!k) return n
+      const p = placeIn(fileIn(k.chapterId, book.kobo), k.progress, starts, chapters)
+      const m = clean({ ...n, chapter: p.chapter ?? n.chapter, at: p.at ?? n.at })
+      return noteFacts(m) === noteFacts(n) ? n : { ...m, unsent: true as const }
+    }),
+  }
+}

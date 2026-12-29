@@ -1,0 +1,120 @@
+/**
+ * What to read next, out of what is already on the Kobo. No model and no network: each unread book is weighed
+ * against the mood you're in, the time you have, and what your own finished books say you like. Every point it
+ * gives has a reason that can be said in words, and the reasons are what is shown.
+ */
+import type { Book, Genre, Library, Period, Type } from '../domain'
+import { isSure, kindOf, whenOf } from './kinds'
+import { paceOf, pagesOf, secsFor, statusOf } from './shelf'
+import { hours } from '../../shared/words'
+
+export const MOODS = {
+  lost: { name: 'Get lost', hint: 'A world to live in for a while', types: { Fiction: 1.5 }, genres: { Fantasy: 2, 'Science fiction': 2, Adventure: 1.6, Historical: 1.4, 'Myth & folklore': 1.4, Literary: 0.4 }, long: 0.8 },
+  light: { name: 'Something light', hint: 'Easy company', types: { 'Short stories': 0.6, 'Manga & comics': 0.8 }, genres: { Humour: 2.4, Romance: 1.2, 'Young readers': 1.4, Food: 1, Adventure: 0.8, Travel: 0.6 }, long: -0.9 },
+  think: { name: 'Think hard', hint: 'An argument to have', types: { Essays: 1.6, 'Non-fiction': 0.5 }, genres: { Philosophy: 2.4, Psychology: 1.4, 'Politics & society': 1.5, Science: 1.2, History: 0.8, 'Religion & spirit': 0.8 }, long: 0 },
+  dark: { name: 'Something dark', hint: 'With the lamp on', types: {}, genres: { 'Horror & gothic': 2.4, 'Crime & mystery': 1.9, Thriller: 1.9 }, long: 0 },
+  quiet: { name: 'Slow and quiet', hint: 'A page, then the window', types: { Poetry: 2, 'Memoir & letters': 1.3, Essays: 0.8 }, genres: { Nature: 2, 'Religion & spirit': 1.6, 'Arts & music': 0.8, Literary: 0.5 }, long: -0.2 },
+  learn: { name: 'Learn something', hint: 'Come out knowing more', types: { 'Non-fiction': 1.8 }, genres: { History: 1.5, Science: 1.8, Technology: 1.3, 'Work & money': 1.2, 'Language & books': 1.2, Psychology: 1.1, 'Body & health': 1, Biography: 1, 'Arts & music': 1 }, long: 0 },
+  away: { name: 'Far from here', hint: 'Another place, another century', types: {}, genres: { Travel: 2.2, Historical: 1.8, 'Myth & folklore': 1.8, Adventure: 1.3, History: 1.1 }, long: 0, periods: { Antiquity: 1.4, 'Middle Ages': 1.4, '1500–1799': 1 } },
+  pictures: { name: 'Pictures', hint: 'Manga and comics', types: { 'Manga & comics': 3 }, genres: {}, long: 0 },
+} satisfies Record<string, { name: string; hint: string; types: Partial<Record<Type, number>>; genres: Partial<Record<Genre, number>>; long: number; periods?: Partial<Record<Period, number>> }>
+export type Mood = keyof typeof MOODS
+export const TIMES = { any: 'Any length', evening: 'An evening or two', week: 'A week or so', long: 'A long one' } as const
+export type Time = keyof typeof TIMES
+export interface Wish { mood: Mood | ''; time: Time; genre: Genre | ''; period: Period | '' }
+export const NO_WISH: Wish = { mood: '', time: 'any', genre: '', period: '' }
+export interface Pick { book: Book; score: number; why: string[] }
+
+const HOUR = 3600
+const fitsTime = (secs: number | undefined, t: Time) => t === 'any' || (secs !== undefined && (t === 'evening' ? secs <= 3.5 * HOUR : t === 'week' ? secs > 3 * HOUR && secs <= 9 * HOUR : secs > 8 * HOUR))
+
+/** How a finished (or abandoned) book speaks for others like it. */
+const worth = (b: Book, marks: number) => {
+  const v = b.mine.verdict
+  const base = statusOf(b) === 'dropped' ? -1.5 : v === 'loved' ? 2 : v === 'liked' ? 1 : v === 'so-so' ? -1 : statusOf(b) === 'finished' ? 0.4 : 0
+  return base + (marks >= 8 ? 0.8 : marks >= 3 ? 0.4 : 0)
+}
+export interface Taste { authors: Map<string, { w: number; best: Book }>; genres: Map<Genre, { w: number; n: number }>; types: Map<Type, number> }
+export function tasteOf(lib: Library): Taste {
+  const marks = new Map<string, number>()
+  for (const n of lib.notes) marks.set(n.book, (marks.get(n.book) ?? 0) + 1)
+  const t: Taste = { authors: new Map(), genres: new Map(), types: new Map() }
+  for (const b of lib.books) {
+    const s = statusOf(b)
+    if (s !== 'finished' && s !== 'dropped') continue
+    const w = worth(b, marks.get(b.id) ?? 0)
+    const k = kindOf(b)
+    if (b.author) { const a = t.authors.get(b.author); t.authors.set(b.author, { w: (a?.w ?? 0) + w, best: a && worth(a.best, marks.get(a.best.id) ?? 0) >= w ? a.best : b }) }
+    for (const g of k.genres) { const x = t.genres.get(g) ?? { w: 0, n: 0 }; t.genres.set(g, { w: x.w + w, n: x.n + (s === 'finished' ? 1 : 0) }) }
+    if (k.type) t.types.set(k.type, (t.types.get(k.type) ?? 0) + w)
+  }
+  return t
+}
+/** A little goes a long way, and a lot no further: twenty crime novels don't drown everything else. */
+const soft = (w: number, most: number) => most * Math.tanh(w / 4)
+const months = (from: string, to: string) => (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 + Number(to.slice(5, 7)) - Number(from.slice(5, 7))
+const monthWords = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+
+export function weighAll(lib: Library, wish: Wish, today: string): Pick[] {
+  const taste = tasteOf(lib)
+  const { wpm, yours } = paceOf(lib.books)
+  const mood = wish.mood ? (MOODS[wish.mood] as { name: string; types: Partial<Record<Type, number>>; genres: Partial<Record<Genre, number>>; long: number; periods?: Partial<Record<Period, number>> }) : null
+  const inSeries = (b: Book, no: number) => lib.books.find((x) => x.series === b.series && x.seriesNo === no && x.id !== b.id)
+  return lib.books.flatMap((b): Pick[] => {
+    if (b.gone) return []
+    const s = statusOf(b)
+    // One you put down months ago is a suggestion too.
+    const stale = s === 'reading' && !!b.lastRead && months(b.lastRead, today) >= 2
+    if (s !== 'unread' && !stale) return []
+    const k = kindOf(b)
+    const w = whenOf(b)
+    const secs = secsFor(b, wpm, stale)
+    if (wish.genre && !k.genres.includes(wish.genre)) return []
+    if (wish.period && (w?.period !== wish.period || !isSure(w))) return []
+    if (!fitsTime(secs, wish.time)) return []
+    let score = 0
+    const why: [number, string][] = []
+    const say = (points: number, words: string) => { score += points; if (words) why.push([points, words]) }
+
+    if (mood) {
+      const g = k.genres.map((x) => [mood.genres[x] ?? 0, x] as const).sort((x, y) => y[0] - x[0])[0]
+      const fit = (k.type ? mood.types[k.type] ?? 0 : 0) + (g?.[0] ?? 0) + (isSure(w) ? mood.periods?.[w!.period] ?? 0 : 0)
+      if (fit <= 0) return []
+      score += fit * 1.6
+      if (mood.long && secs) score += mood.long * (secs > 8 * HOUR ? 1 : secs < 3 * HOUR ? -0.6 : 0)
+    }
+    const a = b.author ? taste.authors.get(b.author) : undefined
+    if (a && a.w > 0) say(soft(a.w, 2.4), a.best.mine.verdict === 'loved' ? `You loved ${a.best.title}` : `You finished ${a.best.title}, by the same author`)
+    else if (a) score += soft(a.w, 2)
+    const liked = k.genres.flatMap((g) => { const x = taste.genres.get(g); return x ? [{ g, ...x }] : [] }).sort((x, y) => y.w - x.w)[0]
+    if (liked && liked.w > 0) say(soft(liked.w, 1.8), liked.n > 1 ? `${liked.g}, like ${liked.n} others you finished` : '')
+    else if (liked) score += soft(liked.w, 1.2)
+    if (k.type) score += soft(taste.types.get(k.type) ?? 0, 0.8)
+
+    if (b.series && b.seriesNo && b.seriesNo > 1) {
+      const before = inSeries(b, b.seriesNo - 1)
+      const read = before && statusOf(before) === 'finished'
+      if (read) say(2.2, `Next in ${b.series}, after ${before.title}`)
+      else if (before) score -= 6
+      else { score -= 0.8; why.push([0.1, `No. ${b.seriesNo} in ${b.series}`]) }
+    }
+    if (b.mine.next) say(2.5, 'You put it on your next pile')
+    if (stale) say(1.2, `You stopped at ${b.percent}% in ${monthWords(b.lastRead!)}`)
+    else { const m = months(b.added, today); if (m >= 12) say(Math.min(1, m / 36), `It’s been waiting since ${monthWords(b.added)}`); else if (m <= 1) say(0.4, 'It’s new here') }
+    if (secs) why.push([wish.time === 'any' ? 0.3 : 0.9, `About ${hours(roundTime(secs))}${stale ? ' left' : ''}${yours ? ' at your pace' : ''}`])
+    else { const p = pagesOf(b); if (p) why.push([0.2, `${p} pages`]) }
+    return [{ book: b, score, why: why.sort((x, y) => y[0] - x[0]).slice(0, 3).map(([, t]) => t) }]
+  }).sort((x, y) => y.score - x.score || x.book.id.localeCompare(y.book.id))
+}
+/** To the half hour over an hour, the ten minutes under it: it is a guess. */
+const roundTime = (secs: number) => { const step = secs >= HOUR ? 1800 : 600; return Math.max(600, Math.round(secs / step) * step) }
+
+const jitter = (id: string, deal: number) => { let h = deal * 2654435761 >>> 0; for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return (h % 1000) / 1000 }
+/** Three at a time, no author twice. `seen` have been dealt already and wait until there is nothing else. */
+export function deal(picks: Pick[], seen: ReadonlySet<string>, round = 0, n = 3): Pick[] {
+  const ranked = picks.map((p) => ({ p, s: p.score + jitter(p.book.id, round) * 0.8 - (seen.has(p.book.id) ? 100 : 0) })).sort((a, b) => b.s - a.s)
+  const out: Pick[] = []
+  for (const { p } of ranked) { if (out.length === n) break; if (!p.book.author || !out.some((o) => o.book.author === p.book.author)) out.push(p) }
+  for (const { p } of ranked) { if (out.length === n) break; if (!out.includes(p)) out.push(p) }
+  return out
+}

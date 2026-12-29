@@ -1,0 +1,134 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
+import { fakeTables } from '../../shared/fakeNotionTables'
+import { buildDemo, demoFound } from '../data/demo'
+import { EMPTY, type Book, type Library, type Note } from '../domain'
+import { kindOf } from '../lib/kinds'
+import { mergeReading } from '../lib/merge'
+import { statusOf } from '../lib/shelf'
+import { absorb, behind, countUnsent, elsewhere, markBook, markNote, pull, push, readSaid, sayRead, setUp, tell, type Pushing } from './notion'
+
+const NOW = new Date(2026, 11, 29, 12)
+/** One of your devices: its own copy, and a sync as the app does it. */
+function device(lib: Library, fake: ReturnType<typeof fakeTables>) {
+  const d = {
+    lib,
+    async sync() {
+      const { ids, said } = await setUp(fake.link)
+      d.lib = behind(absorb(d.lib, await pull(fake.link, ids, d.lib, said)))
+      const p: Pushing = {
+        library: () => d.lib,
+        bookSent: (id, nid, sent) => { d.lib = { ...d.lib, books: nid ? d.lib.books.map((b) => (b.id === id ? markBook(b, nid, sent) : b)) : d.lib.books.filter((b) => b.id !== id) } },
+        noteSent: (id, nid, sent) => { d.lib = { ...d.lib, notes: nid ? d.lib.notes.map((n) => (n.id === id ? markNote(n, nid, sent) : n)) : d.lib.notes.filter((n) => n.id !== id) } },
+        cover: async () => new Blob(['x']),
+      }
+      const refused = await push(fake.link, ids, p)
+      if (d.lib.reading) await tell(fake.link, ids, sayRead(d.lib.reading.at, d.lib.books.filter((b) => !b.gone).length))
+      return refused
+    },
+    book: (t: string) => d.lib.books.find((b) => b.title === t)!,
+    say: (t: string, mine: Partial<Book['mine']>) => { d.lib = { ...d.lib, books: d.lib.books.map((b) => (b.title === t ? { ...b, mine: { ...b.mine, ...mine }, unsent: { ...b.unsent, mine: true } } : b)) } },
+  }
+  return d
+}
+const KEEP = ['Walden', 'Moby-Dick', 'Solaris', 'The Odyssey', 'Why We Sleep', 'A Room of One’s Own', 'Heart of Darkness']
+const small = (): Library => {
+  const l = buildDemo(NOW)
+  const books = l.books.filter((b) => KEEP.includes(b.title)).map((b): Book => ({ ...b, unsent: { facts: true, mine: true } }))
+  const ids = new Set(books.map((b) => b.id))
+  return { ...l, books, notes: l.notes.filter((n) => ids.has(n.book)).map((n): Note => ({ ...n, unsent: true })) }
+}
+const set = (fake: ReturnType<typeof fakeTables>, title: string, props: object) => { Object.assign(fake.rows(/Books/).find((r) => r.properties.Name.title[0].text.content === title).properties, props) }
+
+describe('Notion', () => {
+  it('gets everything, and nothing twice', async () => {
+    const fake = fakeTables()
+    const d = device(small(), fake)
+    expect(await d.sync()).toEqual([])
+    expect(countUnsent(d.lib)).toBe(0)
+    expect(fake.rows(/Books/)).toHaveLength(7)
+    expect(fake.rows(/Notes/)).toHaveLength(d.lib.notes.length)
+    // Each note points at its book.
+    const n = fake.rows(/Notes/)[0].properties
+    expect(n.Book.relation).toHaveLength(1)
+    const before = fake.calls.length
+    await d.sync()
+    expect(fake.calls.slice(before).filter((c) => /^(POST pages|PATCH pages)/.test(c))).toEqual([])
+  })
+  it('makes the same library on a phone that never saw the Kobo', async () => {
+    const fake = fakeTables()
+    const [desk, phone] = [device(small(), fake), device(EMPTY, fake)]
+    await desk.sync(); await phone.sync()
+    expect(phone.lib.books).toHaveLength(7)
+    for (const b of desk.lib.books) {
+      const p = phone.book(b.title)
+      expect({ s: statusOf(p), k: kindOf(p).type, g: kindOf(p).genres, v: p.mine.verdict, n: p.mine.note, pc: p.percent, c: p.chapter }).toEqual({ s: statusOf(b), k: kindOf(b).type, g: kindOf(b).genres, v: b.mine.verdict, n: b.mine.note, pc: b.percent, c: b.chapter })
+    }
+    expect(phone.lib.notes.map((n) => n.text).sort()).toEqual(desk.lib.notes.map((n) => n.text).sort())
+    expect(countUnsent(phone.lib)).toBe(0)
+    expect(phone.lib.elsewhere?.at).toBe(`${desk.lib.reading!.at.slice(0, 16)}:00.000Z`)
+  })
+  it('carries what you say on the phone to the computer, and the reading back', async () => {
+    const fake = fakeTables()
+    const [desk, phone] = [device(small(), fake), device(EMPTY, fake)]
+    await desk.sync(); await phone.sync()
+    phone.say('Solaris', { verdict: 'so-so', note: 'On second thought', type: 'Essays' })
+    await phone.sync()
+    const found = demoFound(3, NOW)
+    found.kobo.books = found.kobo.books.filter((b) => KEEP.includes(b.title))
+    desk.lib = mergeReading(desk.lib, found, NOW).library
+    await desk.sync()
+    expect(desk.book('Solaris').mine).toMatchObject({ verdict: 'so-so', note: 'On second thought', type: 'Essays' })
+    await phone.sync()
+    expect(phone.book('Moby-Dick').percent).toBe(58)
+    expect(phone.book('Solaris').mine.note).toBe('On second thought')
+    expect(phone.lib.notes.some((n) => /I try all things/.test(n.text))).toBe(true)
+    expect(countUnsent(phone.lib) + countUnsent(desk.lib)).toBe(0)
+  })
+  it('takes what you type in Notion itself', async () => {
+    const fake = fakeTables()
+    const d = device(small(), fake)
+    await d.sync()
+    set(fake, 'Solaris', { Verdict: { select: { name: 'Liked it' } }, Type: { select: { name: 'Essays' } }, Year: { number: 1960 }, 'My note': { rich_text: [{ plain_text: 'typed there' }] } })
+    await d.sync()
+    expect(d.book('Solaris').mine).toMatchObject({ verdict: 'liked', type: 'Essays', year: 1960, note: 'typed there' })
+    // And says there that it is yours.
+    expect(fake.rows(/Books/).find((r) => r.properties.Name.title[0].text.content === 'Solaris').properties['Set by me'].multi_select.map((x: any) => x.name)).toEqual(['Type', 'Year'])
+    expect(countUnsent(d.lib)).toBe(0)
+  })
+  it('gives up and finishes by hand, both ways', async () => {
+    const fake = fakeTables()
+    const [desk, phone] = [device(small(), fake), device(EMPTY, fake)]
+    await desk.sync()
+    expect(fake.rows(/Books/).find((r) => /Sleep/.test(r.properties.Name.title[0].text.content)).properties.Status.select.name).toBe('Gave up')
+    desk.say('Moby-Dick', { status: 'finished' })
+    await desk.sync(); await phone.sync()
+    expect(statusOf(phone.book('Moby-Dick'))).toBe('finished')
+    phone.say('Moby-Dick', { status: undefined })
+    await phone.sync(); await desk.sync()
+    expect(statusOf(desk.book('Moby-Dick'))).toBe('reading')
+  })
+  it('makes a row again that was deleted there, unless the book has left the Kobo', async () => {
+    const fake = fakeTables()
+    const d = device(small(), fake)
+    await d.sync()
+    d.lib = { ...d.lib, books: d.lib.books.map((b) => (b.title === 'Solaris' ? { ...b, gone: '2026-12-01' } : b)) }
+    for (const t of ['Solaris', 'Walden']) { const rows = fake.rows(/Books/); rows.splice(rows.findIndex((r) => r.properties.Name.title[0].text.content === t), 1) }
+    await d.sync()
+    expect(d.book('Solaris')).toBeUndefined()
+    expect(fake.rows(/Books/).filter((r) => r.properties.Name.title[0].text.content === 'Walden')).toHaveLength(1)
+  })
+  it('goes on past a row Notion refuses', async () => {
+    const fake = fakeTables()
+    const d = device(small(), fake)
+    fake.refuseWhen((path, body) => (path === 'pages' && body.properties.Name.title[0].text.content === 'Walden' ? 400 : null))
+    expect((await d.sync()).map((r) => r.name)).toContain('Walden')
+    expect(fake.rows(/Books/)).toHaveLength(6)
+  })
+  it('sends everything again to another page', () => {
+    const l = elsewhere(small())
+    expect(countUnsent(l)).toBe(l.books.length + l.notes.length)
+    expect(readSaid(sayRead('2026-12-29T10:11:12.000Z', 3))).toEqual({ at: '2026-12-29T10:11:00.000Z' })
+    expect(readSaid('anything')).toBeNull()
+  })
+})

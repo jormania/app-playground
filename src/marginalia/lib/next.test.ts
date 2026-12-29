@@ -1,0 +1,95 @@
+import { describe, expect, it } from 'vitest'
+import { buildDemo } from '../data/demo'
+import { EMPTY, type Book, type Library } from '../domain'
+import { deal, MOODS, NO_WISH, weighAll, type Mood } from './next'
+import { asFilter, countUp, find, findNotes, NO_FILTER, paceOf, passageOf, asMarkdown, statusOf } from './shelf'
+import { kindOf, whenOf } from './kinds'
+
+const NOW = new Date(2026, 11, 29, 12)
+const demo = buildDemo(NOW)
+const TODAY = '2026-12-29'
+const names = (xs: { book: Book }[]) => xs.map((x) => x.book.title)
+const b = (title: string, more: Partial<Book> = {}): Book => ({ id: title, kobo: title, title, author: `${title} Author`, format: 'EPUB', status: 'unread', percent: 0, secsRead: 0, added: '2026-06-01', tags: [], shelves: [], mine: {}, gone: null, hasCover: false, ...more })
+const lib = (...books: Book[]): Library => ({ ...EMPTY, books })
+
+describe('what to read next', () => {
+  it('only offers what you haven’t read, or put down long ago', () => {
+    for (const p of weighAll(demo, NO_WISH, TODAY)) expect(['unread', 'reading']).toContain(statusOf(p.book))
+    expect(names(weighAll(demo, NO_WISH, TODAY))).not.toContain('Moby-Dick')
+    expect(names(weighAll(demo, NO_WISH, TODAY))).not.toContain('Why We Sleep')
+    expect(names(weighAll(demo, NO_WISH, TODAY))).toContain('The Brothers Karamazov')
+  })
+  it('has something for most moods, and says why', () => {
+    for (const mood of Object.keys(MOODS) as Mood[]) {
+      const picks = weighAll(demo, { ...NO_WISH, mood }, TODAY)
+      expect(picks.length, mood).toBeGreaterThan(0)
+      expect(picks.every((p) => p.why.length > 0), mood).toBe(true)
+    }
+    expect(names(weighAll(demo, { ...NO_WISH, mood: 'pictures' }, TODAY))).toEqual(['The Walking Man'])
+  })
+  it('goes on with a series in its order', () => {
+    const picks = names(weighAll(demo, { ...NO_WISH, mood: 'dark' }, TODAY))
+    expect(picks.indexOf('The Sign of the Four')).toBeGreaterThanOrEqual(0)
+    expect(picks.indexOf('The Sign of the Four')).toBeLessThan(picks.indexOf('The Adventures of Sherlock Holmes'))
+    expect(weighAll(demo, NO_WISH, TODAY).find((p) => p.book.title === 'The Sign of the Four')!.why[0]).toBe('Next in Sherlock Holmes, after A Study in Scarlet')
+  })
+  it('leans to an author you loved, and away from one you gave up on', () => {
+    const l = lib(b('Good', { author: 'A', status: 'finished', mine: { verdict: 'loved' } }), b('Bad', { author: 'B', mine: { status: 'dropped' } }), b('More of B', { author: 'B' }), b('More of A', { author: 'A' }))
+    const picks = weighAll(l, NO_WISH, TODAY)
+    expect(names(picks)).toEqual(['More of A', 'More of B'])
+    expect(picks[0].why).toContain('You loved Good')
+  })
+  it('keeps to the time you have', () => {
+    const l = lib(b('Short', { words: 30_000 }), b('Middle', { words: 90_000 }), b('Long', { words: 300_000 }), b('Unknown'))
+    const at = (time: 'evening' | 'week' | 'long') => names(weighAll(l, { ...NO_WISH, time }, TODAY))
+    expect([at('evening'), at('week'), at('long')]).toEqual([['Short'], ['Middle'], ['Long']])
+  })
+  it('deals three, no author twice, and others the next time', () => {
+    const picks = weighAll(demo, NO_WISH, TODAY)
+    const one = deal(picks, new Set())
+    expect(new Set(one.map((p) => p.book.author)).size).toBe(3)
+    const two = deal(picks, new Set(one.map((p) => p.book.id)), 1)
+    expect(names(two).filter((t) => names(one).includes(t))).toEqual([])
+    expect(deal(picks.slice(0, 2), new Set())).toHaveLength(2)
+    expect(deal([], new Set())).toEqual([])
+  })
+})
+describe('the example', () => {
+  it('is sorted without gaps, but for the one scan', () => {
+    const odd = demo.books.filter((x) => !kindOf(x).type || !whenOf(x))
+    expect(odd.map((x) => x.title)).toEqual(['scan_0417 final'])
+    expect(demo.past.length).toBeGreaterThan(1)
+    expect(demo.notes.every((n) => n.chapter)).toBe(true)
+  })
+  it('marks no passage past where its reader is', () => {
+    for (const n of demo.notes) { const x = demo.books.find((y) => y.id === n.book)!; expect(n.at! * 100, `${x.title}: ${n.text}`).toBeLessThanOrEqual(x.percent) }
+  })
+})
+describe('finding and counting', () => {
+  it('finds by any word, without accents', () => {
+    expect(find(demo, { ...NO_FILTER, query: 'shonagon' }).map((x) => x.title)).toEqual(['The Pillow Book'])
+    expect(find(demo, { ...NO_FILTER, period: 'Antiquity', status: 'finished' }).map((x) => x.title).sort()).toEqual(['Meditations', 'The Odyssey'])
+    expect(find(demo, { ...NO_FILTER, sort: 'title' })[0].title).toBe('The Adventures of Sherlock Holmes')
+  })
+  it('counts each book once by type and period', () => {
+    const books = demo.books.filter((x) => !x.gone)
+    const c = countUp(books)
+    expect(c.types.reduce((n, t) => n + t.n, 0) + c.unsorted).toBe(books.length)
+    expect(c.periods.reduce((n, t) => n + t.n, 0) + c.undated).toBe(books.length)
+  })
+  it('mends a filter it doesn’t know', () => { expect(asFilter({ status: 'x', sort: 'y', type: 'Essays' })).toEqual({ ...NO_FILTER, type: 'Essays' }) })
+  it('knows your pace once there is enough to go by', () => {
+    expect(paceOf([])).toEqual({ wpm: 230, yours: false })
+    const p = paceOf(demo.books)
+    expect(p.yours).toBe(true)
+    expect(p.wpm).toBeGreaterThan(180)
+    expect(p.wpm).toBeLessThan(300)
+  })
+  it('finds notes, one a day to come across, and writes them out by book', () => {
+    expect(findNotes(demo, { query: 'melville map', book: '', only: '' })).toHaveLength(1)
+    expect(passageOf(demo.notes, TODAY)).toBe(passageOf(demo.notes, TODAY))
+    expect(passageOf([], TODAY)).toBeNull()
+    const md = asMarkdown(demo, findNotes(demo, { query: 'true places', book: '', only: '' }))
+    expect(md).toBe('## Moby-Dick, Herman Melville\n\n> It is not down in any map; true places never are.\n\nPrint this and put it over the desk.\n\n(Biographical, 10%, ' + demo.notes.find((n) => /true places/.test(n.text))!.on + ')')
+  })
+})
