@@ -1,4 +1,4 @@
-import type { Album, Category, Kind, Library, Todo, Track } from '../domain'
+import { VARIOUS, type Album, type Category, type Kind, type Library, type Todo, type Track } from '../domain'
 import { yearOf, type Picture } from './audio'
 import { absent as holes, checklist, clock, missingWords, shortOnes, type Check } from './checks'
 import { albumFor, albumKey, folderKey, sameAlbum, wasOf } from './merge'
@@ -34,11 +34,16 @@ export interface Arrival {
 const distinct = (xs: (string | undefined)[]) => [...new Set(xs.map((x) => x?.trim()).filter((x): x is string => !!x))]
 const one = (xs: (string | undefined)[]) => { const d = distinct(xs); return d.length === 1 ? d[0] : '' }
 
-/** The skill's guess, by the same signs: genre and title words, or a conductor and a work. */
-export function suggest(tags: { genre?: string; album?: string; conductor?: string; work?: string }[]): Category {
+/**
+ * The skill's guess, by the same signs: genre and title words, or a conductor and a work; then a compilation,
+ * by its album artist (Various Artists, VA) or, with none, by tracks from more than two artists.
+ */
+export function suggest(tags: { genre?: string; album?: string; conductor?: string; work?: string; artist?: string; albumArtist?: string }[]): Category {
   const genre = tags.map((t) => t.genre ?? '').join(' ').toLowerCase()
   if (/soundtrack|\bost\b|\bscore\b/.test(`${genre} ${tags.map((t) => t.album ?? '').join(' ').toLowerCase()}`)) return 'OST'
   if (/classical|baroque|opera|symphon|chamber|romantic era/.test(genre) || tags.some((t) => t.conductor || t.work)) return 'Classical'
+  if (tags.some((t) => /^\s*(various( artists)?|va)\s*$/i.test(t.albumArtist ?? ''))) return 'VA'
+  if (!tags.some((t) => t.albumArtist?.trim()) && distinct(tags.map((t) => t.artist)).length > 2) return 'VA'
   return 'Album'
 }
 
@@ -57,13 +62,14 @@ export async function readArrivals(files: SourceFile[], how: Hearing = {}, befor
     // A folder may hold two releases, and a file that can't be read doesn't say whose it is: then neither is told.
     const alone = [...groups.keys()].filter((k) => k.split('\n')[0] === source).length === 1
     const unread = alone ? lost.filter((p) => albumFolder(p) === source) : []
+    const category = suggest(tags)
     return {
       id: key, source,
-      artist: one(tags.map((t) => t.albumArtist)) || one(tags.map((t) => t.artist)),
+      artist: one(tags.map((t) => t.albumArtist)) || one(tags.map((t) => t.artist)) || (category === 'VA' ? VARIOUS : ''),
       title: tags[0].album ?? '',
       year: one(tags.map((t) => yearOf(t.date))),
       originalYear: one(tags.map((t) => yearOf(t.originalDate))),
-      category: suggest(tags),
+      category,
       ...tracksOf(source, paths, heard, unread),
       unread: unread.map((p) => (source ? p.slice(source.length + 1) : p)),
       tagTrouble: tagTrouble(paths, heard),

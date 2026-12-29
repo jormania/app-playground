@@ -67,7 +67,7 @@ export function NewFiles() {
         {!!folder?.other.length && <p className={styles.warn}>{plural(folder.other.length, 'file')} in another format, such as {folder.other[0].split('/').at(-1)}. The app and the skill handle MP3 and FLAC.</p>}
       </Panel>
 
-      {newFiles && !newFiles.arrivals.length && !folder?.arriving && <p className={styles.empty}>Nothing new in there. What’s already filed under Album, OST or Classical doesn’t count.</p>}
+      {newFiles && !newFiles.arrivals.length && !folder?.arriving && <p className={styles.empty}>Nothing new in there. What’s already filed under Album, OST, Classical or VA doesn’t count.</p>}
       {wanted > free && <p className={styles.notice} data-tone="needs"><TriangleAlert size={18} aria-hidden /> <span>It won’t all fit: it needs {gb(wanted)} and you have about {gb(Math.max(0, free))}.</span> <a href="#/space">Make room</a></p>}
       {good.length > 1 && !reading && (
         <div className={styles.handover}>

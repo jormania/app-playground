@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { EMPTY, type Album, type Library, type Todo } from '../domain'
 import { album, fileAt, mp3 } from './audio/fixtures/make'
-import { compare, readArrivals, undecided, weigh } from './arrivals'
+import { compare, readArrivals, suggest, undecided, weigh } from './arrivals'
 import { brief, shoppingList } from './brief'
 import { openTroubles, twiceOver } from './checks'
 import { looksWrong, mergeReading, settle, sortedOut, wasOf } from './merge'
@@ -25,6 +25,16 @@ describe('names', () => {
     expect(fromFolder('Album/Ann Lee/1999 - Harbour')).toEqual({ category: 'Album', artist: 'Ann Lee', title: 'Harbour', year: '1999' })
     expect(fromFolder('OST/2004 - Night Train')).toEqual({ category: 'OST', artist: '', title: 'Night Train', year: '2004' })
     expect(fromFolder('OST/Star Diner/1998 - Second Menu')).toEqual({ category: 'OST', artist: 'Star Diner', title: 'Second Menu', year: '1998' })
+    expect(fromFolder('VA/2001 - Late Night Tales')).toEqual({ category: 'VA', artist: 'Various Artists', title: 'Late Night Tales', year: '2001' })
+    expect(fromFolder('VA/Nite Series/2003 - Volume Two')).toEqual({ category: 'VA', artist: 'Nite Series', title: 'Volume Two', year: '2003' })
+  })
+  it('guesses a compilation by its album artist, or by many artists and none (29 December 2026)', () => {
+    expect(suggest([{ albumArtist: 'Various Artists', artist: 'Ann' }, { albumArtist: 'Various Artists', artist: 'Bo' }])).toBe('VA')
+    expect(suggest([{ albumArtist: 'VA' }])).toBe('VA')
+    expect(suggest([{ artist: 'Ann' }, { artist: 'Bo' }, { artist: 'Cy' }])).toBe('VA')
+    expect(suggest([{ artist: 'Ann' }, { artist: 'Ann feat. Bo' }])).toBe('Album')
+    expect(suggest([{ albumArtist: 'Ann', artist: 'Bo' }, { albumArtist: 'Ann', artist: 'Cy' }, { albumArtist: 'Ann', artist: 'Di' }])).toBe('Album')
+    expect(suggest([{ albumArtist: 'Various Artists', genre: 'Soundtrack' }])).toBe('OST')
   })
   it('knows an album by any of its spellings', () => {
     expect(sameKey('The Şoim', 'Harbour (Deluxe Edition)')).toBe(sameKey('soim', 'Harbour'))

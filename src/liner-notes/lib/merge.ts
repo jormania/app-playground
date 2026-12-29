@@ -16,7 +16,8 @@ type Called = { artist: string; title: string; year?: string; category?: string 
 export function sameAlbum(a: Called, b: Called): boolean {
   if (albumKey(a) === albumKey(b)) return true
   if (!sameKey(a.title) || sameKey(a.title) !== sameKey(b.title) || (a.year && b.year && a.year !== b.year)) return false
-  if (a.category === 'OST' || b.category === 'OST') return true
+  // A soundtrack or a compilation goes by whatever its folder says (the film, a series, Various Artists).
+  if (a.category === 'OST' || b.category === 'OST' || a.category === 'VA' || b.category === 'VA') return true
   const [x, y] = [sameKey(a.artist), sameKey(b.artist)]
   return !!x && !!y && (x.includes(y) || y.includes(x))
 }

@@ -1,6 +1,8 @@
 /** What Liner Notes keeps: albums as they are on the player, and what is still to be done to them. */
 
-export const CATEGORIES = ['Album', 'OST', 'Classical'] as const
+/** The player's top folders. VA (29 December 2026) is Various Artists: compilations, filed by their own title as a soundtrack is. */
+export const CATEGORIES = ['Album', 'OST', 'Classical', 'VA'] as const
+export const VARIOUS = 'Various Artists'
 export type Category = (typeof CATEGORIES)[number]
 
 export interface Track {
