@@ -5,7 +5,7 @@
  */
 import type { Book, Genre, Library, Period, Type } from '../domain'
 import { isSure, kindOf, whenOf } from './kinds'
-import { paceOf, pagesOf, secsFor, statusOf } from './shelf'
+import { paceOf, pagesOf, secsFor, statusOf, roundTime } from './shelf'
 import { hours } from '../../shared/words'
 
 export const MOODS = {
@@ -106,8 +106,6 @@ export function weighAll(lib: Library, wish: Wish, today: string): Pick[] {
     return [{ book: b, score, why: why.sort((x, y) => y[0] - x[0]).slice(0, 3).map(([, t]) => t) }]
   }).sort((x, y) => y.score - x.score || x.book.id.localeCompare(y.book.id))
 }
-/** To the half hour over an hour, the ten minutes under it: it is a guess. */
-const roundTime = (secs: number) => { const step = secs >= HOUR ? 1800 : 600; return Math.max(600, Math.round(secs / step) * step) }
 
 const jitter = (id: string, deal: number) => { let h = deal * 2654435761 >>> 0; for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return (h % 1000) / 1000 }
 /** Three at a time, no author twice. `seen` have been dealt already and wait until there is nothing else. */

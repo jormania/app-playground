@@ -148,3 +148,6 @@ export function asMarkdown(lib: Library, notes: Note[]): string {
     ].filter(Boolean).join('\n\n'))].join('\n\n')
   }).join('\n\n')
 }
+
+/** A guess at a time shouldn’t look like a measurement. */
+export const roundTime = (secs: number) => { const step = secs >= 3600 ? 1800 : 600; return Math.max(600, Math.round(secs / step) * step) }

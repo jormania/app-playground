@@ -38,7 +38,8 @@ describe('when a book was written', () => {
   })
   it('says when it only knows the edition', () => {
     expect(when('Somebody New', 2019)).toEqual({ period: '2000 on', year: 2019, how: 'edition' })
-    expect(whenWords(when('Somebody New', 2019))).toBe('2000 on')
+    // So a list says nothing, and a book's own page says it is this edition's.
+    expect(whenWords(when('Somebody New', 2019))).toBe('')
     expect(when('Somebody New')).toBeNull()
   })
   it('takes your year', () => { expect(whenWords(when('Homer', 1996, 1488, -720))).toBe('720 BC') })

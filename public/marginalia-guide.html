@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Marginalia — Guide</title>
+<meta name="description" content="How Marginalia reads your Kobo, what it makes of your books and notes, how it picks what to read next, and how it keeps its record in Notion." />
+<meta name="theme-color" content="#eef0f2" />
+<script>
+  // Follow the app's theme (shared localStorage key) before first paint.
+  try {
+    var t = JSON.parse(localStorage.getItem('marginalia:theme') || '"system"');
+    var dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+    if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#12161f' : '#eef0f2');
+  } catch (e) {}
+</script>
+<link rel="icon" type="image/svg+xml" href="/marginalia-logo.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..700&display=swap" rel="stylesheet" />
+<style>
+  /* The app's page (src/marginalia/styles/palette.css): cool paper, blue-black ink. The red pencil is the reader's hand and nothing else. */
+  :root { --bg: #eef0f2; --ink: #161b26; --muted: #434a58; --faint: #525a68; --line: #cbd0d7; --pencil: #c01f43; --page: #fdfdfd; --edge: #c3c9d1; color-scheme: light; }
+  html[data-theme='dark'] { --bg: #12161f; --ink: #e6e9ef; --muted: #b9c0cd; --faint: #a3abba; --line: #333b4a; --pencil: #ff8093; --page: #dfe3ea; --edge: #8a93a3; color-scheme: dark; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --bg: #12161f; --ink: #e6e9ef; --muted: #b9c0cd; --faint: #a3abba; --line: #333b4a; --pencil: #ff8093; --page: #dfe3ea; --edge: #8a93a3; color-scheme: dark; } }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); -webkit-text-size-adjust: 100%; }
+  body { margin: 0; color: var(--ink); font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 1.0625rem; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 43rem; margin: 0 auto; padding: 3rem 1.25rem 5rem; }
+  h1, h2, h3 { font-family: 'Literata', Georgia, serif; line-height: 1.15; letter-spacing: -0.012em; }
+  h1 { font-size: clamp(2.5rem, 10vw, 4rem); font-weight: 500; margin: 0; }
+  .lede { font-size: 1.25rem; line-height: 1.45; color: var(--muted); margin: .9rem 0 0; max-width: 36ch; }
+  .art { display: block; width: 100%; height: auto; margin: 2.5rem 0 1rem; }
+  nav { margin: 2rem 0 0; padding: 1rem 0; border-block: 1px solid var(--line); }
+  nav ol { display: flex; flex-wrap: wrap; gap: .1rem 1.75rem; margin: 0; padding: 0; list-style: none; }
+  nav li { margin: 0; } nav a { display: inline-block; padding: .5rem 0; font-weight: 600; text-decoration: none; } nav a:hover { text-decoration: underline; }
+  section { margin: 4.5rem 0 0; scroll-margin-top: 1.5rem; }
+  h2 { font-size: clamp(1.625rem, 5.5vw, 2.125rem); font-weight: 550; margin: 0 0 1rem; text-wrap: balance; }
+  h3 { font-size: 1.25rem; font-weight: 600; margin: 2.25rem 0 .25rem; }
+  p { margin: .75rem 0; }
+  a { color: inherit; text-underline-offset: 3px; }
+  a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 2px; }
+  ul, ol { padding-left: 1.3rem; }
+  li { margin: .4rem 0; }
+  dl { margin: 1.25rem 0; border-top: 1px solid var(--line); }
+  dl > div { display: grid; grid-template-columns: 9.5rem 1fr; gap: 1rem; padding: .7rem 0; border-bottom: 1px solid var(--line); }
+  dt { font-weight: 600; } dd { margin: 0; color: var(--muted); }
+  @media (max-width: 34rem) { dl > div { grid-template-columns: 1fr; gap: .2rem; } }
+  code { font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace; font-size: .9em; }
+  footer { margin-top: 5rem; color: var(--faint); font-size: .9375rem; }
+  footer a { margin-right: 1.5rem; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Marginalia</h1>
+  <p class="lede">What’s on your Kobo, how far you are in it, and everything you marked on the way.</p>
+  <svg class="art" viewBox="0 0 640 210" role="img" aria-label="An open book with a passage marked in red pencil in the margin">
+    <path fill="var(--edge)" d="M26 40c96-22 210-20 294 12 84-32 198-34 294-12v150c-96-22-210-20-294 10-84-30-198-32-294-10z"/>
+    <path fill="var(--page)" d="M40 30c92-20 200-16 280 14 80-30 188-34 280-14v150c-92-20-200-18-280 12-80-30-188-32-280-12z"/>
+    <path fill="none" stroke="#161b26" stroke-opacity=".16" stroke-width="2" d="M320 44v148"/>
+    <g fill="none" stroke="#161b26" stroke-opacity=".34" stroke-width="3" stroke-linecap="round"><path d="M78 58c66-8 132-5 196 9M78 78c66-8 132-5 196 9M78 98c66-8 132-5 196 9M78 118c66-8 132-5 196 9M78 138c40-5 80-6 118-3"/><path d="M366 67c64-14 130-17 184-10M366 87c64-14 130-17 184-10M366 107c64-14 130-17 184-10M366 127c64-14 130-17 184-10M366 147c40-9 80-13 118-13"/></g>
+    <path fill="none" stroke="#c01f43" stroke-width="5" stroke-linecap="round" d="M572 52c-5 14 4 26-1 40-3 9 2 14 0 20"/>
+  </svg>
+</header>
+
+<nav aria-label="Contents">
+  <ol>
+    <li><a href="#read">Read the Kobo</a></li>
+    <li><a href="#books">Your books</a></li>
+    <li><a href="#notes">Your notes</a></li>
+    <li><a href="#next">What to read next</a></li>
+    <li><a href="#notion">Notion</a></li>
+    <li><a href="#privacy">What goes where</a></li>
+    <li><a href="#limits">Good to know</a></li>
+  </ol>
+</nav>
+
+<section id="read">
+<h2>Read the Kobo</h2>
+<ol>
+  <li>Connect the Kobo to your computer with its cable and tap <strong>Connect</strong> on its screen.</li>
+  <li>Open Marginalia there, in Chrome or Edge, and press <strong>Read the Kobo</strong>.</li>
+  <li>Choose the drive called <code>KOBOeReader</code>, the drive itself and not a folder in it. Say yes when the browser asks to view the files.</li>
+</ol>
+<p>The app only looks. It never copies, renames or changes anything on the Kobo, and your books stay as Calibre put them there.</p>
+<p>The first time it opens every book once, for its length, its chapters, its subjects and its cover. With a few hundred books that takes some minutes, and you can look around meanwhile. After that it only opens what’s new.</p>
+<p>If the browser asks for how long it may look, choose <strong>Allow on every visit</strong>. From then on the Kobo is read by itself when it’s connected while the app is open. You can switch that off in Settings.</p>
+<h3>Since last time</h3>
+<p>Every reading is compared with the one before. The front page tells you what happened in between: read on from this chapter to that one, finished, started, new notes, added, taken off. <strong>History</strong> keeps the earlier ones, and your years of finished books.</p>
+<p>A book you take off the Kobo stays in the app with its notes, marked as no longer there. If you want it gone, its page has a button for that.</p>
+</section>
+
+<section id="books">
+<h2>Your books</h2>
+<p>On the front page they stand on a shelf. A thick spine is a long book, a creased one has been read, and a ribbon hangs from what you’re in. <strong>Books</strong> has them all as covers, as spines or as a list, with a search and filters.</p>
+<p>A Kobo knows nothing of genres or periods, so the app works them out:</p>
+<dl>
+  <div><dt>Type and genre</dt><dd>From the tags you gave the book in Calibre, then the subjects in its file, then its author if the app knows them.</dd></div>
+  <div><dt>Period</dt><dd>From when its author lived, or from Open Library. If all there is to go by is the date of this edition, the app says so and leaves the book out of the periods.</dd></div>
+  <div><dt>Length</dt><dd>Counted from the words in the file. The hours left are at your own pace, once the Kobo has timed three books for you.</dd></div>
+</dl>
+<p>If something’s wrong, open the book and press <strong>Set it right</strong>. You can give the author’s other books the same type and genres there too. What you set is never overwritten. The surest way to good genres is good tags in Calibre.</p>
+<p>A book’s page is also where you say what you thought of it, write a few lines, or put it on your next pile. If you finished it on paper, or gave up on it, say so under <strong>Set it right</strong>.</p>
+</section>
+
+<section id="notes">
+<h2>Your notes</h2>
+<p>Everything you highlighted or typed on the Kobo is under <strong>Notes</strong>, under its book and in the order of the pages, with the chapter it’s from. Search it, star what matters, and add a later thought by typing or speaking.</p>
+<h3>Copy and paste</h3>
+<p>Every note has a <strong>Copy</strong> button, which takes the passage, what you wrote beside it, and the book and chapter it’s from. <strong>Copy all</strong>, on a book’s page or above the list, takes the lot, under the names of their books. Search or filter first and you copy only what you found. Pasted into Word, a mail or Notion it keeps its headings and italics; elsewhere it’s plain words. You can also select any words on the page and copy them as usual, or press <strong>Save as a file</strong>.</p>
+<p>When a book is sent to the Kobo again from Calibre, the Kobo can lose the notes in it. The ones the app has already read are kept here.</p>
+<p>What you write here stays here and in your Notion. It isn’t written back to the Kobo.</p>
+</section>
+
+<section id="next">
+<h2>What to read next</h2>
+<p>Say what you’re in the mood for and how much time you have, and <strong>What next</strong> puts three of your unread books on the table, each with its reasons. <strong>Three others</strong> deals again. Put one on your next pile and it waits there.</p>
+<p>There’s no AI in it. It looks at what a book is, how long it would take you, and which authors and genres you finished, loved or gave up on. It gets better with every verdict you give.</p>
+<p>It can also ask Open Library what else the authors you loved have written that you don’t have.</p>
+</section>
+
+<section id="notion">
+<h2>Notion</h2>
+<p>You don’t need it. With it you have your books and notes on your phone, and a copy that isn’t tied to one computer.</p>
+<ol>
+  <li>In Notion, make a page called <strong>Marginalia</strong>. Or duplicate the <a href="https://app.notion.com/p/445d3e6d60db81a2aeafdbabf489f69c" target="_blank" rel="noopener">Starter Template</a>.</li>
+  <li>At <a href="https://www.notion.so/my-integrations" target="_blank" rel="noopener">notion.so/my-integrations</a>, make an internal integration if you don’t have one, and copy its secret.</li>
+  <li>On the page, open the <strong>•••</strong> menu, then Connections, and add that integration.</li>
+  <li>In the app’s Settings, paste the secret and the page’s link, then press <strong>Test and connect</strong>.</li>
+</ol>
+<p>Two databases are kept on that page. <strong>Books</strong> has a row for each book, <strong>Notes</strong> a row for each thing you marked, linked to its book. The first time, a few hundred of each take several minutes to send.</p>
+<p>In Notion you can change a book’s verdict, your note, <em>Read next</em>, type, genres and year, and a note’s star and <em>Added later</em>. The rest is written fresh from the Kobo. Don’t rename the databases, the columns or the options.</p>
+<p>If you use the Cabinet, you can connect all your apps in one go under <strong>All my apps</strong>.</p>
+</section>
+
+<section id="privacy">
+<h2>What goes where</h2>
+<ul>
+  <li><strong>The Kobo is read in your browser.</strong> Your books are never uploaded.</li>
+  <li><strong>Notion</strong>, if you connect it, gets the two databases described above, with the covers. They go through this site’s server on the way, which keeps nothing.</li>
+  <li><strong>Open Library</strong>, a free public catalogue, is sent a book’s title, author and ISBN when you press <strong>Look up</strong>. After you’ve looked up several at once, new books are looked up too, until you switch that off in Settings.</li>
+  <li><strong>If you dictate</strong>, your browser turns the sound into words. Chrome sends it to Google to do that.</li>
+  <li>Without Notion everything is on this device only, so save a backup now and then, from Settings.</li>
+</ul>
+</section>
+
+<section id="limits">
+<h2>Good to know</h2>
+<ul>
+  <li><strong>Reading the Kobo needs a computer</strong>, with Chrome or Edge. In Firefox and Safari you choose the drive every time. A phone shows what the computer last read, through Notion.</li>
+  <li><strong>The app sees the Kobo as it is when you connect it.</strong> It can’t follow you page by page, and several weeks between two readings become one step.</li>
+  <li><strong>Kobo doesn’t publish how it stores its data.</strong> An update of the Kobo could move something. The app then leaves out what it can’t find instead of guessing.</li>
+  <li><strong>Percentages are the Kobo’s own.</strong> For books that don’t come from its shop it often counts by chapter, so they move in steps.</li>
+  <li><strong>Handwritten notes and drawings aren’t read</strong>, only highlights and typed notes.</li>
+  <li><strong>PDFs</strong> have a title and a place, but no length or chapters.</li>
+  <li><strong>If the drive won’t open</strong>, Settings lets you choose the Kobo’s database file by itself. You then get everything but covers and lengths.</li>
+</ul>
+</section>
+
+<footer>
+  <p><a href="/marginalia-react.html">Open Marginalia</a> <a href="/cabinet.html">The Cabinet</a></p>
+</footer>
+</div>
+</body>
+</html>

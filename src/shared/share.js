@@ -74,3 +74,10 @@ export async function shareFile(file, title) {
 export async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true } catch { return false }
 }
+/** The same words twice, formatted and plain: what they are pasted into takes the one it can. */
+export async function copyRich(plain, html) {
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([plain], { type: 'text/plain' }), 'text/html': new Blob([html], { type: 'text/html' }) })])
+    return true
+  } catch { return copyText(plain) }
+}

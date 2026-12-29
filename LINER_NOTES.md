@@ -74,6 +74,9 @@ MP3 and FLAC only.
 
 ## Data
 
+What Marginalia, its sibling for books, needs as well (the drive, the databases on a page, the trail, the light of a cover) is in `src/shared/`;
+the old paths here re-export it.
+
 On the device in IndexedDB (`store/`), and in Notion when connected: `joins.data` is both. Settings, theme and the
 demo/own choice are `liner-notes:*` in localStorage; the filter and where each list was scrolled to last as long as the tab (`app/nav.ts`). The history of readings (`past`) is on the device and in its backup, not in Notion. The demo (`data/demo.ts`) is invented, kept apart, and never sent.
 

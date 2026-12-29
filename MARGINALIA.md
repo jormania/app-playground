@@ -1,0 +1,91 @@
+# Marginalia
+
+What is on the owner's Kobo, how far each book has been read, and every passage marked in it. App: `src/marginalia/`,
+page `marginalia-react.html`, guide `public/marginalia-guide.html`. Built 2026-12-29 beside Liner Notes, with which it
+shares its plumbing and not its look.
+
+## The bargain
+
+- **It only reads.** Calibre converts and sends the books. The app asks the browser for `mode: 'read'` and never for more.
+- **No model.** *What next* is plain rules (`lib/next.ts`), so `joins.claude` is false. The owner may want a little Haiku or
+  Sonnet later: ask first, then go through `ClaudePanel` like every app.
+- **Say what is known, and from where.** A period taken from an edition's date is not a period: `isSure` is false, and no
+  shelf, count or filter uses it. The book's own page says that the date is this edition's.
+- **Nora's PocketBook is not in it.** Its books are kept apart, at the owner's wish.
+
+## A reading
+
+1. `lib/device.ts` finds `.kobo/KoboReader.sqlite` in the drive (or takes that file alone) and `metadata.calibre` beside it.
+2. The write-ahead log is put back first (`src/shared/kobo/wal.ts`): `sql.js` sees one file, and the newest reading may be in `-wal`.
+3. `lib/kobo.ts` reads books, places, marks and collections. Every column is asked for before it is used. Previews, Pocket
+   articles, books that are only in the cloud and deleted marks are left out.
+4. `lib/merge.ts` compares with what is kept and makes the news. A book sent again under another file name keeps its row and its
+   notes; one that isn't there is marked `gone`, after a question when that is much of the library (`looksWrong`).
+   A mark that is missing while its book is still there is kept too: a Kobo can lose them when a book is sent again.
+5. `lib/epub.ts` opens each book's own file once, and again only when its size changes: words, contents, subjects, cover. It reads
+   the few parts it needs out of the zip and not the whole file. This also places each note in the book. What was opened is kept
+   every eight books, so a reading that was stopped goes on where it was.
+
+Measured on an invented Kobo of 320 books (Chromium, a fast disk): the books appear in under a second, opening them all took
+about 35 seconds, a second reading under one. A real cable is slower.
+
+**The schema isn't published by Kobo.** What the code expects comes from Silva's import, from public descriptions by others, and from
+memory. The tests and the invented Kobo are built on the same expectations, so they can't prove them.
+
+### Pending device checks
+
+To be looked at on the owner's Kobo the first time, and struck off here:
+
+- [ ] The model is named right (`.kobo/version`; Libra 2 is id 388, Libra Colour 390).
+- [ ] The number of books is that on the Kobo, with no previews or articles among them.
+- [ ] A few percentages and chapters are those on its screen.
+- [ ] *Time read* is plausible: `TimeSpentReading` is taken for seconds.
+- [ ] Finished dates are there (`LastTimeFinishedReading`), and those read long ago aren't all one day.
+- [ ] Covers come up for PDFs too: they are found by a hash of the image's id (`coverPaths`).
+- [ ] Manga is sorted as such, from CBZ and from EPUBs made of pictures.
+- [ ] Open Library answers from the live site: its shape is from its documentation, the site couldn't be reached while building.
+
+## Sorting
+
+`lib/kinds.ts`, in this order: what you set (`mine`) → tags from Calibre and subjects in the file → Open Library's subjects → the author
+(`data/authors.ts`). Types and genres are closed lists in `domain.ts`, and are options in Notion: adding one is fine, renaming one is not.
+The period comes from what you set, then the author's life, then Open Library. *Set it right* can give an author's other
+books the same type and genres.
+
+## What next
+
+Each unread book is weighed against the mood, the time, and what finished, loved and abandoned books say of authors and genres.
+Every point has a reason that can be said in words, and the reasons are shown. Later volumes of a series wait for the
+earlier ones. What is on the table stays while a book is put on the pile; a new wish or *Three others* deals again.
+*Not on the Kobo yet* asks Open Library what else a loved author wrote, when pressed.
+
+## Copying notes
+
+Reading and pasting the notes elsewhere is a main use (the owner, 2026-12-29). `lib/copy.ts` makes one note, a book's or everything found,
+always with what was typed beside the passage, named *My note*, and with its source. It goes on the clipboard formatted and plain (`copyRich`).
+The saved file is Markdown.
+
+## Data
+
+On the device in IndexedDB `marginalia`, and in Notion when connected: `joins.data` is both. Settings and theme are `marginalia:*` in
+localStorage. The history of readings (`past`), and where each file begins (`starts`), stay on the device. The example
+(`data/demo.ts`) is invented, kept apart, and never sent.
+
+Two databases found by name on one page (`store/schema.ts` is the list of columns; the app adds a missing one):
+
+- **Marginalia — Books**, a row a book. *Verdict*, *My note*, *Read next*, *Type*, *Genres*, *Year* can be changed in Notion.
+  *Set by me* says which of the last three are yours and not worked out. The description says when the Kobo was last read.
+- **Marginalia — Notes**, a row a mark, related to its book. *Star* and *Added later* can be changed there.
+
+The facts belong to the device that read the Kobo last; what you say of a book goes everywhere (`store/notion.ts`). The rest (rows a
+query leaves out, two tabs, another page) works as in LINER_NOTES.md, from the same `src/shared/notionTables.ts`.
+
+Live page: Dev → App Databases → [Marginalia](https://app.notion.com/p/445d3e6d60db81dfbe07e3bbf92dc10a).
+[Starter Template](https://app.notion.com/p/445d3e6d60db81a2aeafdbabf489f69c): a new column goes there the same day.
+
+## Look
+
+A reader's desk by a north window: cool paper, blue-black ink, an open book as thick on each side as the pages read and left, a shelf of
+spines, and a red pencil. The header of `styles/palette.css` rules it and `palette.test.ts` holds the contrast. Red means *your hand*
+(a mark, a note, a verdict) and nothing else. A spine is as wide as its book is long, creased when read, with a ribbon while it is being read.
+Literata for what was written, Instrument Sans for what the app says. A book without a cover gets a drawn jacket (`components/jacket.ts`), always the same one.

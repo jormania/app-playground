@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { APPS } from './apps-registry'
 
 const REACT_VITE_TITLES = [
+  'Marginalia',
   'Liner Notes',
   'Law of the Day',
   'Tempo',

@@ -1,0 +1,457 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useToastStack, type ToastInput } from '../../ds'
+import { useBusy } from '../../shared/busy'
+import { allowed, atHand, canRemember, type There } from '../../shared/drive'
+import { indexedDbStore, type KeyValueStore } from '../../shared/kvStore'
+import { oneTab as oneTabOf } from '../../shared/oneTab'
+import { resizePhoto } from '../../shared/photo'
+import { readJson, writeJson } from '../../shared/storage'
+import { useConfirm, type OpenQuestion, type Question } from '../../shared/useConfirm'
+import { useDrive } from '../../shared/useDrive'
+import { useOnline } from '../../shared/useOnline'
+import { plural } from '../../shared/words'
+import { buildDemo, demoFound, demoOpened } from '../data/demo'
+import { EMPTY, type Book, type Library, type Mine, type Note, type PastReading } from '../domain'
+import { fromFiles, fromHandle, isThere, koboCover, NotAKobo, pickKobo, readDevice, type Device, type FromKobo } from '../lib/device'
+import { readFile } from '../lib/epub'
+import { applyFile, clean, dayOf, fileOf, looksWrong, mergeReading, type Starts } from '../lib/merge'
+import { askAbout, BETWEEN, type Asking } from '../lib/openLibrary'
+import { CHANNEL, DB, LIBRARY } from '../store/backup'
+import { absorb, behind, countUnsent, elsewhere, linkTo, markBook, markNote, pull, push, readSaid, sayRead, setUp, tell, type Ids, type Link, type Refused } from '../store/notion'
+import { connected, loadSettings, saveSettings, SHOWING_KEY, type Settings } from '../store/settings'
+import { lightUp } from './lights'
+
+export type Showing = 'demo' | 'mine'
+const DEMO = 'demo-library'
+/** The Notion page this library was last sent to. */
+const SENT_TO = 'sent-to'
+/** Where each file of each book begins: only this device needs it, to place a note. */
+const STARTS = 'starts'
+export const DRIVE = 'handle:kobo'
+/** A reading this fresh isn't made again by itself. */
+const FRESH = 30 * 60_000
+/** Books whose files are opened before what they said is kept. */
+const AT_ONCE = 8
+const cover = (id: string) => `cover:${id}`
+const keyOf = (s: Showing) => (s === 'demo' ? DEMO : LIBRARY)
+
+export type SyncState = { state: 'off' | 'idle' | 'busy' | 'failed'; error?: string; refused: Refused[]; done?: number; total?: number }
+/** `books`: the books' own files are being opened, one after another. */
+export interface Progress { what: 'kobo' | 'books'; done: number; total: number; name: string }
+
+interface Marginalia {
+  lib: Library
+  ready: boolean
+  today: string
+  showing: Showing
+  show: (s: Showing) => void
+  settings: Settings
+  updateSettings: (patch: Partial<Settings>) => void
+  /** Read the Kobo. `files` come from a plain picker, where the browser can't remember a drive. */
+  readIt: (files?: FileList) => Promise<void>
+  /** Another drive than last time. */
+  pickIt: () => Promise<void>
+  /** Is the Kobo connected? Null when there is no telling. */
+  there: There | null
+  askThere: () => Promise<There | null>
+  reading: Progress | null
+  stopReading: () => void
+  /** Ask Open Library about these. */
+  lookUp: (books: Book[]) => Promise<void>
+  looking: { done: number; total: number; name: string } | null
+  stopLooking: () => void
+  /** What you say of a book. */
+  say: (id: string, patch: Partial<Mine>) => void
+  changeNote: (id: string, patch: Partial<Pick<Note, 'star' | 'later'>>) => void
+  /** Forget a book that has left the Kobo, with its notes, or notes that have. Here and in Notion. */
+  forget: (b: Book) => void
+  forgetNotes: (ns: Note[]) => void
+  coverOf: (b: Book) => Promise<string | null>
+  coverNow: (id: string) => string | null
+  sync: SyncState
+  syncNow: () => Promise<void>
+  unsent: number
+  online: boolean
+  toast: (t: ToastInput | string) => void
+  toasts: ReturnType<typeof useToastStack>
+  ask: (q: Question) => Promise<boolean>
+  question: OpenQuestion | null
+  store: KeyValueStore
+  asking?: Asking
+  reload: () => Promise<void>
+  erase: () => Promise<void>
+}
+const Ctx = createContext<Marginalia | null>(null)
+export function useLibrary(): Marginalia { const v = useContext(Ctx); if (!v) throw new Error('useLibrary outside its provider'); return v }
+
+export interface ProviderProps { children: ReactNode; store?: KeyValueStore; now?: () => Date; link?: Link; /** How Open Library is asked, for tests. */ asking?: Asking }
+const message = (e: unknown) => (e instanceof Error && e.message ? e.message : 'Something went wrong.')
+const SYNC_AFTER = 1500
+const oneTab = (fn: () => Promise<void>) => oneTabOf('marginalia:sync', fn)
+class Unplugged extends Error {}
+
+/** A reading in a sentence. */
+export function newsLine(r: PastReading): string {
+  const n = (...w: string[]) => r.news.filter((x) => w.includes(x.what)).length
+  const marks = r.news.filter((x) => x.what === 'noted').reduce((a, x) => a + (parseInt(x.said, 10) || 0), 0)
+  const parts = [n('finished') && `${n('finished')} finished`, n('moved', 'started', 'again') && `${n('moved', 'started', 'again')} read on`, marks && plural(marks, 'new note'), n('added') && `${n('added')} added`, n('removed') && `${n('removed')} taken off`].filter(Boolean)
+  return parts.length ? `${parts.join(', ')}.` : 'Nothing new since last time.'
+}
+
+export function LibraryProvider({ children, store: given, now = () => new Date(), link: givenLink, asking }: ProviderProps) {
+  const store = useMemo(() => given ?? indexedDbStore(DB), [given])
+  const [settings, setSettings] = useState(loadSettings)
+  const [showing, setShowing] = useState<Showing>('demo')
+  const showingRef = useRef(showing)
+  const [lib, setLib] = useState<Library>(EMPTY)
+  const libRef = useRef(lib)
+  const [ready, setReady] = useState(false)
+  const [reading, setReading] = useState<Progress | null>(null)
+  const [looking, setLooking] = useState<Marginalia['looking']>(null)
+  const [sync, setSync] = useState<SyncState>({ state: 'off', refused: [] })
+  const [ask, question] = useConfirm()
+  const online = useOnline()
+  const toasts = useToastStack()
+  const { push: pushToast } = toasts
+  const toast = useCallback((t: ToastInput | string) => { pushToast(typeof t === 'string' ? { message: t } : t) }, [pushToast])
+  const today = dayOf(now())
+  const nowRef = useRef(now)
+  nowRef.current = now
+  const settingsRef = useRef(settings)
+  settingsRef.current = settings
+  const abort = useRef<AbortController | null>(null)
+  const lookAbort = useRef<AbortController | null>(null)
+  const { there, ask: askThere } = useDrive(store, DRIVE, isThere, ready && showing === 'mine', !!reading)
+  const urls = useRef(new Map<string, string>())
+  useBusy(!!reading || !!looking)
+
+  /* ── the library ─────────────────────────────────────────────────────── */
+  const channel = useRef<BroadcastChannel | null>(null)
+  const made = useRef(0)
+  /** What is kept, with what another tab has put there: its word of it may still be on the way. */
+  const catchUp = useCallback(async () => {
+    for (let n = -1; n !== made.current;) {
+      n = made.current
+      const l = await store.update<Library>(LIBRARY, (x) => x ?? EMPTY)
+      if (showingRef.current !== 'mine') return
+      if (n === made.current && JSON.stringify(l) !== JSON.stringify(libRef.current)) { libRef.current = l; setLib(l) }
+    }
+  }, [store])
+  const change = useCallback(async (fn: (l: Library) => Library, where = showingRef.current) => {
+    if (where === showingRef.current) { made.current += 1; libRef.current = fn(libRef.current); setLib(libRef.current) }
+    try {
+      await store.update<Library>(keyOf(where), (l) => fn(l ?? EMPTY))
+      channel.current?.postMessage('changed')
+    } catch (e) { toast({ message: `That couldn’t be kept on this device: ${message(e)}`, tone: 'danger' }) }
+  }, [store, toast])
+  const load = useCallback(async (s: Showing) => {
+    let l = await store.get<Library>(keyOf(s))
+    if (!l && s === 'demo') { l = buildDemo(nowRef.current()); await store.set(DEMO, l) }
+    showingRef.current = s
+    libRef.current = l ?? EMPTY
+    setLib(libRef.current)
+    setShowing(s)
+    setReady(true)
+  }, [store])
+  useEffect(() => {
+    let here = true
+    void (async () => {
+      const chosen = readJson<unknown>(SHOWING_KEY, null)
+      const own = await store.get<Library>(LIBRARY).catch(() => undefined)
+      // A first visit opens on the example, so the app is never an empty page.
+      const s: Showing = chosen === 'demo' || chosen === 'mine' ? chosen : own?.books.length || connected(loadSettings()) ? 'mine' : 'demo'
+      if (here) await load(s)
+    })().catch((e) => { toast({ message: message(e), tone: 'danger' }); setReady(true) })
+    return () => { here = false }
+  }, [load, store, toast])
+  useEffect(() => {
+    if (typeof BroadcastChannel === 'undefined') return undefined
+    const c = new BroadcastChannel(CHANNEL)
+    channel.current = c
+    c.onmessage = () => { void load(showingRef.current) }
+    return () => { channel.current = null; c.close() }
+  }, [load])
+  const show = useCallback((s: Showing) => { writeJson(SHOWING_KEY, s); lookAbort.current?.abort(); abort.current?.abort(); void load(s) }, [load])
+  const updateSettings = useCallback((patch: Partial<Settings>) => { setSettings((s) => { const next = { ...s, ...patch }; saveSettings(next); return next }) }, [])
+
+  /* ── Notion ──────────────────────────────────────────────────────────── */
+  const linked = connected(settings) || !!givenLink
+  const link = useMemo(() => givenLink ?? linkTo(settings.notionToken, settings.notionPage), [givenLink, settings.notionToken, settings.notionPage])
+  const syncing = useRef(false)
+  const again = useRef(false)
+  const known = useRef<{ link: Link; ids: Ids; said: string } | null>(null)
+  const coverAt = useRef(new Map<string, string>())
+  const syncNow = useCallback(async () => {
+    if (!linked || showingRef.current !== 'mine') return
+    if (syncing.current) { again.current = true; return }
+    syncing.current = true
+    const mine = (fn: (l: Library) => Library) => change(fn, 'mine')
+    try { await oneTab(async () => {
+      do {
+        again.current = false
+        await catchUp()
+        setSync((s) => ({ state: 'busy', refused: s.refused }))
+        // Asked for each time: another device may have read the Kobo since.
+        known.current = { link, ...(await setUp(link)) }
+        const { ids } = known.current
+        const was = await store.get<string>(SENT_TO)
+        if (was && was !== link.page) await mine(elsewhere)
+        if (was !== link.page) await store.set(SENT_TO, link.page)
+        const got = await pull(link, ids, libRef.current, known.current.said)
+        await mine((l) => behind(absorb(l, got)))
+        for (const { book, coverUrl } of got.books) if (coverUrl) coverAt.current.set(book.notionId!, coverUrl)
+        // The example may have been opened meanwhile: what is sent is read from where it is kept.
+        const kept = async () => (showingRef.current === 'mine' ? libRef.current : (await store.get<Library>(LIBRARY)) ?? EMPTY)
+        let now_ = await kept()
+        const refused = await push(link, ids, {
+          library: () => (showingRef.current === 'mine' ? libRef.current : now_),
+          bookSent: (id, nid, sent) => { const f = (l: Library) => ({ ...l, books: nid ? l.books.map((b) => (b.id === id ? markBook(b, nid, sent) : b)) : l.books.filter((b) => b.id !== id) }); now_ = f(now_); void mine(f) },
+          noteSent: (id, nid, sent) => { const f = (l: Library) => ({ ...l, notes: nid ? l.notes.map((n) => (n.id === id ? markNote(n, nid, sent) : n)) : l.notes.filter((n) => n.id !== id) }); now_ = f(now_); void mine(f) },
+          cover: async (id) => (await store.get<Blob>(cover(id))) ?? null,
+          onProgress: (done, total) => setSync((s) => ({ ...s, state: 'busy', done, total })),
+        })
+        const { reading: r, books } = await kept()
+        if (r) {
+          const words = sayRead(r.at, books.filter((b) => !b.gone).length)
+          const before = readSaid(known.current.said)
+          if (words !== known.current.said && (!before || before.at.slice(0, 16) <= r.at.slice(0, 16))) await tell(link, ids, words)
+        }
+        setSync({ state: 'idle', refused })
+      } while (again.current)
+    })
+    } catch (e) {
+      known.current = null
+      setSync((s) => ({ state: 'failed', error: message(e), refused: s.refused }))
+    } finally { syncing.current = false }
+  }, [linked, link, change, store, catchUp])
+  const unsent = useMemo(() => countUnsent(lib), [lib])
+  useEffect(() => { if (!linked) setSync({ state: 'off', refused: [] }) }, [linked])
+  useEffect(() => { if (ready && linked && online && showing === 'mine') void syncNow() }, [ready, linked, online, showing, syncNow])
+  const stuck = sync.refused.length
+  useEffect(() => {
+    // What Notion refused is not sent again by itself. While books are being opened, one sending at the end does for all.
+    if (!ready || !linked || !online || showing !== 'mine' || unsent <= stuck || looking || reading) return undefined
+    const t = setTimeout(() => void syncNow(), SYNC_AFTER)
+    return () => clearTimeout(t)
+  }, [ready, linked, online, showing, unsent, stuck, lib, looking, reading, syncNow])
+
+  /* ── Open Library ────────────────────────────────────────────────────── */
+  const lookUp = useCallback(async (books: Book[], quiet = false) => {
+    if (lookAbort.current || !books.length) return
+    const stop = new AbortController()
+    lookAbort.current = stop
+    const where = showingRef.current
+    const day = dayOf(nowRef.current())
+    let [done, found] = [0, 0]
+    try {
+      for (const b of books) {
+        setLooking({ done, total: books.length, name: b.title })
+        const asked = where === 'demo' ? { on: day, key: '/works/demo', ...b.asked } : await askAbout(b, day, { ...asking, signal: stop.signal })
+        stop.signal.throwIfAborted()
+        done += 1
+        if (asked.key) found += 1
+        await change((l) => ({ ...l, books: l.books.map((x) => (x.id === b.id ? { ...x, asked, unsent: { ...x.unsent, facts: true as const } } : x)) }), where)
+        if (done < books.length) await (asking?.wait ?? ((ms: number) => new Promise((r) => setTimeout(r, ms))))(BETWEEN)
+      }
+    } catch (e) { if (!stop.signal.aborted && !quiet) toast({ message: message(e), tone: 'danger' }) } finally {
+      lookAbort.current = null
+      setLooking(null)
+      if (done && !quiet && where === showingRef.current) toast(books.length === 1 ? (found ? 'Found it in Open Library.' : 'Open Library doesn’t know this one. You can fill it in yourself.') : `${plural(done, 'book')} asked about, ${found} found.`)
+    }
+  }, [asking, change, toast])
+  const lookUpAsked = useCallback(async (books: Book[]) => {
+    // Pressed once, it is wanted for the books that come later as well.
+    if (showingRef.current === 'mine' && books.length > 1 && !settingsRef.current.askLibrary) updateSettings({ askLibrary: true })
+    await lookUp(books)
+  }, [lookUp, updateSettings])
+  const stopLooking = useCallback(() => lookAbort.current?.abort(), [])
+
+  /* ── the Kobo ────────────────────────────────────────────────────────── */
+  const reveal = (id: string) => { const u = urls.current.get(id); if (u) URL.revokeObjectURL(u); urls.current.delete(id) }
+  /** False when it was not to be believed, and nothing was changed. `quiet`: nobody asked for this reading, so it asks nothing. */
+  const takeIn = useCallback(async (from: FromKobo, starts: Starts, where: Showing, quiet: boolean): Promise<boolean> => {
+    const found = { ...from, starts }
+    const at = nowRef.current()
+    const { reading: r, missing } = mergeReading(libRef.current, found, at)
+    if (looksWrong(missing.length, libRef.current.books.filter((b) => !b.gone).length)) {
+      if (quiet) { toast(`${missing.length} books aren’t on the Kobo that is connected, so nothing was changed. Press Read the Kobo to take a look.`); return false }
+      if (!(await ask({ title: `${missing.length} books aren’t there`, message: 'Is this the right Kobo, with everything on it? If it is, they’ll be kept here as no longer on it. If not, nothing changes.', yes: 'They’re gone', no: 'Leave it as it was' }))) return false
+    }
+    await change((l) => mergeReading(l, found, at).library, where)
+    if (r.news.length || !quiet) toast(r.first ? `${plural(r.books, 'book')} and ${plural(r.notes, 'note')} read.` : newsLine(r))
+    return true
+  }, [ask, change, toast])
+  /** The books' own files: once each, and again only when the file is another. */
+  const openBooks = useCallback(async (d: Device, from: FromKobo, starts: Starts, signal: AbortSignal) => {
+    const byKobo = new Map(libRef.current.books.map((b) => [b.kobo, b]))
+    const wanted: { b: Book; k: FromKobo['kobo']['books'][number]; file: File | null }[] = []
+    for (const k of from.kobo.books) {
+      signal.throwIfAborted()
+      const b = byKobo.get(k.id)
+      const path = fileOf(k.id)
+      const file = b && path ? await d.file(path) : null
+      if (b && (b.bytes === undefined || (file && file.size !== b.bytes))) wanted.push({ b, k, file })
+    }
+    const have = new Set(await store.keys())
+    let ready_: ((l: Library) => Library)[] = []
+    const keep = async () => { const fs = ready_; ready_ = []; if (fs.length) { await store.set(STARTS, starts); await change((l) => fs.reduce((x, f) => f(x), l), 'mine') } }
+    try {
+      for (const [i, { b, k, file }] of wanted.entries()) {
+        signal.throwIfAborted()
+        setReading({ what: 'books', done: i, total: wanted.length, name: b.title })
+        let f: Awaited<ReturnType<typeof readFile>> = null
+        try { f = file && (await readFile(file, k.format)) } catch {
+          if (!(await d.alive())) throw new Unplugged()
+          // A book that can't be opened is still a book: its title and its place are in the database.
+        }
+        // A drive that is gone answers "no such file" just as well.
+        if (!file && fileOf(k.id) && !(await d.alive())) throw new Unplugged()
+        const pic = f?.cover ?? await koboCover(d, k.imageId)
+        let pictured = false
+        if (pic) try { await store.set(cover(b.id), await resizePhoto(pic, { maxEdge: 640 })); reveal(b.id); pictured = true } catch { /* a picture that can't be opened leaves the drawn jacket */ }
+        if (f?.starts?.length) starts[k.id] = f.starts
+        const marks = from.kobo.notes.filter((n) => n.book === k.id)
+        const size = file?.size ?? 0
+        ready_.push((l) => {
+          const next = applyFile(l, b.id, f, size, starts[k.id] ?? [], marks, k.bookmark)
+          return pictured ? { ...next, books: next.books.map((x) => (x.id === b.id ? { ...x, hasCover: true, unsent: { ...x.unsent, cover: true as const } } : x)) } : next
+        })
+        if (ready_.length >= AT_ONCE) await keep()
+      }
+    } finally { await keep() }
+    // Covers the browser threw away are read again.
+    for (const k of from.kobo.books) {
+      const b = byKobo.get(k.id)
+      if (!b?.hasCover || have.has(cover(b.id)) || wanted.some((w) => w.b.id === b.id)) continue
+      signal.throwIfAborted()
+      const pic = await koboCover(d, k.imageId)
+      if (pic) try { await store.set(cover(b.id), await resizePhoto(pic, { maxEdge: 640 })); reveal(b.id) } catch { /* the drawn jacket stays */ }
+    }
+  }, [change, store])
+
+  const read = useCallback(async (get: () => Promise<Device | null>, quiet = false) => {
+    if (abort.current) return
+    const stop = new AbortController()
+    abort.current = stop
+    const where = showingRef.current
+    try {
+      if (where === 'demo') {
+        setReading({ what: 'kobo', done: 0, total: 0, name: '' })
+        await new Promise((r) => setTimeout(r, given ? 0 : 900))
+        stop.signal.throwIfAborted()
+        const { device, kobo, calibre, starts } = demoFound(3, nowRef.current())
+        await takeIn({ device, kobo, calibre }, starts, where, quiet)
+        await change(demoOpened, where)
+        return
+      }
+      const d = await get()
+      if (!d) return
+      setReading({ what: 'kobo', done: 0, total: 0, name: '' })
+      const from = await readDevice(d)
+      if (d.handle) await store.set(DRIVE, d.handle).catch(() => {})
+      if (showingRef.current !== 'mine') return
+      const starts = (await store.get<Starts>(STARTS)) ?? {}
+      if (!(await takeIn(from, starts, 'mine', quiet))) return
+      if (!d.whole) { if (!quiet) toast('Without the books’ own files there are no covers, lengths or subjects. Everything else is here.'); return }
+      await openBooks(d, from, starts, stop.signal)
+      if (settingsRef.current.askLibrary) void lookUp(libRef.current.books.filter((b) => !b.gone && !b.asked && b.author), true)
+    } catch (e) {
+      if (stop.signal.aborted) { if (showingRef.current === where) toast('Stopped. What was read so far is kept, and next time it goes on from here.') }
+      else if (e instanceof Unplugged) toast({ message: 'The Kobo came unplugged. What was read so far is kept: connect it and read again to finish.', tone: 'danger' })
+      else if (!quiet) toast({ message: e instanceof NotAKobo ? e.message : `The Kobo couldn’t be read: ${message(e)}`, tone: 'danger' })
+    } finally { abort.current = null; setReading(null) }
+  }, [change, given, lookUp, openBooks, store, takeIn, toast])
+
+  const pickIt = useCallback(() => read(pickKobo), [read])
+  const readIt = useCallback(async (files?: FileList) => {
+    // Forgotten on the desk: say so, and don't open a window to choose a drive in.
+    if (!files && showingRef.current === 'mine' && !abort.current && (await askThere()) === 'away') {
+      toast({ message: 'The Kobo can’t be found. Is it connected, and did you tap Connect on its screen? If so, its drive letter may have changed.', tone: 'danger', actionLabel: 'Choose the drive', onAction: () => void pickIt() })
+      return
+    }
+    // The input empties itself once this returns, so the files are taken now.
+    const picked = files && fromFiles([...files])
+    await read(async () => {
+      if (picked) return picked
+      const h = await store.get<FileSystemDirectoryHandle>(DRIVE).catch(() => undefined)
+      return h && (await allowed(h)) ? fromHandle(h) : pickKobo()
+    })
+  }, [askThere, pickIt, read, store, toast])
+  // The Kobo is there and the browser needn't ask: read it without being told to, once each time it is connected.
+  const readItself = useRef(false)
+  useEffect(() => { if (there === 'away') readItself.current = false }, [there])
+  useEffect(() => {
+    if (!ready || showing !== 'mine' || !settings.autoRead || there !== 'here' || !canRemember()) return
+    void (async () => {
+      if (readItself.current || abort.current) return
+      const last = libRef.current.reading?.at
+      if (!last || nowRef.current().getTime() - Date.parse(last) < FRESH) return
+      const h = await store.get<FileSystemDirectoryHandle>(DRIVE).catch(() => undefined)
+      if (!h || !(await atHand(h)) || readItself.current || showingRef.current !== 'mine') return
+      readItself.current = true
+      await read(async () => fromHandle(h), true)
+    })()
+  }, [ready, showing, settings.autoRead, store, read, there])
+  const stopReading = useCallback(() => abort.current?.abort(), [])
+
+  /* ── what you change ─────────────────────────────────────────────────── */
+  const say = useCallback((id: string, patch: Partial<Mine>) => void change((l) => ({ ...l, books: l.books.map((b) => (b.id === id ? { ...b, mine: clean({ ...b.mine, ...patch }), unsent: { ...b.unsent, mine: true as const } } : b)) })), [change])
+  const changeNote = useCallback((id: string, patch: Partial<Pick<Note, 'star' | 'later'>>) => void change((l) => ({ ...l, notes: l.notes.map((n) => (n.id === id ? clean({ ...n, ...patch, unsent: true as const }) : n)) })), [change])
+  const putAway = useCallback((books: Set<string>, notes: Set<string>, said: string) => {
+    void change((l) => ({ ...l, books: l.books.map((b) => (books.has(b.id) ? { ...b, dropped: true as const } : b)), notes: l.notes.map((n) => (notes.has(n.id) ? { ...n, dropped: true as const } : n)) }))
+    const kept = { books: libRef.current.books.filter((b) => books.has(b.id)), notes: libRef.current.notes.filter((n) => notes.has(n.id)) }
+    toast({ message: said, actionLabel: 'Undo', onAction: () => void change((l) => {
+      const [hb, hn] = [new Set(l.books.map((b) => b.id)), new Set(l.notes.map((n) => n.id))]
+      // Its row may be gone from Notion by now: then it gets another.
+      return {
+        ...l,
+        books: [...l.books.map((b) => (books.has(b.id) ? clean({ ...b, dropped: undefined }) : b)), ...kept.books.filter((b) => !hb.has(b.id)).map((b) => clean({ ...b, dropped: undefined, notionId: undefined, unsent: { facts: true as const, mine: true as const, ...(b.hasCover ? { cover: true as const } : {}) } }))],
+        notes: [...l.notes.map((n) => (notes.has(n.id) ? clean({ ...n, dropped: undefined }) : n)), ...kept.notes.filter((n) => !hn.has(n.id)).map((n) => clean({ ...n, dropped: undefined, notionId: undefined, unsent: true as const }))],
+      }
+    }) })
+  }, [change, toast])
+  const forget = useCallback((b: Book) => putAway(new Set([b.id]), new Set(libRef.current.notes.filter((n) => n.book === b.id).map((n) => n.id)), `${b.title} forgotten`), [putAway])
+  const forgetNotes = useCallback((ns: Note[]) => putAway(new Set(), new Set(ns.map((n) => n.id)), ns.length === 1 ? 'Note forgotten' : `${ns.length} notes forgotten`), [putAway])
+
+  /* ── covers ──────────────────────────────────────────────────────────── */
+  const coverOf = useCallback(async (b: Book): Promise<string | null> => {
+    const had = urls.current.get(b.id)
+    if (had) return had
+    if (showingRef.current === 'demo' || !b.hasCover) return null
+    let blob = await store.get<Blob>(cover(b.id)).catch(() => undefined)
+    const at = b.notionId ? coverAt.current.get(b.notionId) : undefined
+    if (!blob && at) {
+      const res = await fetch(`/api/notion-photo-proxy?url=${encodeURIComponent(at)}`).catch(() => null)
+      if (res?.ok) { blob = await res.blob(); await store.set(cover(b.id), blob).catch(() => {}) }
+    }
+    if (!blob) return null
+    const url = urls.current.get(b.id) ?? URL.createObjectURL(blob)
+    urls.current.set(b.id, url)
+    return url
+  }, [store])
+  const coverNow = useCallback((id: string) => (showingRef.current === 'demo' ? null : urls.current.get(id) ?? null), [])
+  const booksRef = useRef(lib.books)
+  booksRef.current = lib.books
+  useEffect(() => {
+    if (!ready || reading) return undefined
+    let here = true
+    void lightUp(showing === 'mine' ? store : null, booksRef.current, cover, () => here)
+    return () => { here = false }
+  }, [ready, showing, reading, lib.books.length, store])
+
+  const reload = useCallback(() => load(showingRef.current), [load])
+  const erase = useCallback(async () => {
+    const keys = await store.keys()
+    await store.replace(showingRef.current === 'demo' ? [DEMO] : keys.filter((k) => k !== DEMO), [])
+    if (showingRef.current === 'mine') { known.current = null; urls.current.forEach((u) => URL.revokeObjectURL(u)); urls.current.clear() }
+    await load(showingRef.current)
+  }, [store, load])
+
+  // What is only waiting to be taken out of Notion is no longer on any screen.
+  const shown = useMemo<Library>(() => ({ ...lib, books: lib.books.filter((b) => !b.dropped), notes: lib.notes.filter((n) => !n.dropped) }), [lib])
+  const value: Marginalia = {
+    lib: shown, ready, today, showing, show, settings, updateSettings, readIt, pickIt, there, askThere, reading, stopReading, lookUp: lookUpAsked, looking, stopLooking, say, changeNote, forget, forgetNotes,
+    coverOf, coverNow, sync, syncNow, unsent: linked && showing === 'mine' ? unsent : 0, online, toast, toasts, ask, question, store, asking, reload, erase,
+  }
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+}

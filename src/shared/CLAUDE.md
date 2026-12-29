@@ -232,6 +232,20 @@ first app's tests prove the move was behaviour-preserving.
   `paragraphs` (blank-line split). Promoted from Wanderlist (`search.js` and
   `sections.js` re-export them); Journal of Delights' search and entry view use them.
 
+- [`kobo/`](kobo/) — a Kobo's database in the browser: `sqlite.ts` opens it (`sql.js`, loaded when needed), `wal.ts` puts its
+  write-ahead log back first, `highlights.ts` is Silva's import of marks. Kobo publishes no schema, so ask which columns are there
+  (`tableColumns`) before selecting any. Marginalia reads whole books from the same file in its own `lib/kobo.ts`.
+- [`drive.ts`](drive.ts), [`useDrive.ts`](useDrive.ts) and [`FolderButton.tsx`](FolderButton.tsx) — a drive the person let the
+  browser read, remembered, looked for while the page is in view, and the plain picker where it can't be remembered. **Read only**: never
+  ask for `readwrite` here. For Liner Notes and Marginalia, as are the next four.
+- [`notionTables.ts`](notionTables.ts) — an app's databases on one page, found by name, made when missing, read and written a row at a time;
+  `fakeNotionTables.ts` is the Notion its tests talk to. How two devices agree is each app's own. [`oneTab.ts`](oneTab.ts): one tab sends at a time.
+- [`trail.ts`](trail.ts) — where you are in an app of lists and pages, by the hash, and what Back does.
+- [`coverLight.ts`](coverLight.ts), [`coverLights.ts`](coverLights.ts) — the hue of a cover, and keeping it. How light or dark it is drawn stays with each palette.
+- [`lightDark.ts`](lightDark.ts), [`useWidth.ts`](useWidth.ts), [`usePhone.ts`](usePhone.ts), [`words.ts`](words.ts) — the light, dark or system choice; a
+  drawing's real width; a phone, where nothing is plugged in; dates, sizes and plurals as a person writes them.
+- [`bookCover.ts`](bookCover.ts) — a cover from an ISBN, and `normalizeIsbn`. Promoted from Silva.
+
 ## Not tidy-ups waiting to happen
 
 - **`haptics` is an unreconciled overlap, not a missed promotion.**

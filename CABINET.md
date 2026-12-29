@@ -137,8 +137,8 @@ for all of them at once (the owner's ask, 2026-12-23: it had grown with no clear
   works and is the one kept here: `GET /api/notion?mode=server-tokens` (`api/_lib/serverTokens.js`),
   which never returns a token or a database id.
 - **What counts as only here** ([`lib/whereKept.js`](src/cabinet/lib/whereKept.js)): InFlow counts as Notion's though it can do
-  either, unless it isn't using Notion on this device. Liner Notes works from the device and has every album and
-  to-do in Notion once connected. The Long Listen, Daily Stoic, Law of the Day, Lexi5 and Mat Days
+  either, unless it isn't using Notion on this device. Liner Notes and Marginalia work from the device and have
+  every album and to-do, every book and note, in Notion once connected. The Long Listen, Daily Stoic, Law of the Day, Lexi5 and Mat Days
   work from the device and keep a full copy in Notion once connected. They stay in the backup as well, since a copy
   is made only while the app is open.
 - **In Notion** the databases are under Dev → App Databases, one page per app with its databases and its Backup page

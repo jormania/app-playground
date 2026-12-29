@@ -31,6 +31,11 @@ const rect = (x, y, w, h, rx, extra = '') =>
 const SOLID = 'fill="currentColor" stroke="none"'
 
 const MARKS = {
+  // Marginalia — an open book, with the pencil's line down its margin
+  'marginalia-react.html': g(
+    path('M12 6.2C9.8 4.6 6.7 4.2 3.5 4.7v13.6c3.2-.5 6.3-.1 8.5 1.5 2.2-1.6 5.3-2 8.5-1.5V4.7c-3.2-.5-6.3-.1-8.5 1.5zM12 6.2v13.6'),
+    path('M15.3 8.3v7'),
+  ),
   // Liner Notes — a barcode, one bar running on below the rest
   'liner-notes-react.html': g(
     path('M3.8 5v12M11 5v12M13.8 5v12M20.2 5v12M17 5v15'),

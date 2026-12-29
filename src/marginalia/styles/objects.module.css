@@ -1,0 +1,163 @@
+/* The things: covers and the jackets drawn for want of one, spines on a shelf, the open book, a book's fore-edge, and
+   a passage with the pencil beside it. The rules are at the head of palette.css. */
+
+/* ── covers ────────────────────────────────────────────────────────────── */
+.cover { position: relative; display: block; width: 100%; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 2px 3px 3px 2px; background: var(--color-surface-2); box-shadow: var(--object); }
+.cover[data-shared] { view-transition-name: cover; }
+:global(::view-transition-group(cover)) { animation-duration: 380ms; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); z-index: 3; }
+:global(::view-transition-old(root)), :global(::view-transition-new(root)) { animation-duration: 200ms; }
+.cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* The hinge, where a cover bends when it is opened. */
+.cover::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(255, 255, 255, 0.2), rgba(0, 0, 0, 0.14) 2.2%, rgba(255, 255, 255, 0.13) 4%, transparent 7%); }
+
+.jacket { container-type: inline-size; position: absolute; inset: 0; display: block; background: var(--cloth); color: var(--ink); font-family: var(--font-read); text-align: center; }
+.jacket > span { position: absolute; inset: 0; padding: 12cqw 9cqw; display: flex; flex-direction: column; align-items: center; gap: 5cqw; }
+.jacket b { font-size: var(--size); font-weight: 560; line-height: 1.12; letter-spacing: -0.01em; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; padding-bottom: 0.14em; }
+.jacket i { margin-top: auto; font-size: 7.4cqw; font-style: normal; line-height: 1.2; }
+.jacket::before, .jacket::after { content: ''; position: absolute; pointer-events: none; }
+/* A paper plate stuck on cloth. */
+.jacket[data-binding='plate'] > span { inset: 14% 13% auto; min-height: 46%; padding: 7cqw 6cqw; background: #f3efe4; color: #20242e; box-shadow: inset 0 0 0 0.9cqw #f3efe4, inset 0 0 0 1.5cqw var(--cloth); }
+.jacket[data-binding='plate'] b { font-size: calc(var(--size) * 0.76); }
+/* A coloured band above and below. */
+.jacket[data-binding='bands']::before { inset: 0 0 auto; height: 11%; background: var(--label); }
+.jacket[data-binding='bands']::after { inset: auto 0 0; height: 20%; background: var(--label); }
+.jacket[data-binding='bands'] > span { padding: 25cqw 9cqw 38cqw; }
+/* A double rule all round. */
+.jacket[data-binding='frame']::before { inset: 5cqw; border: 0.8cqw solid var(--label); }
+.jacket[data-binding='frame']::after { inset: 7.4cqw; border: 0.4cqw solid var(--label); }
+.jacket[data-binding='frame'] > span { padding: 19cqw 14cqw; }
+.jacket[data-binding='frame'] b { font-size: calc(var(--size) * 0.9); }
+/* Its first letter, very large, running off the cloth. */
+.jacket[data-binding='initial']::before { content: attr(data-initial); left: -6cqw; bottom: -34cqw; font-size: 150cqw; font-weight: 600; line-height: 1; color: var(--label); opacity: 0.32; }
+.jacket[data-binding='initial'] > span { align-items: flex-start; text-align: left; }
+.jacket[data-binding='initial'] i { margin-top: 0; }
+/* Ruled, like an exercise book. */
+.jacket[data-binding='rules']::before { inset: 52% 9cqw 20%; background: repeating-linear-gradient(var(--label) 0 0.7cqw, transparent 0.7cqw 7cqw); }
+/* A disc over the author's name. */
+.jacket[data-binding='sun']::before { width: 48cqw; height: 48cqw; left: 26cqw; bottom: 31cqw; border-radius: 50%; background: var(--label); }
+.jacket[data-binding='sun'] > span { justify-content: space-between; }
+.jacket[data-binding='sun'] b { -webkit-line-clamp: 3; font-size: calc(var(--size) * 0.94); }
+/* Two fields of cloth meeting. */
+.jacket[data-binding='field']::before { inset: calc(var(--at) + 14%) 0 0; background: color-mix(in srgb, var(--label) 55%, var(--cloth)); }
+.jacket[data-binding='field'] i { padding: 1cqw 3cqw; background: var(--cloth); }
+
+/* ── the shelf ─────────────────────────────────────────────────────────── */
+.shelfWrap { position: relative; margin: 10px calc(var(--gutter) * -1) 0; }
+.shelf { display: flex; gap: 0; overflow-x: auto; padding: 14px var(--gutter) 6px; scrollbar-width: thin; scrollbar-color: var(--color-border-2) transparent; overscroll-behavior-x: contain; }
+.shelf > section { flex: none; }
+.shelf > section:last-child { flex: 1 0 auto; }
+.standing { display: flex; align-items: flex-end; gap: 1px; height: 224px; padding: 0 22px 0 6px; border-bottom: 9px solid var(--board); box-shadow: 0 3px 0 var(--board-low), 0 14px 16px -12px rgba(0, 0, 0, 0.35); }
+.shelf p { margin: 12px 0 8px; min-height: 1.5em; font-size: 0.875rem; color: var(--color-muted); white-space: nowrap; }
+.shelf p span { position: sticky; left: var(--gutter); padding: 0 14px 0 6px; }
+.along { position: absolute; top: 96px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--color-border); border-radius: 50%; background: var(--color-surface); color: var(--color-ink); cursor: pointer; }
+.along[data-to='left'] { left: 8px; }
+.along[data-to='right'] { right: 8px; }
+.along:hover { background: var(--color-surface-2); }
+@media (hover: none) { .along { display: none; } }
+
+.spine {
+  position: relative; flex: none; width: var(--w); height: var(--tall); padding: 0; border: 0; border-radius: 2px 2px 1px 1px; color: var(--on-spine); cursor: pointer;
+  /* Round across, as a spine is. */
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.3), rgba(255, 255, 255, 0.14) 18%, rgba(255, 255, 255, 0.05) 55%, rgba(0, 0, 0, 0.26)), var(--spine);
+  transition: transform 220ms var(--out);
+}
+.spine > span { position: absolute; inset: 14px 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; writing-mode: vertical-rl; text-orientation: sideways; font-family: var(--font-read); line-height: 1.15; }
+.spine b { min-height: 0; flex: 0 1 auto; padding-inline-end: 1px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.8125rem; font-weight: 600; }
+.spine i { flex: none; white-space: nowrap; font-style: normal; font-size: 0.75rem; }
+/* Four ways to dress it. */
+.spine[data-look='1'] { box-shadow: inset 0 9px 0 -2px var(--band), inset 0 -9px 0 -2px var(--band); }
+.spine[data-look='2'] { box-shadow: inset 0 4px 0 var(--band); }
+.spine[data-look='3'] { box-shadow: inset 0 -7px 0 var(--band); }
+/* Read, and it shows. */
+.spine[data-status='finished']::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, transparent 21%, rgba(255, 255, 255, 0.42) 21% calc(21% + 1px), transparent calc(21% + 1px) 78%, rgba(255, 255, 255, 0.3) 78% calc(78% + 1px), transparent calc(78% + 1px)); }
+/* The ribbon hangs out as far as you have read. */
+.spine[data-status='reading']::after { content: ''; position: absolute; z-index: 1; left: calc(50% - 3px); top: 100%; width: 6px; height: calc(10px + var(--read) * 0.14); min-height: 14px; background: var(--color-ink); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 4px), 0 100%); }
+@media (hover: hover) { .spine:hover { transform: translateY(-9px); z-index: 1; } }
+.spine:focus-visible { transform: translateY(-9px); z-index: 2; }
+/* A bookcase: the same shelf over and over behind them. */
+.case { --row: 224px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 1px; padding: 0 6px; background: repeating-linear-gradient(transparent 0 calc(var(--row) - 12px), var(--board) calc(var(--row) - 12px) calc(var(--row) - 3px), var(--board-low) calc(var(--row) - 3px) var(--row)); }
+.case .spine { margin: calc(var(--row) - 12px - var(--tall)) 0 12px; }
+
+/* ── from the side ─────────────────────────────────────────────────────── */
+.edge { position: relative; height: 30px; border-radius: 2px; background: repeating-linear-gradient(0deg, transparent 0 2px, var(--wash) 2px 3px), var(--color-surface-2); box-shadow: inset 0 0 0 1px var(--color-border); }
+.edge[data-small] { height: 12px; }
+.edgeRead { position: absolute; inset: 0 auto 0 0; border-radius: 2px 0 0 2px; background: repeating-linear-gradient(0deg, transparent 0 2px, rgba(255, 255, 255, 0.12) 2px 3px), var(--color-border-2); }
+.edge i { position: absolute; top: 0; bottom: 60%; width: 1px; background: var(--color-ink); opacity: 0.55; }
+.edge b, .edge button { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--pencil); }
+.edge[data-small] b { top: -3px; bottom: -3px; width: 2px; margin-left: -1px; }
+.edge button { width: 15px; margin-left: -7.5px; padding: 0; border: 0; background: linear-gradient(var(--pencil), var(--pencil)) center / 3px 100% no-repeat; cursor: pointer; }
+@media (hover: hover) { .edge button:hover { top: -10px; background-size: 5px 100%; } }
+.edge button:focus-visible { top: -10px; }
+
+/* ── a passage ─────────────────────────────────────────────────────────── */
+.stroke { position: absolute; left: 0; top: 0.2em; width: 12px; height: calc(100% - 0.4em); overflow: visible; }
+.stroke path { fill: none; stroke: var(--pencil); stroke-width: 2.6; stroke-linecap: round; opacity: 0.88; }
+.passage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; scroll-margin: 110px; }
+.passage p { margin: 0; }
+.text { position: relative; margin: 0; padding-left: 24px; font-family: var(--font-read); font-size: 1.1875rem; line-height: 1.58; text-wrap: pretty; overflow-wrap: anywhere; }
+.text p + p, .beside p + p { margin-top: 0.6em; }
+/* Your words stand in the margin, in your colour. */
+.beside { padding-left: 24px; font-family: var(--font-read); font-style: italic; font-size: 1.0625rem; line-height: 1.5; color: var(--pencil); overflow-wrap: anywhere; }
+.beside form { display: grid; gap: 8px; font-family: var(--font-sans); font-style: normal; color: var(--color-ink); }
+.beside label { font-size: 0.875rem; font-weight: 600; }
+.beside textarea { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid var(--color-border-2); border-radius: 5px; font-family: var(--font-read) !important; font-size: 1.0625rem; line-height: 1.5; color: inherit; resize: vertical; }
+.passage footer { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; padding-left: 24px; font-size: 0.875rem; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.passage[data-gone] .text { color: var(--color-muted); }
+.source { grid-column: 1 / -1; justify-self: start; min-height: 32px; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--color-ink); text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--color-border-2); text-underline-offset: 3px; }
+.source span { font-weight: 400; }
+.tools { display: inline-flex; margin: 0 -10px 0 auto; }
+.tool { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; font: inherit; color: var(--color-faint); cursor: pointer; }
+.tool[data-words] { padding: 0 14px 0 0; font-size: 0.9375rem; font-weight: 600; color: var(--color-ink); }
+.tool:hover { color: var(--color-ink); }
+.tool[aria-pressed='true'] { color: var(--pencil); }
+@media (min-width: 900px) {
+  /* The margin is there whether you wrote in it or not. */
+  .passage { grid-template-columns: minmax(0, 1fr) minmax(200px, 32%); column-gap: 44px; }
+  .passage footer { grid-column: 1; }
+  .passage[data-mine] .beside { grid-column: 2; grid-row: 1 / span 2; padding: 0.15em 0 0; }
+  /* A note with no passage to stand beside. */
+  .passage[data-mine]:not(:has(.text)) { grid-template-columns: minmax(0, 1fr); }
+  .passage[data-mine]:not(:has(.text)) .beside { grid-column: 1; grid-row: 1; padding-left: 24px; }
+}
+
+/* ── the open book ─────────────────────────────────────────────────────── */
+.open { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin: 18px 0 44px; padding: 0 var(--after) 0 var(--before); filter: drop-shadow(0 26px 26px rgba(10, 14, 24, 0.24)); }
+/* The pages under the ones you see: read to the left, unread to the right. */
+.open::before, .open::after { content: ''; position: absolute; top: 5px; bottom: -5px; }
+.open::before { left: 0; width: calc(var(--before) + 6px); border-radius: 5px 0 0 5px; background: repeating-linear-gradient(90deg, var(--page-edge) 0 1px, var(--page) 1px 3px); }
+.open::after { right: 0; width: calc(var(--after) + 6px); border-radius: 0 5px 5px 0; background: repeating-linear-gradient(90deg, var(--page) 0 2px, var(--page-edge) 2px 3px); }
+.leaf { position: relative; z-index: 1; min-height: 400px; box-sizing: border-box; padding: 44px 44px 64px; background: var(--page); font-family: var(--font-read); }
+.leaf[data-side='left'] { display: grid; grid-template-columns: minmax(110px, 38%) minmax(0, 1fr); gap: 28px; align-content: start; border-radius: 4px 0 0 4px; background: linear-gradient(270deg, var(--fold), transparent 15%), var(--page); }
+.leaf[data-side='right'] { border-radius: 0 4px 4px 0; background: linear-gradient(90deg, var(--fold), transparent 15%), var(--page); display: flex; flex-direction: column; justify-content: center; gap: 26px; }
+.leaf p { margin: 0; }
+.openCover { padding: 0; border: 0; background: none; cursor: pointer; align-self: start; transition: transform 240ms var(--out); }
+@media (hover: hover) { .openCover:hover { transform: translateY(-3px) rotate(-0.6deg); } }
+.openText { min-width: 0; }
+.openText h1 { margin: 0; font-size: clamp(1.5rem, 2.5vw, 2.125rem); font-weight: 560; line-height: 1.12; letter-spacing: -0.018em; text-wrap: balance; overflow-wrap: break-word; }
+.openText h1 button { padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; color: inherit; text-align: left; cursor: pointer; }
+.openText h1 button:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.by { margin-top: 8px !important; color: var(--color-muted); font-size: 1.0625rem; }
+.where { margin-top: 26px !important; font-size: 1.0625rem; line-height: 1.4; }
+.where span { white-space: nowrap; }
+.leftTo { margin-top: 4px !important; font-size: 1rem; color: var(--color-muted); }
+.folio { position: absolute; bottom: 24px; font-size: 0.875rem; color: var(--color-faint); font-variant-numeric: oldstyle-nums; }
+.leaf[data-side='left'] .folio { left: 44px; }
+.leaf[data-side='right'] .folio { right: 44px; }
+.marked blockquote { position: relative; margin: 0; padding-left: 24px; font-size: 1.0625rem; line-height: 1.6; text-wrap: pretty; }
+.marked blockquote p + p { margin-top: 0.5em; }
+.hand { margin-top: 12px !important; padding-left: 24px; font-style: italic; line-height: 1.45; color: var(--pencil); }
+.blank { font-size: 1.0625rem; line-height: 1.6; color: var(--color-muted); }
+.upNext { position: absolute; left: 44px; right: 90px; bottom: 24px; font-size: 0.875rem; color: var(--color-faint); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.openEdge { position: absolute; z-index: 1; inset: auto 0 -34px; }
+@media (max-width: 860px) {
+  .open { grid-template-columns: minmax(0, 1fr); padding: 0 var(--after) 0 0; margin-top: 10px; }
+  .open::before { display: none; }
+  .leaf { min-height: 0; padding: 22px 20px 26px; }
+  .leaf[data-side='left'] { grid-template-columns: minmax(96px, 34%) minmax(0, 1fr); gap: 18px; border-radius: 4px 4px 0 0; background: linear-gradient(90deg, var(--fold), transparent 9%), var(--page); }
+  .leaf[data-side='right'] { border-radius: 0 0 4px 0; padding-top: 12px; padding-bottom: 54px; background: linear-gradient(90deg, var(--fold), transparent 9%), var(--page); }
+  .where { margin-top: 14px !important; }
+  .leaf[data-side='left'] .folio { display: none; }
+  .leaf[data-side='right'] .folio { right: 20px; bottom: 18px; }
+  .upNext { left: 20px; right: 64px; bottom: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .spine, .openCover { transition: none; } .spine:hover, .openCover:hover { transform: none; } }

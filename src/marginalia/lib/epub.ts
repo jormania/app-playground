@@ -6,7 +6,7 @@
 import type { Chapter } from '../domain'
 import { plainText, yearIn } from './kobo'
 
-export interface FromFile { subjects: string[]; year?: number; words?: number; pages?: number; chapters: Chapter[]; cover?: Blob; series?: string; seriesNo?: number; isbn?: string; language?: string }
+export interface FromFile { subjects: string[]; year?: number; words?: number; pages?: number; chapters: Chapter[]; /** Where every file of it begins, those that name no chapter too. */ starts?: [string, number][]; cover?: Blob; series?: string; seriesNo?: number; isbn?: string; language?: string }
 interface Entry { name: string; method: number; packed: number; size: number; at: number }
 
 const bytesOf = async (f: Blob, from: number, to: number) => new Uint8Array(await f.slice(from, to).arrayBuffer())
@@ -78,7 +78,8 @@ export async function readFile(file: Blob, format: string): Promise<FromFile | n
 
   const counts: number[] = []
   let pictures = 0
-  for (const at of spine) { const html = await read(at); counts.push(wordsIn(html)); if (/<(img|image)\b/i.test(html)) pictures += 1 }
+  // A few files at a time: over a cable the waiting is most of it, and a whole book at once is a lot to hold.
+  for (let i = 0; i < spine.length; i += 8) for (const html of await Promise.all(spine.slice(i, i + 8).map(read))) { counts.push(wordsIn(html)); if (/<(img|image)\b/i.test(html)) pictures += 1 }
   const words = counts.reduce((a, b) => a + b, 0)
   // Manga is often an EPUB of pictures: a page a file, and next to no words.
   const drawn = spine.length >= 8 && pictures >= spine.length * 0.7 && words < spine.length * 40
@@ -102,7 +103,7 @@ export async function readFile(file: Blob, format: string): Promise<FromFile | n
   const cover = [...items.values()].find((i) => /cover-image/.test(i.props))?.at ?? items.get(meta('cover'))?.at ?? all(opf, 'reference').filter((r) => /cover/i.test(r.getAttribute('type') ?? '')).map((r) => join(base, r.getAttribute('href') ?? ''))[0] ?? [...zip.keys()].find((n) => /cover[^/]*$/i.test(n) && PICTURE.test(n))
   const isbn = said('identifier').map((s) => s.replace(/[^\dXx]/g, '')).find((s) => /^97[89]\d{10}$/.test(s))
   return {
-    subjects: said('subject'), year: yearIn(said('date')[0] ?? ''), language: said('language')[0], isbn, chapters,
+    subjects: said('subject'), year: yearIn(said('date')[0] ?? ''), language: said('language')[0], isbn, chapters, starts: [...start].map(([f, s]) => [f, Math.round(s * 1e4) / 1e4]),
     series: meta('calibre:series') || undefined, seriesNo: Number(meta('calibre:series_index')) || undefined,
     ...(drawn ? { pages: spine.length } : { words: words || undefined }),
     cover: await picture(file, zip, cover, read),

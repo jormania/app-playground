@@ -94,7 +94,7 @@ describe('a new device', () => {
     // The ones that keep a journey here wait to be asked for.
     expect(look.apps.filter((a) => !a.chosen).map((a) => a.app.id)).toEqual(['daily-stoic', 'inflow', 'long-listen'])
     const { done, failed, listed } = await connectApps(look, ticked(look), n.call)
-    expect([done.length, failed, listed]).toEqual([14, [], true])
+    expect([done.length, failed, listed]).toEqual([15, [], true])
     expect(sharedNotionToken()).toBe('ntn_all')
     expect(localStorage.getItem('cd_notion_db')).toBe(everyLink['click-deck'].games)
     expect(n.written()).toEqual(everyLink)

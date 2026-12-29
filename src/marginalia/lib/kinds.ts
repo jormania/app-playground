@@ -109,4 +109,6 @@ export function whenOf(b: Pick<Book, 'author' | 'asked' | 'editionYear' | 'mine'
 /** Is the period known, or only guessed from the edition? */
 export const isSure = (w: When | null) => !!w && w.how !== 'edition'
 export const yearWords = (y: number) => (y < 0 ? `${-y} BC` : y < 1000 ? `AD ${y}` : String(y))
-export const whenWords = (w: When | null) => (w ? w.year !== undefined && isSure(w) ? yearWords(w.year) : w.period : '')
+export const whenWords = (w: When | null) => (w && isSure(w) ? w.year !== undefined ? yearWords(w.year) : w.period : '')
+/** The period, where it is known. */
+export const periodFor = (b: Parameters<typeof whenOf>[0]): Period | undefined => { const w = whenOf(b); return isSure(w) ? w!.period : undefined }

@@ -480,6 +480,7 @@ export default defineConfig({
         longListen: resolve(__dirname, 'long-listen-react.html'),
         'mat-days': resolve(__dirname, 'mat-days-react.html'),
         inflow: resolve(__dirname, 'inflow-react.html'),
+        marginalia: resolve(__dirname, 'marginalia-react.html'),
         linerNotes: resolve(__dirname, 'liner-notes-react.html'),
         dsShowcase: resolve(__dirname, 'ds-showcase.html'),
         cabinet: resolve(__dirname, 'cabinet.html'),

@@ -1,0 +1,215 @@
+// @vitest-environment happy-dom
+import { act, cleanup, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fakeTables } from '../shared/fakeNotionTables'
+import { memoryStore, type KeyValueStore } from '../shared/kvStore'
+import App from './App'
+import { SIDE, TABLES, koboDb, type Row } from './lib/fixtures/koboDb'
+import { book } from './lib/fixtures/epub'
+import type { ProviderProps } from './app/state'
+import type { Library } from './domain'
+import { LIBRARY } from './store/backup'
+
+// No canvas here, and a picture never finishes loading.
+vi.mock('../shared/photo', async (original) => ({ ...(await original<object>()), resizePhoto: async (b: Blob) => b }))
+configure({ asyncUtilTimeout: 6000 })
+vi.setConfig({ testTimeout: 20000 })
+
+const now = () => new Date('2026-12-28T12:00:00')
+let copied = ''
+beforeEach(() => {
+  localStorage.clear(); sessionStorage.clear()
+  location.hash = ''
+  copied = ''
+  vi.stubGlobal('fetch', async () => new Response(null, { status: 404 }))
+  URL.createObjectURL = () => 'blob:cover'
+  URL.revokeObjectURL = () => {}
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t: string) => { copied = t } } })
+})
+afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+
+const words = (el: Element) => (el.textContent ?? '').replace(/\s+/g, ' ')
+const page = () => words(screen.getByRole('main'))
+const go = async (hash: string) => { await act(async () => { location.hash = hash; window.dispatchEvent(new HashChangeEvent('hashchange')) }) }
+const press = async (name: string | RegExp, in_: HTMLElement = document.body) => { await act(async () => { fireEvent.click(within(in_).getByRole('button', { name })) }) }
+const open = async (props: Omit<ProviderProps, 'children'> = {}) => { render(<App store={memoryStore()} now={now} {...props} />); await screen.findByRole('heading', { level: 1 }) }
+const mine = () => localStorage.setItem('marginalia:showing', '"mine"')
+
+/** What a folder picker hands over for a Kobo. */
+async function kobo(change: (t: Record<string, Row[]>) => void = () => {}, more: Record<string, File> = {}) {
+  const tables = TABLES()
+  change(tables)
+  const files: Record<string, File> = {
+    '.kobo/KoboReader.sqlite': new File([(await koboDb(tables)) as BlobPart], 'KoboReader.sqlite'), '.kobo/version': new File(['N418,4.9.77,4.38.23171,4.9.77,4.9.77,00000000-0000-0000-0000-000000000388'], 'version'),
+    'Thoreau, Henry David/Walden - Henry David Thoreau.kepub.epub': book(), ...more,
+  }
+  return Object.entries(files).map(([path, f]) => { Object.defineProperty(f, 'webkitRelativePath', { value: `KOBOeReader/${path}`, configurable: true }); return f })
+}
+const read = async (files: File[]) => { const input = (await screen.findAllByLabelText(/Read the Kobo/))[0]; await act(async () => { fireEvent.change(input, { target: { files } }) }) }
+const kept = async (store: KeyValueStore) => (await store.get<Library>(LIBRARY))!
+
+describe('the example', () => {
+  it('opens on the book being read, and a reading says what is new', async () => {
+    await open()
+    expect(words(screen.getByRole('heading', { level: 1 }))).toBe('Moby-Dick')
+    await press('Read the Kobo')
+    const news = await screen.findByRole('region', { name: 'Since last time' })
+    expect(words(news)).toMatch(/You (read on in|finished|started)/)
+  })
+  it('never asks Open Library, and says it is an example', async () => {
+    await open()
+    expect(page()).toContain('This is an example reader')
+    expect(screen.queryByRole('button', { name: /^Look up/ })).toBeNull()
+  })
+})
+
+describe('a Kobo of your own', () => {
+  it('is read whole: books, places, notes, and what only the files know', async () => {
+    mine()
+    const store = memoryStore()
+    await open({ store })
+    expect(page()).toContain('It only reads')
+    await read(await kobo())
+    await waitFor(async () => expect((await kept(store)).books.every((b) => b.bytes !== undefined)).toBe(true))
+    expect(words(screen.getByRole('heading', { level: 1 }))).toBe('Walden')
+    expect(page()).toContain('Kobo Libra 2 was last read today')
+    const l = await kept(store)
+    expect(l.books.map((b) => b.title).sort()).toEqual(['The Odyssey', 'Vol 01', 'Walden'])
+    const walden = l.books.find((b) => b.title === 'Walden')!
+    expect(walden).toMatchObject({ hasCover: true, words: 1000 })
+    expect(walden.chapters?.map((c) => c.title)).toEqual(['Economy', 'Reading', 'Spring'])
+    // Half way down the second of three chapters, by how long each is.
+    expect(l.notes.find((n) => n.said)?.at).toBeCloseTo(0.25, 1)
+    await go('#/notes')
+    expect(page()).toContain('Which ones were mine?')
+  })
+  it('says what happened between two readings', async () => {
+    mine()
+    const store = memoryStore()
+    await open({ store })
+    await read(await kobo())
+    await waitFor(async () => expect((await kept(store)).books.every((b) => b.bytes !== undefined)).toBe(true))
+    await read(await kobo((t) => { Object.assign(t.content[0], { ___PercentRead: 85, ChapterIDBookmarked: `${SIDE}Thoreau, Henry David/Walden - Henry David Thoreau.kepub.epub!!OEBPS/c3.xhtml#kobo.1.1`, DateLastRead: '2026-12-27T21:00:00Z' }); t.content = t.content.filter((r) => r.Title !== 'The Odyssey') }))
+    const news = await screen.findByRole('region', { name: 'Since last time' })
+    await waitFor(() => expect(words(news)).toContain('From Reading, 40%, to Spring, 85%'))
+    expect(words(news)).toContain('No longer on the Kobo: The Odyssey')
+    expect((await kept(store)).books.find((b) => b.title === 'The Odyssey')?.gone).toBe('2026-12-28')
+  })
+  it('says so when it is another drive, and changes nothing', async () => {
+    mine()
+    await open()
+    await read([Object.defineProperty(new File(['x'], 'a.txt'), 'webkitRelativePath', { value: 'USB/a.txt' })])
+    expect(await screen.findByText(/doesn’t look like a Kobo/)).toBeTruthy()
+  })
+  it('keeps what you say of a book, and a book you forget can come back', async () => {
+    mine()
+    const store = memoryStore()
+    await open({ store })
+    await read(await kobo())
+    await waitFor(async () => expect((await kept(store)).books.every((b) => b.bytes !== undefined)).toBe(true))
+    await read(await kobo((t) => { t.content = t.content.filter((r) => r.Title !== 'The Odyssey') }))
+    await waitFor(async () => expect((await kept(store)).books.some((b) => b.gone)).toBe(true))
+    const odyssey = (await kept(store)).books.find((b) => b.gone)!
+    await go(`#/book/${odyssey.id}`)
+    await press('Loved it')
+    fireEvent.change(screen.getByLabelText('Your own words on it'), { target: { value: 'Again, in ten years.' } })
+    await waitFor(async () => expect((await kept(store)).books.find((b) => b.gone)?.mine).toMatchObject({ verdict: 'loved', note: 'Again, in ten years.' }))
+    await press('Forget this book')
+    await waitFor(async () => expect((await kept(store)).books.find((b) => b.id === odyssey.id)?.dropped).toBe(true))
+    await press('Undo')
+    await waitFor(async () => expect((await kept(store)).books.find((b) => b.id === odyssey.id)?.dropped).toBeUndefined())
+  })
+  it('does with the database alone, and says what is lost by it', async () => {
+    mine()
+    const store = memoryStore()
+    await open({ store })
+    await read([new File([(await koboDb(TABLES())) as BlobPart], 'KoboReader.sqlite')])
+    expect(await screen.findByText(/no covers, lengths or subjects/)).toBeTruthy()
+    expect((await kept(store)).books).toHaveLength(3)
+  })
+  it('goes to Notion and comes back on another device', async () => {
+    mine()
+    const { link, dbs } = fakeTables()
+    const store = memoryStore()
+    await open({ store, link })
+    await read(await kobo())
+    await waitFor(() => expect([...dbs.values()].map((d) => d.rows.length)).toEqual([3, 2]))
+    await waitFor(async () => expect((await kept(store)).books.every((b) => b.notionId && !b.unsent)).toBe(true))
+    cleanup()
+    await open({ link })
+    await screen.findByRole('heading', { level: 1, name: 'Walden' })
+    await go('#/notes')
+    expect(page()).toContain('Which ones were mine?')
+  })
+})
+
+describe('finding your way', () => {
+  it('filters, opens a book, steps to the next and comes back', async () => {
+    await open()
+    await go('#/books')
+    fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'Essays' } })
+    const n = Number(/(\d+) books/.exec(page())![1])
+    expect(n).toBeGreaterThan(1)
+    const cards = document.querySelectorAll<HTMLElement>('main button[data-book]')
+    expect(cards).toHaveLength(n)
+    await act(async () => { cards[0].click() })
+    expect(page()).toContain(`1 of ${n}`)
+    await press('The next book')
+    expect(page()).toContain(`2 of ${n}`)
+  })
+  it('corrects what the app got wrong, and leaves alone what it got right', async () => {
+    const store = memoryStore()
+    await open({ store })
+    await press('Open the page of Moby-Dick')
+    await press('Set it right')
+    const box = screen.getByRole('dialog')
+    fireEvent.change(within(box).getByLabelText('Type'), { target: { value: 'Non-fiction' } })
+    await press('Save', box)
+    await waitFor(() => expect(within(screen.getByRole('main')).getByRole('button', { name: 'Non-fiction' })).toBeTruthy())
+    const b = (await store.get<Library>('demo-library'))!.books.find((x) => x.title === 'Moby-Dick')!
+    expect(b.mine.type).toBe('Non-fiction')
+    expect(b.mine.genres).toBeUndefined()
+    expect(b.mine.year).toBeUndefined()
+  })
+  it('sets an author’s other books the same, when asked', async () => {
+    const store = memoryStore()
+    await open({ store })
+    const books = async () => (await store.get<Library>('demo-library'))!.books
+    const lem = (await books()).find((b) => b.title === 'Solaris')!
+    await go(`#/book/${lem.id}`)
+    await press('Set it right')
+    const box = screen.getByRole('dialog')
+    await press('Philosophy', box)
+    fireEvent.click(within(box).getByLabelText(/^Same for the other book/))
+    await press('Save', box)
+    await waitFor(async () => expect((await books()).filter((b) => b.author === lem.author).every((b) => b.mine.genres?.includes('Philosophy'))).toBe(true))
+  })
+  it('deals three, each with its reasons, and three others', async () => {
+    await open()
+    await go('#/next')
+    const titles = () => screen.getAllByRole('heading', { level: 2 }).slice(0, 3).map(words)
+    const first = titles()
+    expect(first).toHaveLength(3)
+    // Putting one on the pile leaves the others where they are.
+    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'Put on the pile' })[0]) })
+    expect(titles()).toEqual(first)
+    await press('Three others')
+    expect(titles().some((t) => first.includes(t))).toBe(false)
+    fireEvent.click(screen.getByRole('radio', { name: /^Pictures/ }))
+    expect(page()).toMatch(/Manga & comics/)
+  })
+  it('adds a later thought to a note, stars it and copies it with where it is from', async () => {
+    const store = memoryStore()
+    await open({ store })
+    await go('#/notes')
+    fireEvent.change(screen.getByLabelText('Find a note'), { target: { value: 'true places' } })
+    const note = screen.getByRole('article')
+    await press('Add a thought', note)
+    fireEvent.change(within(note).getByLabelText('What you think now'), { target: { value: 'Still true.' } })
+    await press('Keep it', note)
+    expect(words(note)).toContain('Still true.')
+    await press('Copy', screen.getByRole('status', { name: '' }))
+    await waitFor(() => expect(copied).toContain('Moby-Dick'))
+    expect(copied).toContain('Still true.')
+  })
+})

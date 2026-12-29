@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Marginalia</title>
+  <meta name="description" content="What’s on your Kobo: how far you are in each book, what you marked and wrote beside it, and what to read next." />
+  <meta name="application-name" content="Marginalia" />
+  <meta name="apple-mobile-web-app-title" content="Marginalia" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#eef0f2" />
+  <script>
+    // Applies the saved light/dark choice (or the phone's) before first paint.
+    // Kept in step with useTheme in src/marginalia/app/theme.ts.
+    try {
+      var choice = JSON.parse(localStorage.getItem('marginalia:theme') || '"system"');
+      var dark = choice === 'dark' || (choice !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#12161f');
+    } catch (e) {}
+  </script>
+  <link rel="icon" type="image/svg+xml" href="/marginalia-logo.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/marginalia-favicon-32.png" />
+  <link rel="apple-touch-icon" href="/marginalia-icon-192.png" />
+  <link rel="manifest" href="/marginalia.webmanifest" />
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/marginalia/main.tsx"></script>
+</body>
+</html>

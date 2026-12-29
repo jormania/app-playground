@@ -868,6 +868,7 @@ Kobo highlights are not cloud-synced anywhere reachable — they live in
 `.kobo/KoboReader.sqlite` on the device, which mounts as a plain USB drive.
 Silva parses it **entirely in the browser** with `sql.js` (SQLite via WASM):
 drag the file onto the page, nothing is uploaded, no desktop tool, no account.
+The parsing is in `src/shared/kobo/` since Marginalia reads the same file (December 2026); Silva's old path re-exports it.
 
 - Reads the `Bookmark` table joined against `content` for volume titles.
 - Filters out position-only bookmarks with no text.

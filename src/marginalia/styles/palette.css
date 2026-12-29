@@ -1,0 +1,141 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   Marginalia — the app's own palette.
+
+   The look: a reader's desk by a north window. Cool grey-white paper, blue-black
+   ink, an open book, a shelf of spines, and a red pencil.
+
+   - One colour is the app's: the carmine of the pencil. It means your hand: a
+     passage you marked, a note you wrote, what you think of a book. It is never
+     a button, a link, a warning or a decoration.
+   - The only other colours are the books' own. A spine is the colour of its
+     cover (app/lights.ts); how light or dark it is stays with this file and
+     Spine.tsx, so its title can always be read.
+   - Things are what a book is. The open book is as thick on each side as the
+     pages read and the pages left. A spine is as wide as the book is long, and
+     creased once it has been read. A ribbon hangs from what you are in.
+   - What an author wrote is set in Literata, and so is what you wrote, in italic.
+     What the app says for itself, its buttons and its figures, is in Instrument Sans.
+   - Hairlines, as on a printed page. No cards, no shadows under words; only what
+     is an object (a cover, a spine, the open book) casts one.
+   - Things move when you touch them, or arrive once. Under reduced motion
+     nothing moves.
+
+   Its neighbour Liner Notes is a dark room lit by a record; this one is a page.
+   Unlayered on purpose, so it states over src/ds/tokens.css's layered defaults.
+   Held by palette.test.ts.
+   ───────────────────────────────────────────────────────────────────────── */
+
+:root {
+  color-scheme: light;
+  --font-display: 'Literata Variable', Georgia, serif;
+  --font-sans:    'Instrument Sans Variable', system-ui, sans-serif;
+  --font-read:    'Literata Variable', Georgia, serif;
+
+  --color-bg:        #eef0f2;
+  --color-bg-sunken: #e1e4e8;
+  --color-surface:   #fafbfc;
+  --color-surface-2: #e6e9ed;
+  --color-border:    #cbd0d7;
+  --color-border-2:  #737b88;
+
+  --color-ink:   #161b26;
+  --color-muted: #434a58;
+  --color-faint: #525a68;
+
+  --color-accent:       #161b26;
+  --color-accent-hover: #343c4d;
+  --color-on-accent:    #ffffff;
+  --color-success:      #161b26;
+  --color-warning:      #7a4a00;
+  --color-danger:       #7a4a00;
+  --color-on-danger:    #ffffff;
+  --color-ring:  #161b26;
+  --color-scrim: rgba(22, 27, 38, 0.42);
+
+  /* The pencil, and its softer side for a wash behind a word. */
+  --pencil:      #c01f43;
+  --pencil-soft: rgba(192, 31, 67, 0.12);
+
+  /* The open book: its page, the edges of its pages, the fold. */
+  --page:      #fdfdfd;
+  --page-edge: #c3c9d1;
+  --page-line: #edf0f3;
+  --fold:      rgba(22, 27, 38, 0.13);
+  /* The board the books stand on. */
+  --board:     #d3d8de;
+  --board-low: #b9c0c9;
+
+  --wash:   rgba(22, 27, 38, 0.06);
+  --wash-2: rgba(22, 27, 38, 0.12);
+  --object: 0 1px 2px rgba(22, 27, 38, 0.18), 0 12px 24px -12px rgba(22, 27, 38, 0.38);
+
+  --radius-sm: 3px;
+  --radius-md: 5px;
+  --radius-lg: 8px;
+  --shadow-lg: 0 30px 70px -24px rgba(22, 27, 38, 0.5);
+
+  --segment-on-bg: transparent;
+  --segment-on-ink: var(--color-ink);
+  --segment-on-edge: var(--color-ink);
+
+  --out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --toast-offset: calc(84px + env(safe-area-inset-bottom));
+}
+@media (min-width: 900px) { :root { --toast-offset: 24px; } }
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg:        #12161f;
+  --color-bg-sunken: #0c0f16;
+  --color-surface:   #1b212d;
+  --color-surface-2: #262d3b;
+  --color-border:    #343c4b;
+  --color-border-2:  #818a9a;
+
+  --color-ink:   #e6e9ef;
+  --color-muted: #bac1cd;
+  --color-faint: #a7afbd;
+
+  --color-accent:       #e6e9ef;
+  --color-accent-hover: #c5cbd6;
+  --color-on-accent:    #12161f;
+  --color-success:      #e6e9ef;
+  --color-warning:      #f0c47a;
+  --color-danger:       #f0c47a;
+  --color-on-danger:    #12161f;
+  --color-ring:  #e6e9ef;
+  --color-scrim: rgba(4, 6, 10, 0.68);
+
+  --pencil:      #ff8093;
+  --pencil-soft: rgba(255, 128, 147, 0.16);
+
+  --page:      #1e2532;
+  --page-edge: #4a5466;
+  --page-line: #262e3c;
+  --fold:      rgba(0, 0, 0, 0.42);
+  --board:     #2b3341;
+  --board-low: #1a202b;
+
+  --wash:   rgba(230, 233, 239, 0.08);
+  --wash-2: rgba(230, 233, 239, 0.15);
+  --object: 0 1px 2px rgba(0, 0, 0, 0.5), 0 14px 28px -12px rgba(0, 0, 0, 0.8);
+  --shadow-lg: 0 30px 80px -20px rgba(0, 0, 0, 0.9);
+}
+
+html { background: var(--color-bg); }
+body {
+  background: transparent;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+::selection { background: var(--pencil-soft); }
+
+/* ── the shared controls, drawn as the rest is ─────────────────────────── */
+:root :is(input:not([type='checkbox'], [type='range'], [type='file']), select, textarea) { background: var(--color-surface); }
+:root select option { background: var(--color-surface); color: var(--color-ink); }
+:root [class*='_hint_'] { font-size: 0.875rem; line-height: 1.5; }
+:root [class*='_page_'] [class*='_notice_'] { padding: 0; border: 0; }
+/* While a form is open it is said above it, not over its fields and buttons. */
+:root:has([role='dialog']) [role='status']:has(> [class*='_toast_']) { bottom: auto; top: calc(8px + env(safe-area-inset-top)); }

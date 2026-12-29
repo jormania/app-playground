@@ -90,6 +90,7 @@ export const THEMED = [
   { title: 'Lexi5', ...field('lexi5_config', { blank: true }) },
   { title: 'Liner Notes', ...jsonMode('liner-notes:theme') },
   { title: 'Loom', ...palettes('loom:theme', LOOM_PAIRS, 'twilight') },
+  { title: 'Marginalia', ...jsonMode('marginalia:theme') },
   { title: 'Marquee', ...field('marquee_prefs') },
   { title: 'Mat Days', ...matDays },
   { title: 'Radar-B', ...field('radarb_prefs') },
