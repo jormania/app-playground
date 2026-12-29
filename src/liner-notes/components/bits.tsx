@@ -1,6 +1,7 @@
 import { useId, type CSSProperties, type ReactNode } from 'react'
 import { Check, ChevronDown, HelpCircle, Minus, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { ConfirmModal } from '../../ds'
+import { FolderButton } from '../../shared/FolderButton'
 import type { Trouble } from '../domain'
 import type { Check as OneCheck, State } from '../lib/checks'
 import { TROUBLE } from '../lib/checks'
@@ -62,16 +63,7 @@ export function setWide(title: string): CSSProperties {
   return { fontStretch: `${Math.min(by(title.length, [[9, 125], [16, 112], [26, 96], [40, 82], [Infinity, 70]]), by(word, [[7, 125], [9, 108], [12, 88], [Infinity, 68]]))}%` }
 }
 
-/** Files or folders by the browser's plain picker, where it can't be asked for a folder it remembers. */
-export function FolderButton({ onFiles, onPick, className, children, disabled }: { onFiles: (f: FileList) => void; onPick?: () => void; className: string; children: ReactNode; disabled?: boolean }) {
-  if (onPick) return <button type="button" className={className} disabled={disabled} onClick={onPick}>{children}</button>
-  return (
-    <label className={className} data-disabled={disabled || undefined}>
-      {children}
-      <input type="file" className={styles.hidden} disabled={disabled} multiple {...{ webkitdirectory: '' }} onChange={(e) => { const f = e.target.files; if (f?.length) onFiles(f); e.target.value = '' }} />
-    </label>
-  )
-}
+export { FolderButton }
 
 /** Chrome leaves out files whose names have broken characters. An ordinary folder picker shows them all. */
 export function EveryFile({ onFiles, children }: { onFiles: (f: FileList) => void; children?: ReactNode }) {
@@ -82,4 +74,4 @@ export function Ask() {
   const { question: q } = useNotes()
   return <ConfirmModal isOpen={!!q} title={q?.title ?? ''} message={q?.message ?? ''} confirmText={q?.yes} cancelText={q?.no ?? 'Cancel'} variant={q?.danger ? 'danger' : 'primary'} onConfirm={() => q?.answer(true)} onCancel={() => q?.answer(false)} />
 }
-export async function copyText(text: string): Promise<boolean> { try { await navigator.clipboard.writeText(text); return true } catch { return false } }
+export { copyText } from '../../shared/share'

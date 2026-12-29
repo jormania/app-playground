@@ -3,19 +3,13 @@
  * same one again), or a list from an ordinary folder picker (every browser). Reading only: the app never
  * asks to write, so nothing it does can change the player.
  */
+import { allowed, atHand, canRemember, listed, pickDrive, thereNow, type There, type Walkable } from '../../shared/drive'
 import { isCategory } from './names'
 
 export interface SourceFile { path: string; open: () => Promise<File>; size: () => Promise<number> }
 export interface Picked { name: string; files: SourceFile[]; handle?: FileSystemDirectoryHandle; /** Is the drive still connected? Asked when a file fails, to tell a damaged file from a pulled cable. */ alive: () => Promise<boolean> }
 
-type Walkable = FileSystemDirectoryHandle & { values(): AsyncIterable<FileSystemDirectoryHandle | FileSystemFileHandle> }
-type Permitted = FileSystemDirectoryHandle & {
-  queryPermission?(o: { mode: 'read' }): Promise<PermissionState>
-  requestPermission?(o: { mode: 'read' }): Promise<PermissionState>
-}
-type Picker = (o: { id: string; mode: 'read'; startIn?: string }) => Promise<FileSystemDirectoryHandle>
-const picker = (): Picker | undefined => (globalThis as { showDirectoryPicker?: Picker }).showDirectoryPicker
-export const canRemember = () => typeof picker() === 'function'
+export { allowed, atHand, canRemember, type There }
 
 /** Windows', macOS's and Android's own, never music. Some refuse to be opened at all. */
 const SKIP = /^(\.|\$|System Volume Information$|RECYCLER$|LOST\.DIR$|Android$)/i
@@ -31,7 +25,6 @@ async function walk(dir: Walkable, at: string, out: SourceFile[], skipTop: (name
 }
 
 const nothing = () => false
-const listed = async (dir: FileSystemDirectoryHandle): Promise<boolean> => { try { for await (const _ of (dir as Walkable).values()) return true; return false } catch { return false } }
 export async function fromHandle(handle: FileSystemDirectoryHandle, skipTop = nothing as (name: string) => boolean): Promise<Picked> {
   const files: SourceFile[] = []
   await walk(handle as Walkable, '', files, skipTop)
@@ -40,20 +33,14 @@ export async function fromHandle(handle: FileSystemDirectoryHandle, skipTop = no
 
 /** Null when the person closed the picker. */
 export async function pickFolder(id: 'player' | 'music', skipTop?: (name: string) => boolean): Promise<Picked | null> {
-  try {
-    const handle = await picker()!({ id: `liner-notes-${id}`, mode: 'read', ...(id === 'music' ? { startIn: 'music' } : {}) })
-    return await fromHandle(handle, skipTop)
-  } catch (e) {
-    if ((e as Error)?.name === 'AbortError') return null
-    throw e
-  }
+  const handle = await pickDrive(`liner-notes-${id}`, id === 'music' ? 'music' : undefined)
+  return handle && fromHandle(handle, skipTop)
 }
 
 /** The folder used last time, if it is there and still allowed (the browser may ask). Null when it has to be picked again. */
 export async function reopen(handle: FileSystemDirectoryHandle, skipTop?: (name: string) => boolean): Promise<Picked | null> {
-  const h = handle as Permitted
   try {
-    if (!(await allowed(h))) return null
+    if (!(await allowed(handle))) return null
     return await fromHandle(handle, skipTop)
   } catch { return null }
 }
@@ -74,25 +61,8 @@ export function fromList(list: Iterable<File>, skipTop = nothing as (name: strin
   return { name, files, alive }
 }
 
-/** The remembered folder, only when no question would be asked: allowed already, and there. */
-export async function atHand(handle: FileSystemDirectoryHandle): Promise<boolean> {
-  try { return (await (handle as Permitted).queryPermission?.({ mode: 'read' })) === 'granted' && (await listed(handle)) } catch { return false }
-}
-/** `unsure`: the browser would have to ask first. */
-export type There = 'here' | 'away' | 'unsure'
 /** Is the player on that drive now? Another stick under the same letter is not the player. */
-export async function isThere(handle: FileSystemDirectoryHandle): Promise<There> {
-  try {
-    if (((await (handle as Permitted).queryPermission?.({ mode: 'read' })) ?? 'granted') !== 'granted') return 'unsure'
-    for await (const h of (handle as Walkable).values()) if (h.kind === 'directory' && isCategory(h.name)) return 'here'
-  } catch { /* gone */ }
-  return 'away'
-}
-/** May it be read? Asks if it has to. */
-export async function allowed(handle: FileSystemDirectoryHandle): Promise<boolean> {
-  const h = handle as Permitted
-  try { return !h.queryPermission || (await h.queryPermission({ mode: 'read' })) === 'granted' || (await h.requestPermission?.({ mode: 'read' })) === 'granted' } catch { return false }
-}
+export const isThere = (handle: FileSystemDirectoryHandle): Promise<There> => thereNow(handle, async (at) => { for await (const h of at.values()) if (h.kind === 'directory' && isCategory(h.name)) return true; return false })
 /** One folder of the player and what is in it, with paths as a whole reading gives them. Null when it isn't there. */
 export async function folderOf(root: FileSystemDirectoryHandle, folder: string): Promise<SourceFile[] | null> {
   let at = root
@@ -108,10 +78,9 @@ export async function noteIn(root: FileSystemDirectoryHandle, name: string): Pro
 }
 /** What a look at the folder needs: allowed without a question, there, or neither. */
 export async function peek(handle: FileSystemDirectoryHandle, skipTop: (name: string) => boolean): Promise<SourceFile[] | 'unsure' | 'away'> {
-  try {
-    if (((await (handle as Permitted).queryPermission?.({ mode: 'read' })) ?? 'granted') !== 'granted') return 'unsure'
-    return (await fromHandle(handle, skipTop)).files
-  } catch { return 'away' }
+  const there = await thereNow(handle, async () => true)
+  if (there !== 'here') return there
+  try { return (await fromHandle(handle, skipTop)).files } catch { return 'away' }
 }
 
 /** Is this the player? A sentence saying why not, or null. */

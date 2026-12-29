@@ -69,3 +69,8 @@ export async function shareFile(file, title) {
     return { ok: false }
   }
 }
+
+// Plain text to the clipboard: true if the browser did it.
+export async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true } catch { return false }
+}

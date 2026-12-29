@@ -3,6 +3,7 @@ import { saidFrom, saidLine } from '../lib/answers'
 import { TROUBLE } from '../lib/checks'
 import { linesOf, tracksFrom } from '../lib/lines'
 import { publishedFrom, publishedLines } from '../lib/published'
+import { date, fileUrl, names, text, title, wDate, wMulti, wNum, wSel, wText, wTitle, type Column, type Page, type Props } from '../../shared/notionTables'
 import { albumTier, formatOf, lowestKbps, meanKbps, TIER_LABEL, TIERS } from '../lib/quality'
 
 /**
@@ -12,7 +13,6 @@ import { albumTier, formatOf, lowestKbps, meanKbps, TIER_LABEL, TIERS } from '..
 export const DATABASES = { albums: 'Liner Notes — Albums', todos: 'Liner Notes — To do' } as const
 export type Which = keyof typeof DATABASES
 
-type Column = 'title' | 'rich_text' | 'number' | 'date' | 'checkbox' | 'files' | { select: string[] } | { multi_select: string[] }
 const TROUBLE_NAMES = Object.values(TROUBLE).map((t) => t.filter)
 export const KIND_NAME: Record<Kind, string> = { add: 'Add', replace: 'Better copy', fill: 'Missing tracks', remove: 'Remove from the player', tags: 'Fix tags or cover', ask: 'Question' }
 /** What `remove` was called until 2026-12-28. */
@@ -33,27 +33,7 @@ export const COLUMNS: Record<Which, Record<string, Column>> = {
     Was: 'rich_text', Result: 'rich_text', 'From the skill': 'rich_text', Added: 'date', 'Done on': 'date', 'App ID': 'rich_text',
   },
 }
-const COLOUR: Record<string, string> = { [TIER_LABEL.lossless]: 'gray', [TIER_LABEL.top]: 'default', [TIER_LABEL.fair]: 'yellow', [TIER_LABEL.low]: 'orange', [STATE_NAME.looking]: 'orange', [STATE_NAME.ready]: 'blue', [STATE_NAME.done]: 'gray' }
-export const define = (c: Column): Record<string, unknown> => {
-  if (typeof c === 'string') return { [c]: {} }
-  const [[type, names]] = Object.entries(c) as [string, string[]][]
-  return { [type]: { options: names.map((name) => ({ name, ...(COLOUR[name] ? { color: COLOUR[name] } : {}) })) } }
-}
-
-/* ── writing ─────────────────────────────────────────────────────────────── */
-type Value = Record<string, unknown>
-export type Props = Record<string, any>
-export const wText = (s: string): Value => {
-  const rich_text = []
-  // 2,000 characters an item, a hundred items a call: 190,000 is a very long track list.
-  for (let i = 0; i < s.length && rich_text.length < 100; i += 1900) rich_text.push({ type: 'text', text: { content: s.slice(i, i + 1900) } })
-  return { rich_text }
-}
-const wTitle = (s: string): Value => ({ title: [{ type: 'text', text: { content: s.slice(0, 1900) } }] })
-const wNum = (n: number | null): Value => ({ number: n })
-const wSel = (name: string): Value => ({ select: name ? { name } : null })
-const wMulti = (names: string[]): Value => ({ multi_select: names.map((name) => ({ name })) })
-const wDate = (d: string | null): Value => ({ date: d ? { start: d } : null })
+export const COLOUR: Record<string, string> = { [TIER_LABEL.lossless]: 'gray', [TIER_LABEL.top]: 'default', [TIER_LABEL.fair]: 'yellow', [TIER_LABEL.low]: 'orange', [STATE_NAME.looking]: 'orange', [STATE_NAME.ready]: 'blue', [STATE_NAME.done]: 'gray' }
 const year = (y: string) => (/^\d{4}$/.test(y) ? Number(y) : null)
 
 const filters = (ids: Trouble[]) => ids.map((t) => TROUBLE[t].filter)
@@ -75,27 +55,20 @@ export const todoProps = (t: Todo): Props => ({
 })
 
 /* ── reading ─────────────────────────────────────────────────────────────── */
-const plain = (list: unknown) => (Array.isArray(list) ? list.map((x: any) => x?.plain_text ?? x?.text?.content ?? '').join('') : '')
-const text = (p: any) => plain(p?.rich_text)
-const title = (p: any) => plain(p?.title)
-const date = (p: any): string => String(p?.date?.start ?? '').slice(0, 10)
-const names = (p: any): string[] => (p?.multi_select ?? []).map((o: any) => o.name)
 const keyOf = <K extends string>(map: Record<K, string>, name: string | undefined, or: K): K => (Object.keys(map) as K[]).find((k) => map[k].toLowerCase() === name?.toLowerCase()) ?? or
 const category = (p: any): Category | '' => (CATEGORIES as readonly string[]).find((c) => c === p?.select?.name) as Category ?? ''
 const troubles = (p: any): Trouble[] => { const n = names(p); return (Object.keys(TROUBLE) as Trouble[]).filter((t) => n.includes(TROUBLE[t].filter)) }
 
-export interface Page { id: string; properties: Props; archived?: boolean; in_trash?: boolean }
 /** Null for a row the app didn't make: without a folder there is nothing to tie it to. */
 export function albumFromPage(page: Page): { album: Album; coverUrl: string } | null {
   const p = page.properties
   const folder = text(p.Folder)
   if (!folder) return null
   const [open, fine] = [troubles(p['Needs a look']), troubles(p['Marked fine'])]
-  const file = p.Cover?.files?.[0]
   const seen = date(p['Last read'])
   const [from, unread, published] = [date(p['Files from']), text(p['Unreadable files']).split('\n').filter(Boolean), publishedFrom(text(p['Published list']))]
   return {
-    coverUrl: file?.file?.url ?? file?.external?.url ?? '',
+    coverUrl: fileUrl(p.Cover),
     album: {
       id: text(p['App ID']), folder, category: category(p.Category) || 'Album', artist: text(p.Artist), title: title(p.Name), year: p.Year?.number ? String(p.Year.number) : '',
       genre: text(p.Genre), tracks: tracksFrom(text(p['Track list'])), missing: text(p['Missing tracks']).split(', ').filter(Boolean),

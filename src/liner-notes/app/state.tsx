@@ -6,6 +6,7 @@ import { indexedDbStore, type KeyValueStore } from '../../shared/kvStore'
 import { readJson, writeJson } from '../../shared/storage'
 import { useConfirm, type OpenQuestion, type Question } from '../../shared/useConfirm'
 import { useOnline } from '../../shared/useOnline'
+import { oneTab as oneTabOf } from '../../shared/oneTab'
 import { buildDemo, demoArrivals, demoFound, demoPublished } from '../data/demo'
 import { EMPTY, type Album, type Library, type Reading, type Todo, type Trouble } from '../domain'
 import { newsWords, takeAnswers, type FromSkill, type Work } from '../lib/answers'
@@ -124,11 +125,7 @@ export interface ProviderProps { children: ReactNode; store?: KeyValueStore; now
 
 const message = (e: unknown) => (e instanceof Error && e.message ? e.message : 'Something went wrong.')
 const SYNC_AFTER = 1500
-/** Two tabs with the app open would both send what is new, and Notion would have it twice. The second waits, and finds it sent. */
-async function oneTab(fn: () => Promise<void>, what = 'sync'): Promise<void> {
-  if (typeof navigator !== 'undefined' && navigator.locks) await navigator.locks.request(`liner-notes:${what}`, fn)
-  else await fn()
-}
+const oneTab = (fn: () => Promise<void>, what = 'sync') => oneTabOf(`liner-notes:${what}`, fn)
 
 export function NotesProvider({ children, store: given, now = () => new Date(), link: givenLink, asking }: ProviderProps) {
   const store = useMemo(() => given ?? indexedDbStore(DB), [given])

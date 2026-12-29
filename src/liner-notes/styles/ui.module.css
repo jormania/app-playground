@@ -128,7 +128,6 @@ button.there { cursor: pointer; }
 .small::after { content: ''; position: absolute; inset: -4px; }
 .small:hover:not(:disabled) { background: var(--wash-2); }
 .go { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 640; text-underline-offset: 3px; white-space: nowrap; }
-.hidden { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 label:is(.main, .plain):has(:focus-visible) { outline: 2px solid var(--color-ring); outline-offset: 3px; }
 .back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 4px 0 0; padding: 0; border: 0; background: none; color: var(--color-muted); font: inherit; font-size: 0.9375rem; cursor: pointer; }
 .back:hover { color: var(--color-ink); }

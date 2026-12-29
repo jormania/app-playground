@@ -11,3 +11,4 @@ export function canShare(): boolean
 export function shareText(entry: ShareEntry): string
 export function shareNative(entry: ShareEntry, appName?: string): Promise<ShareResult>
 export function shareFile(file: File, title?: string): Promise<ShareResult & { unsupported?: boolean }>
+export function copyText(text: string): Promise<boolean>
