@@ -321,8 +321,8 @@ select option {
 
 /* Respect the OS-level motion preference across every animated affordance in
    the app: KPI count-up (handled in JS — see lib/useCountUp.js), budget bar
-   fills, the shimmer skeleton, row hover lift, the bottom-sheet slide-in, and
-   the empty-state float. */
+   fills, the shimmer skeleton, row hover lift, the bottom-sheet slide-in, the
+   empty-state float, the Add button's pulse and the budget bar's grow-in. */
 @media (prefers-reduced-motion: reduce) {
   .shimmer-bg {
     animation: none;
@@ -331,6 +331,14 @@ select option {
   /* `!important` because the float rule is declared further down this file at
      the same specificity, so source order would otherwise win. */
   .flair-empty .empty-state-icon {
+    animation: none !important;
+  }
+  /* The Add button's hover pulse (fab-pulse) and the budget bar's grow-in
+     (slideRight), both flair rules declared further down at the same specificity. */
+  .flair-pulse .nav-add-btn:hover,
+  .flair-pulse .nav-add-btn-classic:hover,
+  .flair-budget .budget-bar-fill,
+  .flair-budget .budget-bar-fill-large {
     animation: none !important;
   }
   .transaction-row,

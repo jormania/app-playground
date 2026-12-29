@@ -2866,7 +2866,7 @@ Write `src/tempo/lib/modes.test.js`. No production code changes. Mutation-check
 by dropping an id from `DEFAULT_ORDER` and by moving one default out of its
 range.
 
-## P-003 — Two WhereItWent flair animations ignore `prefers-reduced-motion` · `qol` · `open`
+## P-003 — Two WhereItWent flair animations ignore `prefers-reduced-motion` · `qol` · `done 2026-12-29`
 
 **Impact:** someone who has asked their OS to reduce motion stops seeing a
 pulsing Add button and a sliding budget bar. Nobody else notices anything.
