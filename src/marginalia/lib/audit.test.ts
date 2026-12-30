@@ -150,6 +150,19 @@ describe('two devices', () => {
     const ph = dev(EMPTY, fake); await ph.sync()
     expect([a.book('Walden').status, ph.book('Walden').status]).toEqual(['reading', 'reading'])
   })
+  it('what one device asked Open Library again reaches the other, over its old "not found"', async () => {
+    const fake = fakeTables(); const a = dev(EMPTY, fake); a.read(await found(), 20)
+    const say = (d: Dev, asked: (t: string) => Book['asked']) => { d.lib = { ...d.lib, books: d.lib.books.map((b) => ({ ...b, asked: asked(b.title), unsent: { ...b.unsent, facts: true as const } })) } }
+    say(a, () => ({ on: '2026-12-20' })); await a.sync()
+    const ph = dev(EMPTY, fake); await ph.sync()
+    expect(ph.book('Walden').asked).toEqual({ on: '2026-12-20' })
+    say(a, (t) => (t === 'Walden' ? { on: '2026-12-31', key: '/works/1' } : { on: '2026-12-31', unknown: true })); await a.sync(); await ph.sync()
+    expect(ph.book('Walden').asked).toMatchObject({ on: '2026-12-31', key: '/works/1' })
+    expect(ph.book('The Odyssey').asked).toEqual({ on: '2026-12-31', unknown: true })
+    // And an old one still on its way from the phone doesn't undo it.
+    say(ph, () => ({ on: '2026-12-20' })); await ph.sync(); await a.sync()
+    expect(a.book('Walden').asked!.key).toBe('/works/1')
+  })
   it('many rows Notion’s index is behind on aren’t made twice', async () => {
     const fake = fakeTables(); const a = dev(EMPTY, fake)
     a.read(await found((t) => { for (let i = 0; i < 30; i++) t.content.push({ ContentID: `${SIDE}${i}.epub`, ContentType: '6', Title: `Book ${i}`, IsDownloaded: 'true' }) }), 20); await a.sync()

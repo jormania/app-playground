@@ -107,13 +107,15 @@ const ROMAN = ['', 'i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 
 const volumeOf = (t: string) => { const v = VOLUME.exec(t)?.[1].toLowerCase(); return v === undefined ? undefined : /^\d/.test(v) ? Number(v) : Math.max(WORDS.indexOf(v), ROMAN.indexOf(v)) }
 /** A second title of the same work, joined with an "or": *Frankenstein; or, The Modern Prometheus*. */
 const orElse = (t: string) => t.replace(/\s((or|sau|ou|oder|ossia|and other)\s.*|a novel|a novella|a memoir|roman)$/, '')
+/** A catalogue may file it with or without its article: *(The) Good Enough Parent*. */
+const bareOf = (t: string) => t.replace(/^(the|an?) (?=\S)/, '')
 /** What stands after the colon, unless it speaks of the edition. */
 const subtitle = (t: string) => { const s = letters(/[:;–—]\s*(.+)$/.exec(t)?.[1] ?? ''); return /\b(edition|annotated|novel|novella|classics?|illustrated|memoir|stories|poems|translat\w+|unabridged|complete)\b|^(or|sau)\b/.test(s) ? '' : s }
 /** `close` takes a title that goes on after the other as well, for a search that found nothing better. */
 export function sameWork(a: Named, b: Named, close = false): boolean {
   const open = [a.title, b.title].map((t) => t.replace(/\s*[([].*$/, '').trim() || t)
   const [one, two] = open.map((t) => t.replace(VOLUME, '').trim() || t)
-  const [mine, theirs] = [one, two].map((t) => letters(bareTitle(t)))
+  const [mine, theirs] = [one, two].map((t) => bareOf(letters(bareTitle(t))))
   // A sequel can begin with the whole of the title before it (Foundation and Empire): nothing less than the same title will do.
   const [subA, subB] = [subtitle(one), subtitle(two)]
   // Volumes: both said, or one said outside brackets, where saying none means the first.
@@ -139,16 +141,18 @@ export async function askAbout(b: Pick<Book, 'title' | 'author' | 'isbn'>, on: s
   docs = itself(byIsbn, b)
   if (!docs.length && b.title) docs = itself(await search({ q: letters(`${bareTitle(b.title)} ${b.author.split(', ')[0]}`), fields: FIELDS, limit: '8' }, how), b)
   if (!docs.length) docs = byIsbn
-  if (!docs.length) return { on }
+  if (!docs.length) return { on, unknown: true }
   // Of several entries for one work, the one with the most editions is the work itself.
   const best = mostEditions(docs)
   const years = docs.filter((d) => (d.edition_count ?? 0) >= ENOUGH).map((d) => d.first_publish_year).filter((y): y is number => typeof y === 'number' && y > -3000 && y < 2200)
   const rating = best.ratings_average
   return {
-    on, ...(typeof rating === 'number' && rating >= 1 && rating <= 5 && best.ratings_count ? { rating: Math.round(rating * 10) / 10, raters: best.ratings_count } : {}), key: String(best.key ?? ''), ...(years.length ? { year: Math.min(...years) } : {}), ...(best.number_of_pages_median ? { pages: best.number_of_pages_median } : {}),
+    on, ...(typeof rating === 'number' && rating >= 1 && rating <= 5 && best.ratings_count ? { rating: Math.round(rating * 10) / 10, raters: best.ratings_count } : {}), ...(best.key ? { key: String(best.key) } : { unknown: true as const }), ...(years.length ? { year: Math.min(...years) } : {}), ...(best.number_of_pages_median ? { pages: best.number_of_pages_median } : {}),
     subjects: (best.subject ?? []).filter((s) => typeof s === 'string' && s.length < 60 && !/^(nyt:|award:|collectionid|open_syllabus|series:|accessible|protected daisy|in library|large type|reading level|overdrive)/i.test(s)).slice(0, 40),
   }
 }
+/** Asked, and really answered. */
+export const answered = (a: Asked | undefined): boolean => !!a && (!!a.key || !!a.unknown)
 /** The library's own codes for languages. */
 const MARC: Record<string, string> = { en: 'eng', ro: 'rum', fr: 'fre', de: 'ger', es: 'spa', it: 'ita', pt: 'por', nl: 'dut', ru: 'rus', ja: 'jpn', pl: 'pol', hu: 'hun', el: 'gre', la: 'lat' }
 export interface Idea { key: string; title: string; author: string; year?: number; rating?: number; /** The number of its picture. */ cover?: number }

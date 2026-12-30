@@ -145,7 +145,8 @@ period are counted aloud (`unknownOf`) with a way to them, because on the owner'
 - A run that isn't finished is remembered on the device (`look:unfinished`) and goes on by itself: when the app is opened again, when the connection is back,
   or five minutes after Open Library stopped answering. *Stop* ends that. The count is of all books, so it doesn't start over either.
 - A book that gets no answer goes to a second round, as in Liner Notes. Three in a row, and the site is down. A question it won't take (`Refused`) is passed over.
-- No answer, half an answer or an error page is never kept as "doesn't know it".
+- No answer, half an answer or an error page is never kept as "doesn't know it". What it really doesn't know has `asked.unknown` (*not known* in Notion). Until 2026-12-31 the two
+  were one (*not found*), so each device asks about those once more by itself (`look:rechecked`), and an answered one from another device wins over them.
 - `Retry-After` is respected up to a minute, and a question left hanging is dropped after 20 seconds.
 - What else authors wrote is kept author by author, and goes on while you're on another screen.
 

@@ -16,7 +16,13 @@ describe('Open Library', () => {
     expect(how.urls[0].searchParams.get('q')).toBe('walden henry david thoreau')
   })
   it('doesn’t take another book of the same name for it', async () => {
-    expect(await askAbout({ title: 'Meditations', author: 'Marcus Aurelius', isbn: undefined }, 'd', asking({ docs: [{ key: 'x', title: 'Meditations', author_name: ['René Descartes'], first_publish_year: 1641 }] }))).toEqual({ on: 'd' })
+    expect(await askAbout({ title: 'Meditations', author: 'Marcus Aurelius', isbn: undefined }, 'd', asking({ docs: [{ key: 'x', title: 'Meditations', author_name: ['René Descartes'], first_publish_year: 1641 }] }))).toEqual({ on: 'd', unknown: true })
+  })
+  it('knows a title that is filed without its article, but still by the same author', async () => {
+    const doc = (who: string) => ({ docs: [{ key: '/works/OL3W', title: 'Good Enough Parent', author_name: ['The School of Life', who] }] })
+    const mine = { title: 'The Good Enough Parent', author: 'Alain de Botton', isbn: undefined }
+    expect((await askAbout(mine, 'd', asking(doc('Alain De Botton')))).key).toBe('/works/OL3W')
+    expect((await askAbout(mine, 'd', asking(doc('Bruno Bettelheim')))).unknown).toBe(true)
   })
   it('tries the title where the ISBN is of something else', async () => {
     const how = asking({ docs: [{ ...walden, author_name: ['Somebody Else'] }] }, { docs: [walden] })

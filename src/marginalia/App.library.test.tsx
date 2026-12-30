@@ -113,6 +113,26 @@ describe('looking books up', () => {
   })
 })
 
+describe('books once taken for unknown', () => {
+  it('are asked about again by themselves, once, and the ones it knew are left alone', async () => {
+    localStorage.setItem('marginalia:settings', JSON.stringify({ askLibrary: true }))
+    const old = { on: '2026-12-20' }
+    const store = await shelf(NAMES.map(b).map((x, i) => ({ ...x, asked: i === 0 ? { ...old, key: '/works/Apple' } : i === 4 ? { ...old, unknown: true as const } : old })))
+    const one = library()
+    const page = open(store, { ...one.asking, fetch: (async (u: string, i?: RequestInit) => (u.includes('daisy') ? (one.asked.push('Daisy'), new Response('{"docs":[]}')) : one.asking.fetch!(u, i))) as typeof fetch })
+    await screen.findByText('Open Library knew 2 of the 3 books.')
+    expect(one.asked).toEqual(['Birch', 'Cedar', 'Daisy'])
+    const now = (await store.get<Library>(LIBRARY))!.books.map((x) => x.asked)
+    expect(now.map((x) => x!.key ?? x!.unknown)).toEqual(['/works/Apple', '/works/Birch', '/works/Cedar', true, true])
+    page.unmount()
+    const two = library()
+    open(store, two.asking)
+    await screen.findByRole('region', { name: 'Your interests' })
+    await act(async () => { await new Promise((r) => setTimeout(r, 1800)) })
+    expect(two.asked).toEqual([])
+  })
+})
+
 describe('looking authors up', () => {
   it('goes on while you’re on another screen, and asks only about the ones left', async () => {
     location.hash = '#/next'

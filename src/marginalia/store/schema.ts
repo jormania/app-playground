@@ -34,8 +34,8 @@ export const TABLES: Tables<Which> = {
 
 const contents = (cs: Chapter[] = []) => cs.map((c) => `${(c.at * 100).toFixed(1)}% ${c.title.replace(/\s+/g, ' ')}`).join('\n')
 const contentsFrom = (s: string): Chapter[] => s.split('\n').flatMap((l) => { const m = /^([\d.]+)% (.+)$/.exec(l); return m ? [{ at: Number(m[1]) / 100, title: m[2] }] : [] })
-const askedLine = (b: Book) => (b.asked ? [b.asked.on, b.asked.key ?? 'not found', b.asked.year ?? '', b.asked.rating ? `rated ${b.asked.rating} by ${b.asked.raters}` : ''].filter((x) => x !== '').join(' ') : '')
-const askedFrom = (s: string): Book['asked'] => { const m = /^(\d{4}-\d\d-\d\d) (\/\S+|not found)(?: (-?\d+))?(?: rated ([\d.]+) by (\d+))?$/.exec(s); return m ? clean({ on: m[1], key: m[2] === 'not found' ? undefined : m[2], year: m[3] ? Number(m[3]) : undefined, rating: m[4] ? Number(m[4]) : undefined, raters: m[5] ? Number(m[5]) : undefined }) : undefined }
+const askedLine = (b: Book) => (b.asked ? [b.asked.on, b.asked.key || (b.asked.unknown ? 'not known' : 'not found'), b.asked.year ?? '', b.asked.rating ? `rated ${b.asked.rating} by ${b.asked.raters}` : ''].filter((x) => x !== '').join(' ') : '')
+const askedFrom = (s: string): Book['asked'] => { const m = /^(\d{4}-\d\d-\d\d) (\/\S+|not found|not known)(?: (-?\d+))?(?: rated ([\d.]+) by (\d+))?$/.exec(s); return m ? clean({ on: m[1], key: m[2].startsWith('/') ? m[2] : undefined, unknown: m[2] === 'not known' ? true as const : undefined, year: m[3] ? Number(m[3]) : undefined, rating: m[4] ? Number(m[4]) : undefined, raters: m[5] ? Number(m[5]) : undefined }) : undefined }
 
 export const toldOf = (b: Book): Told => { const [k, w] = [kindOf(b), whenOf(b)]; return { type: k.type ?? '', genres: [...k.genres].sort().join('; '), year: w && isSure(w) && w.year !== undefined ? String(w.year) : '' } }
 

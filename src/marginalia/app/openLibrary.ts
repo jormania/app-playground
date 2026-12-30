@@ -15,12 +15,14 @@ import type { Book, Library } from '../domain'
 import type { Enjoyed } from '../lib/authors'
 import { knowingOf } from '../lib/choose'
 import { dayOf } from '../lib/merge'
-import { askAbout, askEach, moreBy, Unreachable, type Asking, type Idea } from '../lib/openLibrary'
+import { answered, askAbout, askEach, moreBy, Unreachable, type Asking, type Idea } from '../lib/openLibrary'
 import type { Settings } from '../store/settings'
 
 /** Set while a run isn't finished. */
 const LEFT = 'look:unfinished'
 const HAD = 'ideas'
+/** Set once the books an earlier version took for unknown, when they may only have got no answer, are put up to be asked again. */
+const AGAIN = 'look:rechecked'
 const FIRST = 1500
 /** When it didn't answer, it is left alone this long. */
 export const LATER = 5 * 60_000
@@ -30,7 +32,7 @@ export interface Looking { done: number; total: number; name: string; /** It was
 export interface AskedOf { on: string; of: Idea[] }
 /** Books it can be asked about, and those it hasn't been. */
 export const askable = (l: Library) => l.books.filter((b) => !b.gone && !!b.author)
-export const toAsk = (l: Library) => askable(l).filter((b) => !b.asked)
+export const toAsk = (l: Library) => askable(l).filter((b) => !answered(b.asked))
 /** What was kept, whatever an older version of the app kept there. */
 const asKept = (x: unknown): Record<string, AskedOf> => Object.fromEntries(Object.entries(x && typeof x === 'object' ? x : {}).filter(([, v]) => v && typeof v === 'object' && Array.isArray((v as AskedOf).of)))
 const message = (e: unknown) => (e instanceof Error && e.message ? e.message : 'Something went wrong.')
@@ -69,7 +71,7 @@ export function useOpenLibrary({ store, asking, online, free, mine, settings, li
       const skipped = await askEach(books, async (b, how) => {
         const now = showingRef.current === where ? libRef.current.books.find((x) => x.id === b.id) : b
         // Another tab or device has asked meanwhile, or the book is gone.
-        if (!now || (rest && now.asked)) return false
+        if (!now || (rest && answered(now.asked))) return false
         const say = (busy: boolean) => setLooking({ ...count(), name: now.title, busy })
         say(false)
         const asked = where === 'demo' ? { on: day, key: '/works/demo', ...now.asked } : await askAbout(now, day, { ...how, onBusy: () => say(true) })
@@ -109,12 +111,21 @@ export function useOpenLibrary({ store, asking, online, free, mine, settings, li
   /** By hand: it doesn't go on by itself after this. */
   const stopLooking = useCallback(() => { run.current?.abort(); setLeft(''); void store.del(LEFT).catch(() => {}) }, [store])
 
-  useEffect(() => { if (mine) void store.get(LEFT).then((x) => { if (x && !run.current) setLeft((l) => l || 'cut') }).catch(() => {}) }, [mine, store])
+  useEffect(() => {
+    if (!mine) return
+    void (async () => {
+      if (!(await store.get(AGAIN))) {
+        if (libRef.current.books.some((b) => b.asked && !answered(b.asked))) await store.set(LEFT, true)
+        await store.set(AGAIN, true)
+      }
+      if ((await store.get(LEFT)) && !run.current) setLeft((l) => l || 'cut')
+    })().catch(() => {})
+  }, [mine, store, libRef])
   // Back online, it needn't wait out the pause.
   useEffect(() => { if (!online) setLeft((l) => l && 'cut') }, [online])
   useEffect(() => {
     if (!mine || !free || !online || !left || looking || !settings.askLibrary) return undefined
-    const t = setTimeout(() => void lookUp('rest', true), left === 'down' ? LATER : FIRST)
+    const t = setTimeout(() => void lookUp('rest'), left === 'down' ? LATER : FIRST)
     return () => clearTimeout(t)
   }, [mine, free, online, left, looking, settings.askLibrary, lookUp])
 
