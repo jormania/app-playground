@@ -24,6 +24,17 @@ describe('Open Library', () => {
     expect((await askAbout(mine, 'd', asking(doc('Alain De Botton')))).key).toBe('/works/OL3W')
     expect((await askAbout(mine, 'd', asking(doc('Bruno Bettelheim')))).unknown).toBe(true)
   })
+  it('asks in the words a catalogue would know', async () => {
+    const asked = async (title: string, author: string) => { const how = asking({ docs: [] }); await askAbout({ title, author, isbn: undefined }, 'd', how); return how.urls[0].searchParams.get('q') }
+    expect(await asked('The Baker’s Year', 'Dr. Ann Lee')).toBe('bakers year ann lee')
+    expect(await asked('Owls, The Complete Deluxe Edition', 'M.D. Ion Pop')).toBe('owls ion pop')
+  })
+  it('forgives a catalogue its slip where the author agrees, and only there', async () => {
+    const doc = (who: string[]) => ({ docs: [{ key: '/works/OL4W', title: 'Rivers and Others Roads', author_name: who }] })
+    const mine = { title: 'River and Other Roads', author: 'Ann Lee', isbn: undefined }
+    expect((await askAbout(mine, 'd', asking(doc(['Ann Lee'])))).key).toBe('/works/OL4W')
+    expect((await askAbout(mine, 'd', asking(doc(['Ion Pop'])))).unknown).toBe(true)
+  })
   it('tries the title where the ISBN is of something else', async () => {
     const how = asking({ docs: [{ ...walden, author_name: ['Somebody Else'] }] }, { docs: [walden] })
     expect((await askAbout({ ...b, isbn: '9780691096124' }, 'd', how)).year).toBe(1854)

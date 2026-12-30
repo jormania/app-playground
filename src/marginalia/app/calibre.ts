@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { parseAnswers, type FromSkill } from '../../collection/checks'
 import type { ToastInput } from '../../ds'
 import { pickDrive, thereNow, type There } from '../../shared/drive'
 import type { KeyValueStore } from '../../shared/kvStore'
 import { useFolderWatch, type FolderState } from '../../shared/useFolderWatch'
 import { readLibrary, type CalibreBook, type Sent } from '../lib/calibre'
+import { ANSWERS } from '../lib/fixes'
 import { readCalibre, type FromCalibre } from '../lib/kobo'
 import { DRIVE } from './drives'
 
@@ -41,9 +43,10 @@ const sigOf = (f: File) => `${f.lastModified} ${f.size}`
  * With the Kobo connected, the list Calibre keeps there is looked at too: a book just sent isn't "only in Calibre",
  * though the Kobo won't know it until it is unplugged.
  */
-export function useCalibre({ store, on, there, example, now, toast, named, take }: {
+export function useCalibre({ store, on, there, example, now, toast, named, take, hear }: {
   store: KeyValueStore; on: boolean; there: There | null; example: CalibreBook[] | null; now: () => Date
   toast: (t: ToastInput | string) => void; named: (folder: string) => void; take: (books: CalibreBook[]) => void
+  /** What the skill's script answered, beside the library. */ hear: (f: FromSkill) => void
 }): Calibre {
   const [state, setState] = useState<FolderState | null>(null)
   const [shelf, setShelf_] = useState<Shelf | null>(null)
@@ -54,8 +57,10 @@ export function useCalibre({ store, on, there, example, now, toast, named, take 
   const seen = useRef('')
   const bad = useRef('')
   const listed = useRef('')
-  const calls = useRef({ now, toast, named, take, there })
-  calls.current = { now, toast, named, take, there }
+  /** The answers as they were last read, and whether a run was going on then. */
+  const heard = useRef({ sig: '', busy: false })
+  const calls = useRef({ now, toast, named, take, hear, there })
+  calls.current = { now, toast, named, take, hear, there }
 
   const keep = useCallback(async (s: Shelf) => { await store.set(SHELF, s); setShelf(s); calls.current.take(s.books) }, [store, setShelf])
   const sentIs = useCallback(async (list: FromCalibre[]) => {
@@ -88,6 +93,12 @@ export function useCalibre({ store, on, there, example, now, toast, named, take 
     const f = await fileIn(h, DATABASE)
     if (!f) return say('away')
     say('here')
+    const said = await fileIn(h, ANSWERS)
+    // A run that stops saying anything was cut short, so while one goes on it is looked at each time.
+    if (said && (heard.current.busy || sigOf(said) !== heard.current.sig)) {
+      const answers = parseAnswers(await said.text().catch(() => ''), Date.now())
+      if (answers) { heard.current = { sig: sigOf(said), busy: !!answers.work }; calls.current.hear(answers) }
+    }
     const sig = sigOf(f)
     if (!asked && (sig === kept.current?.sig || sig === bad.current)) return 'here'
     // Another tab may have read it already.
@@ -102,7 +113,7 @@ export function useCalibre({ store, on, there, example, now, toast, named, take 
     try { await keep({ sig, name: h.name, at: calls.current.now().toISOString(), books: await readLibrary(await bytes(f)) }); bad.current = '' } catch (e) { bad.current = sig; if (asked) throw e }
     return 'here'
   }, [store, keep, sentIs, setShelf])
-  const { now: lookNow, ask } = useFolderWatch(store, FOLDER, on, look, () => { setState(null); seen.current = ''; bad.current = ''; listed.current = '' })
+  const { now: lookNow, ask } = useFolderWatch(store, FOLDER, on, look, () => { setState(null); seen.current = ''; bad.current = ''; listed.current = ''; heard.current = { sig: '', busy: false } })
 
   const choose = useCallback(async (files?: FileList) => {
     const no = (e: unknown) => calls.current.toast({ message: e instanceof Error && e.message ? e.message : 'Your Calibre library couldn’t be read.', tone: 'danger' })
@@ -125,7 +136,7 @@ export function useCalibre({ store, on, there, example, now, toast, named, take 
       done(kept.current?.books.length ?? 0, h.name)
     } catch (e) { no(e) }
   }, [keep, lookNow, store])
-  const reset = useCallback(() => { setShelf(null); setSent([]); seen.current = ''; bad.current = ''; listed.current = '' }, [setShelf])
+  const reset = useCallback(() => { setShelf(null); setSent([]); seen.current = ''; bad.current = ''; listed.current = ''; heard.current = { sig: '', busy: false } }, [setShelf])
   const forget = useCallback(async () => { await store.replace([FOLDER, SHELF], []); setShelf(null); setState('none') }, [store, setShelf])
 
   const shown = example ? { sig: '', name: 'Calibre Library', at: now().toISOString(), books: example } : null

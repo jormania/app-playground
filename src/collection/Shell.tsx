@@ -98,7 +98,8 @@ export function Shell({ app, styles, homeSays, tabs, tab, screen, at = screen, n
           </div>
         </nav>
         <Ask question={question} />
-        <ToastStack toasts={toasts.toasts} onDismiss={toasts.dismiss} />
+        {/* Several in a row would cover the page they speak of. */}
+        <ToastStack toasts={toasts.toasts.slice(-2)} onDismiss={toasts.dismiss} />
       </div>
     </Look.Provider>
   )

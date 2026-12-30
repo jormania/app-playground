@@ -24,8 +24,8 @@ export function Space({ back, open, browse }: { back: () => void; open: (id: str
   const row = (a: Album, says: string, why: string) => {
     const asked = askedFor(a, lib.todos).some((t) => t.kind === 'remove' && t.folder === a.folder)
     return (
-      <li key={a.id} className={styles.row}>
-        <button type="button" className={styles.rowMain} onClick={() => open(a.id)}><Sleeve album={a} /><span><b>{a.title}</b><span>{[a.artist, says].filter(Boolean).join(' · ')}</span></span></button>
+      <li key={a.id} className={styles.job}>
+        <button type="button" className={styles.jobMain} onClick={() => open(a.id)}><Sleeve album={a} /><span><b>{a.title}</b><span>{[a.artist, says].filter(Boolean).join(' · ')}</span></span></button>
         {asked ? <span className={styles.quiet}>On your to-do list</span> : <button type="button" className={styles.small} onClick={() => addTodos([todoAbout(a, 'remove', why)])}>Remove from the player</button>}
       </li>
     )
@@ -44,7 +44,7 @@ export function Space({ back, open, browse }: { back: () => void; open: (id: str
       {twice.length > 0 && (
         <Panel title="On there twice" icon={Copy}>
           <p className={styles.quiet}>The better copy stays. Removing the other frees {gb(twice.reduce((s, x) => s + x.goes.bytes, 0))}.</p>
-          <ul className={styles.rows}>{twice.map(({ stays, goes }) => row(goes, `${formatOf(goes.tracks)}, ${gb(goes.bytes)}. The other is ${formatOf(stays.tracks)}`, `There twice. The copy in “${stays.folder}” stays`))}</ul>
+          <ul className={styles.jobs}>{twice.map(({ stays, goes }) => row(goes, `${formatOf(goes.tracks)}, ${gb(goes.bytes)}. The other is ${formatOf(stays.tracks)}`, `There twice. The copy in “${stays.folder}” stays`))}</ul>
         </Panel>
       )}
       {fine.albums.length > 0 && fine.bytes - fine.asCd > 1e8 && (
@@ -54,7 +54,7 @@ export function Space({ back, open, browse }: { back: () => void; open: (id: str
       )}
       {big.length > 0 && (
         <Panel title="The largest" icon={Weight}>
-          <ul className={styles.rows}>{big.map((a) => row(a, `${formatOf(a.tracks)}, ${gb(a.bytes)}`, ''))}</ul>
+          <ul className={styles.jobs}>{big.map((a) => row(a, `${formatOf(a.tracks)}, ${gb(a.bytes)}`, ''))}</ul>
           <button type="button" className={styles.link} onClick={() => browse({ sort: 'large' })}>All albums by size</button>
         </Panel>
       )}

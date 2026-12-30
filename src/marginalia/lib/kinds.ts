@@ -3,6 +3,8 @@
  * your own tags in Calibre, the subjects in the file, Open Library's subjects once it was asked. What you say
  * yourself stands over all of it. A device that has never had the Kobo takes it from the row in Notion (`said`).
  *
+ * Where nobody has filed it at all, its own blurb may name it.
+ *
  * The rules read English and Romanian. A word that fits nothing changes nothing: better unsorted than wrong.
  */
 import { foldText } from '../../shared/text'
@@ -56,6 +58,8 @@ const REPORTED = new Set<Genre>(['Philosophy', 'Psychology', 'History', 'Politic
 /** "History, Fiction, 1914" says of a novel what it is about, and "English literature, History and criticism" files a study. */
 const words = (tags: string[]) => tags.flatMap((t) => t.split(/\s*(?:--|[/;|]|, (?=fiction|general|history))\s*/i)).map((t) => foldText(t).replace(/_/g, ' ').trim()).filter((t) => t && t.length < 90)
 
+/** Forms that say enough by themselves: a poem or a play needs no genre. */
+export const WHOLE = new Set<Type>(['Poetry', 'Drama', 'Manga & comics'])
 export interface Kind { type: Type | null; genres: Genre[] }
 export function kindFrom(tags: string[], format: string): Kind & { /** The type only follows from the genres: no word says it. */ guessed: boolean } {
   const ws = words(tags)
@@ -78,20 +82,50 @@ export function kindFrom(tags: string[], format: string): Kind & { /** The type 
   return { type, genres: genres.slice(0, 3), guessed }
 }
 
+/**
+ * The last to be asked: what its own blurb says, where nobody has filed the book. Blurbs mention all sorts of things, so
+ * only a phrase that names the book itself counts ("a debut novel", "this collection of essays"), and the first one does.
+ */
+const NAMED: [Type, RegExp][] = [
+  ['Manga & comics', /\b(?:manga|graphic novel|roman grafic)\b/],
+  ['Short stories', /\b(?:collection|anthology|selection|volume) of (?:[\w-]+ ){0,3}(?:stories|tales|fiction)\b|\bshort stories\b|\bvolum de (?:povestiri|nuvele|proza scurta)\b/],
+  ['Poetry', /\b(?:collection|anthology|selection|volume) of (?:[\w-]+ ){0,3}(?:poems|poetry|verse)\b|\b(?:selected|collected) poems\b|\bvolum de (?:versuri|poezi[ei])\b/],
+  ['Essays', /\b(?:collection|selection|volume) of (?:[\w-]+ ){0,3}essays\b|\b(?:in )?these (?:[\w-]+ ){0,2}essays\b|\bvolum de eseuri\b/],
+  ['Memoir & letters', /\b(?:a|this|his|her|their|the author's) (?:[\w-]+ ){0,2}(?:memoir|autobiography|diary)\b/],
+  ['Fiction', /\b(?:a|an|this|his|her|their|debut|un|acest) (?:[\w-]+,? ){0,3}(?:novel|novella|roman)\b(?! (?:approach|way|idea|method|theory|solution|coronavirus|perspective|insight|by the same))/],
+]
+/** "From the author of a novel", "how she wrote her novel": some other book. */
+const ANOTHER = /\b(?:author|writer|writing|wrote|written|read|reading|publish\w*|inspired|adapt\w*|based on|biography)\b[^.!?]{0,30}$/
+/** What somebody says who reports, explains or advises. */
+const EXPLAINS = /\b(?:argues|explains (?:how|why|what)|reveals (?:how|why)|shows (?:us )?(?:how|why)|guide to|handbook|introduction to|drawing on|draws on|case studies|years of research|latest research|practical (?:advice|tools|steps)|step-by-step)\b/
+export function kindFromBlurb(about: string | undefined): Kind {
+  const t = foldText(about ?? '').replace(/[’ʼ]/g, "'").replace(/\s+/g, ' ')
+  const first = NAMED.flatMap(([type, r]) => { const m = r.exec(t); return m && !ANOTHER.test(t.slice(0, m.index + m[0].lastIndexOf(' ') + 1)) ? [{ type, at: m.index }] : [] }).sort((x, y) => x.at - y.at)[0]
+  // A word said once may be about anything. One that comes back is what the book is about.
+  const genres = GENRE_RULES.filter(([g, r]) => g !== 'Literary' && [...t.matchAll(new RegExp(r, 'g'))].length > 1).map(([g]) => g)
+  const reported = genres.filter((g) => REPORTED.has(g))
+  const type = first?.type ?? (reported.length && EXPLAINS.test(t) ? 'Non-fiction' : null)
+  if (type === 'Fiction' || type === 'Short stories') { const told = genres.filter((g) => !REPORTED.has(g)); return { type, genres: told.length ? told.slice(0, 2) : ['Literary'] } }
+  // Without a form, they still tell what a study that somebody did file is about.
+  return { type, genres: type === 'Manga & comics' ? [] : reported.slice(0, 2) }
+}
+
 /** Everything a book is filed under, the nearest to you first. */
-export function kindOf(b: Pick<Book, 'tags' | 'asked' | 'format' | 'mine' | 'said'>): Kind & { mine: { type: boolean; genres: boolean } } {
+export function kindOf(b: Pick<Book, 'tags' | 'asked' | 'format' | 'mine' | 'said'> & Partial<Pick<Book, 'about'>>): Kind & { mine: { type: boolean; genres: boolean } } {
   const mine = { type: !!b.mine.type, genres: !!b.mine.genres }
   if (b.said) return { type: b.mine.type ?? b.said.type ?? null, genres: b.mine.genres ?? b.said.genres ?? [], mine }
   const own = kindFrom(b.tags, b.format)
   const asked = kindFrom(b.asked?.subjects ?? [], b.format)
   // Filed under what it is about, a novel looks like a study, until somebody says that it is one.
   const novel = own.guessed && own.type === 'Non-fiction' && !asked.guessed && (asked.type === 'Fiction' || asked.type === 'Short stories')
-  const type = b.mine.type ?? (novel ? asked.type : own.type) ?? asked.type ?? null
+  const filed = b.mine.type ?? (novel ? asked.type : own.type) ?? asked.type ?? null
+  const blurb = !filed || (filed !== 'Fiction' && filed !== 'Short stories' && !own.genres.length && !asked.genres.length) ? kindFromBlurb(b.about) : null
+  const type = filed ?? blurb?.type ?? null
   // One may say it is a novel and the other what it is about: that isn't its genre either.
   const story = type === 'Fiction' || type === 'Short stories'
   const [mineOwn, theirs] = [own.genres, asked.genres].map((gs) => (story ? gs.filter((g) => !REPORTED.has(g)) : gs))
   const found = mineOwn.length && !(mineOwn.length === 1 && mineOwn[0] === 'Literary' && theirs.length) ? mineOwn : theirs
-  const genres = b.mine.genres ?? (story && !found.length ? ['Literary' as const] : found)
+  const genres = b.mine.genres ?? (found.length ? found : story ? (filed ? ['Literary' as const] : blurb!.genres) : !type || WHOLE.has(type) ? [] : blurb?.genres ?? [])
   return { type, genres: [...genres].sort((x, y) => GENRES.indexOf(x) - GENRES.indexOf(y)), mine }
 }
 

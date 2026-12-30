@@ -3,10 +3,11 @@ import { CheckCheck, ClipboardCopy, Disc3, FolderInput, Hourglass, Plus, Shoppin
 import { useNotes } from '../app/state'
 import { usePhone } from '../app/usePhone'
 import { useWeighed } from '../app/weighed'
+import { HandOver, Stations, Working } from '../../collection/Checks'
 import { copyText, Panel } from '../components/bits'
 import { DrawnSleeve } from '../components/drawn'
 import { Sleeve } from '../components/Sleeve'
-import { Leds, ReadButton } from '../components/Status'
+import { ReadButton } from '../components/Status'
 import { TodoForm } from '../components/TodoForm'
 import type { Todo } from '../domain'
 import { BY_HAND } from '../lib/answers'
@@ -36,8 +37,8 @@ export function Todos() {
   const row = (t: Todo, acts: React.ReactNode) => {
     const a = albumOf.get(t.id)
     return (
-      <li key={t.id} className={styles.row}>
-        <button type="button" className={styles.rowMain} onClick={() => setForm(t)}>
+      <li key={t.id} className={styles.job}>
+        <button type="button" className={styles.jobMain} onClick={() => setForm(t)}>
           {t.kind !== 'ask' && (a ? <Sleeve album={a} /> : <span className={styles.sleeve}><DrawnSleeve artist={t.artist} title={t.title} /></span>)}
           <span>
             <small>{KIND[t.kind].label}{t.kind === 'add' && t.category && !t.folder && `, in ${t.category}`}</small>
@@ -57,7 +58,7 @@ export function Todos() {
   const finish = (t: Todo) => <button type="button" className={styles.small} onClick={() => change(t, { state: 'done', doneOn: today, result: t.kind === 'ask' ? 'Asked' : BY_HAND, said: undefined }, 'Done')}>Mark as done</button>
   const stations = [
     { to: 'refused', label: 'Couldn’t do', n: refused.length, needs: true }, { to: 'looking', label: 'To find', n: looking.length }, { to: 'ready', label: 'Ready', n: ready.length },
-    ...(unseen.length ? [{ to: 'unseen', label: 'To check', n: unseen.length }] : []), { to: 'done', label: 'Done', n: done.length },
+    ...(unseen.length ? [{ to: 'unseen', label: 'To check', n: unseen.length }] : []), { to: 'done', label: 'Done', n: done.length, last: true },
   ].filter((s) => s.n || !s.needs)
   return (
     <>
@@ -65,15 +66,13 @@ export function Todos() {
         <h1 className={styles.title}>To do</h1>
         <button type="button" className={styles.plain} onClick={() => setForm(blank())}><Plus size={18} aria-hidden /> Add a job</button>
       </div>
-      <ol className={styles.path_} aria-label="Where the jobs are">
-        {stations.map((s) => <li key={s.to} data-needs={s.needs || undefined} data-empty={!s.n || undefined}><button type="button" disabled={!s.n && s.to === 'done'} onClick={() => document.getElementById(s.to)?.closest('section')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><b>{s.n}</b><span>{s.label}</span></button></li>)}
-      </ol>
-      {work && <div className={styles.notice} role="status"><Disc3 size={18} data-turning aria-hidden /> <span>The skill is working: {work.done} of {plural(work.total, 'job')} done.</span><Leds part={work.total ? work.done / work.total : 0} /></div>}
+      <Stations of={stations} />
+      {work && <Working work={work} sign={<Disc3 size={18} data-turning aria-hidden />} />}
       {undecided.length > 0 && <p className={styles.notice}><FolderInput size={18} aria-hidden /> <span>{undecided.length === 1 ? `${undecided[0].a.title || 'Something new'} is in your Music folder, waiting for your OK.` : `${undecided.length} new albums in your Music folder are waiting for your OK.`}</span> <a href="#/new">Have a look</a></p>}
 
       {refused.length > 0 && (
         <Panel title="Couldn’t be done" icon={TriangleAlert} tone="needs" count={refused.length} id="refused">
-          <ul className={styles.rows}>{refused.map((t) => row(t, needsFiles(t.kind) && t.said!.how === 'files'
+          <ul className={styles.jobs}>{refused.map((t) => row(t, needsFiles(t.kind) && t.said!.how === 'files'
             ? <button type="button" className={styles.small} onClick={() => change(t, { state: 'looking', source: '', said: undefined, detail: t.detail }, 'Back on the shopping list')}>Look for other files</button>
             : <button type="button" className={styles.small} onClick={() => change(t, { said: undefined }, 'Ready for the skill again')}>Try it again</button>))}</ul>
           <p className={styles.quiet}>They’re left out of the message until you decide. {refused.some((t) => t.said!.how === 'files') && !phone && 'If better files arrive in your Music folder, they’re matched up for you.'}</p>
@@ -83,21 +82,19 @@ export function Todos() {
       <Panel title="Ready for the skill" icon={ClipboardCopy} tone="main" count={ready.length} id="ready">
         {ready.length ? (
           <>
-            <ul className={styles.rows}>{ready.map((t) => row(t, finish(t)))}</ul>
-            <div className={styles.handover}>
-              <button type="button" className={styles.main} onClick={() => void copy(brief(lib.todos, there === 'away'), there === 'away' ? 'Copied. The player isn’t connected: connect it before you paste this to Claude.' : 'Copied. Paste it to Claude, with the player connected.').then(setCopied)}><ClipboardCopy size={18} aria-hidden /> Copy for the skill</button>
-              <p className={styles.quiet}>{!copied ? 'This copies one message with all of it. Paste it to Claude, and the skill does the rest.'
+            <ul className={styles.jobs}>{ready.map((t) => row(t, finish(t)))}</ul>
+            <HandOver copy={() => void copy(brief(lib.todos, there === 'away'), there === 'away' ? 'Copied. The player isn’t connected: connect it before you paste this to Claude.' : 'Copied. Paste it to Claude, with the player connected.').then(setCopied)} after={copied && <ReadButton main={false} />}>
+              {!copied ? 'This copies one message with all of it. Paste it to Claude, and the skill does the rest.'
                 : folder?.state === 'here' ? 'Paste it to Claude where the music-library skill is. Keep this open and you’ll see here how it goes.'
-                  : 'Paste it to Claude where the music-library skill is. When it’s finished, read the player and the done ones are ticked off.'}</p>
-              {copied && <ReadButton main={false} />}
-            </div>
+                  : 'Paste it to Claude where the music-library skill is. When it’s finished, read the player and the done ones are ticked off.'}
+            </HandOver>
           </>
         ) : <p className={styles.quiet}>Nothing yet. When you have the files for something, or want an album removed, it shows up here.</p>}
       </Panel>
 
       {unseen.length > 0 && (
         <Panel title="Done, but not checked yet" icon={Hourglass} count={unseen.length} id="unseen">
-          <ul className={styles.rows}>{unseen.map((t) => row(t, null))}</ul>
+          <ul className={styles.jobs}>{unseen.map((t) => row(t, null))}</ul>
           <p className={styles.quiet}>Read the player to make sure. If it all went well, they’re ticked off.</p>
           <div className={styles.actions}><ReadButton main={false} /></div>
         </Panel>
@@ -106,7 +103,7 @@ export function Todos() {
       <Panel title="To find" icon={ShoppingBag} count={looking.length} id="looking">
         {looking.length ? (
           <>
-            <ul className={styles.rows}>{looking.map((t) => row(t, <button type="button" className={styles.small} onClick={() => change(t, { state: 'ready' }, 'Ready for the skill')}>I have the files</button>))}</ul>
+            <ul className={styles.jobs}>{looking.map((t) => row(t, <button type="button" className={styles.small} onClick={() => change(t, { state: 'ready' }, 'Ready for the skill')}>I have the files</button>))}</ul>
             <div className={styles.actions}><button type="button" className={styles.link} onClick={() => void copy(shoppingList(lib.todos), `${plural(looking.length, 'album')} copied as a shopping list`)}>Copy as a shopping list</button></div>
             {folder?.state === 'here' && <p className={styles.quiet}>Put the files in your Music folder and they’re matched up for you.</p>}
           </>

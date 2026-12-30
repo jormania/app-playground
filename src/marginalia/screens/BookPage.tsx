@@ -1,7 +1,7 @@
 import { PageHead } from '../../collection/bits'
-import { useEffect, useRef, useState } from 'react'
-import { Clock, AlignLeft, BookCheck, Bookmark, BookmarkPlus, BookOpen, BookX, CalendarDays, Copy, LibraryBig, Lightbulb, PencilLine, Unplug } from 'lucide-react'
-import { ChoiceChips, Field, Modal, ModalFooter, SelectField, SettingsToggle } from '../../ds'
+import { Checklist, Sticker } from '../../collection/Checks'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Clock, AlignLeft, ClipboardList, BookCheck, Bookmark, BookmarkPlus, BookOpen, BookX, CalendarDays, Copy, LibraryBig, Lightbulb, PencilLine, TriangleAlert, Unplug } from 'lucide-react'
 import { Dictated } from '../../shared/Dictated'
 import { copyRich } from '../../shared/share'
 import { dayWords, hours, plural } from '../../shared/words'
@@ -10,11 +10,14 @@ import { More, Section, VerdictPicker } from '../components/bits'
 import { Held } from '../components/Bookshelf'
 import { Facts, type Fact } from '../components/BookRow'
 import { Cover } from '../components/Cover'
+import { EditDetails } from '../components/EditDetails'
+import { FixForm } from '../components/FixForm'
 import { InCalibre } from '../components/InCalibre'
 import { ForeEdge } from '../components/ForeEdge'
 import { Beginning, Knowing } from '../components/LookInside'
 import { Passage } from '../components/Passage'
-import { GENRES, TYPES, type Book, type Genre, type Note, type Type } from '../domain'
+import type { Book, Note } from '../domain'
+import { around, asked, checklist, HERE, TROUBLE } from '../lib/checks'
 import { isSure, kindOf, whenOf, whenWords, yearWords } from '../lib/kinds'
 import { knowingOf, languageName, ratingWords, worthKnowing } from '../lib/choose'
 import { genreName, leftAlone } from '../lib/insights'
@@ -23,8 +26,14 @@ import { inBookOrder, onPile, pagesOf, paceOf, roundTime, secsFor, statusOf, tic
 import styles from '../styles'
 
 export function BookPage({ book: b, back, beside, step, open, browse }: { book: Book; back: () => void; beside: { at: number; of: number; before?: string; after?: string } | null; step: (id: string) => void; open: (id: string) => void; browse: (f: Partial<Filter>) => void }) {
-  const { lib, today, say, forget, forgetNotes, ask, toast, lookUp, looking, showing } = useLibrary()
+  const { lib, today, say, fine, forget, forgetNotes, ask, toast, lookUp, looking, showing } = useLibrary()
   const [editing, setEditing] = useState(false)
+  const [asking, setAsking] = useState(false)
+  const among = useMemo(() => around(lib.books, showing === 'mine'), [lib.books, showing])
+  const checks = b.gone ? [] : checklist(b, among)
+  const wrong = checks.filter((c) => c.state !== 'ok' && !c.fine)
+  const listed = b.mine.fix && !b.mine.fix.done
+  const list = <button type="button" className={wrong.length ? styles.plain : styles.link} onClick={() => setAsking(true)}>{listed ? 'Change the job' : wrong.length ? <><ClipboardList size={18} aria-hidden /> Put it on the to-do list</> : 'Something else wrong with this book?'}</button>
   const notes = inBookOrder(lib.notes.filter((n) => n.book === b.id))
   const lost = notes.filter((n) => n.gone && !b.gone)
   const [k, w, status, pages, pace] = [kindOf(b), whenOf(b), statusOf(b), pagesOf(b), paceOf(lib.books)]
@@ -64,6 +73,7 @@ export function BookPage({ book: b, back, beside, step, open, browse }: { book: 
             <button type="button" data-edit="" onClick={() => setEditing(true)}>Edit details</button>
           </p>
           <div className={styles.bookState}><Facts of={state} /></div>
+          {wrong.length > 0 && <p className={styles.stickers}>{wrong.map((c) => <Sticker key={c.id} state={TROUBLE[c.id].state}>{TROUBLE[c.id].filter}</Sticker>)}</p>}
           {(notes.length > 0 || status === 'reading' || !!b.chapters?.length) && <ForeEdge book={b} notes={notes} to={to} />}
           <div className={styles.bookSay}>
             {status !== 'unread' && <VerdictPicker book={b} />}
@@ -72,6 +82,18 @@ export function BookPage({ book: b, back, beside, step, open, browse }: { book: 
           <Mine key={b.id} b={b} save={(note) => say(b.id, { note: note || undefined })} />
         </div>
       </article>
+      {(wrong.length > 0 || listed) && (
+        <Section title={wrong.length ? 'What needs a look' : 'On your to-do list'} icon={wrong.length ? TriangleAlert : ClipboardList} tone={wrong.length ? 'needs' : undefined}>
+          {wrong.length > 0 && <Checklist checks={checks} action={(c) => (c.state === 'ok' ? null : (
+            <span className={styles.acts}>
+              {!c.fine && HERE.has(c.id) && <button type="button" className={styles.small} onClick={() => setEditing(true)}>Fill it in</button>}
+              <button type="button" className={styles.link} onClick={() => fine(b, [c.id], !c.fine)}>{c.fine ? 'Warn me again' : 'It’s fine, don’t warn me'}</button>
+            </span>
+          ))} />}
+          {listed && <p className={styles.quiet}>{b.mine.fix!.said && b.mine.fix!.said.how !== 'done' ? `The skill couldn’t do it: ${b.mine.fix!.said.text || 'it didn’t say why.'}` : wrong.length && !wrong.some((c) => asked(b, c.id)) ? 'Something else about it is on your to-do list.' : 'It’s on your to-do list, for the skill to put right.'} <a href="#/todo">See the list</a></p>}
+          <div className={styles.actions}>{list}</div>
+        </Section>
+      )}
       {notes.length > 0 && (
         <Section title={plural(notes.length, 'note')} icon={PencilLine} side={<button type="button" className={styles.small} onClick={async () => { const { plain, html } = manyNotes(lib, notes); toast((await copyRich(plain, html)) ? `${plural(notes.length, 'note')} copied` : { message: 'Your browser didn’t allow copying.', tone: 'danger' }) }}><Copy size={15} aria-hidden /> {notes.length === 1 ? 'Copy it' : `Copy these ${notes.length}`}</button>}>
           {lost.length > 0 && <p className={styles.notice}>{lost.length === notes.length && lost.length > 1 ? 'These notes are' : `${plural(lost.length, 'note')} ${lost.length === 1 ? 'is' : 'are'}`} no longer on the Kobo. That can happen when you send a book to it again, so the app keeps them for you. <button type="button" className={styles.link} onClick={async () => { if (lost.length < 4 || await ask({ title: `Forget ${plural(lost.length, 'note')}?`, message: 'This is the only copy: they’re no longer on the Kobo.', yes: 'Forget them', danger: true })) forgetNotes(lost) }}>Forget {lost.length === 1 ? 'it' : 'them'}</button></p>}
@@ -98,12 +120,14 @@ export function BookPage({ book: b, back, beside, step, open, browse }: { book: 
         {!b.gone && <p><InCalibre book={b} className={styles.go} /></p>}
         {b.asked?.key && showing === 'mine' ? <a className={styles.go} href={`https://openlibrary.org${b.asked.key}`} target="_blank" rel="noopener noreferrer">See it on Open Library</a>
           : showing === 'mine' && b.author && <button type="button" className={styles.link} disabled={!!looking} onClick={() => void lookUp([b])}>{looking ? 'Looking it up…' : b.asked ? 'Look it up again on Open Library' : 'Look it up on Open Library'}</button>}
+        {!wrong.length && checks.length > 0 && <div className={styles.aside}><h3>Its check-up</h3><Checklist checks={checks} action={(c) => (c.fine ? <button type="button" className={styles.link} onClick={() => fine(b, [c.id], false)}>Warn me again</button> : null)} />{!listed && <p>{list}</p>}</div>}
         {status !== 'unread' && b.begins && <div className={styles.aside}><h3>How it begins</h3><Beginning text={b.begins} /></div>}
       </More>
       {more.length > 0 && <Section title={b.series ? b.series : `More by ${b.author.split(', ')[0]}`} icon={LibraryBig}><Row books={more} open={open} /></Section>}
       {byAuthor.length > 0 && <Section title={`More by ${b.author.split(', ')[0]}`} icon={LibraryBig}><Row books={byAuthor} open={open} /></Section>}
       {b.gone && <div className={styles.offer}><button type="button" className={styles.small} onClick={() => { back(); forget(b) }}>Forget this book</button><p>It’s no longer on the Kobo.{notes.length > 0 && ` Forgetting it removes its ${plural(notes.length, 'note')} too.`}</p></div>}
-      {editing && <Edit b={b} close={() => setEditing(false)} />}
+      {editing && <EditDetails b={b} close={() => setEditing(false)} />}
+      {asking && <FixForm book={b} close={() => setAsking(false)} />}
     </>
   )
 }
@@ -128,38 +152,5 @@ function Mine({ b, save }: { b: Book; save: (t: string) => void }) {
       <label htmlFor="mine">Your thoughts on it</label>
       <Dictated value={text} onChange={setText} label="Dictate your thoughts"><textarea id="mine" rows={text.length > 160 ? 5 : 2} value={text} onChange={(e) => setText(e.target.value)} placeholder="What stayed with you? Who would you give it to?" /></Dictated>
     </div>
-  )
-}
-function Edit({ b, close }: { b: Book; close: () => void }) {
-  const { lib, say, toast } = useLibrary()
-  const others = b.author ? lib.books.filter((x) => x.id !== b.id && x.author === b.author) : []
-  const [all, setAll] = useState(false)
-  const auto = { k: kindOf({ ...b, mine: {} }), w: whenOf({ ...b, mine: {} }) }
-  const [type, setType] = useState<Type | ''>(kindOf(b).type ?? '')
-  const [genres, setGenres] = useState<Genre[]>(kindOf(b).genres)
-  const w = whenOf(b)
-  const [year, setYear] = useState(w?.year !== undefined && isSure(w) ? String(w.year) : '')
-  const [status, setStatus] = useState<'' | 'finished' | 'dropped'>(b.mine.status ?? '')
-  const bad = !!year && !/^-?\d{1,4}$/.test(year.trim())
-  const save = () => {
-    if (bad) return
-    const y = year.trim() ? Number(year) : undefined
-    const same = [...genres].sort().join() === [...auto.k.genres].sort().join()
-    // What agrees with the app's own reckoning isn't a decision: it can still get better by itself.
-    say(b.id, { type: type && type !== auto.k.type ? type : undefined, genres: same ? undefined : genres, year: y !== undefined && !(isSure(auto.w) && auto.w!.year === y) ? y : undefined, status: status || undefined })
-    if (all) { for (const x of others) say(x.id, { type: type || undefined, genres }); toast(`Updated ${plural(others.length + 1, 'book')} by ${b.author}`) }
-    close()
-  }
-  return (
-    <Modal open onClose={close} title="Edit details">
-      <div className={styles.form}>
-        <SelectField label="Form" value={type} onChange={(e) => setType(e.target.value as Type | '')}><option value="">Not sorted yet</option>{TYPES.map((t) => <option key={t}>{t}</option>)}</SelectField>
-        <div><p className={styles.formLabel}>Genres</p><ChoiceChips mode="many" label="Genres" value={genres} onChange={(g) => setGenres(g.slice(-4))} options={GENRES.map((g) => ({ value: g, label: genreName(g) }))} /></div>
-        {others.length > 0 && <SettingsToggle label={`Use the same for ${others.length === 1 ? 'the other book' : `the other ${others.length} books`} by ${b.author.split(', ')[0]}`} hint="Copies the form and the genres." checked={all} onChange={(e) => setAll(e.target.checked)} />}
-        <Field label="Year it was written" inputMode="numeric" value={year} onChange={(e) => setYear(e.target.value)} hint={b.editionYear ? `The file says ${b.editionYear}, but that may only be this edition. For BC, add a minus: -720.` : 'For BC, add a minus: -720.'} error={bad ? 'Use digits, like 1927 or -720.' : undefined} />
-        {b.status !== 'finished' && <SelectField label="Your progress" hint="The Kobo only knows about reading you do on it." value={status} onChange={(e) => setStatus(e.target.value as typeof status)}><option value="">What the Kobo says</option><option value="finished">Finished it elsewhere</option><option value="dropped">Gave up on it</option></SelectField>}
-      </div>
-      <ModalFooter onCancel={close} onSave={save} saveLabel="Save" />
-    </Modal>
   )
 }

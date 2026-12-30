@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties } from 'react'
-import { ArrowRight, BookOpen, Library, Quote, Shuffle, Sparkles, Tablet } from 'lucide-react'
+import { ArrowRight, BookOpen, ClipboardCopy, Library, Quote, Shuffle, Sparkles, Tablet } from 'lucide-react'
 import { SearchFor } from '../../collection/bits'
 import { Start as First } from '../../collection/Start'
 import { BackupReminder } from '../../shared/BackupReminder'
@@ -16,9 +16,11 @@ import { LookUp } from '../components/LookUp'
 import { OpenBook } from '../components/OpenBook'
 import { Passage } from '../components/Passage'
 import { WhatsNew } from '../components/WhatsNew'
-import type { Book } from '../domain'
+import type { Book, Trouble } from '../domain'
 import { another } from '../lib/again'
-import { howMany, needsALook } from '../lib/care'
+import { NeedsALook } from '../../collection/Checks'
+import { findings, TROUBLE } from '../lib/checks'
+import { jobsIn } from '../lib/fixes'
 import { doneBy, rateOf } from '../lib/insights'
 import { dayOf } from '../lib/merge'
 import { latest, spanWords } from '../lib/recap'
@@ -55,8 +57,8 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
   const unread = books.filter((b) => statusOf(b) === 'unread').length
   const nearest = now.map((b) => ({ b, secs: secsFor(b, pace.wpm, true) })).filter((x) => x.secs !== undefined).sort((a, b) => a.secs! - b.secs!)[0]
   const news = latest(lib)
-  // Only where the Kobo is read: what you called fine isn't known on another device.
-  const care = lib.reading ? howMany(needsALook(lib, showing === 'mine').filter((f) => f.trouble !== 'sort')) : 0
+  const found = findings(lib, showing === 'mine', false)
+  const [refused, ready] = [jobsIn(lib, 'refused').length, jobsIn(lib, 'ready').length]
   const [passage, more] = [another(passages, today, turn), another(passages, today, turn + 1)]
   const when = lib.elsewhere && lib.elsewhere.at > (lib.reading?.at ?? '') ? lib.elsewhere.at : lib.reading?.at
   const search = <SearchFor words="A book, an author, a subject" search={(query) => browse({ query })} />
@@ -94,10 +96,20 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
             {more && more.id !== passage.id && <div className={styles.actions}><button type="button" className={styles.small} onClick={() => setTurn(turn + 1)}><Shuffle size={16} aria-hidden /> Show another</button></div>}
           </Section>
         )}
+        {found.length > 0 && (
+          <NeedsALook found={found.map((f) => ({ id: f.trouble, n: f.books.length, state: TROUBLE[f.trouble].state, name: TROUBLE[f.trouble].filter, what: TROUBLE[f.trouble].what }))} go={(id) => browse({ trouble: id as Trouble })}>
+            <p className={styles.center}><a className={styles.go} href="#/todo">Put them right <ArrowRight size={16} aria-hidden /></a></p>
+          </NeedsALook>
+        )}
+        {refused + ready > 0 && (
+          <Section title="For the skill" icon={ClipboardCopy} count={refused + ready}>
+            <p className={styles.quiet}>{[ready && `${plural(ready, 'job')} ${ready === 1 ? 'is' : 'are'} ready to hand over.`, refused && `${plural(refused, 'job')} couldn’t be done, and ${refused === 1 ? 'waits' : 'wait'} for your word.`].filter(Boolean).join(' ')}</p>
+            <p><a className={styles.go} href="#/todo">Your to-do list <ArrowRight size={16} aria-hidden /></a></p>
+          </Section>
+        )}
         <Section title="The Kobo" icon={Tablet}>
           <p className={styles.quiet}>{when ? `Updated ${dayWords(dayOf(new Date(when)), today)} from your ${lib.reading?.at === when ? lib.reading.device : 'Kobo'}.` : 'Not read yet.'}{!online && ' You’re offline.'} {showing === 'mine' && (connected(settings) ? sync.state === 'idle' && 'It’s all saved in Notion.' : <>Your library is only on this device. <a href="#/settings">Connect Notion</a> to see it on your phone too.</>)}</p>
           {phone && showing === 'mine' ? <p className={styles.quiet}>It’s read on your computer. What’s new there shows up here.</p> : <div className={styles.actions}><ReadButton main={!phone} /></div>}
-          {care > 0 && <p><a className={styles.go} href="#/care">{care} {care === 1 ? 'book needs' : 'books need'} a look <ArrowRight size={16} aria-hidden /></a></p>}
           {there === 'away' && !reading && !phone && <p className={styles.quiet}>It isn’t plugged in right now.</p>}
         </Section>
       </div>

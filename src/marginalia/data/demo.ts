@@ -102,6 +102,61 @@ const MARKED: [string, number, string, string, 0 | 1 | 2 | 3, number][] = [
   ['On the Origin of Species', 0.998, 'From so simple a beginning endless forms most beautiful and most wonderful have been, and are being, evolved.', '', 0, 660],
   ['Frankenstein', 0.86, 'Beware; for I am fearless, and therefore powerful.', '', 0, 700],
 ]
+/** A line on each of the others, for the page of the book. Two have none, as on anybody's Kobo. */
+const ABOUT: Record<string, string> = {
+  'Meditations': 'What a Roman emperor told himself in the evenings, on campaign, with no reader in mind.',
+  'Middlemarch': 'A provincial town, two unhappy marriages, and what is left of great plans once life has had its way.',
+  'Pride and Prejudice': 'Five daughters, no fortune, and a rich man who makes the worst possible first impression.',
+  'Dubliners': 'Fifteen stories of one city, from childhood to a snowfall that covers everybody.',
+  'Heart of Darkness': 'A steamer goes up the Congo to bring back an agent the company no longer understands.',
+  'Three Men in a Boat': 'Three idle friends and a dog row up the Thames for their health, badly.',
+  'The Souls of Black Folk': 'Fourteen essays on what it is to be Black in America a generation after slavery.',
+  'Alice’s Adventures in Wonderland': 'A girl follows a rabbit down a hole, to a place where nobody lets logic rest.',
+  'Dracula': 'Letters and diaries piece together what came ashore from a wrecked ship at Whitby.',
+  'Frankenstein': 'A student makes a living creature, runs from it, and is followed for the rest of his life.',
+  'The Time Machine': 'An inventor returns late to his own dinner and tells his guests about the year 802,701.',
+  'The War of the Worlds': 'Cylinders fall on Surrey, and the greatest empire on earth learns what it is to be invaded.',
+  'Crime and Punishment': 'A poor student kills a pawnbroker to prove a theory, and can’t live with the proof.',
+  'The Brothers Karamazov': 'A father is murdered, and each of his sons has wished for it in his own way.',
+  'War and Peace': 'Five families through Napoleon’s wars, from the drawing rooms to the retreat from Moscow.',
+  'The Death of Ivan Ilyich': 'A judge who has lived as one should is dying, and nobody will say so.',
+  'Jane Eyre': 'A governess with a will of her own, a master with a secret, and a laugh from the attic.',
+  'Wuthering Heights': 'Two houses on the moors, and a love that ruins both for a generation.',
+  'Treasure Island': 'A map in a dead man’s chest, a ship’s cook with one leg, and a boy who hears too much from an apple barrel.',
+  'A Study in Scarlet': 'Watson looks for cheap lodgings and finds Sherlock Holmes, and a body with a word in blood above it.',
+  'The Sign of the Four': 'A pearl a year in the post, a stolen treasure from Agra, and a chase down the Thames.',
+  'The Adventures of Sherlock Holmes': 'Twelve cases, from a scandal in Bohemia to a league for red-headed men.',
+  'The Trial': 'Josef K. is arrested one morning and never finds out for what.',
+  'Metamorphosis': 'Gregor Samsa wakes up as an insect and worries that he will be late for work.',
+  'Mrs Dalloway': 'One day in June, a party in the evening, and a man in the park for whom the war isn’t over.',
+  'To the Lighthouse': 'A family means to row out to a lighthouse, and ten years pass before anyone does.',
+  'On the Origin of Species': 'The long argument that made every living thing a cousin of every other.',
+  'The Voyage of the Beagle': 'Five years around the world with a young naturalist who is seasick and curious about everything.',
+  'Letters from a Stoic': 'An old statesman writes to a friend about time, crowds, grief and how to be ready to go.',
+  'The Odyssey': 'Ten years after the war, one man is still trying to get home, and his house is full of suitors.',
+  'The Iliad': 'A few weeks in the last year of a siege, and what one man’s anger costs everybody.',
+  'The Symposium': 'After dinner the guests take turns to praise love, until Socrates and then a drunk upset the order.',
+  'The Pillow Book': 'A lady at the Japanese court makes lists: elegant things, hateful things, things that quicken the heart.',
+  'Inferno': 'Lost in a dark wood at midlife, a poet is led down through the nine circles of hell.',
+  'Hamlet': 'A prince is told by his father’s ghost who murdered him, and puts off doing anything about it.',
+  'Candide': 'A young man brought up to believe that all is for the best sees rather a lot of the world.',
+  'Robinson Crusoe': 'Twenty-eight years on an island, told by a man who counts everything he has.',
+  'Leaves of Grass': 'One long song of himself and everybody else, rewritten for the whole of a life.',
+  'Poems': 'Short, sudden verses found in a drawer, on bees, death and the light on winter afternoons.',
+  'Invisible Cities': 'Marco Polo describes fifty-five cities to Kublai Khan, who begins to suspect they are one.',
+  'Solaris': 'A psychologist arrives at a station above a living ocean and is met by his dead wife.',
+  'His Master’s Voice': 'Scientists in the desert try to read a message from the stars, and find mostly themselves.',
+  'If This Is a Man': 'A chemist from Turin sets down his year in Auschwitz, exactly and without raising his voice.',
+  'Noaptea de Sânziene': 'A man meets a woman in a wood near Bucharest on midsummer night, and waits twelve years for the next one.',
+  'Cloud Atlas': 'Six lives over several centuries, each found and read by the next.',
+  'Piranesi': 'He lives in a house of endless halls and statues, with tides in the lower rooms, and writes it all down.',
+  'Sapiens': 'How one kind of ape came to run the planet, by believing the same stories.',
+  'Why We Sleep': 'What happens to body and mind in the third of life we don’t remember, and what it costs to cut it short.',
+  'A Distant Neighborhood': 'A businessman takes the wrong train, and wakes up at fourteen, months before his father left.',
+  'Solanin': 'Two years out of college, a couple in Tokyo quits being sensible and goes back to the band.',
+}
+/** What Open Library would say of the newer ones, whose file has only the edition's year. Two it doesn't know. */
+const WRITTEN: Record<string, number> = { 'A Distant Neighborhood': 1998, 'Cloud Atlas': 2004, Piranesi: 2020, Sapiens: 2011, Solanin: 2005, 'The Walking Man': 1992, Dracula: 1897 }
 /** When each of the four readings was, in days ago. */
 const READ_AT = [41, 12, 4, 0]
 /** What the example reader's Kobo shows at one of the four readings. */
@@ -118,7 +173,7 @@ export function demoKobo(step: 0 | 1 | 2 | 3, now: Date): KoboLibrary {
     const here = at > 0 && at < 100 ? chapters.filter((c) => c.at! <= at / 100).at(-1) : undefined
     return [{
       id: id(r), title: r.t, author: r.a, series: r.s?.[0], seriesNo: r.s?.[1], format: r.pages ? 'Comic' : 'EPUB', status: at === 100 ? 'finished' : at > 0 ? 'reading' : 'unread', percent: at, secsRead: Math.round(((r.k ? r.k * 1000 / 242 : r.pages! / 3.4) * 60 * at) / 100 * (0.88 + (i % 7) * 0.04)),
-      bookmark: here?.file, added: ago(r.in), started: last && ago(r.in - Math.round(r.in * 0.2)), finished: at === 100 ? last : undefined, lastRead: last, shelves: r.shelf ? [r.shelf] : [], chapters, about: r.about && plainText(r.about), language: r.lang ?? 'en',
+      bookmark: here?.file, added: ago(r.in), started: last && ago(r.in - Math.round(r.in * 0.2)), finished: at === 100 ? last : undefined, lastRead: last, shelves: r.shelf ? [r.shelf] : [], chapters, about: r.about ? plainText(r.about) : ABOUT[r.t], language: r.lang ?? 'en',
     }]
   })
   const notes = MARKED.flatMap(([t, at, text, said, from, days], n): KoboNote[] => {
@@ -176,7 +231,7 @@ export function buildDemo(now: Date): Library {
   return {
     ...lib,
     wants: WANTS.map(([title, author, why, ago], n) => ({ id: `demo-want-${n}`, title, author, why, on: dayOf(new Date(now.getTime() - ago * DAY)) })),
-    books: lib.books.map((b) => ({ ...b, mine: { ...mine.get(`${b.title}|${b.author}`) }, unsent: undefined, ...(b.author ? { asked: { on: day, key: '/works/demo' } } : {}) })),
+    books: lib.books.map((b) => ({ ...b, mine: { ...mine.get(`${b.title}|${b.author}`) }, unsent: undefined, ...(b.author ? { asked: { on: day, key: '/works/demo', ...(WRITTEN[b.title] ? { year: WRITTEN[b.title] } : {}) } } : {}) })),
     notes: lib.notes.map((n) => ({ ...n, unsent: undefined, ...(/true places|unvisited tombs|live deliberately/.test(n.text) ? { star: true as const } : {}) })),
   }
 }

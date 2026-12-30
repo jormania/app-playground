@@ -5,19 +5,22 @@ import { FilterBar } from '../../shared/FilterBar'
 import { Finding, Found } from '../../shared/Found'
 import { plural } from '../../shared/words'
 import { useLibrary } from '../app/state'
-import { howMany, needsALook } from '../lib/care'
+import { Sticker } from '../../collection/Checks'
+import { openIn, TROUBLE } from '../lib/checks'
 import { BookCard, standing } from '../components/BookCard'
 import { Cover } from '../components/Cover'
 import { Bookcase } from '../components/Shelf'
-import { GENRES, PERIODS, TYPES, type Book, type Status } from '../domain'
+import { GENRES, PERIODS, TROUBLES, TYPES, type Book, type Status } from '../domain'
 import { genreName } from '../lib/insights'
 import { kindOf, periodFor, whenOf, whenWords } from '../lib/kinds'
-import { find, foundIn, isFiltered, NO_FILTER, pagesOf, SORTS, STATUS_NAME, statusOf, twiceOver, type Filter, type Sort } from '../lib/shelf'
+import { find, foundIn, isFiltered, NO_FILTER, pagesOf, SORTS, STATUS_NAME, statusOf, type Filter, type Sort } from '../lib/shelf'
 import styles from '../styles'
 
 export type Layout = 'covers' | 'spines' | 'lines'
 const LAYOUTS = [{ id: 'covers', name: 'Covers', icon: LayoutGrid }, { id: 'spines', name: 'Spines', icon: BookMarked }, { id: 'lines', name: 'List', icon: List }] as const
-const ONLY: Record<Exclude<Filter['only'], ''>, string> = { marked: 'Books with notes', loved: 'Books you loved', next: 'Your pile', unsorted: 'Not sorted yet', undated: 'Date unknown', twice: 'Duplicates' }
+const ONLY: Record<Exclude<Filter['only'], ''>, string> = { marked: 'Books with notes', loved: 'Books you loved', next: 'Your pile', unsorted: 'Not sorted yet', undated: 'Date unknown' }
+/** What another page leads to, and not a choice here: *Needs a look* has them. */
+const LED = new Set<Filter['only']>(['unsorted', 'undated'])
 
 /** By year, the shelf has its periods; in any other order it is one. */
 const stretches = (books: Book[], sort: Sort): [string, Book[]][] => {
@@ -29,18 +32,16 @@ const stretches = (books: Book[], sort: Sort): [string, Book[]][] => {
 
 export function Books({ filter, setFilter, layout, setLayout, open }: { filter: Filter; setFilter: (f: Filter) => void; layout: Layout; setLayout: (l: Layout) => void; open: (id: string) => void }) {
   const { lib, showing } = useLibrary()
-  const books = useMemo(() => find(lib, filter), [lib, filter])
-  // Only where the Kobo is read: what you called fine isn't known on another device.
-  const looks = useMemo(() => (lib.reading ? needsALook(lib, showing === 'mine') : []), [lib, showing])
-  // A book that is only not sorted yet has nothing wrong with it, so it isn't in the number.
-  const care = howMany(looks.filter((f) => f.trouble !== 'sort'))
+  const books = useMemo(() => find(lib, filter, showing === 'mine'), [lib, filter, showing])
+  const open_ = useMemo(() => openIn(lib.books, showing === 'mine'), [lib.books, showing])
+  const looks = [...open_.values()].filter((t) => t.length).length
+  const troubles = TROUBLES.filter((t) => filter.trouble === t || [...open_.values()].some((x) => x.includes(t)))
   const set = (p: Partial<Filter>) => setFilter({ ...filter, ...p })
   const here = lib.books.filter((b) => !b.gone)
   const shelves = [...new Set(here.flatMap((b) => b.shelves))].sort()
   const left = lib.books.length - here.length
-  const twice = twiceOver(lib.books).size
   const used = <T extends string>(all: readonly T[], of: (b: (typeof here)[number]) => T[]) => { const s = new Set(here.flatMap(of)); return all.filter((x) => s.has(x)) }
-  const only = (Object.keys(ONLY) as (keyof typeof ONLY)[]).filter((o) => filter.only === o || (o === 'twice' ? twice > 0 : find(lib, { ...NO_FILTER, only: o }).length > 0))
+  const only = (Object.keys(ONLY) as (keyof typeof ONLY)[]).filter((o) => filter.only === o || (!LED.has(o) && find(lib, { ...NO_FILTER, only: o }).length > 0))
   const where = (b: Book) => { const w = foundIn(b, filter.query); return w?.startsWith('Series: ') ? undefined : w }
   const states = ([['', 'All'], ['reading', STATUS_NAME.reading], ['unread', STATUS_NAME.unread], ['finished', STATUS_NAME.finished], ['dropped', STATUS_NAME.dropped]] as [Status | '', string][]).filter(([s]) => s !== 'dropped' || filter.status === s || here.some((b) => statusOf(b) === s)).map(([value, label]) => ({ value, label }))
   return (
@@ -55,13 +56,14 @@ export function Books({ filter, setFilter, layout, setLayout, open }: { filter: 
           pick('Genre', filter.genre, used(GENRES, (b) => kindOf(b).genres), (genre) => set({ genre })),
           pick('Period', filter.period, used(PERIODS.map((p) => p.name), (b) => { const p = periodFor(b); return p ? [p] : [] }), (period) => set({ period })),
           pick('Collection', filter.shelf, shelves, (shelf) => set({ shelf })),
+          ...(troubles.length ? [{ key: 'trouble', label: 'Needs a look', value: filter.trouble, options: [{ value: 'any', label: 'Anything' }, ...troubles.map((t) => ({ value: t, label: TROUBLE[t].wrong }))], set: (v: string) => set({ trouble: v as Filter['trouble'] }) }] : []),
           ...only.map((o) => ({ key: o, label: ONLY[o], on: filter.only === o, set: (on: boolean) => set({ only: on ? o : '' }) })),
           ...(left > 0 || filter.left ? [{ key: 'left', label: 'No longer on the Kobo', on: filter.left, set: (on: boolean) => set({ left: on, status: '' }) }] : []),
         ]}
         sort={{ label: 'Order', value: filter.sort, set: (sort) => set({ sort: sort as Sort }), options: Object.entries(SORTS).map(([value, label]) => ({ value, label })) }}
         side={<ShowAs ways={LAYOUTS} value={layout} set={setLayout} />}
         found={plural(books.length, 'book')}
-        tools={lib.reading && !isFiltered(filter) && <>{looks.length > 0 && <a href="#/care">{care > 0 ? `${care} ${care === 1 ? 'needs' : 'need'} a look` : 'What needs a look'}</a>}<a href="#/calibre">What’s in Calibre</a></>}
+        tools={!isFiltered(filter) ? <>{looks > 0 && <a href="#/todo">{looks} {looks === 1 ? 'needs' : 'need'} a look</a>}{lib.reading && <a href="#/calibre">What’s in Calibre</a>}</> : filter.trouble && <a href="#/todo">Put them right</a>}
         clear={() => setFilter({ ...NO_FILTER, sort: filter.sort })}
       />
       <Finding query={filter.query}>
@@ -72,7 +74,7 @@ export function Books({ filter, setFilter, layout, setLayout, open }: { filter: 
         <ul className={styles.lines}>
           {books.map((b) => { const [k, p] = [kindOf(b), pagesOf(b)]; return (
             <li key={b.id}><button type="button" data-book={b.id} onClick={() => open(b.id)}>
-              <Cover book={b} /><span className={styles.lineMain}><b><Found>{b.title}</Found></b><span><Found>{`${b.author}${b.series ? `${b.author ? ' · ' : ''}${b.series}${b.seriesNo ? ` ${b.seriesNo}` : ''}` : ''}`}</Found></span>{where(b) && <span><Found>{where(b)!}</Found></span>}</span>
+              <Cover book={b} /><span className={styles.lineMain}><b><Found>{b.title}</Found></b><span><Found>{`${b.author}${b.series ? `${b.author ? ' · ' : ''}${b.series}${b.seriesNo ? ` ${b.seriesNo}` : ''}` : ''}`}</Found></span>{where(b) && <span><Found>{where(b)!}</Found></span>}{filter.trouble && <span className={styles.stickers}>{open_.get(b.id)!.map((t) => <Sticker key={t} state={TROUBLE[t].state}>{TROUBLE[t].filter}</Sticker>)}</span>}</span>
               <span className={styles.lineKind}>{[k.type, ...k.genres.slice(0, 2)].filter(Boolean).join(', ')}</span><span className={styles.lineWhen}>{whenWords(whenOf(b))}</span><span className={styles.linePages}>{p ? `${p} p.` : ''}</span><span className={styles.lineState} data-mine={b.mine.verdict ? '' : undefined}>{standing(b)}</span>
             </button></li>
           ) })}

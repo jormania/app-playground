@@ -1,4 +1,6 @@
 /** What Marginalia knows. A book as the Kobo has it, what the app worked out about it, and what you said of it. */
+import type { Said } from '../collection/checks'
+
 export const TYPES = ['Fiction', 'Short stories', 'Poetry', 'Drama', 'Essays', 'Memoir & letters', 'Non-fiction', 'Manga & comics'] as const
 export type Type = (typeof TYPES)[number]
 /** Closed, so that ten spellings of one thing count as one. Notion's options can't hold a comma, so none does. */
@@ -26,10 +28,16 @@ export interface Chapter { title: string; at: number; file?: string }
 /** What Open Library said of a book, on the day it was asked. Without a `key` it didn't know the book. */
 export interface Asked { on: string; key?: string; /** It answered, and doesn't know the book. Without this or a key, it may only have failed to answer (before 2026-12-31). */ unknown?: true; year?: number; subjects?: string[]; pages?: number; /** What its readers give it, out of 5, and how many of them. */ rating?: number; raters?: number }
 
-/** What you said. Never overwritten by a reading. */
-export interface Mine { type?: Type; genres?: Genre[]; year?: number; verdict?: Verdict; note?: string; /** Read elsewhere, or given up. */ status?: 'finished' | 'dropped'; /** On your own next pile. */ next?: boolean }
+/** What can be wrong with a book (lib/checks.ts). */
+export const TROUBLES = ['file', 'cover', 'title', 'author', 'series', 'twice', 'sort', 'year', 'language', 'about'] as const
+export type Trouble = (typeof TROUBLES)[number]
+/** What the skill is asked to put right in a book (lib/fixes.ts). `since`: the minute it was asked, or asked again: the job goes by it, so an answer to an earlier asking isn't taken for this one's. `done`: the day it was found to be right. */
+export interface Fix { what: Trouble[]; note?: string; since: string; said?: Said; done?: string }
 
-export interface Told { type: string; genres: string; year: string }
+/** What you said. Never overwritten by a reading. */
+export interface Mine { type?: Type; genres?: Genre[]; year?: number; verdict?: Verdict; note?: string; /** Read elsewhere, or given up. */ status?: 'finished' | 'dropped'; /** On your own next pile. */ next?: boolean; /** What was found wrong and is as it should be. */ fine?: Trouble[]; fix?: Fix }
+
+export interface Told { type: string; genres: string; year: string; /** What needed a look. */ looks?: string }
 export interface Book {
   id: string
   /** Kobo's own id: `file:///mnt/onboard/…` for a book you put there. */
@@ -50,7 +58,7 @@ export interface Book {
   uuid?: string
   /** Its file is there and won't open. */
   unread?: true
-  /** What was found to be wrong with it and you said is fine (lib/care.ts). */
+  /** What you said is fine, before that went to Notion with the rest of what you say (`mine.fine`). */
   fine?: string[]
   /** Counted in the file itself; comics have pages instead. */
   words?: number
@@ -83,7 +91,7 @@ export interface Book {
   /** The file's size, to know a new copy by. */
   bytes?: number
   /** On a device that isn't the one that read the Kobo: type, genres and period as Notion has them. */
-  said?: { type?: Type; genres?: Genre[]; period?: Period; year?: number }
+  said?: { type?: Type; genres?: Genre[]; period?: Period; year?: number; looks?: Trouble[] }
   notionId?: string
   /** What the row in Notion was last given for these. Anything else standing there, you typed. */
   told?: Told

@@ -1,4 +1,5 @@
 /** What Liner Notes keeps: albums as they are on the player, and what is still to be done to them. */
+import type { Said } from '../collection/checks'
 
 /** The player's top folders. VA (29 December 2026) is Various Artists: compilations, filed by their own title as a soundtrack is. */
 export const CATEGORIES = ['Album', 'OST', 'Classical', 'VA'] as const
@@ -87,10 +88,6 @@ export const KINDS = ['add', 'replace', 'fill', 'remove', 'tags', 'ask'] as cons
 export type Kind = (typeof KINDS)[number]
 /** `looking`: the files are still to be found. `ready`: nothing more is needed to do it. */
 export type TodoState = 'looking' | 'ready' | 'done'
-
-/** `aside`: it couldn't be done. `files`: not with these files, others are needed. `done`: by its own account, until a reading of the player shows it. */
-export const HOWS = ['aside', 'files', 'done'] as const
-export interface Said { how: (typeof HOWS)[number]; /** When, as an ISO time to the second. */ at: string; text: string }
 
 export interface Todo {
   id: string

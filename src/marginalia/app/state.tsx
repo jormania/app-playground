@@ -12,12 +12,14 @@ import { useOnline } from '../../shared/useOnline'
 import { useReadsItself } from '../../shared/useReadsItself'
 import { list, plural } from '../../shared/words'
 import { buildDemo, demoCalibre, demoFound, demoOpened } from '../data/demo'
-import { EMPTY, type Book, type Library, type Mine, type Note, type PastReading, type Want } from '../domain'
+import { EMPTY, TROUBLES, type Book, type Library, type Mine, type Note, type PastReading, type Trouble, type Want } from '../domain'
 import { fromFiles, fromHandle, isThere, koboCover, NotAKobo, pickKobo, readDevice, type Device, type FromKobo } from '../lib/device'
 import { readFile } from '../lib/epub'
 import { newWant } from '../lib/wants'
 import { apart, inCalibre, matcher, type Apart } from '../lib/calibre'
-import type { Trouble } from '../lib/care'
+import type { FromSkill, Work } from '../../collection/checks'
+import { fineOf } from '../lib/checks'
+import { askedAt, doneWords, makeFix, newsWords as answerWords, settle, takeAnswers } from '../lib/fixes'
 import { fileOf } from '../lib/kobo'
 import { applyCalibre, applyFile, clean, dayOf, looksWrong, mergeReading, type Starts } from '../lib/merge'
 import type { Asking } from '../lib/openLibrary'
@@ -94,8 +96,17 @@ interface Marginalia {
   calibreLink: (b: Pick<Book, 'title' | 'author' | 'uuid' | 'isbn'>) => string | null
   /** Only in Calibre: not to be suggested. */
   onlyThere: (b: { title: string; author: string }) => boolean
+  /** Calibre's own number of a book, where its library is known. */
+  record: (b: Book) => number | undefined
   /** What was found wrong with a book is as it should be, or isn't after all. */
-  fine: (b: Book, t: Trouble, on: boolean) => void
+  fine: (b: Book, ts: Trouble[], on: boolean) => void
+  /** Put on the list for the skill, or change what is there. Together, so that one Undo takes it all back. `said` is told then. */
+  putOn: (jobs: { id: string; what: Trouble[]; note?: string }[], said: string) => void
+  /** Ask the skill again for one it gave back. */
+  askAgain: (b: Book) => void
+  takeOff: (bs: Book[], said: string) => void
+  /** The skill is at it, by its own word. */
+  work: Work | null
   coverOf: (b: Book) => Promise<string | null>
   coverNow: (id: string) => string | null
   sync: SyncState
@@ -282,10 +293,20 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
 
   /* ── Calibre ─────────────────────────────────────────────────────────── */
   const example = useMemo(() => (showing === 'demo' && ready ? demoCalibre(nowRef.current()) : null), [showing, ready])
+  const [work, setWork] = useState<Work | null>(null)
+  const working = useRef<Work | null>(null)
+  const hear = useCallback((f: FromSkill) => void oneTabOf('marginalia:answers', async () => {
+    if (showingRef.current !== 'mine') return
+    working.current = f.work
+    setWork(f.work)
+    await catchUp()
+    const { news } = takeAnswers(libRef.current, f.answers)
+    if (news.length && (await change((l) => takeAnswers(l, f.answers).library, 'mine'))) toast(answerWords(news))
+  }), [catchUp, change, toast])
   const calibre = useCalibre({
     store, on: ready && showing === 'mine', there, example, now, toast,
     named: useCallback((name: string) => updateSettings({ calibre: name }), [updateSettings]),
-    take: useCallback((books) => { if (applyCalibre(libRef.current, books) !== libRef.current) void change((l) => applyCalibre(l, books), 'mine') }, [change]),
+    take: useCallback((books) => { if (applyCalibre(libRef.current, books) !== libRef.current) void change((l) => applyCalibre(l, books), 'mine') }, [change]), hear,
   })
   const calibreRef = useRef(calibre)
   calibreRef.current = calibre
@@ -415,11 +436,37 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
   /* ── what you change ─────────────────────────────────────────────────── */
   const say = useCallback((id: string, patch: Partial<Mine>) => void change((l) => ({ ...l, books: l.books.map((b) => (b.id === id ? { ...b, mine: clean({ ...b.mine, ...patch }), unsent: { ...b.unsent, mine: true as const } } : b)) })), [change])
   const changeNote = useCallback((id: string, patch: Partial<Pick<Note, 'star' | 'later'>>) => void change((l) => ({ ...l, notes: l.notes.map((n) => (n.id === id ? clean({ ...n, ...patch, unsent: true as const, edited: true as const }) : n)) })), [change])
-  const fine = useCallback((b: Book, t: Trouble, on: boolean) => {
-    const put = (yes: boolean) => void change((l) => ({ ...l, books: l.books.map((x) => { if (x.id !== b.id) return x; const rest = (x.fine ?? []).filter((y) => y !== t); const now_ = yes ? [...rest, t] : rest; return clean({ ...x, fine: now_.length ? now_ : undefined }) }) }))
-    put(on)
-    if (on) toast({ message: `${b.title} is off this list`, actionLabel: 'Undo', onAction: () => put(false) })
+  /** What you say of several books at once, and what it was before. */
+  const sayAll = useCallback((patches: Map<string, Partial<Mine>>, said: string) => {
+    const was = new Map(libRef.current.books.filter((b) => patches.has(b.id)).map((b) => [b.id, b.mine]))
+    const put = (of: (b: Book) => Mine | undefined) => void change((l) => ({ ...l, books: l.books.map((b) => { const m = of(b); return m ? clean({ ...b, mine: clean(m), ...(m.fine || b.mine.fine ? { fine: undefined } : {}), unsent: { ...b.unsent, mine: true as const } }) : b }) }))
+    put((b) => (patches.has(b.id) ? { ...b.mine, ...patches.get(b.id) } : undefined))
+    // Only what was changed goes back: a word you added meanwhile stays.
+    if (said) toast({ message: said, actionLabel: 'Undo', onAction: () => put((b) => { const w = was.get(b.id); return w && { ...b.mine, ...Object.fromEntries(Object.keys(patches.get(b.id)!).map((k) => [k, w[k as keyof Mine]])) } }) })
   }, [change, toast])
+  const fine = useCallback((b: Book, ts: Trouble[], on: boolean) => {
+    const rest = fineOf(b).filter((x) => !ts.includes(x))
+    const next = on ? TROUBLES.filter((x) => ts.includes(x) || rest.includes(x)) : rest
+    sayAll(new Map([[b.id, { fine: next.length ? next : undefined }]]), on ? `${b.title} is fine, then` : '')
+  }, [sayAll])
+  const putOn = useCallback((jobs: { id: string; what: Trouble[]; note?: string }[], said: string) => {
+    const byId = new Map(libRef.current.books.map((b) => [b.id, b]))
+    sayAll(new Map(jobs.flatMap(({ id, what, note }) => {
+      const f = byId.get(id)?.mine.fix
+      // Changed while the skill may be at it, it is still the same asking. One that is over, or came back, is asked anew.
+      return byId.has(id) ? [[id, { fix: makeFix({ what, note, since: f && !f.said && !f.done ? f.since : askedAt(nowRef.current(), f) }) }] as const] : []
+    })), said)
+  }, [sayAll])
+  const askAgain = useCallback((b: Book) => { const f = b.mine.fix; if (f) putOn([{ id: b.id, what: f.what, note: f.note }], 'Ready for the skill again') }, [putOn])
+  const takeOff = useCallback((bs: Book[], said: string) => sayAll(new Map(bs.map((b) => [b.id, { fix: undefined }])), said), [sayAll])
+  // What has come right is ticked off, whoever did it. Not while the books are still being opened: half of them look wrong then.
+  useEffect(() => {
+    if (!ready || reading || sync.state === 'busy') return
+    const { done } = settle(lib, today, showing === 'mine')
+    if (!done.length) return
+    void change((l) => settle(l, today, showing === 'mine').library)
+    toast(doneWords(done))
+  }, [lib, ready, reading, sync.state, today, showing, change, toast])
   const want = useCallback((w: Pick<Want, 'title' | 'author'> & Partial<Want>) => { const next = newWant(w, dayOf(nowRef.current()), String(nowRef.current().getTime())); void change((l) => ({ ...l, wants: [...l.wants, next] })) }, [change])
   const changeWant = useCallback((id: string, patch: Partial<Want>) => void change((l) => ({ ...l, wants: l.wants.map((w) => (w.id === id ? clean({ ...w, ...patch, unsent: true as const }) : w)) })), [change])
   const unwant = useCallback((w: Want) => {
@@ -484,11 +531,12 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
   const setApart = useMemo(() => (shelf ? apart(shown, shelf.books, sent) : null), [shown, shelf, sent])
   const record = useMemo(() => (shelf ? matcher(shelf.books) : null), [shelf])
   // The example's records aren't in anybody's Calibre: there it can only be searched for.
+  const numberOf = useCallback((b: Book) => record?.(b)?.id, [record])
   const calibreLink = useCallback((b: Pick<Book, 'title' | 'author' | 'uuid' | 'isbn'>) => inCalibre(settings.calibre, b, showing === 'mine' ? record?.(b) : undefined), [record, settings.calibre, showing])
   const aside = useMemo(() => (setApart ? matcher(setApart.only.map((x) => x.c)) : null), [setApart])
   const onlyThere = useCallback((b: { title: string; author: string }) => !!aside?.(b), [aside])
   const value: Marginalia = {
-    calibre, apart: setApart, calibreLink, onlyThere, fine,
+    calibre, apart: setApart, calibreLink, onlyThere, record: numberOf, fine, putOn, askAgain, takeOff, work: showing === 'mine' ? work : null,
     lib: shown, ready, today, showing, show, settings, updateSettings, readIt, pickIt, there, askThere, reading, stopReading, ...library, say, changeNote, forget, forgetNotes, want, changeWant, unwant,
     coverOf, coverNow, sync, syncNow, unsent: linked && showing === 'mine' ? unsent : 0, online, toast, toasts, ask, question, store, asking, reload, erase,
   }

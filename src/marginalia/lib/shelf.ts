@@ -1,8 +1,8 @@
 /** Questions the screens ask of the library. */
 import { foldText } from '../../shared/text'
-import { GENRES, PERIODS, TYPES, type Book, type Genre, type Library, type Note, type Period, type Status, type Type } from '../domain'
+import { GENRES, PERIODS, TROUBLES, TYPES, type Book, type Genre, type Library, type Note, type Period, type Status, type Trouble, type Type } from '../domain'
+import { openIn } from './checks'
 import { isSure, kindOf, whenOf } from './kinds'
-import { nameKey } from './names'
 
 /** What a book is to you: your word before the Kobo's. */
 export const statusOf = (b: Book): Status => (b.mine.status === 'finished' ? 'finished' : b.mine.status === 'dropped' && b.status !== 'finished' ? 'dropped' : b.status)
@@ -68,14 +68,14 @@ export function secsFor(b: Book, usual: number, left = false): number | undefine
 /* ── finding ─────────────────────────────────────────────────────────────── */
 export const SORTS = { recent: 'Last read', added: 'Recently added', title: 'Title', author: 'Author', year: 'Year written', length: 'Length' } as const
 export type Sort = keyof typeof SORTS
-export interface Filter { query: string; status: Status | ''; type: Type | ''; genre: Genre | ''; period: Period | ''; shelf: string; only: '' | 'marked' | 'loved' | 'next' | 'unsorted' | 'undated' | 'twice'; left: boolean; sort: Sort }
-export const NO_FILTER: Filter = { query: '', status: '', type: '', genre: '', period: '', shelf: '', only: '', left: false, sort: 'recent' }
+export interface Filter { query: string; status: Status | ''; type: Type | ''; genre: Genre | ''; period: Period | ''; shelf: string; only: '' | 'marked' | 'loved' | 'next' | 'unsorted' | 'undated'; /** What is wrong with it, or `any` of it. */ trouble: Trouble | 'any' | ''; left: boolean; sort: Sort }
+export const NO_FILTER: Filter = { query: '', status: '', type: '', genre: '', period: '', shelf: '', only: '', trouble: '', left: false, sort: 'recent' }
 export function asFilter(x: unknown): Filter {
   const f = (x && typeof x === 'object' ? x : {}) as Partial<Filter>
   const one = <T extends string>(v: unknown, of: readonly T[]): T | '' => (of.includes(v as T) ? (v as T) : '')
   return {
     query: typeof f.query === 'string' ? f.query : '', status: one(f.status, ['unread', 'reading', 'finished', 'dropped']), type: one(f.type, TYPES), genre: one(f.genre, GENRES), period: one(f.period, PERIODS.map((p) => p.name)),
-    shelf: typeof f.shelf === 'string' ? f.shelf : '', only: one(f.only, ['marked', 'loved', 'next', 'unsorted', 'undated', 'twice']), left: !!f.left, sort: f.sort && f.sort in SORTS ? f.sort : 'recent',
+    shelf: typeof f.shelf === 'string' ? f.shelf : '', only: one(f.only, ['marked', 'loved', 'next', 'unsorted', 'undated']), trouble: one(f.trouble, ['any', ...TROUBLES] as const), left: !!f.left, sort: f.sort && f.sort in SORTS ? f.sort : 'recent',
   }
 }
 export const lastTouched = (b: Book) => b.lastRead ?? b.added
@@ -99,29 +99,25 @@ export function atYear(b: Book): number {
   const p = PERIODS.find((x) => x.name === w.period)!
   return p.from === -Infinity ? 0 : p.to === Infinity ? 2010 : (p.from + p.to) / 2
 }
-/** On the Kobo more than once, by title and author. */
-export function twiceOver(books: Book[]): Set<string> {
-  const by = new Map<string, Book[]>()
-  for (const b of books) if (!b.gone) { const k = nameKey(b); by.set(k, [...(by.get(k) ?? []), b]) }
-  return new Set([...by.values()].filter((x) => x.length > 1).flat().map((b) => b.id))
-}
-export function find(lib: Library, f: Filter): Book[] {
+/** `covers`: whether a missing one counts. In the example they're all drawn. */
+export function find(lib: Library, f: Filter, covers = true): Book[] {
   const words = foldText(f.query).split(/\s+/).filter(Boolean)
   const marked = f.only === 'marked' ? new Set(lib.notes.map((n) => n.book)) : null
-  const twice = f.only === 'twice' ? twiceOver(lib.books) : null
+  const open = f.trouble ? openIn(lib.books, covers) : null
   return lib.books.filter((b) => {
     if (!!b.gone !== f.left) return false
     if (f.status && statusOf(b) !== f.status) return false
     if (f.shelf && !b.shelves.includes(f.shelf)) return false
     if (marked && !marked.has(b.id)) return false
-    if (twice && !twice.has(b.id)) return false
+    if (open && !(f.trouble === 'any' ? open.get(b.id)!.length : open.get(b.id)!.includes(f.trouble as Trouble))) return false
     if (f.only === 'loved' && b.mine.verdict !== 'loved') return false
     if (f.only === 'next' && !onPile(b)) return false
-    if (f.type || f.genre || f.only === 'unsorted') {
+    if ((f.only === 'unsorted' && kindOf(b).type) || (f.only === 'undated' && isSure(whenOf(b)))) return false
+    if (f.type || f.genre) {
       const k = kindOf(b)
-      if ((f.type && k.type !== f.type) || (f.genre && !k.genres.includes(f.genre)) || (f.only === 'unsorted' && k.type)) return false
+      if ((f.type && k.type !== f.type) || (f.genre && !k.genres.includes(f.genre))) return false
     }
-    if (f.period || f.only === 'undated') { const w = whenOf(b); if ((f.period && (w?.period !== f.period || !isSure(w))) || (f.only === 'undated' && isSure(w))) return false }
+    if (f.period) { const w = whenOf(b); if (w?.period !== f.period || !isSure(w)) return false }
     if (!words.length) return true
     const hay = foldText([b.title, b.author, b.series, b.mine.note, ...b.tags, ...b.shelves].filter(Boolean).join(' '))
     return words.every((w) => hay.includes(w))

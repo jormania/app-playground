@@ -15,6 +15,9 @@ siblings, as the three in `src/city/` do. Only these two import from here. **Lin
   in place, never both. `Timeline.tsx`: *History*, what each reading of the device brought. `Start.tsx`: the front page before there is anything.
 - `collection.module.css`: the classes of all that, and the words, buttons and links. `collection.css`: tokens, and how `src/ds/`'s fields, choices, toasts and dialogs look here.
 - Search and filters are `src/shared/FilterBar.tsx`: search, *Filters*, *Order*, then what was found with *Show as* at the right.
+- `checks.ts` and `Checks.tsx`: what is wrong with a thing you own and how it is put right. `Sticker`, `Checklist` (on its own page), `NeedsALook` (on the front page), `Stations`
+  (where the jobs stand), `Working` (a run of the skill), `HandOver` (*Copy for the skill*), and the file a skill answers in (`parseAnswers`). Each app has its own checks and its own skill
+  (`music-library`, `book-library`); how they look and what they are called on *To do* is one. A finding always has a way out in the app.
 - `Settings.tsx`: *Showing* and *Look* first, what stands under Notion, and erasing at the end. The demo is called the demo.
 
 **How an app adds to it.** Its `styles/index.ts` is `styled(own)`: a class both have gives both, the app's last, so an app writes only what differs. What is shared

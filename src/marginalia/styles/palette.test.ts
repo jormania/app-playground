@@ -29,8 +29,11 @@ describe('Marginalia’s palette', () => {
   })
   it('has one strong colour, the pencil (and a highlighter behind what a search found), and never gives it to a button', () => {
     const strong = [...Object.entries(light), ...Object.entries(dark)].filter(([, v]) => { if (!/^#[0-9a-f]{6}$/i.test(v)) return false; const c = hex(v); return Math.max(...c) - Math.min(...c) > 40 }).map(([n]) => n)
-    expect([...new Set(strong)].filter((n) => !/^(pencil|mark-found|color-(warning|danger))$/.test(n))).toEqual([])
+    expect([...new Set(strong)].filter((n) => !/^(pencil|mark-found|sticker|color-(warning|danger))$/.test(n))).toEqual([])
     for (const [, name, css] of sheets.matchAll(/\.(main|plain|small|link|tabs[^{]*|go)(?:\s*\{)([^}]*)\}/g)) expect(css, name).not.toMatch(/--pencil/)
+  })
+  it('can be read on a sticker, which is no pencil', () => {
+    for (const t of [light, dark]) { expect(ratio(hex(t['on-sticker']), hex(t.sticker))).toBeGreaterThan(4.5); expect(t.sticker).not.toBe(t.pencil) }
   })
   it('only hints at books: no textures, no materials, nothing in a frame', () => {
     expect(palette + sheets).not.toMatch(/url\(|feTurbulence|--(wood|grain|weave|gilt|stamp|laid)\b/)

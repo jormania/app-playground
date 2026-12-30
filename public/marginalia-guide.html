@@ -65,6 +65,7 @@
     <li><a href="#next">Next</a></li>
     <li><a href="#books">Your books</a></li>
     <li><a href="#calibre">Calibre</a></li>
+    <li><a href="#fix">Put your books right</a></li>
     <li><a href="#notes">Your notes</a></li>
     <li><a href="#insights">Insights</a></li>
     <li><a href="#notion">Notion</a></li>
@@ -130,8 +131,27 @@
 <h2>Calibre</h2>
 <p>Under <strong>Books</strong>, press <strong>What’s in Calibre</strong> and choose your library’s folder, the one with <code>metadata.db</code> in it. The app then uses your own tags, series and dates for the books on your Kobo. When you change them in Calibre with the app open, they change here within seconds. It only reads.</p>
 <p>The same page lists the books that are in Calibre and not on the Kobo. They’re only listed: the app never counts them or suggests one. Below them are the books that are only on the Kobo, with no copy in Calibre.</p>
-<h3>What needs a look</h3>
-<p>Books with no cover, no proper author or no number in their series, a title that’s still a file’s name, a file that won’t open, a book that’s there twice. Each has a link to find it in Calibre, where you can fix it. Some corrections only arrive once you’ve sent the book to the Kobo again, and the list says which. If nothing’s wrong with it, press <strong>It’s fine</strong>.</p>
+</section>
+
+<section id="fix">
+<h2>Put your books right</h2>
+<p>Every book gets a check-up: the file, the cover, the title and author, its place in a series, form and genre, the year, the language and the description. It also notices a book that’s there twice. <strong>Reading</strong> says how many need a look, and <strong>To do</strong> lists them.</p>
+<h3>What you can do about one</h3>
+<ul>
+  <li><strong>Fill it in</strong> for a form, a genre or a year. That stays in the app and in Notion.</li>
+  <li><strong>Put it on the list</strong> to have Claude do it in Calibre. You can add a note in your own words, or put a whole group on the list at once.</li>
+  <li><strong>In Calibre</strong> opens the book there, if you’d rather do it yourself.</li>
+  <li><strong>It’s fine</strong> if nothing’s wrong. You can always ask to be warned again.</li>
+</ul>
+<h3>Hand the list to Claude</h3>
+<ol>
+  <li>Press <strong>Copy for the skill</strong> on <strong>To do</strong> and paste it to Claude, with the <em>book-library</em> plugin installed.</li>
+  <li>Claude looks each thing up, shows you what would change and where it found it, and waits for your yes. Calibre has to be closed while it makes the changes.</li>
+  <li>The app shows how far it is, and ticks off what’s done. If something couldn’t be done, it says why.</li>
+  <li>Send the books it names to the Kobo again, then connect the Kobo here. The app checks that the change really arrived.</li>
+</ol>
+<p>Claude can put all of it back if you change your mind. The app itself uses no tokens, only the conversation with Claude does.</p>
+<p><strong>Careful with a book you’re in the middle of.</strong> With a new title or author it goes to the Kobo as a new book, and your place and highlights may stay with the old one. Claude asks you first.</p>
 </section>
 
 <section id="notes">

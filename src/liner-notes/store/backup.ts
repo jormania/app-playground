@@ -1,7 +1,8 @@
 import { indexedDbStore, type KeyValueStore } from '../../shared/kvStore'
 import { readJson, writeJson } from '../../shared/storage'
 import { dayStamp, saveFile, type BackupSource, type SaveResult } from '../../shared/backup'
-import { EMPTY, HOWS, type Album, type Library, type PastReading, type Todo } from '../domain'
+import { HOWS } from '../../collection/checks'
+import { EMPTY, type Album, type Library, type PastReading, type Todo } from '../domain'
 import { countUnsent } from './notion'
 
 export const DB = 'liner-notes'

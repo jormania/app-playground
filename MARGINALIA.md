@@ -56,6 +56,8 @@ To be looked at on the owner's Kobo the first time, and struck off here:
 - [ ] The browser gives the Calibre folder and keeps it, `metadata.db` can be read while Calibre is open, and a changed tag arrives by itself.
 - [ ] *In Calibre, not on the Kobo* holds nothing that is on the Kobo, a book sent a minute ago included.
 - [ ] *What needs a look* has no false alarms in numbers, covers above all.
+- [ ] The `book-library` skill on the laptop: one small job, then `undo`. Does Calibre's *send again* keep the place and highlights when only the cover or
+  the description changed, and what does the Kobo keep under a new title?
 - [ ] On the phone, sharing a book's page to Marginalia opens *Books to find* with the title filled in.
 
 ## Calibre
@@ -74,9 +76,31 @@ The library as last read, and that list, stay on the device under keys of their 
 
 ## What needs a look
 
-`lib/care.ts`, after Liner Notes' checks: a file that won't open, no cover, a title that is a file name, no author, a gap or a clash in a series, there
-twice, not sorted. Each says how it is put right, which is always in Calibre. Nothing is ticked off by hand: a finding goes when it is no longer true.
-*It's fine* (`Book.fine`) silences one, on this device and in its backup, which is why the list is linked only where the Kobo is read.
+`lib/checks.ts`, in the shape of Liner Notes' checks and drawn by the same parts (`src/collection/Checks.tsx`): ten checks, a file that won't open, no cover,
+title, author, a gap or a clash in a series, there twice, form and genre, year, language, description. A finding goes when it is no longer true.
+*It's fine* (`Mine.fine`) silences one of them on one book, and *Warn me again* undoes that. It shows on *Reading* (the count), on *To do*, on the book's own page
+and as a filter in *Books*. Poems, plays and comics need no genre. A year with only the edition to go by counts as missing.
+
+**Each finding has a way out in the app** (`TROUBLE[t].what`): fill it in here (form, genres, year), put it on the list for the skill, find it in Calibre, or *It's fine*.
+On *To do* a book stands once, under its worst finding, with the others beside it (`onceEach`).
+
+## For the skill
+
+The `book-library` skill is a plugin on the owner's account, not in this repo. Its script, `books.py`, changes Calibre and nothing else: it previews, keeps a
+copy of each book, and can undo. The app stays read only, there and on the Kobo. `lib/fixes.ts` is the app's side:
+
+- **A job** is a book's `Mine.fix`: which checks, a note in the owner's words, since when. *Copy for the skill* (`brief`) writes them as one message. The script
+  reads that text, so its shape is a contract: `N. Title`, then lines indented by three spaces, `author:`, `isbn:`, `calibre:`, `uuid:`, `format:`, `fix:` (the ids of the
+  checks), one `id: reason` each, `copy:`, `note:` on one line, `on the Kobo:`, `ref:`. A blank line ends the jobs. The library's name stands between “ ” in the first line.
+- **The answers** come back in `marginalia.json`, at the top of the Calibre library, which the app watches anyway:
+  `{"answers": [{"ref", "how", "at", "text", "set"?}], "work": {"at", "done", "total"} | null}`. `how` is `done`, `aside` (not done, and why), `open` (put back by undo) or
+  `answer`. `ref` is the book's id and the minute it was asked (`refOf`), to the minute because Notion keeps no more. `set` holds `type`, `genres` and `year`, which are kept as if the owner had
+  set them: they have no place of their own in Calibre.
+- **Believed once seen.** A job done stands under *Done, not checked yet* until the Kobo has been read with the book sent again, or for what Calibre says itself
+  (tags, series, year, and author, language or description where the Kobo has none) until the library is read. `settle` then ticks it off.
+- **In Notion**: *Needs a look*, *Marked fine*, *To fix*, *Fix note*, *To fix since*, *The skill says*, *Fixed on*. The phone sees the list there, and the skill can read it
+  there when no message is pasted. The options of the first three are the checks' `filter` names: the script knows them, so renaming one breaks it.
+- **A new title or author is a new file on the Kobo**, and the place and highlights may stay with the old one. The skill asks first for a book that is being read or has notes.
 
 ## Reread a passage
 
@@ -88,7 +112,8 @@ It is on trial: if it isn't used, it goes.
 
 `lib/kinds.ts`, in this order: what you set (`mine`) → tags from Calibre and subjects in the file → Open Library's subjects → the author
 (`data/authors.ts`). Types and genres are closed lists in `domain.ts`, and are options in Notion: adding one is fine, renaming one is not.
-The period comes from what you set, then the author's life, then Open Library. *Edit details* can give an author's other
+Last of all the description is asked (`kindFromBlurb`): only for a plain statement about the book itself ("a novel", "this collection of short stories"), never for one about
+another of its author's, so it leaves most of them alone rather than guess. The period comes from what you set, then the author's life, then Open Library. *Edit details* can give an author's other
 books the same form and genres. The screens say *form*; the column in Notion is *Type* and keeps its name.
 
 ## How a screen is built

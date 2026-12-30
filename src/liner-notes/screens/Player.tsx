@@ -8,7 +8,8 @@ import { SyncBanner } from '../../shared/SyncBanner'
 import { useNotes } from '../app/state'
 import { usePhone } from '../app/usePhone'
 import { useWeighed } from '../app/weighed'
-import { copyText, EveryFile, Panel, Sticker } from '../components/bits'
+import { NeedsALook } from '../../collection/Checks'
+import { copyText, EveryFile, Panel } from '../components/bits'
 import { Crate } from '../components/Crate'
 import { Meter } from '../components/Meter'
 import { Sleeve } from '../components/Sleeve'
@@ -112,7 +113,7 @@ export function Player({ open, browse }: { open: (id: string) => void; browse: (
       <div className={styles.bands}>
           {phone && toFind.length > 0 && (
             <Panel title="To find" icon={ShoppingBag} count={toFind.length} id="find">
-              <ul className={styles.rows}>{toFind.slice(0, 6).map((t) => <li key={t.id} className={styles.find}><b>{nameOf(t)}{t.year && ` (${t.year})`}</b><span>{t.detail && t.detail !== nameOf(t) && `${t.detail}. `}Look for {lookFor(t)}.</span></li>)}</ul>
+              <ul className={styles.jobs}>{toFind.slice(0, 6).map((t) => <li key={t.id} className={styles.find}><b>{nameOf(t)}{t.year && ` (${t.year})`}</b><span>{t.detail && t.detail !== nameOf(t) && `${t.detail}. `}Look for {lookFor(t)}.</span></li>)}</ul>
               <div className={styles.actions}>
                 <button type="button" className={styles.small} onClick={async () => toast(await copyText(shoppingList(lib.todos)) ? `${plural(toFind.length, 'album')} copied as a shopping list` : { message: 'The browser wouldn’t copy it.', tone: 'danger' })}>Copy as a shopping list</button>
                 <a className={styles.link} href="#/todo">{toFind.length > 6 ? `All ${toFind.length}` : 'The whole list'}</a>
@@ -139,18 +140,13 @@ export function Player({ open, browse }: { open: (id: string) => void; browse: (
             </Panel>
           )}
           {counts.length > 0 && (
-            <Panel title="Needs a look" icon={TriangleAlert} tone="needs" id="look">
-              <ul className={styles.counts}>
-                {counts.map(({ id, n: c }) => (
-                  <li key={id}><button type="button" onClick={() => browse({ trouble: id as Trouble })}><strong>{c}</strong><Sticker id={id} /><small>{TROUBLE[id].what}</small></button></li>
-                ))}
-              </ul>
+            <NeedsALook found={counts.map(({ id, n }) => ({ id, n, state: TROUBLE[id].state, name: TROUBLE[id].filter, what: TROUBLE[id].what }))} go={(id) => browse({ trouble: id as Trouble })}>
               {fitting ? <p className={styles.quiet}>Making the covers fit is <a className={styles.reach} href="#/todo">on your to-do list</a>.</p>
                 : misfits > 1 && <div className={styles.oneGo}>
                   <button type="button" className={styles.small} onClick={() => addTodos([everyCover(misfits)])}>Make all {misfits} fit the player</button>
                   <p className={styles.quiet}>One job for the skill: smaller covers and plain track numbers. The music isn’t touched.</p>
                 </div>}
-            </Panel>
+            </NeedsALook>
           )}
           {!news && !counts.length && here.length > 0 && <Panel title="All in order" icon={Sparkles}><p className={styles.quiet}>No low bitrates, nothing missing, nothing cut off.</p></Panel>}
           <div className={styles.dials}>

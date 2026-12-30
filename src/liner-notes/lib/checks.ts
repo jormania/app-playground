@@ -1,3 +1,4 @@
+import type { Check as OneCheck, State, Trouble as Wrong } from '../../collection/checks'
 import type { Album, Track, Trouble } from '../domain'
 import { albumKey } from './merge'
 import { numberFromFile, titleFromFile } from './names'
@@ -12,8 +13,8 @@ export { clock }
  *
  * `bad` is something to fix, `look` something only you can judge, `unknown` not checked yet.
  */
-export type State = 'ok' | 'bad' | 'look' | 'unknown'
-export interface Check { id: string; label: string; state: State; detail: string; /** Track files it is about. */ files?: string[] }
+export type { State }
+export interface Check extends OneCheck { /** Track files it is about. */ files?: string[] }
 
 /** Interludes are short too, so this is a question and not a verdict. */
 export const SHORT_SECS = 20
@@ -21,7 +22,7 @@ export const SHORT_SECS = 20
 export const LENGTHS = 'Check the published track lengths'
 
 /** `label` is the question, `wrong` the answer when it isn't as it should be. `filter` is its name in Notion too: don't reword it. */
-export const TROUBLE: Record<Trouble, { label: string; wrong: string; state: 'bad' | 'look'; filter: string; what: string }> = {
+export const TROUBLE: Record<Trouble, Wrong> = {
   low: { label: 'Bitrate', wrong: 'The bitrate is too low', state: 'bad', filter: 'Low bitrate', what: 'Under 192 kbps, so they won’t sound their best' },
   missing: { label: 'Nothing missing', wrong: 'Some tracks are missing', state: 'bad', filter: 'Missing tracks', what: 'These albums aren’t complete' },
   unread: { label: 'Every file opens', wrong: 'Some files won’t open', state: 'bad', filter: 'Unreadable', what: 'The files are there, but damaged' },

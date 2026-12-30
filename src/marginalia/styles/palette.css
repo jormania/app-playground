@@ -15,7 +15,7 @@
      beside them. So the typeface tells you who is talking.
    - One colour is the app's: the red pencil, and it means your hand. A passage
      you marked, a note you wrote, what you think of a book. It is never a
-     button, a link, a warning or a decoration.
+     button, a link, a warning or a decoration. What needs a look is amber.
    - Books are hinted at, never staged (the owner, 2026-12-29: "only hint at
      books, take cue from Liner Notes"): the serif, the fold down the middle of the
      book you are reading, its fore-edge as the measure of how far you are, and
@@ -57,6 +57,9 @@
   --color-on-accent:    #fdfcf9;
   --color-success:      #1b1916;
   --color-warning:      #7a4700;
+  /* What needs a look, as Liner Notes' orange sticker: amber here, so that the pencil stays yours. Text of the same meaning is --color-warning. */
+  --sticker:    #e08a00;
+  --on-sticker: #1b1916;
   --color-danger:       #7a4700;
   --color-on-danger:    #ffffff;
   --color-ring:  #1b1916;
@@ -96,6 +99,8 @@
   --color-on-accent:    #14110e;
   --color-success:      #f2eadb;
   --color-warning:      #f2bd72;
+  --sticker:    #f0a63c;
+  --on-sticker: #14120f;
   --color-danger:       #f2bd72;
   --color-on-danger:    #14110e;
   --color-ring:  #f2eadb;

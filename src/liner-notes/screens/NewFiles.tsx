@@ -78,7 +78,7 @@ export function NewFiles() {
       )}
       {on.length > 0 && (
         <Panel title="On your list" icon={ListPlus} count={on.length} side={ready > 0 && <a className={styles.go} href="#/todo">Hand over <ArrowRight size={16} aria-hidden /></a>}>
-          <ul className={styles.rows}>{on.map((x) => <OnList key={x.a.id} x={x} />)}</ul>
+          <ul className={styles.jobs}>{on.map((x) => <OnList key={x.a.id} x={x} />)}</ul>
         </Panel>
       )}
       {open.map((x) => <Release key={x.a.id} x={x} free={free} heard={heard} />)}
@@ -95,8 +95,8 @@ function OnList({ x }: { x: Weighed }) {
   // A job of its own goes with it. One that was waiting before goes back to waiting.
   const off = () => { if (t.added !== today) { saveTodo({ ...t, state: 'looking', source: '' }); toast({ message: 'Back under To find', actionLabel: 'Undo', onAction: () => saveTodo(t) }) } else dropTodo(t) }
   return (
-    <li className={styles.row}>
-      <div className={styles.rowMain}><Cover x={x} /><span><small>{KIND[t.kind].label}{!x.c.onPlayer && `, in ${t.category || x.a.category}`}</small><b>{t.title || x.a.title}</b><span>{t.artist || x.a.artist}. {formatOf(x.a.tracks)}, {plural(x.a.tracks.length, 'track')}</span></span></div>
+    <li className={styles.job}>
+      <div className={styles.jobMain}><Cover x={x} /><span><small>{KIND[t.kind].label}{!x.c.onPlayer && `, in ${t.category || x.a.category}`}</small><b>{t.title || x.a.title}</b><span>{t.artist || x.a.artist}. {formatOf(x.a.tracks)}, {plural(x.a.tracks.length, 'track')}</span></span></div>
       <button type="button" className={styles.link} onClick={off}>Take it off the list</button>
     </li>
   )

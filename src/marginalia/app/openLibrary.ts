@@ -21,8 +21,8 @@ import type { Settings } from '../store/settings'
 /** Set while a run isn't finished. */
 const LEFT = 'look:unfinished'
 const HAD = 'ideas'
-/** Set once the books an earlier version took for unknown, when they may only have got no answer, are put up to be asked again. */
-const AGAIN = 'look:rechecked'
+/** Set once the books an earlier version took for unknown are put up to be asked again: it asked in a way that missed many. */
+const AGAIN = 'look:rechecked:2'
 const FIRST = 1500
 /** When it didn't answer, it is left alone this long. */
 export const LATER = 5 * 60_000
@@ -115,12 +115,13 @@ export function useOpenLibrary({ store, asking, online, free, mine, settings, li
     if (!mine) return
     void (async () => {
       if (!(await store.get(AGAIN))) {
+        if (libRef.current.books.some((b) => b.asked?.unknown)) await change((l) => ({ ...l, books: l.books.map((b) => (b.asked?.unknown ? { ...b, asked: { on: b.asked.on } } : b)) }), 'mine')
         if (libRef.current.books.some((b) => b.asked && !answered(b.asked))) await store.set(LEFT, true)
         await store.set(AGAIN, true)
       }
       if ((await store.get(LEFT)) && !run.current) setLeft((l) => l || 'cut')
     })().catch(() => {})
-  }, [mine, store, libRef])
+  }, [mine, store, libRef, change])
   // Back online, it needn't wait out the pause.
   useEffect(() => { if (!online) setLeft((l) => l && 'cut') }, [online])
   useEffect(() => {

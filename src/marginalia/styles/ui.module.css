@@ -9,7 +9,7 @@
 .panel > header { flex-wrap: wrap; gap: 6px 10px; margin-bottom: 18px; }
 /* What stands beside the name goes under it when there's no room. The sign before it never does. */
 .panel > header > h2 { max-width: calc(100% - 30px); }
-.panel > header > h2 + * { margin-left: 12px; }
+.panel > header > h2 + :not(.count) { margin-left: 12px; }
 .lead { text-wrap: pretty; font-size: 1.1875rem; line-height: 1.45; color: var(--color-ink); }
 .lead + :not(.panel) { margin-top: 20px; }
 .notice { display: block; max-width: 68ch; margin: 26px 0 !important; line-height: 1.55; color: var(--color-muted); }
@@ -266,6 +266,18 @@
 .inside .actions { margin: 0; }
 
 /* ── what needs a look, and what comes back ────────────────────────────── */
+/* One kind of finding among the others, on the to-do page. */
+.kind { width: 100%; }
+* + .kind { margin-top: 28px; }
+.jobs ~ .handover { margin-top: 22px; }
+.kindHead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin-bottom: 14px; }
+.kindHead h3 { font-size: 1.1875rem; font-weight: 620; font-stretch: 106%; letter-spacing: -0.015em; line-height: 1.2; }
+.kindHead h3 > span { margin-left: 4px; font-weight: 560; font-variant-numeric: tabular-nums; color: var(--color-muted); }
+/* A book is taller than a record is, so it stands narrower in a row. */
+.jobMain > :first-child:not(:only-child) { flex: none; width: 48px; }
+.job > :not(.jobMain) { margin-left: 64px; }
+/* What comes from a book is in its serif, here too. */
+.jobMain b, .doneList b { font-family: var(--font-read); font-weight: 600; }
 .careList { margin-top: 12px !important; }
 .careList > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 24px; padding: 9px 0; }
 .careBook { flex: 1 1 300px; min-width: 0; display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 16px; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
