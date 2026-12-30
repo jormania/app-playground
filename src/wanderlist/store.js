@@ -43,10 +43,10 @@ export function isLive() {
 
 // ── View prefs ────────────────────────────────────────────────────────────────
 // Remembers the last view (List/Calendar), status filter (Backlog/Going/Ideas/Done/All), the
-// two independent flags (Going only, Has tickets), and sort order across reloads — so the
+// Has tickets flag, and sort order across reloads — so the
 // app opens back up where you left it, not reset to defaults every time. Search text is
 // deliberately not persisted (stale search on reload would be more confusing than helpful).
-export const DEFAULT_VIEW_PREFS = { view: 'list', status: 'todo', sort: 'day', byDay: true, goingOnly: false, ticketsOnly: false, swipe: true, fullscreen: false, compact: false }
+export const DEFAULT_VIEW_PREFS = { view: 'list', status: 'todo', sort: 'day', byDay: true, ticketsOnly: false, swipe: true, fullscreen: false, compact: false }
 export function loadViewPrefs() {
   try {
     const raw = localStorage.getItem(VIEW_PREFS_KEY)
@@ -54,6 +54,11 @@ export function loadViewPrefs() {
     // The list went day by day on 2026-12-22, like the other two. The order before it was stored whether
     // or not anyone had chosen it, so it is moved once (`byDay`); another chosen after that stands.
     if (!saved.byDay) saved.sort = 'day'
+    // The Going-only switch became the Going tab on 2026-12-30: one left on opens on that tab.
+    if ('goingOnly' in saved) {
+      if (saved.goingOnly && (saved.status ?? 'todo') === 'todo') saved.status = 'going'
+      delete saved.goingOnly
+    }
     // Compact rows are one choice for the three city apps; one that never had it takes the others'.
     return { ...DEFAULT_VIEW_PREFS, compact: sharedElsewhere('compact', 'wanderlist') ?? false, ...saved, byDay: true }
   } catch { /* ignore */ }

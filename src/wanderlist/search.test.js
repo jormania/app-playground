@@ -116,17 +116,11 @@ describe('filterByFlags', () => {
     { id: 'tickets-only', going: false, tickets: [{ url: 'b' }] },
     { id: 'neither', going: false, tickets: [] },
   ]
-  test('both flags off is a no-op', () => {
+  test('the flag off is a no-op', () => {
     expect(filterByFlags(set, {}).map(e => e.id)).toEqual(['both', 'going-only', 'tickets-only', 'neither'])
-  })
-  test('goingOnly keeps only going:true', () => {
-    expect(filterByFlags(set, { goingOnly: true }).map(e => e.id)).toEqual(['both', 'going-only'])
   })
   test('ticketsOnly keeps only entries with at least one ticket file', () => {
     expect(filterByFlags(set, { ticketsOnly: true }).map(e => e.id)).toEqual(['both', 'tickets-only'])
-  })
-  test('both flags AND together', () => {
-    expect(filterByFlags(set, { goingOnly: true, ticketsOnly: true }).map(e => e.id)).toEqual(['both'])
   })
 })
 
@@ -135,13 +129,13 @@ describe('triage pipeline', () => {
     const out = triage(items, { status: 'todo', query: 'outdoor', scope: 'tags', sort: 'expiring', today: '2026-07-08' })
     expect(out.map(e => e.id)).toEqual(['c', 'a']) // c has a deadline, a doesn't
   })
-  test('goingOnly/ticketsOnly narrow the status-filtered set before search and sort apply', () => {
+  test('the Going tab and Has tickets narrow together before search and sort apply', () => {
     const set = [
       { id: 'keep', attended: false, going: true, tickets: [{ url: 'x' }], dateAdded: '2026-07-01', dateExpiring: null },
       { id: 'not-going', attended: false, going: false, tickets: [{ url: 'x' }], dateAdded: '2026-07-01', dateExpiring: null },
       { id: 'attended-going', attended: true, going: true, tickets: [{ url: 'x' }], dateAdded: '2026-07-01', dateExpiring: null },
     ]
-    expect(triage(set, { status: 'todo', goingOnly: true, ticketsOnly: true }).map(e => e.id)).toEqual(['keep'])
+    expect(triage(set, { status: 'going', ticketsOnly: true }).map(e => e.id)).toEqual(['keep'])
   })
 })
 

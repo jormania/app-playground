@@ -96,7 +96,6 @@ export default function App() {
   const [showFilter, setShowFilter] = useState(false)
   const [scope, setScope] = useState('all')
   const [sort, setSort] = useState(initialViewPrefs.sort)
-  const [goingOnly, setGoingOnly] = useState(initialViewPrefs.goingOnly)
   const [ticketsOnly, setTicketsOnly] = useState(initialViewPrefs.ticketsOnly)
   const [swipe, setSwipe] = useState(initialViewPrefs.swipe !== false)
   const [compact, setCompact] = useState(Boolean(initialViewPrefs.compact))
@@ -119,7 +118,7 @@ export default function App() {
   useEffect(() => { applyPreset(preset); savePreset(preset) }, [preset])
 
   // Remember the last view/status/flags/sort so a reload opens back up where you left it.
-  useEffect(() => { saveViewPrefs({ view, status, sort, goingOnly, ticketsOnly, swipe, fullscreen, compact }) }, [view, status, sort, goingOnly, ticketsOnly, swipe, fullscreen, compact])
+  useEffect(() => { saveViewPrefs({ view, status, sort, ticketsOnly, swipe, fullscreen, compact }) }, [view, status, sort, ticketsOnly, swipe, fullscreen, compact])
 
   // What another tab, another of the three apps or the guide changed, and the phone going dark at dusk.
   const reread = useCallback(() => {
@@ -265,15 +264,15 @@ export default function App() {
 
   // Which part of the list, and what is asked of it: everything but the order and the kind.
   const asked = useMemo(
-    () => filterByShared(filterBySearch(filterByFlags(filterByStatus(entries, status), { goingOnly, ticketsOnly }), query, scope), only),
-    [entries, status, goingOnly, ticketsOnly, query, scope, only]
+    () => filterByShared(filterBySearch(filterByFlags(filterByStatus(entries, status), { ticketsOnly }), query, scope), only),
+    [entries, status, ticketsOnly, query, scope, only]
   )
   const kindRow = useMemo(() => kindsIn(asked, e => e.category), [asked])
   const calendarEntries = useMemo(() => (kinds.length ? asked.filter(e => kinds.includes(e.category)) : asked), [asked, kinds])
   // The calendar places things by date; the list has an order.
   const filtered = useMemo(() => triage(calendarEntries, { status: 'all', sort, today }), [calendarEntries, sort, today])
-  const filtering = query.trim().length > 0 || goingOnly || ticketsOnly || Boolean(only) || kinds.length > 0
-  const flags = FLAGS.filter(f => ({ goingOnly, ticketsOnly })[f.key]).map(f => f.key)
+  const filtering = query.trim().length > 0 || ticketsOnly || Boolean(only) || kinds.length > 0
+  const flags = FLAGS.filter(f => ({ ticketsOnly })[f.key]).map(f => f.key)
   const flagCounts = useMemo(() => {
     const base = filterByStatus(entries, status)
     return Object.fromEntries(FLAGS.map(f => [f.key, filterByFlags(base, { [f.key]: true }).length]))
@@ -343,7 +342,6 @@ export default function App() {
     setKinds(chipScope === 'category' ? [value] : [])
     setOnly(chipScope === 'category' ? null : { scope: chipScope, value })
     setStatus(part)
-    setGoingOnly(false)
     setTicketsOnly(false)
     setView('list')
     setFocus(null)
@@ -663,7 +661,7 @@ export default function App() {
                   ...(kinds.length > 1 ? kinds.map(k => words('en')(k)) : []),
                   ...FLAGS.filter(f => flags.includes(f.key)).map(f => f.label),
                 ].filter(Boolean)}
-                onClear={() => { setOnly(null); setKinds([]); setGoingOnly(false); setTicketsOnly(false) }}
+                onClear={() => { setOnly(null); setKinds([]); setTicketsOnly(false) }}
               />
               <div className="ct-notices">
                 {!live && notices.shows('demo') && (
@@ -776,9 +774,9 @@ export default function App() {
       {showStats && <StatsModal entries={entries} onClose={() => setShowStats(false)} onChip={(what, value, part = 'all') => filterByChip(what, value, part)} onReview={() => setReviewing(true)} />}
       {showFilter && (
         <FilterSheet kinds={kindRow} value={kinds} onKinds={setKinds} flags={flags} flagCounts={flagCounts}
-          onFlags={(on) => { setGoingOnly(on.includes('goingOnly')); setTicketsOnly(on.includes('ticketsOnly')) }}
+          onFlags={(on) => { setTicketsOnly(on.includes('ticketsOnly')) }}
           sort={sort} onSort={setSort} count={`${filtered.length} left`} active={flags.length > 0 || kinds.length > 0 || sort !== 'day'}
-          onClear={() => { setGoingOnly(false); setTicketsOnly(false); setKinds([]); setSort('day') }} onClose={() => setShowFilter(false)} />
+          onClear={() => { setTicketsOnly(false); setKinds([]); setSort('day') }} onClose={() => setShowFilter(false)} />
       )}
       {showMap && (
         <MapModal

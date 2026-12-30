@@ -587,7 +587,7 @@ The second look (2026-12-23) made the rest follow the same two questions:
   were in no month in Stats.
 - **A ticket file says Going too**, in the editor, with the switch turned on in front of you; a plan with a ticket or any
   Paid is not warned about seats. Something paid for before it had a date is Going once it gets one.
-- **A closed row shows no listed price**, only what was paid; *Going only* leaves closed things out, and the calendar
+- **A closed row shows no listed price**, only what was paid; the *Going* tab leaves closed things out, and the calendar
   no longer calls one "going".
 
 - **Paying says Going**, the first time and only while it is ahead. Turned off after that (tickets for someone else),

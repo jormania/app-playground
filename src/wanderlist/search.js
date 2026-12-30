@@ -25,21 +25,18 @@ export const SCOPES = [
 export const STATUSES = [
   { value: 'todo', label: 'Backlog' },
   // What you said you are going to and have not yet attended or skipped: the same rule as
-  // the "Going only" flag below, a tap away instead of inside the filter menu (2026-12-30).
+  // the "Going only" switch it replaced in the filter menu (2026-12-30).
   { value: 'going', label: 'Going' },
   { value: 'ideas', label: 'Ideas' },
   { value: 'attended', label: 'Done' },
   { value: 'all', label: 'All' },
 ]
 
-// Independent flags, layered on top of Status (ANDed, not mutually exclusive with it or
-// each other) — narrowing filters rather than a different view of the backlog. "Going
-// only" answers "what am I actually committed to, ignore the rest of the pile right now";
-// "Has tickets" answers "what do I already hold proof for", handy right before a trip.
-// Both default off so the list shows everything Status already implies, same as before
-// these existed.
+// Independent flags, layered on top of Status (ANDed with it) — narrowing filters rather
+// than a different view of the backlog. "Has tickets" answers "what do I already hold
+// proof for", handy right before a trip. Off by default. "Going only" was one too until
+// 2026-12-30, when the Going tab took its place.
 export const FLAGS = [
-  { key: 'goingOnly', label: 'Going only' },
   { key: 'ticketsOnly', label: 'Has tickets' },
 ]
 
@@ -112,11 +109,9 @@ export function filterByShared(entries, only) {
   return (entries || []).filter((e) => (e.tags || []).includes(only.value))
 }
 
-// The two independent flags, ANDed together and with whatever Status already narrowed to.
-// Both off (the default) is a no-op — existing behaviour, unchanged.
-export function filterByFlags(entries, { goingOnly = false, ticketsOnly = false } = {}) {
+// The flag, ANDed with whatever Status already narrowed to. Off (the default) is a no-op.
+export function filterByFlags(entries, { ticketsOnly = false } = {}) {
   let list = entries || []
-  if (goingOnly) list = list.filter(isGoing)
   if (ticketsOnly) list = list.filter(e => (e?.tickets?.length || 0) > 0)
   return list
 }
@@ -193,6 +188,6 @@ export function sortEntries(entries, sort = 'expiring', today = todayKey()) {
 
 // The full pipeline used by the list: status → flags → search → sort. Kept as one call so
 // the view and the tests exercise the same order of operations.
-export function triage(entries, { status = 'todo', query = '', scope = 'all', sort = 'expiring', today = todayKey(), goingOnly = false, ticketsOnly = false } = {}) {
-  return sortEntries(filterBySearch(filterByFlags(filterByStatus(entries, status), { goingOnly, ticketsOnly }), query, scope), sort, today)
+export function triage(entries, { status = 'todo', query = '', scope = 'all', sort = 'expiring', today = todayKey(), ticketsOnly = false } = {}) {
+  return sortEntries(filterBySearch(filterByFlags(filterByStatus(entries, status), { ticketsOnly }), query, scope), sort, today)
 }
