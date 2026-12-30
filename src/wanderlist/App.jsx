@@ -53,6 +53,7 @@ function emptyMessage(filtering, status, totalCount) {
   if (filtering) return 'Nothing matches these filters.'
   if (totalCount === 0) return undefined
   if (status === 'todo') return 'Your backlog is clear — everything on it is done.'
+  if (status === 'going') return 'Nothing marked going right now.'
   if (status === 'ideas') return 'No loose ideas right now — everything has a date or is done.'
   if (status === 'attended') return 'Nothing attended or skipped yet.'
   return undefined

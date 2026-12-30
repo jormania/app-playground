@@ -24,6 +24,9 @@ export const SCOPES = [
 // previously-persisted view pref still resolves — only the label changed; so is `attended` for Done, which since 2026-12-24 also holds what you skipped.)
 export const STATUSES = [
   { value: 'todo', label: 'Backlog' },
+  // What you said you are going to and have not yet attended or skipped: the same rule as
+  // the "Going only" flag below, a tap away instead of inside the filter menu (2026-12-30).
+  { value: 'going', label: 'Going' },
   { value: 'ideas', label: 'Ideas' },
   { value: 'attended', label: 'Done' },
   { value: 'all', label: 'All' },
@@ -44,6 +47,11 @@ export const FLAGS = [
 // you mean to get to someday but haven't pinned to any date. Reused by the Ideas filter
 // here and the server-side stale-idea email nudge (kept in step by intent, not by import —
 // the cron can't reach into the Vite tree).
+/** Going to it and not yet done with it: the Going tab and the Going-only flag. */
+export function isGoing(entry) {
+  return Boolean(entry?.going) && !isClosed(entry)
+}
+
 export function isIdea(entry) {
   return Boolean(entry) && !isClosed(entry) && !entry.plannedDate && !entry.dateExpiring
 }
@@ -90,6 +98,7 @@ export function filterBySearch(entries, query, scope = 'all') {
 export function filterByStatus(entries, status = 'todo') {
   if (status === 'all') return entries || []
   if (status === 'ideas') return (entries || []).filter(isIdea)
+  if (status === 'going') return (entries || []).filter(isGoing)
   const closed = status === 'attended'
   return (entries || []).filter(e => isClosed(e) === closed)
 }
@@ -107,7 +116,7 @@ export function filterByShared(entries, only) {
 // Both off (the default) is a no-op — existing behaviour, unchanged.
 export function filterByFlags(entries, { goingOnly = false, ticketsOnly = false } = {}) {
   let list = entries || []
-  if (goingOnly) list = list.filter(e => Boolean(e?.going) && !isClosed(e))
+  if (goingOnly) list = list.filter(isGoing)
   if (ticketsOnly) list = list.filter(e => (e?.tickets?.length || 0) > 0)
   return list
 }

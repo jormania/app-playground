@@ -318,7 +318,7 @@ serverless function was needed) plus one new piece for the multi-file case:
   left-aligned, beside the pin. The list's planned pill drops the year when it's the current
   one (`formatMedium(key, today)`), and card padding/gaps are a notch tighter.
 - **Ideas filter** (`search.js`'s `isIdea`) — unattended, dateless items, a **subset of
-  Backlog**, in the status segment as **Backlog · Ideas · Done · All** (Done was *Attended* until 2026-12-24) (the first option's
+  Backlog**, in the status segment as **Backlog · Going · Ideas · Done · All** (Done was *Attended* until 2026-12-24; Going, what you are going to and haven't yet attended or skipped, joined on 2026-12-30) (the first option's
   value is still `'todo'` internally — only its label changed from "To-do" to "Backlog"); plus a
   **weekly stale-idea email nudge** (Sundays, ≥30 days old — `selectStaleIdeas` in
   `api/_lib/reminders.js`).

@@ -42,6 +42,14 @@ describe('filterByStatus', () => {
     ]
     expect(filterByStatus(set, 'ideas').map(e => e.id)).toEqual(['bare'])
   })
+  test('going: marked going and not yet attended or skipped', () => {
+    const set = [
+      { id: 'going', going: true, attended: false, plannedDate: '2027-01-02' },
+      { id: 'deciding', going: false, attended: false, plannedDate: '2027-01-02' },
+      { id: 'went', going: true, attended: true, plannedDate: '2026-12-20' },
+    ]
+    expect(filterByStatus(set, 'going').map(e => e.id)).toEqual(['going'])
+  })
 })
 
 describe('isIdea', () => {
