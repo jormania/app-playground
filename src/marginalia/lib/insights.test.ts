@@ -5,7 +5,7 @@ import { inCalibre } from './calibre'
 import { knowingOf, worthKnowing } from './choose'
 import { toSilva } from './copy'
 import { beginningIn, sentenceEnds } from './epub'
-import { atAGlance, doneBy, fullest, habitsOf, howYouRead, interestsOf, lasting, monthsOf, putDown, rateOf, standsOut, yearSoFar } from './insights'
+import { atAGlance, doneBy, fullest, habitsOf, howYouRead, interestsOf, lasting, monthsOf, oneByOne, putDown, rateOf, standsOut, yearSoFar } from './insights'
 import { haveIt, settle, sharedWant } from './wants'
 
 const today = '2026-12-29'
@@ -37,6 +37,16 @@ describe('how fast you go', () => {
     expect(doneBy(36_000, 3600, today)).toBe('2027-01-08')
     expect(doneBy(3_600_000, 3600, today)).toBeUndefined()
     expect([lasting(3600, 3600), lasting(36_000, 3600), lasting(3600 * 30, 3600), lasting(3600 * 100, 3600), lasting(3600 * 900, 3600)]).toEqual(['a day or so', '10 days', '4 weeks', '3 months', '2 years'])
+  })
+  it('has books read one after the other wait for each other, so the last day fits the whole', () => {
+    // 200 words a minute, an hour a day: ten hours left in the first, five in the second.
+    const [one, two] = [b({ status: 'reading', percent: 50, words: 240_000 }), b({ status: 'reading', percent: 0, words: 60_000 })]
+    const { days, whole } = oneByOne([one, two], 200, 3600, today)
+    expect([days.get(one.id), days.get(two.id)]).toEqual([doneBy(36_000, 3600, today), doneBy(54_000, 3600, today)])
+    expect(whole).toBe(54_000)
+    // One whose length isn't known has no day, and nothing is said of all of them.
+    const odd = oneByOne([b({ status: 'reading' }), two], 200, 3600, today)
+    expect([odd.days.size, odd.whole]).toEqual([1, undefined])
   })
 })
 describe('what interests you', () => {

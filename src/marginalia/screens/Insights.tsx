@@ -8,7 +8,7 @@ import { ForeEdge } from '../components/ForeEdge'
 import { LookUp } from '../components/LookUp'
 import { dress } from '../components/Shelf'
 import type { Book, Genre, Period, Type } from '../domain'
-import { atAGlance, doneBy, finishedOf, fullest, genreName, howYouRead, interestsOf, lasting, monthsOf, putDown, rateOf, returnedTo, standsOut, unknownOf, untried, type By, type Figure } from '../lib/insights'
+import { atAGlance, finishedOf, fullest, genreName, howYouRead, interestsOf, lasting, monthsOf, oneByOne, putDown, rateOf, returnedTo, standsOut, unknownOf, untried, type By, type Figure } from '../lib/insights'
 import { dayOf } from '../lib/merge'
 import { lastTouched, paceOf, pagesOf, roundTime, secsFor, statusOf, type Filter } from '../lib/shelf'
 import styles from '../styles/ui.module.css'
@@ -78,15 +78,14 @@ function UnderWay({ open, browse }: Going) {
   const begun = lib.books.filter((b) => !b.gone && statusOf(b) === 'reading').sort((a, b) => lastTouched(b).localeCompare(lastTouched(a)))
   const [now, down] = [begun.filter((b) => !putDown(b, today)), begun.filter((b) => putDown(b, today))]
   if (!begun.length) return null
-  // They share the same evenings: the whole of what is left, not each as if the others weren't there.
-  const left = now.reduce((n, b) => n + (secsFor(b, pace.wpm, true) ?? 0), 0)
+  const { days, whole } = oneByOne(now, pace.wpm, rate, today)
   return (
     <Section title="What you’re reading">
-      {rate && now.length > 1 && left > 0 && <p className={styles.lead}>Finishing {now.length === 2 ? 'both' : `all ${now.length}`} would take you about {lasting(left, rate)}.</p>}
+      {rate && now.length > 1 && whole && <p className={styles.lead}>Read one after the other, {now.length === 2 ? 'both' : `all ${now.length}`} would take you about {lasting(whole, rate)}.</p>}
       <FirstFew of={now} first={3}>{(some) => <ul className={styles.way}>
         {some.map((b) => {
           const secs = secsFor(b, pace.wpm, true)
-          const by = rate && secs ? doneBy(secs, rate, today) : undefined
+          const by = days.get(b.id)
           return (
             <li key={b.id}>
               <button type="button" className={styles.wayCover} onClick={() => open(b.id)} tabIndex={-1} aria-hidden="true"><Cover book={b} /></button>

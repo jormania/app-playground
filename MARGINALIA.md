@@ -126,7 +126,8 @@ The owner, 2026-12-30: "less robotic, more human like, friendly, with good infor
 `lib/insights.ts` works all of it out of the library itself, so it is right after one reading and on a phone. In this order: *at a glance* (`atAGlance`),
 the last twelve months, *Your interests*, *What you're reading*, *Your pace* (`howYouRead`), each with a plain sentence first and the detail folded.
 The months, the comparison with last year and the years need the Kobo's finish dates. *Lately* is the last 180 days: a book's time is spread evenly
-between its first day and its last. Nothing is said on too few books, and each threshold is beside its sentence. Finished books without a genre, form or
+between its first day and its last. Several books under way are taken one after the other, the last one opened first (`oneByOne`), so their dates
+and the time for all of them agree. Nothing is said on too few books, and each threshold is beside its sentence. Finished books without a genre, form or
 period are counted aloud (`unknownOf`) with a way to them, because on the owner's Kobo most had no genre and the bars alone would mislead.
 *Put down* means given up, or untouched for sixty days before 90%. `lib/choose.ts` uses the same figures for *Good to know*.
 
