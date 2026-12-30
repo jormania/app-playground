@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from 'react'
-import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Search, type LucideIcon } from 'lucide-react'
 import { ConfirmModal } from '../ds'
 import type { OpenQuestion } from '../shared/useConfirm'
 import { useLook } from './look'
@@ -65,6 +65,19 @@ export function PageHead({ back, beside, step, what }: { back: () => void; besid
 export function ShowAs<T extends string>({ ways, value, set }: { ways: readonly { id: T; name: string; icon: LucideIcon }[]; value: T; set: (v: T) => void }) {
   const styles = useLook()
   return <>{ways.map(({ id, name, icon: Icon }) => <button key={id} type="button" className={styles.icon} aria-label={name} title={name} aria-pressed={value === id} onClick={() => set(id)}><Icon size={18} aria-hidden /></button>)}</>
+}
+
+/** The question you come with, on the front page. The answer is the list, searched. */
+export function SearchFor({ words, search }: { words: string; search: (q: string) => void }) {
+  const styles = useLook()
+  const [q, setQ] = useState('')
+  return (
+    <form className={styles.search} role="search" onSubmit={(e) => { e.preventDefault(); if (q.trim()) search(q.trim()) }}>
+      <Search size={18} aria-hidden />
+      <input type="search" enterKeyHint="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={words} aria-label={words} autoComplete="off" />
+      {q.trim() && <button type="submit" aria-label="Search"><ArrowRight size={20} aria-hidden /></button>}
+    </form>
+  )
 }
 
 export const Ask = ({ question: q }: { question: OpenQuestion | null }) => <ConfirmModal isOpen={!!q} title={q?.title ?? ''} message={q?.message ?? ''} confirmText={q?.yes} cancelText={q?.no ?? 'Cancel'} variant={q?.danger ? 'danger' : 'primary'} onConfirm={() => q?.answer(true)} onCancel={() => q?.answer(false)} />

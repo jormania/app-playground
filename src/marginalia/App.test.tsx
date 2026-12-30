@@ -53,10 +53,39 @@ const kept = async (store: KeyValueStore) => (await store.get<Library>(LIBRARY))
 describe('the demo', () => {
   it('opens on the book being read, and a reading says what is new', async () => {
     await open()
-    expect(words(screen.getByRole('heading', { level: 1 }))).toBe('Moby-Dick')
+    expect(words(screen.getByRole('heading', { level: 1 }))).toBe('You’re reading 5 books.')
+    // The one read last is in front on the shelf, and the page below is open at it.
+    expect(screen.getByRole('slider').getAttribute('aria-valuetext')).toMatch(/^Moby-Dick, Herman Melville\. .*52% in/)
+    expect(words(screen.getByRole('region', { name: 'Where you stopped' }))).toMatch(/^Where you stoppedMoby-Dick/)
     await press('Read the Kobo')
     const news = await screen.findByRole('region', { name: 'Since last time' })
-    expect(words(news)).toMatch(/You (read on in|finished|started)/)
+    expect(words(news)).toMatch(/You read on|Finished|Started/)
+    // Once each, however much happened to it.
+    const titles = [...news.querySelectorAll('li span button')].map((b) => b.textContent)
+    expect(new Set(titles).size).toBe(titles.length)
+  })
+  it('goes along the shelf, and what is below follows', async () => {
+    await open()
+    const slider = screen.getByRole('slider')
+    const says = () => slider.getAttribute('aria-valuetext')!
+    await act(async () => { fireEvent.keyDown(slider, { key: 'ArrowRight' }) })
+    await waitFor(() => expect(says()).not.toMatch(/^Moby-Dick/))
+    await waitFor(() => expect(words(screen.getByRole('region', { name: 'Where you stopped' }))).toContain(says().split(/,|\. /)[0]))
+    expect(words(screen.getByRole('region', { name: 'Where you stopped' }))).not.toContain('Moby-Dick')
+    await press('Finished')
+    await waitFor(() => expect(says()).toContain('Finished'))
+    expect(screen.getByRole('button', { name: 'Finished' }).getAttribute('aria-pressed')).toBe('true')
+    // What you are not in the middle of has no place to open at.
+    expect(words(screen.getByRole('region', { name: 'Where you stopped' }))).not.toContain('100%')
+    await press('Not started')
+    await waitFor(() => expect(says()).toContain('Not started'))
+  })
+  it('shows another passage where the first one was', async () => {
+    await open()
+    const part = screen.getByRole('region', { name: 'Something you marked' })
+    const before = words(part)
+    await press('Show another', part)
+    expect(words(part)).not.toBe(before)
   })
   it('never asks Open Library, and says it is a demo', async () => {
     await open()
@@ -73,8 +102,9 @@ describe('a Kobo of your own', () => {
     expect(page()).toContain('The app only reads')
     await read(await kobo())
     await waitFor(async () => expect((await kept(store)).books.every((b) => b.bytes !== undefined)).toBe(true))
-    expect(words(screen.getByRole('heading', { level: 1 }))).toBe('Walden')
-    expect(page()).toContain('Updated from your Kobo Libra 2 today')
+    expect(words(screen.getByRole('heading', { level: 1 }))).toBe('You’re reading one book.')
+    expect(words(screen.getByRole('region', { name: 'Where you stopped' }))).toContain('Walden')
+    expect(page()).toContain('Updated today from your Kobo Libra 2')
     const l = await kept(store)
     expect(l.books.map((b) => b.title).sort()).toEqual(['The Odyssey', 'Vol 01', 'Walden'])
     const walden = l.books.find((b) => b.title === 'Walden')!
@@ -94,7 +124,7 @@ describe('a Kobo of your own', () => {
     await read(await kobo((t) => { Object.assign(t.content[0], { ___PercentRead: 85, ChapterIDBookmarked: `${SIDE}Thoreau, Henry David/Walden - Henry David Thoreau.kepub.epub!!OEBPS/c3.xhtml#kobo.1.1`, DateLastRead: '2026-12-27T21:00:00Z' }); t.content = t.content.filter((r) => r.Title !== 'The Odyssey') }))
     const news = await screen.findByRole('region', { name: 'Since last time' })
     await waitFor(() => expect(words(news)).toContain('From Reading, 40%, to Spring, 85%'))
-    expect(words(news)).toContain('No longer on the Kobo: The Odyssey')
+    expect(words(news)).toContain('The OdysseyNo longer on the Kobo')
     expect((await kept(store)).books.find((b) => b.title === 'The Odyssey')?.gone).toBe('2026-12-28')
   })
   it('says so when it is another drive, and changes nothing', async () => {
@@ -139,7 +169,7 @@ describe('a Kobo of your own', () => {
     await waitFor(async () => expect((await kept(store)).books.every((b) => b.notionId && !b.unsent)).toBe(true))
     cleanup()
     await open({ link })
-    await screen.findByRole('heading', { level: 1, name: 'Walden' })
+    await screen.findByRole('heading', { level: 1, name: 'You’re reading one book.' })
     await go('#/notes')
     expect(page()).toContain('Which ones were mine?')
   })
@@ -320,9 +350,9 @@ describe('insights', () => {
 describe('finding your way', () => {
   it('hands the keyboard to the page that opened', async () => {
     await open()
-    const b = await screen.findByRole('button', { name: 'Open the page of Moby-Dick' })
+    const b = await screen.findByRole('button', { name: /^Moby-Dick ?Herman/ })
     b.focus()
-    await press('Open the page of Moby-Dick')
+    await press(/^Moby-Dick ?Herman/)
     await screen.findByRole('button', { name: 'Edit details' })
     expect(document.activeElement).toBe(screen.getByRole('main'))
   })
@@ -343,7 +373,7 @@ describe('finding your way', () => {
   it('corrects what the app got wrong, and leaves alone what it got right', async () => {
     const store = memoryStore()
     await open({ store })
-    await press('Open the page of Moby-Dick')
+    await press(/^Moby-Dick ?Herman/)
     await press('Edit details')
     const box = screen.getByRole('dialog')
     fireEvent.change(within(box).getByLabelText('Form'), { target: { value: 'Non-fiction' } })

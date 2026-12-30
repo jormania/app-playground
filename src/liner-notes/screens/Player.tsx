@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
-import { ArrowRight, Disc3, FolderInput, Gauge, ListMusic, Search, ShoppingBag, Sparkles, TriangleAlert, Usb } from 'lucide-react'
+import { useMemo } from 'react'
+import { SearchFor } from '../../collection/bits'
+import { Disc3, FolderInput, Gauge, ListMusic, ShoppingBag, Sparkles, TriangleAlert, Usb } from 'lucide-react'
 import { BackupReminder } from '../../shared/BackupReminder'
 import { SyncBanner } from '../../shared/SyncBanner'
 import { useNotes } from '../app/state'
@@ -92,12 +93,12 @@ export function Player({ open, browse }: { open: (id: string) => void; browse: (
   return (
     <>
       {banner}
-      {phone && <div className={styles.first}><Ask search={(query) => browse({ query })} /></div>}
+      {phone && <div className={styles.first}><SearchFor words="Is it on the player?" search={(query) => browse({ query })} /></div>}
       {here.length > 0 && <Crate albums={here} twice={twice} today={today} open={open} />}
       <section className={styles.hero}>
         <h1><span>{plural(here.length, 'album')} by {plural(artists, 'artist')}.</span> {troubled.length ? <button type="button" onClick={() => browse({ trouble: 'any' })}>{troubled.length} {troubled.length === 1 ? 'needs' : 'need'} a look.</button> : 'All in order.'}</h1>
         <p>{plural(here.reduce((s, a) => s + a.tracks.length, 0), 'track')}, {hours(here.reduce((s, a) => s + totalSecs(a), 0))} of music.</p>
-        {!phone && <Ask search={(query) => browse({ query })} />}
+        {!phone && <SearchFor words="Is it on the player?" search={(query) => browse({ query })} />}
       </section>
       {undecided.length > 0 && <p className={styles.notice}><FolderInput size={18} aria-hidden /> <span>{undecided.length === 1 ? `${undecided[0].a.title || 'Something new'} is in your Music folder, waiting for your OK.` : `${undecided.length} new albums in your Music folder are waiting for your OK.`}</span> <a href="#/new">Have a look</a></p>}
       {full && <p className={styles.notice} data-tone="needs"><TriangleAlert size={18} aria-hidden /> <span>The card is nearly full.</span> <a href="#/space">See what could make room</a></p>}
@@ -175,18 +176,6 @@ export function Player({ open, browse }: { open: (id: string) => void; browse: (
           </div>
       </div>
     </>
-  )
-}
-
-/** In a shop or on the way: is it on the player, and how good is it? */
-function Ask({ search }: { search: (q: string) => void }) {
-  const [q, setQ] = useState('')
-  return (
-    <form className={styles.search} role="search" onSubmit={(e) => { e.preventDefault(); if (q.trim()) search(q.trim()) }}>
-      <Search size={18} aria-hidden />
-      <input type="search" enterKeyHint="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Is it on the player?" aria-label="Is it on the player?" autoComplete="off" />
-      {q.trim() && <button type="submit" aria-label="Search"><ArrowRight size={20} aria-hidden /></button>}
-    </form>
   )
 }
 

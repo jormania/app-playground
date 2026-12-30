@@ -8,7 +8,8 @@
 @media (min-width: 700px) { .app { --gutter: 32px; } }
 .app button, .app select, .app input, .app textarea { font-family: inherit; }
 .app :where(button, a, select, input, textarea, summary, [role='slider']):focus-visible { outline: 2px solid var(--color-ring); outline-offset: 3px; }
-.app a { color: inherit; }
+/* No stronger than a class, or a link that is a button loses the colour of its words. */
+.app :where(a) { color: inherit; }
 .app :where(h1, h2, p, ul, ol) { margin: 0; }
 .app :where(ul, ol) { padding: 0; list-style: none; }
 
@@ -200,6 +201,65 @@ label:is(.main, .plain):has(:focus-visible) { outline: 2px solid var(--color-rin
 /* The shades are worked out on the page; a layer that keeps an older light needs its own. */
 .backlight i { --glow-1: oklch(var(--glow-l1) calc(var(--c) * var(--glow-c1)) var(--h)); --glow-2: oklch(var(--glow-l2) calc(var(--c2) * var(--glow-c2)) var(--h2)); }
 .backlight i[data-on] { opacity: 1; }
+
+/* ── the front page ────────────────────────────────────────────────────── */
+/* What you flick through, a sentence that says how things stand, the search, and then one matter after another. */
+/* In a shop, with the phone in hand, this is the question: it comes first. */
+.first { margin: 4px 0 26px; }
+/* A word in a sentence, with room for a thumb round it. */
+.hero { display: grid; justify-items: center; gap: 14px; margin: 52px 0 6px; text-align: center; }
+.hero h1 { max-width: 40ch; }
+.hero h1 > span { display: inline-block; }
+.hero > p { font-size: 0.9375rem; color: var(--color-muted); }
+.hero > form { width: min(100%, 520px); margin-top: 10px; }
+.hero h1, .start h1 { font-size: clamp(2rem, 5.6vw, 3.25rem); font-weight: 640; font-stretch: 106%; line-height: 1.06; letter-spacing: -0.032em; text-wrap: balance; }
+.hero h1 :is(button, a) { appearance: none; position: relative; display: inline-block; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; color: inherit; text-decoration: underline; text-decoration-color: var(--lamp); text-decoration-thickness: 0.055em; text-underline-offset: 0.16em; text-decoration-skip-ink: none; cursor: pointer; }
+.start { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 22px; text-align: center; }
+.start > h1 { max-width: 15ch; }
+.start > p { max-width: 58ch; }
+.start > div:first-child { width: 100vw; margin: 0 calc(50% - 50vw); pointer-events: none; }
+.start .actions { justify-content: center; }
+.search { display: flex; align-items: center; gap: 10px; min-height: 54px; border-bottom: 1px solid var(--color-border-2); transition: border-color 160ms ease, box-shadow 160ms ease; }
+.search > svg { flex: none; color: var(--color-muted); }
+.search input { flex: 1; min-width: 0; height: 52px; border: 0; background: none; color: var(--color-ink); font-size: 1.0625rem; outline: none !important; }
+.search:focus-within { border-color: var(--color-ink); box-shadow: 0 1px 0 var(--color-ink), 0 18px 26px -20px var(--lamp); }
+.search input::placeholder { color: var(--color-faint); opacity: 1; }
+.search input::-webkit-search-cancel-button { display: none; }
+.search button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--color-ink); cursor: pointer; }
+/* Everything on this page hangs from its middle, as the crate does: two albums or twenty, one finding or nine, nothing is
+   left at one side with a hole beside it. */
+.bands .panel { justify-items: center; text-align: center; }
+.bands .panel > header { justify-content: center; }
+.bands .panel h2 { margin-right: 0; }
+.bands .panel .actions { justify-content: center; }
+.bands > .panel, .dials { margin-top: 84px; }
+.fresh { display: flex; flex-wrap: wrap; justify-content: center; gap: 34px 30px; margin-top: 8px !important; }
+.fresh li { display: grid; align-content: start; justify-items: center; gap: 10px; width: 190px; }
+.fresh li > button:first-child { display: grid; gap: 13px; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.fresh .cardText { justify-items: center; }
+.fresh em { margin-top: 3px; font-size: 0.875rem; font-style: normal; font-weight: 620; color: var(--color-warning); }
+.fresh .link { font-size: 0.9375rem; }
+@media (max-width: 560px) { .fresh { gap: 30px 18px; } .fresh li { width: calc(50% - 9px); } }
+.dials { display: grid; gap: 64px; }
+.dials .panel { margin-top: 0; }
+@media (min-width: 900px) { .dials { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 64px 72px; } }
+
+/* Under what you flick through: the one in front, and all of them at once. */
+.caption { position: relative; z-index: 1; display: grid; justify-items: center; gap: 2px; max-width: min(92vw, 40rem); min-height: 7.9rem; align-content: start; margin-top: calc(var(--size) * -0.1); padding: 0 8px; border: 0; background: none; font: inherit; color: inherit; text-align: center; cursor: pointer; }
+.caption b { font-size: clamp(1.375rem, 3.4vw, 2rem); font-weight: 640; font-stretch: 104%; line-height: 1.12; letter-spacing: -0.012em; text-wrap: balance; overflow-wrap: anywhere; }
+.caption span { color: var(--color-muted); text-wrap: balance; }
+.caption svg { vertical-align: -3px; opacity: 0.6; transition: transform 200ms var(--out); }
+.caption:hover svg { transform: translateX(4px); opacity: 1; }
+.caption em { font-style: normal; font-weight: 640; font-size: 0.9375rem; color: var(--color-warning); }
+
+/* ── the fader ─────────────────────────────────────────────────────────── */
+.fader { position: relative; width: min(1040px, calc(100vw - 2 * var(--gutter))); margin-top: 10px; touch-action: pan-y; cursor: ew-resize; outline: none !important; }
+/* By keyboard it is the knob that shows where you are, not a frame around everything. */
+.fader:focus-visible .knob { outline: 2px solid var(--color-ring); outline-offset: 3px; }
+.fader svg { display: block; }
+.slot { position: absolute; left: 0; right: 0; bottom: 6px; height: 3px; border-radius: 3px; background: var(--wash-2); pointer-events: none; }
+.knob { position: absolute; left: -9px; bottom: -4px; width: 18px; height: 24px; border-radius: 6px; background: linear-gradient(180deg, #ffffff, #d9d9df 48%, #b9b9c2 52%, #e6e6ea); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(0, 0, 0, 0.18), 0 0 22px 2px var(--lamp); transition: transform 90ms linear; pointer-events: none; }
+.knob::after { content: ''; position: absolute; left: 3px; right: 3px; top: 11px; height: 2px; background: #18181c; border-radius: 1px; }
 
 /* ── the other app ─────────────────────────────────────────────────────── */
 /* At the end of every page, the two names: the one you are in, and the way to its sister. */

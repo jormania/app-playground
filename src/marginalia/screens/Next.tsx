@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { BookmarkCheck, BookmarkPlus, BookOpen, Shuffle, X } from 'lucide-react'
+import { BookOpen, BookmarkCheck, BookmarkPlus, Compass, Shuffle, X } from 'lucide-react'
 import { FilterBar } from '../../shared/FilterBar'
 import { plural } from '../../shared/words'
 import { keepFor, recall } from '../app/nav'
@@ -73,7 +73,7 @@ export function Next({ open, given, taken }: { open: (id: string) => void; given
       )}
       <div className={styles.columns}>
         {pile.length > 0 && (
-          <Section title="Your pile">
+          <Section title="Your pile" icon={BookmarkCheck}>
             <p className={styles.quiet}>The books you’ve picked to read next.</p>
             <ul className={styles.careList} data-short="">
               {pile.map((b) => (
@@ -88,7 +88,7 @@ export function Next({ open, given, taken }: { open: (id: string) => void; given
         {!given && <ToFind open={open} given={null} taken={taken} />}
       </div>
       {fresh.length > 0 && (
-        <Section title="Genres you haven’t tried yet">
+        <Section title="Genres you haven’t tried yet" icon={Compass}>
           <p className={styles.quiet}>You have books of these on your Kobo and haven’t started one.</p>
           <FirstFew of={fresh} first={6}>{(some) => <ul className={styles.twisties}>
             {some.map((x) => (

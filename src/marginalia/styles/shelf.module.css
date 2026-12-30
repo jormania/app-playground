@@ -1,0 +1,55 @@
+/* Every book in a row, the one in front turned to face you. Hinted at, not staged: cloth, a line to stand on, and light.
+   The rules are at the head of palette.css. */
+
+/* It runs from edge to edge of the screen, whatever the page's own width. Looked at from the height of the line, so that
+   every book stands on it however near it is. */
+.shelf { position: relative; width: 100vw; margin-left: calc(50% - 50vw); display: grid; justify-items: center; }
+.stage { width: 100%; overflow: hidden; -webkit-mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
+.floor { position: relative; height: calc(var(--tall) * 1.19); perspective: calc(var(--tall) * 11); perspective-origin: 50% calc(100% - var(--tall) * 0.13); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.floor:active { cursor: grabbing; }
+/* The line they stand on, and their light on it. */
+.floor::before { content: ''; position: absolute; inset: auto 0 calc(var(--tall) * 0.13 - 1px); height: 1px; background: var(--color-border-2); }
+.floor::after { content: ''; position: absolute; left: 50%; bottom: 0; width: calc(var(--tall) * 2.2); height: calc(var(--tall) * 0.13); transform: translateX(-50%); background: radial-gradient(closest-side at 50% 0, color-mix(in srgb, var(--lamp) 55%, transparent), transparent); pointer-events: none; }
+.place { position: absolute; left: 50%; bottom: calc(var(--tall) * 0.13); transform-style: preserve-3d; will-change: transform; }
+
+.volume { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 240ms var(--out); }
+@media (hover: hover) { .place:not([data-front]):hover > .volume { transform: translateY(-9px); } }
+.volume > span { position: absolute; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.board, .face { inset: 0; border-radius: 1px 3px 3px 1px; background: linear-gradient(rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.2)), var(--spine); }
+.board { transform: rotateY(180deg) translateZ(calc(var(--d) / 2)); }
+.face { transform: translateZ(calc(var(--d) / 2)); }
+.face > span { height: 100%; aspect-ratio: auto; box-shadow: none; }
+.spine { inset: 0 auto 0 calc(50% - var(--d) / 2); width: var(--d); transform: rotateY(-90deg) translateZ(calc(var(--w) / 2)); border-radius: 2px; color: var(--on-spine); background: linear-gradient(90deg, rgba(0, 0, 0, 0.24), transparent 24% 74%, rgba(0, 0, 0, 0.2)), var(--spine); }
+
+/* What a binder puts on a back, with no words: a band, a label, ribs. */
+.spine::before, .spine::after { content: ''; position: absolute; left: 0; right: 0; background: currentColor; opacity: 0.62; }
+.spine::before { top: 11%; height: 2px; }
+.spine::after { bottom: 11%; height: 2px; }
+.spine[data-finish='bands']::before { height: 7%; }
+.spine[data-finish='bands']::after { height: 13%; opacity: 0.4; }
+.spine[data-finish='label']::before { inset: 14% 16% auto; height: 26%; border-radius: 1px; opacity: 0.82; }
+.spine[data-finish='ribs']::before { top: 15%; height: 56%; background: repeating-linear-gradient(currentColor 0 2px, transparent 2px 25%); opacity: 0.5; }
+.spine[data-finish='foot']::before { opacity: 0; }
+.spine[data-finish='foot']::after { bottom: 0; height: 21%; opacity: 0.34; }
+.spine[data-finish='plain']::before { opacity: 0; }
+.spine[data-finish='double']::before, .spine[data-finish='double']::after { height: 9px; background: linear-gradient(currentColor 0 2px, transparent 2px 7px, currentColor 7px 9px); }
+.spine[data-finish='dot']::before { top: 16%; left: calc(50% - 4px); right: auto; width: 8px; height: 8px; border-radius: 50%; }
+/* Read, and it shows: one crease. */
+[data-status='finished'] > .spine > i { position: absolute; inset: 0 auto 0 4px; width: 1px; background: currentColor; opacity: 0.38; }
+/* A ribbon hangs from what you are reading. */
+[data-status='reading'] > .spine > i { position: absolute; top: calc(100% + 1px); left: calc(50% - 2px); width: 4px; height: calc(var(--tall) * 0.08); background: var(--color-ink); }
+
+/* One taken off the shelf. Its page is where it stands, on its own light. */
+.held { --w: min(56vw, 230px); --tall: calc(var(--w) * 1.5); position: relative; width: calc(var(--w) * 1.22); height: var(--tall); margin: 26px 0 22px; perspective: calc(var(--w) * 7); perspective-origin: 50% 96%; }
+.held > .volume { inset: 0 auto 0 calc(var(--w) * 0.14); width: var(--w); transform: rotateY(24deg); }
+.held .spine > i { display: none; }
+.held::after { content: ''; position: absolute; z-index: -1; inset: auto -12% -9%; height: 18%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--lamp) 42%, rgba(0, 0, 0, 0.42)), transparent); }
+@media (min-width: 760px) { .held { --w: clamp(210px, 25vw, 330px); } }
+@media (max-height: 520px) and (min-width: 600px) { .held { --w: min(26vw, 48vh); } }
+
+/* The four stretches of the row, and the one you are in. */
+.jumps { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 6px; margin-top: 8px; padding: 0 12px; }
+.jumps button { position: relative; min-height: 44px; padding: 0 9px; border: 0; background: none; font: inherit; font-size: 0.9375rem; font-weight: 600; color: var(--color-muted); white-space: nowrap; cursor: pointer; }
+.jumps button:hover, .jumps button[aria-pressed='true'] { color: var(--color-ink); }
+
+@media (prefers-reduced-motion: reduce) { .volume { transition: none; } .place:not([data-front]):hover > .volume { transform: none; } }

@@ -1,6 +1,6 @@
 import { Back } from '../../collection/bits'
 import { useState, type ReactNode } from 'react'
-import { FolderOpen } from 'lucide-react'
+import { FolderOpen, Tablet } from 'lucide-react'
 import { canRemember } from '../../shared/drive'
 import { FolderButton } from '../../shared/FolderButton'
 import { usePhone } from '../../shared/usePhone'
@@ -29,7 +29,7 @@ export function Calibre({ back, open }: { back: () => void; open: (id: string) =
       {shelf && !lib.books.length && <p className={styles.notice}>Read your Kobo too, and you’ll see here which books are only in one place.</p>}
       {shelf && apart && lib.books.length > 0 && (
         <>
-          <Section title="In Calibre, not on the Kobo">
+          <Section title="In Calibre, not on the Kobo" icon={FolderOpen}>
             <p className={styles.quiet}>{apart.only.length ? `${plural(apart.only.length, 'book')}, newest first. They’re only listed here: the app doesn’t count or suggest them.` : 'Everything in Calibre is also on the Kobo.'}</p>
             <Some of={apart.only} row={({ c, left }) => (
               <li key={c.id}>
@@ -38,7 +38,7 @@ export function Calibre({ back, open }: { back: () => void; open: (id: string) =
               </li>
             )} />
           </Section>
-          {apart.alone.length > 0 && <Section title="Only on the Kobo">
+          {apart.alone.length > 0 && <Section title="Only on the Kobo" icon={Tablet}>
             <p className={styles.quiet}>{apart.alone.length === 1 ? 'This book has no copy in Calibre, so you’d lose it if the Kobo broke.' : `These ${apart.alone.length} books have no copy in Calibre, so you’d lose them if the Kobo broke.`}</p>
             <Some of={apart.alone} row={(b) => <li key={b.id}><div><b><button type="button" className={styles.bookLink} onClick={() => open(b.id)}>{b.title}</button></b>{b.author && <span>{b.author}</span>}<small>Added {dayWords(b.added, today)}</small></div></li>} />
           </Section>}

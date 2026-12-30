@@ -4,6 +4,8 @@
 
 :root {
   /* The lamp: the hue and strength of the cover in front (lamp.ts sets them; each palette has its own until there is one), at a lightness that keeps words readable. */
+  /* How light a bar in a cover's own colour is. */
+  --bar-l: 0.56;
   --lamp:      oklch(0.52 calc(var(--c) * 1.05) var(--h));
   --lamp-soft: oklch(0.80 calc(var(--c) * 0.8) var(--h));
   /* Behind the page, where it is strongest: how light, and how much of the cover's colour. */
@@ -29,6 +31,7 @@
 @media (min-width: 1180px) { :root { --toast-offset: 24px; } }
 
 :root[data-theme="dark"] {
+  --bar-l: 0.76;
   --lamp:      oklch(0.80 calc(var(--c) * 1.05) var(--h));
   --lamp-soft: oklch(0.40 calc(var(--c) * 0.85) var(--h));
   --glow-l1: 0.34; --glow-c1: 0.75; --glow-l2: 0.29; --glow-c2: 0.62;

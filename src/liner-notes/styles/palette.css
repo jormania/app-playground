@@ -65,7 +65,6 @@
   --on-sticker: #141414;
 
   /* How light a bar in another record's colour is. */
-  --bar-l: 0.56;
 
   /* The ink, thinned: under a button, and under a pointer. */
   --wash:   rgba(16, 16, 20, 0.07);
@@ -102,7 +101,6 @@
   --sticker:    #ff6a33;
   --on-sticker: #121212;
 
-  --bar-l: 0.76;
 
   --wash:   rgba(255, 255, 255, 0.10);
   --wash-2: rgba(255, 255, 255, 0.17);

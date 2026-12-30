@@ -70,7 +70,7 @@ export const APPS = [
     ds: true,
     kind: "react-vite",
     manifest: "/marginalia.webmanifest",
-    description: "Everything your Kobo knows about your reading, in one place. Connect it and the app opens at the book you’re in, with what changed since last time. Whatever you highlighted or typed in a margin is there, under its book and in reading order, with room for what you think of it now. When you can’t decide what to read next, say what you’d like, and it picks three books from what’s already on the Kobo and tells you why.",
+    description: "Everything your Kobo knows about your reading, in one place. Connect it and all your books stand in a row, with the one you’re in turned to show its cover, and what changed since last time below. Whatever you highlighted or typed in a margin is there, under its book and in reading order, with room for what you think of it now. When you can’t decide what to read next, say what you’d like, and it picks three books from what’s already on the Kobo and tells you why.",
     features: [
       "Tells you what changed since last time: what you finished and started, how far you read on, what you marked, and which books came or went",
       "All your books as covers, as a list, or as spines on a shelf from Homer to this year: as thick as the book is long, creased once you’ve read it, with a ribbon hanging from the ones you’re in",

@@ -47,6 +47,10 @@ describe('the look the two apps share', () => {
     const all = read('collection/collection.module.css') + ['liner-notes', 'marginalia'].map((a) => readdirSync(join(root, a, 'styles')).filter((f) => f.endsWith('.module.css')).map((f) => read(`${a}/styles/${f}`)).join('')).join('')
     expect(all.match(/var\(--plug-\w+\)/g)).toEqual(['var(--plug-in)', 'var(--plug-out)'])
   })
+  it('leaves a link that is a button the colour of its words', () => {
+    expect(read('collection/collection.module.css')).toMatch(/\.app :where\(a\) \{ color: inherit/)
+    expect(read('collection/collection.module.css')).not.toMatch(/\.app a \{/)
+  })
   it('puts nothing in a box', () => {
     const css = read('collection/collection.module.css')
     expect([...css.matchAll(/([^{}]+)\{[^}]*[;\s]border:\s*(?=[^\s0])[^;}]+/g)].map((m) => m[1].trim())).toEqual([])

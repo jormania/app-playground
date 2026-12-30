@@ -6,7 +6,10 @@
 /* Here a section holds columns, rows and lists that keep their own distances. */
 .app :where(h3, dl, dd) { margin: 0; }
 .panel { display: block; justify-items: normal; }
-.panel > header { flex-wrap: wrap; gap: 6px 22px; margin-bottom: 18px; }
+.panel > header { flex-wrap: wrap; gap: 6px 10px; margin-bottom: 18px; }
+/* What stands beside the name goes under it when there's no room. The sign before it never does. */
+.panel > header > h2 { max-width: calc(100% - 30px); }
+.panel > header > h2 + * { margin-left: 12px; }
 .lead { text-wrap: pretty; font-size: 1.1875rem; line-height: 1.45; color: var(--color-ink); }
 .lead + :not(.panel) { margin-top: 20px; }
 .notice { display: block; max-width: 68ch; margin: 26px 0 !important; line-height: 1.55; color: var(--color-muted); }
@@ -19,31 +22,32 @@
 .app mark { background: var(--mark-found); }
 
 /* ── reading ───────────────────────────────────────────────────────────── */
-.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-bottom: 18px; }
-.bar p { font-size: 0.9375rem; color: var(--color-muted); }
-.bar a { text-underline-offset: 3px; text-decoration-color: var(--color-border-2); }
 .progress { max-width: 520px; }
-.nothing { margin: 34px 0 10px; }
-.nothing h1 { font-size: clamp(2rem, 5.6vw, 3.25rem); font-weight: 640; font-stretch: 106%; line-height: 1.06; letter-spacing: -0.032em; text-wrap: balance; }
-.nothing p { margin-top: 6px; color: var(--color-muted); }
 .news { display: grid; gap: 14px; }
 .news li { display: flex; align-items: center; gap: 14px; line-height: 1.4; }
 .news li > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .news small { display: block; font-size: 0.875rem; color: var(--color-muted); }
 .newsCover { flex: none; display: block; width: 34px; padding: 0; border: 0; background: none; cursor: pointer; }
 .bookLink { position: relative; display: inline; padding: 0; border: 0; background: none; font: inherit; font-family: var(--font-read) !important; font-weight: 600; color: inherit; text-align: left; cursor: pointer; }
+.fresh li > button.newsCover:first-child { display: block; width: 112px; }
+@media (min-width: 900px) { .fresh li { width: 168px; } }
+.fresh li > span { text-wrap: balance; line-height: 1.35; }
+.fresh .bookLink { text-align: center; }
+.quiet + .fresh { margin-top: 24px; }
+.fresh small { display: block; margin-top: 3px; font-size: 0.875rem; color: var(--color-muted); }
 .bookLink:hover { text-decoration: underline; text-underline-offset: 3px; }
-.also { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 24px; max-width: 460px; }
-.also + .link { display: inline-block; margin-top: 18px; }
 .again { max-width: 760px; }
-.again > p { margin: 14px 0 0 24px; }
+/* What comes from a book is in a serif here too. */
+.caption b { font-family: var(--font-book); font-size: clamp(1.75rem, 4.4vw, 2.75rem); font-weight: 480; font-stretch: normal; line-height: 1.04; letter-spacing: -0.018em; }
+.caption > span:nth-of-type(1):not(:last-child) { font-family: var(--font-read); }
+.caption i { font-style: normal; color: var(--pencil); }
+.said { width: min(100%, 640px); text-align: left; }
+.said article { grid-template-columns: minmax(0, 1fr); }
+.said article > :global(*) { grid-column: 1; grid-row: auto; }
 
-.start { max-width: 680px; margin: 34px 0; }
-.start h1 { font-size: clamp(2rem, 5.6vw, 3.25rem); font-weight: 640; font-stretch: 106%; line-height: 1.06; letter-spacing: -0.032em; text-wrap: balance; }
-.start ol { margin: 28px 0 !important; counter-reset: n; display: grid; gap: 14px; }
+.start ol { max-width: 34rem; text-align: left; counter-reset: n; display: grid; gap: 14px; }
 .start li { counter-increment: n; position: relative; padding-left: 36px; font-size: 1.0625rem; }
 .start li::before { content: counter(n); position: absolute; left: 0; font-size: 1.25rem; font-weight: 620; line-height: 1.25; color: var(--color-muted); }
-.start p { margin-top: 18px; }
 
 /* ── books ─────────────────────────────────────────────────────────────── */
 .filters a { min-height: 44px; display: inline-flex; align-items: center; }
@@ -76,7 +80,6 @@
 
 /* ── a book ────────────────────────────────────────────────────────────── */
 .book { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
-.bookSide { width: min(46vw, 200px); }
 .bookMain { min-width: 0; }
 .bookMain h1 { font-family: var(--font-book); font-size: clamp(2.25rem, 6vw, 3.75rem); font-weight: 480; line-height: 0.99; letter-spacing: -0.024em; text-wrap: balance; overflow-wrap: break-word; }
 .bookBy { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 10px !important; font-family: var(--font-read); font-size: 1.1875rem; }
@@ -111,7 +114,7 @@
 .row button:hover > span:last-child { text-decoration: underline; text-underline-offset: 3px; }
 .form { display: grid; gap: 20px; }
 .formLabel { margin: 0 0 8px !important; font-size: 0.875rem; font-weight: 600; }
-@media (min-width: 760px) { .book { grid-template-columns: 220px minmax(0, 1fr); gap: 48px; } .bookSide { width: 220px; } }
+@media (min-width: 760px) { .book { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: clamp(28px, 5vw, 76px); } }
 
 /* ── notes ─────────────────────────────────────────────────────────────── */
 .notebook { padding: 26px 0 12px; }

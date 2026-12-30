@@ -9,43 +9,13 @@
 .stickers { display: flex; flex-wrap: wrap; gap: 3px 14px; margin-top: 5px; }
 
 /* ── the player ────────────────────────────────────────────────────────── */
-/* In a shop, with the phone in hand, this is the question: it comes first. */
-.first { margin: 4px 0 26px; }
-/* A word in a sentence, with room for a thumb round it. */
-.hero { display: grid; justify-items: center; gap: 14px; margin: 52px 0 6px; text-align: center; }
-.hero h1 { max-width: 40ch; }
-.hero h1 > span { display: inline-block; }
-.hero > p { font-size: 0.9375rem; color: var(--color-muted); }
-.hero > form { width: min(100%, 520px); margin-top: 10px; }
-.hero h1, .start h1 { font-size: clamp(2rem, 5.6vw, 3.25rem); font-weight: 640; font-stretch: 106%; line-height: 1.06; letter-spacing: -0.032em; text-wrap: balance; }
-.hero h1 button { appearance: none; position: relative; display: inline-block; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; color: inherit; text-decoration: underline; text-decoration-color: var(--sticker); text-decoration-thickness: 0.055em; text-underline-offset: 0.16em; text-decoration-skip-ink: none; cursor: pointer; }
-.start { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 22px; text-align: center; }
-.start > h1 { max-width: 15ch; }
-.start > p { max-width: 58ch; }
-.start > div:first-child { width: 100vw; margin: 0 calc(50% - 50vw); pointer-events: none; }
-.start .actions { justify-content: center; }
+.hero h1 button { text-decoration-color: var(--sticker); }
 .meterLink { display: block; width: 100%; max-width: 380px; justify-self: center; }
 .gauge { display: grid; gap: 20px; align-items: center; margin-bottom: 28px; }
 @media (min-width: 700px) { .gauge { grid-template-columns: 340px 1fr; gap: 32px; } }
 .gauge > div:last-child { display: grid; gap: 8px; }
 
-/* Everything on this page hangs from its middle, as the crate does: two albums or twenty, one finding or nine, nothing is
-   left at one side with a hole beside it. */
-.bands .panel { justify-items: center; text-align: center; }
-.bands .panel > header { justify-content: center; }
-.bands .panel h2 { margin-right: 0; }
-.bands .panel .actions { justify-content: center; }
-.bands > .panel, .dials { margin-top: 84px; }
-.fresh { display: flex; flex-wrap: wrap; justify-content: center; gap: 34px 30px; margin-top: 8px !important; }
-.fresh li { display: grid; align-content: start; justify-items: center; gap: 10px; width: 190px; }
-.fresh li > button:first-child { display: grid; gap: 13px; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
-.fresh .cardText { justify-items: center; }
-.fresh em { margin-top: 3px; font-size: 0.875rem; font-style: normal; font-weight: 620; color: var(--color-warning); }
-.fresh .link { font-size: 0.9375rem; }
-@media (max-width: 560px) { .fresh { gap: 30px 18px; } .fresh li { width: calc(50% - 9px); } }
-.dials { display: grid; gap: 64px; }
-.dials .panel { margin-top: 0; }
-@media (min-width: 900px) { .dials { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 64px 72px; } }
+
 /* What can be done with a row stands under its words, never at the far side of the page. */
 .rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 22px 48px; }
 .row { display: flex; flex-wrap: wrap; align-items: center; align-content: start; gap: 4px 14px; padding: 4px 0; }
@@ -92,13 +62,6 @@ button.rowMain { cursor: pointer; }
 .files li { padding: 8px 0; font-size: 0.875rem; overflow-wrap: anywhere; }
 
 /* ── albums ────────────────────────────────────────────────────────────── */
-.search { display: flex; align-items: center; gap: 10px; min-height: 54px; border-bottom: 1px solid var(--color-border-2); transition: border-color 160ms ease, box-shadow 160ms ease; }
-.search > svg { flex: none; color: var(--color-muted); }
-.search input { flex: 1; min-width: 0; height: 52px; border: 0; background: none; color: var(--color-ink); font-size: 1.0625rem; outline: none !important; }
-.search:focus-within { border-color: var(--color-ink); box-shadow: 0 1px 0 var(--color-ink), 0 18px 26px -20px var(--lamp); }
-.search input::placeholder { color: var(--color-faint); opacity: 1; }
-.search input::-webkit-search-cancel-button { display: none; }
-.search button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--color-ink); cursor: pointer; }
 
 /* A sleeve is card: flat, square, with light along its upper edge. */
 .sleeve { position: relative; display: block; flex: none; aspect-ratio: 1; background: var(--color-surface-2); box-shadow: var(--sleeve-shade); }

@@ -1,3 +1,4 @@
+import { BookCheck, BookOpen, CalendarDays, Gauge, Heart, Shapes, Sparkles } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { dayWords, hours, list, plural } from '../../shared/words'
 import { lightOf, useLights } from '../app/lights'
@@ -29,7 +30,7 @@ export function Insights({ open, browse }: Going) {
       <Interests open={open} browse={browse} />
       <Taste open={open} />
       <UnderWay open={open} browse={browse} />
-      {(how.figures.length > 0 || how.ends) && <Section title="Your pace"><Figures of={how.figures} />{how.ends && <p className={styles.lead}>{how.ends}</p>}</Section>}
+      {(how.figures.length > 0 || how.ends) && <Section title="Your pace" icon={Gauge}><Figures of={how.figures} />{how.ends && <p className={styles.lead}>{how.ends}</p>}</Section>}
       <Readings open={open} />
     </>
   )
@@ -46,13 +47,13 @@ function TheYear({ open }: { open: (id: string) => void }) {
   const months = useMemo(() => monthsOf(lib, today), [lib, today])
   const [chosen, setChosen] = useState<string | null>(null)
   const last = [...months].reverse().find((m) => m.books.length)
-  if (!last) return <Section title="The last twelve months"><p className={styles.quiet}>No dates yet. Books show up here by the day you finished them on the Kobo.</p></Section>
+  if (!last) return <Section title="The last twelve months" icon={CalendarDays}><p className={styles.quiet}>No dates yet. Books show up here by the day you finished them on the Kobo.</p></Section>
   const at = months.find((m) => m.key === chosen) ?? last
   const thick = (b: Book) => Math.max(7, Math.min(28, 5 + (pagesOf(b) ?? 250) * 0.036))
   const most = Math.max(...months.map((m) => m.books.reduce((n, b) => n + thick(b) + 1, 0)))
   const k = Math.min(MOST, TALLEST / most)
   return (
-    <Section title="The last twelve months">
+    <Section title="The last twelve months" icon={CalendarDays}>
       <p className={styles.lead}>{fullest(months) ?? 'Each block is a book you finished, as thick as it is long.'}</p>
       <ol className={styles.piles} style={{ '--tallest': `${Math.ceil(most * k) + 26}px` } as React.CSSProperties}>
         {months.map((m) => (
@@ -61,7 +62,7 @@ function TheYear({ open }: { open: (id: string) => void }) {
               {m.books.length > 0 && <b>{m.books.length}</b>}
               {[...m.books].reverse().map((b) => <i key={b.id} style={{ height: `${Math.max(3, thick(b) * k)}px`, ...dress(b, lightOf(b)) } as React.CSSProperties} />)}
             </button>
-            <span>{monthName(m.key, 'short')}</span>
+            <span>{monthName(m.key, 'short').slice(0, 3)}</span>
           </li>
         ))}
       </ol>
@@ -82,7 +83,7 @@ function UnderWay({ open, browse }: Going) {
   if (!begun.length) return null
   const { days, whole } = oneByOne(now, pace.wpm, rate, today)
   return (
-    <Section title="What you’re reading">
+    <Section title="What you’re reading" icon={BookOpen}>
       {rate && now.length > 1 && whole && <p className={styles.lead}>Read one after the other, {now.length === 2 ? 'both' : `all ${now.length}`} would take you about {lasting(whole, rate)}.</p>}
       <FirstFew of={now} first={3}>{(some) => <ul className={styles.way}>
         {some.map((b) => {
@@ -116,7 +117,7 @@ function Interests({ open, browse }: Going) {
   if (!read) return null
   const most = Math.max(1, ...xs.map((x) => x.books.length))
   return (
-    <Section title="Your interests">
+    <Section title="Your interests" icon={Shapes}>
       <p className={styles.by} role="group" aria-label="Books you’ve finished, by">By {(Object.keys(BYS) as By[]).map((x) => <button key={x} type="button" aria-pressed={by === x} onClick={() => setBy(x)}>{BYS[x]}</button>)}</p>
       <FirstFew key={by} of={xs} first={by === 'period' ? 20 : 6}>{(some) => <ul className={styles.interests}>
         {some.map((x) => (
@@ -147,7 +148,7 @@ function Taste({ open }: Pick<Going, 'open'>) {
   const loved = lib.books.filter((b) => b.mine.verdict === 'loved' && !b.dropped).sort((a, b) => (b.finished ?? '').localeCompare(a.finished ?? ''))
   if (!taste.length && !loved.length) return null
   return (
-    <Section title="Your taste">
+    <Section title="Your taste" icon={Heart}>
       {taste.length > 0 && <p className={styles.lead}>{taste.join(' ')}</p>}
       {loved.length > 0 && <div className={styles.part}><h3>Books you loved</h3><Covers of={loved} open={open} /></div>}
     </Section>
@@ -166,7 +167,7 @@ function Finished({ open }: { open: (id: string) => void }) {
   const year = chosen !== null && by.has(chosen) ? chosen : years[0]
   const books = [...by.get(year)!].sort((a, b) => (b.finished ?? '').localeCompare(a.finished ?? ''))
   return (
-    <Section title="Books you’ve finished">
+    <Section title="Books you’ve finished" icon={BookCheck}>
       {years.length > 1 && <p className={styles.by} role="group" aria-label="The year you finished them">{years.map((y) => <button key={y} type="button" aria-pressed={y === year} onClick={() => setChosen(y)}>{y || 'No date'}</button>)}</p>}
       <p className={styles.quiet} data-count="" aria-live="polite">{year ? `You finished ${plural(books.length, 'book')} in ${year}.` : `The Kobo doesn’t say when you finished ${books.length === 1 ? 'this one' : `these ${books.length}`}.`}</p>
       <Covers key={year} of={books} open={open} />
@@ -178,7 +179,7 @@ function Readings({ open }: { open: (id: string) => void }) {
   const { lib } = useLibrary()
   if (!lib.past.length) return null
   return (
-    <Section title="Updates from your Kobo">
+    <Section title="Updates from your Kobo" icon={Sparkles}>
       <FirstFew of={lib.past} first={3}>{(some) => (
         <ol className={styles.log}>
           {some.map((r) => {

@@ -61,10 +61,11 @@ function Screens() {
   const screen: Screen = route.screen === 'book' && ready && !book ? 'books' : route.screen
   const tab = TAB[screen]
   const front = useMemo(() => underWay(lib.books)[0], [lib.books])
-  // The room is lit by the book you are looking at, or else by the one you are reading.
+  // The room is lit by the book you are looking at, or else by the one you are reading. On the front page the shelf sees to it.
   const lit = book ?? front
   const lights = useLights()
-  useEffect(() => lightBy(lit), [lit, lights])
+  const shelf = screen === 'reading' && lib.books.some((b) => !b.gone)
+  useEffect(() => { if (!shelf) lightBy(lit) }, [shelf, lit, lights])
   // A book that isn't here any more: the address shouldn't go on naming it.
   useEffect(() => { if (route.screen === 'book' && ready && !book) swap('#/books') }, [route, ready, book, swap])
   useSettled(route, ready, settle)

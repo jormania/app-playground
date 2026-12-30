@@ -8,7 +8,9 @@ siblings, as the three in `src/city/` do. Only these two import from here. **Lin
 - `Shell`: the name at the left, the places in the middle (at the foot below 1180 px), how Notion and the device are, the guide and Settings at the right.
   The demo's line under it. The two names at the end of every page, so each leads to the other.
 - `Backlight` and `lamp.ts`: the page is lit by the cover in front, and `--lamp` is that colour wherever something is chosen or measured.
-- `bits.tsx`: `Panel` (a section: a name and air, never a box), `More`, `FirstFew`, `Leds`, `PageHead` (back, and the neighbours in the list), `ShowAs`, `Ask`.
+- `flick.ts` and `Fader.tsx`: a row to flick through and the fader under it (Liner Notes' crate, Marginalia's shelf). The app draws its things and says where each stands.
+- The front page, in the same order in both: the row, a sentence that says how things stand (`.hero`), the search (`SearchFor`, first on a phone), then one matter after another, centred (`.bands`). `.start` is what it is before there is anything.
+- `bits.tsx`: `Panel` (a section: its sign, a name and air, never a box), `More`, `FirstFew`, `Leds`, `PageHead` (back, and the neighbours in the list), `ShowAs`, `Ask`.
 - `collection.module.css`: the classes of all that, and the words, buttons and links. `collection.css`: tokens, and how `src/ds/`'s fields, choices, toasts and dialogs look here.
 - Search and filters are `src/shared/FilterBar.tsx`: search, *Filters*, *Order*, then what was found with *Show as* at the right.
 - Settings start with *Showing* and *Look*. The demo is called the demo.
@@ -23,7 +25,7 @@ gets the same classes from `Look`, which `Shell` provides. `main.tsx` loads `col
 | Ground | cool: near-white, near-black | warm: paper, the same with the lights down |
 | Its one strong colour | orange: this needs you | pencil red: your hand |
 | Typeface | Archivo throughout | Archivo for the app, a serif for what comes from a book |
-| Its things | crate, record, groove, meter | fore-edge, spines, the fold, drawn jackets |
+| Its things | crate, record, groove, meter | shelf, a book that turns to show its cover, fore-edge, spines, the fold, drawn jackets |
 
 A cover never lights the page in the app's own strong colour (`notOrange`, `notPencil`). `collection.test.ts` holds the contrast of both palettes under
 every hue, keeps boxes out, and fails when an app draws a shared part again or anybody else imports this folder.

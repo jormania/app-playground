@@ -93,6 +93,10 @@ books the same form and genres. The screens say *form*; the column in Notion is 
 
 ## How a screen is built
 
+**Reading, the front page**, goes in Liner Notes' order: the shelf (`lib/row.ts` for the order, `components/Bookshelf.tsx`), one sentence, the search, then one
+matter each: *Where you stopped*, *Since last time* (*What changed* once it's older than today; a book once, with everything that happened to it), *Something you marked*, *The Kobo*. *Where you stopped*
+follows the shelf while the book in front is one you're in the middle of. The page says how far along you are and never how many books are left.
+
 The owner, 2026-12-30: "nice and beautiful and simple in its concept but complex in what it can offer to the user, incrementally. You currently
 throw everything at the user." So:
 
@@ -221,5 +225,8 @@ and are changed there. What makes this one the app for books is in the header of
 catalogue cards, and said the same day: "you're overdoing it with the graphics, only hint at books, take cue from Liner Notes in UI design and
 themes, don't go overboard". The hints there are, and no others: the serif, the fold between the book you are reading and what you marked in it,
 its fore-edge as the measure of progress, and spines on a line, as wide as the book is long, creased when read, with a ribbon while it is being read.
+Then the shelf on the front page (the owner, 2026-12-30: "that very beautiful crate that we have on liner notes … a great design with books"): every book
+in a row, back to you, and the one in front turned to show its cover. No titles on the backs (the owner: "too ambitious"), only plain binder's marks. It is still
+colour, a line and light, with no wood and no room around it.
 `styles/palette.test.ts` keeps the props out, and `src/collection/collection.test.ts` holds the contrast under any cover. A book without a cover gets a drawn jacket
 (`components/jacket.ts`), always the same one.

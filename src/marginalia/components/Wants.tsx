@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react'
-import { Check, Copy, ExternalLink, ListTodo, Plus, X } from 'lucide-react'
+import { Check, Copy, ExternalLink, ListTodo, Plus, ShoppingBag, X } from 'lucide-react'
 import { copyRich } from '../../shared/share'
 import { dayWords, plural } from '../../shared/words'
 import { useLibrary } from '../app/state'
@@ -20,7 +20,7 @@ export function ToFind({ open, given, taken }: { open: (id: string) => void; /**
   const [waiting, arrived] = [openWants(lib), foundWants(lib)]
   const copy = async () => { const t = wantsAsText(waiting); toast((await copyRich(t, `<ul>${waiting.map((w) => `<li>${wantsAsText([w]).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</li>`).join('')}</ul>`)) ? 'List copied' : { message: 'Your browser didn’t allow copying.', tone: 'danger' }) }
   return (
-    <Section title="Books to find" id="to-find" side={waiting.length > 0 ? <button type="button" className={styles.small} onClick={() => void copy()}><Copy size={15} aria-hidden /> Copy the list</button> : undefined}>
+    <Section title="Books to find" icon={ShoppingBag} id="to-find" side={waiting.length > 0 ? <button type="button" className={styles.small} onClick={() => void copy()}><Copy size={15} aria-hidden /> Copy the list</button> : undefined}>
       <p className={styles.quiet}>Books you want but don’t have yet. When one turns up on your Kobo, the app ticks it off.</p>
       {adding || given ? <Add given={given} close={() => { setAdding(false); taken() }} keep={(w) => { want(w); toast(`${w.title} is on your list`) }} open={open} /> : <p className={styles.actions}><button type="button" className={styles.plain} onClick={() => setAdding(true)}><Plus size={18} aria-hidden /> Add a book</button></p>}
       {waiting.length > 0 && (

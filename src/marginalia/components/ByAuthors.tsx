@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Check, Plus, Search } from 'lucide-react'
+import { Check, Feather, Plus, Search } from 'lucide-react'
 import { dayWords, plural } from '../../shared/words'
 import type { AskedOf } from '../app/openLibrary'
 import { useLibrary } from '../app/state'
@@ -33,7 +33,7 @@ export function ByAuthors({ open }: { open: (id: string) => void }) {
   // Asked again, those that were answered today can wait for the others.
   const old = shown.filter((a) => ideas[a.name]?.on !== today)
   return (
-    <Section title="More by authors you enjoyed">
+    <Section title="More by authors you enjoyed" icon={Feather}>
       <p className={styles.quiet}>Open an author to see what else of theirs you have, and what there is to look for.</p>
       {author ? <p className={styles.notice} role="status">{author.busy ? 'Open Library is slow just now. Asking again about' : `${author.done} of ${plural(author.total, 'author')} looked up. Now`} {author.name}. <button type="button" className={styles.link} onClick={stopAuthors}>Stop</button></p> : !demo && todo.length > 0 && (
         <p className={styles.actions}><button type="button" className={styles.plain} disabled={!online} onClick={() => void lookAuthors(todo)}><Search size={18} aria-hidden /> {todo.length === shown.length ? 'Look them up on Open Library' : `Look up ${todo.length === 1 ? todo[0].name : `the other ${plural(todo.length, 'author')}`}`}</button></p>

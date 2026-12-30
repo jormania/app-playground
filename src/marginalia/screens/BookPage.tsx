@@ -1,12 +1,13 @@
 import { PageHead } from '../../collection/bits'
 import { useEffect, useRef, useState } from 'react'
-import { BookmarkPlus, Copy } from 'lucide-react'
+import { AlignLeft, BookOpen, BookmarkPlus, Copy, LibraryBig, Lightbulb, PencilLine } from 'lucide-react'
 import { ChoiceChips, Field, Modal, ModalFooter, SelectField, SettingsToggle } from '../../ds'
 import { Dictated } from '../../shared/Dictated'
 import { copyRich } from '../../shared/share'
 import { dayWords, hours, plural } from '../../shared/words'
 import { useLibrary } from '../app/state'
 import { More, Section, VerdictPicker } from '../components/bits'
+import { Held } from '../components/Bookshelf'
 import { Cover } from '../components/Cover'
 import { InCalibre } from '../components/InCalibre'
 import { ForeEdge } from '../components/ForeEdge'
@@ -49,7 +50,7 @@ export function BookPage({ book: b, back, beside, step, open, browse }: { book: 
     <>
       <PageHead back={back} beside={beside} step={step} what="book" />
       <article className={styles.book}>
-        <div className={styles.bookSide}><Cover book={b} shared /></div>
+        <Held book={b} />
         <div className={styles.bookMain}>
           <h1>{b.title}</h1>
           <p className={styles.bookBy}>{b.author ? <button type="button" onClick={() => browse({ query: b.author })}>{b.author}</button> : 'Author unknown'}{b.series && <span>{b.series}{b.seriesNo ? `, book ${b.seriesNo}` : ''}</span>}</p>
@@ -69,18 +70,18 @@ export function BookPage({ book: b, back, beside, step, open, browse }: { book: 
         </div>
       </article>
       {notes.length > 0 && (
-        <Section title={plural(notes.length, 'note')} side={<button type="button" className={styles.small} onClick={async () => { const { plain, html } = manyNotes(lib, notes); toast((await copyRich(plain, html)) ? `${plural(notes.length, 'note')} copied` : { message: 'Your browser didn’t allow copying.', tone: 'danger' }) }}><Copy size={15} aria-hidden /> {notes.length === 1 ? 'Copy it' : `Copy these ${notes.length}`}</button>}>
+        <Section title={plural(notes.length, 'note')} icon={PencilLine} side={<button type="button" className={styles.small} onClick={async () => { const { plain, html } = manyNotes(lib, notes); toast((await copyRich(plain, html)) ? `${plural(notes.length, 'note')} copied` : { message: 'Your browser didn’t allow copying.', tone: 'danger' }) }}><Copy size={15} aria-hidden /> {notes.length === 1 ? 'Copy it' : `Copy these ${notes.length}`}</button>}>
           {lost.length > 0 && <p className={styles.notice}>{lost.length === notes.length ? 'These notes are' : `${plural(lost.length, 'note')} ${lost.length === 1 ? 'is' : 'are'}`} no longer on the Kobo. That can happen when you send a book to it again, so the app keeps them for you. <button type="button" className={styles.link} onClick={async () => { if (lost.length < 4 || await ask({ title: `Forget ${plural(lost.length, 'note')}?`, message: 'This is the only copy: they’re no longer on the Kobo.', yes: 'Forget them', danger: true })) forgetNotes(lost) }}>Forget {lost.length === 1 ? 'it' : 'them'}</button></p>}
           <div className={styles.passages}>{notes.map((n) => <Passage key={n.id} note={n} />)}</div>
         </Section>
       )}
       {status === 'unread' && (b.begins || know.length > 0) && (
         <div className={styles.columns}>
-          {b.begins && <Section title="How it begins"><Beginning text={b.begins} /></Section>}
-          {know.length > 0 && <Section title="Good to know"><Knowing of={know} /></Section>}
+          {b.begins && <Section title="How it begins" icon={BookOpen}><Beginning text={b.begins} /></Section>}
+          {know.length > 0 && <Section title="Good to know" icon={Lightbulb}><Knowing of={know} /></Section>}
         </div>
       )}
-      {b.about && <Section title="What it’s about"><About text={b.about} /></Section>}
+      {b.about && <Section title="What it’s about" icon={AlignLeft}><About text={b.about} /></Section>}
       <More words="More about this book" less="Hide the details">
         <dl className={styles.facts}>
           {([
@@ -96,8 +97,8 @@ export function BookPage({ book: b, back, beside, step, open, browse }: { book: 
           : showing === 'mine' && b.author && <button type="button" className={styles.link} disabled={!!looking} onClick={() => void lookUp([b])}>{looking ? 'Looking it up…' : b.asked ? 'Look it up again on Open Library' : 'Look it up on Open Library'}</button>}
         {status !== 'unread' && b.begins && <div className={styles.aside}><h3>How it begins</h3><Beginning text={b.begins} /></div>}
       </More>
-      {more.length > 0 && <Section title={b.series ? b.series : `More by ${b.author.split(', ')[0]}`}><Row books={more} open={open} /></Section>}
-      {byAuthor.length > 0 && <Section title={`More by ${b.author.split(', ')[0]}`}><Row books={byAuthor} open={open} /></Section>}
+      {more.length > 0 && <Section title={b.series ? b.series : `More by ${b.author.split(', ')[0]}`} icon={LibraryBig}><Row books={more} open={open} /></Section>}
+      {byAuthor.length > 0 && <Section title={`More by ${b.author.split(', ')[0]}`} icon={LibraryBig}><Row books={byAuthor} open={open} /></Section>}
       {b.gone && <div className={styles.offer}><button type="button" className={styles.small} onClick={() => { back(); forget(b) }}>Forget this book</button><p>It’s no longer on the Kobo.{notes.length > 0 && ` Forgetting it removes its ${plural(notes.length, 'note')} too.`}</p></div>}
       {editing && <Edit b={b} close={() => setEditing(false)} />}
     </>
