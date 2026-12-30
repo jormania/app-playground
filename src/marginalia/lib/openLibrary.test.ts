@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { askAbout, bareTitle, moreBy, Unreachable, type Asking } from './openLibrary'
+import { askAbout, bareTitle, moreBy, sameName, Unreachable, type Asking } from './openLibrary'
 
 const asking = (...answers: unknown[]): Asking & { urls: URL[] } => {
   const urls: URL[] = []
@@ -42,6 +42,17 @@ describe('Open Library', () => {
     const d = (title: string, n = 1) => ({ key: `/works/${title}`, title, author_name: ['Stanisław Lem'], first_publish_year: 1960 + n })
     const ideas = await moreBy('Stanisław Lem', [{ title: 'Solaris' }], 'en', asking({ docs: [d('Solaris'), d('The Cyberiad'), d('The Cyberiad: fables'), d('Collected Stories'), { ...d('Lem on Film'), author_name: ['A Critic'] }, d('Fiasco')] }))
     expect(ideas.map((i) => i.title)).toEqual(['The Cyberiad', 'Fiasco'])
+  })
+  // As the live site answered on 30 December 2026, asked for Edward Ashton.
+  it('takes nobody else’s books for an author’s, no anthologies and no strays', async () => {
+    const d = (title: string, author_name: string[], more = {}) => ({ key: title, title, author_name, first_publish_year: 2020, edition_count: 3, language: ['eng'], ...more })
+    const ideas = await moreBy('Edward Ashton', [{ title: 'Mickey7: A Novel' }], 'en', asking({ docs: [
+      d('Mickey7', ['Edward Ashton']), d('Antimatter Blues', ['Edward Ashton'], { cover_i: 13187407 }), d('Strategic leadership', ['Edward Ashton Merritt']), d('Averoigne Archives', ['Clark Ashton Smith', 'Edward Stasheff']),
+      d('Giants', ['Isaac Asimov', 'Edward Ashton', 'David Drake', 'Damon Knight']), d('Mickey7, 2 Books Set', ['Edward Ashton']), d('Fourth Consort', ['Ashton, Edward (Science fiction writer)']), d('Mal va in guerra', ['Edward Ashton'], { language: ['ita'] }), d('Of bells and clocks', ['Edward Ashton'], { edition_count: 1 }),
+    ] }))
+    expect(ideas.map((i) => i.title)).toEqual(['Antimatter Blues', 'Fourth Consort'])
+    expect(ideas[0].cover).toBe(13187407)
+    expect([sameName('Ursula K. Le Guin', 'Ursula Le Guin'), sameName('J.R.R. Tolkien', 'J. R. R. Tolkien'), sameName('J.R.R. Tolkien', 'Christopher Tolkien'), sameName('C. Smith', 'A. Smith')]).toEqual([true, true, false, false])
   })
   // As the live site answered on 29 December 2026.
   const calvino = { key: '/works/OL15297W', title: 'Le città invisibili', author_name: ['Italo Calvino'], first_publish_year: 1972, edition_count: 47, editions: { docs: [{ title: 'Invisible cities', language: ['eng', 'ita'] }] } }

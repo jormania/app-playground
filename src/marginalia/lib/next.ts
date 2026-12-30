@@ -30,7 +30,7 @@ const HOUR = 3600
 const fitsTime = (secs: number | undefined, t: Time) => t === 'any' || (secs !== undefined && (t === 'evening' ? secs <= 3.5 * HOUR : t === 'week' ? secs > 3 * HOUR && secs <= 9 * HOUR : secs > 8 * HOUR))
 
 /** How a finished (or abandoned) book speaks for others like it. */
-const worth = (b: Book, marks: number) => {
+export const worth = (b: Book, marks: number) => {
   const v = b.mine.verdict
   const base = statusOf(b) === 'dropped' ? -1.5 : v === 'loved' ? 2 : v === 'liked' ? 1 : v === 'so-so' ? -1 : statusOf(b) === 'finished' ? 0.4 : 0
   return base + (marks >= 8 ? 0.8 : marks >= 3 ? 0.4 : 0)

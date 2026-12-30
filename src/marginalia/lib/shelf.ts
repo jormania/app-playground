@@ -27,9 +27,19 @@ export function paceOf(books: Book[]): { wpm: number; yours: boolean } {
   }
   return n >= 3 ? { wpm: Math.round(words / (secs / 60)), yours: true } : { wpm: AVERAGE, yours: false }
 }
-/** Seconds to read the whole of it, or what is left. */
-export function secsFor(b: Book, wpm: number, left = false): number | undefined {
+/**
+ * Your pace in this very book: yours in general, drawn towards how this one has gone the longer you are in it. An hour
+ * of it weighs as much as all the others. A clock that can't be right (left open, read elsewhere) changes nothing.
+ */
+export function paceIn(b: Book, wpm: number): number {
+  const [mins, words] = [b.secsRead / 60, ((b.words ?? 0) * b.percent) / 100]
+  if (mins < 20 || b.percent < 3 || words / mins < 80 || words / mins > 600) return wpm
+  return Math.min(wpm * 1.6, Math.max(wpm * 0.6, (words + wpm * 60) / (mins + 60)))
+}
+/** Seconds to read the whole of it, or what is left at the pace it has gone so far. */
+export function secsFor(b: Book, usual: number, left = false): number | undefined {
   const part = left ? 1 - b.percent / 100 : 1
+  const wpm = left ? paceIn(b, usual) : usual
   if (b.words) return (b.words * part * 60) / wpm
   // A page of comics takes about a quarter of a minute.
   if (b.pages) return b.pages * part * (kindOf(b).type === 'Manga & comics' ? 15 : (A_PAGE * 60) / wpm)
@@ -133,14 +143,39 @@ export function countUp(books: Book[]): Counts {
 
 /* ── notes ───────────────────────────────────────────────────────────────── */
 export const inBookOrder = (notes: Note[]) => [...notes].sort((a, b) => (a.at ?? 2) - (b.at ?? 2) || a.on.localeCompare(b.on))
-export function findNotes(lib: Library, f: { query: string; book: string; only: '' | 'said' | 'star' | 'gone' }): Note[] {
+export interface NoteFilter { query: string; only: '' | 'said' | 'star' | 'gone'; book: string; author: string; genre: string; type: string; /** Days back, or a year. */ when: string }
+export const NO_NOTE_FILTER: NoteFilter = { query: '', only: '', book: '', author: '', genre: '', type: '', when: '' }
+/** What the menus over the notes sort them by. */
+export type NoteBy = 'book' | 'author' | 'genre' | 'type' | 'when'
+const authorsOf = (b: Book | undefined) => (b?.author ? b.author.split(', ') : [])
+const within = (on: string, when: string, today: string) => (when.length === 4 ? on.startsWith(when) : Date.parse(today) - Date.parse(on) <= Number(when) * 86_400_000)
+/** The answers each menu offers, with how many notes each has once the other menus are taken into account. */
+export function noteChoices(lib: Library, f: NoteFilter, by: NoteBy, today: string): { value: string; label: string; count: number }[] {
+  const books = new Map(lib.books.map((b) => [b.id, b]))
+  const n = new Map<string, number>()
+  for (const x of findNotes(lib, { ...f, [by]: '' }, today)) {
+    const b = books.get(x.book)
+    const of = by === 'book' ? (b ? [b.id] : []) : by === 'author' ? authorsOf(b) : by === 'genre' ? (b ? kindOf(b).genres : []) : by === 'type' ? (b && kindOf(b).type ? [kindOf(b).type!] : []) : [...['30', '180'].filter((w) => within(x.on, w, today)), x.on.slice(0, 4)]
+    for (const v of of) n.set(v, (n.get(v) ?? 0) + 1)
+  }
+  if (f[by] && !n.has(f[by])) n.set(f[by], 0)
+  const label = (v: string) => (by === 'book' ? books.get(v)?.title ?? 'A book you’ve removed' : v === '30' ? 'The last month' : v === '180' ? 'The last six months' : v)
+  const all = [...n].map(([value, count]) => ({ value, label: label(value), count }))
+  return by === 'when' ? all.sort((a, b) => a.value.length - b.value.length || (a.value.length === 4 ? b.value.localeCompare(a.value) : Number(a.value) - Number(b.value))) : all.sort((a, b) => a.label.localeCompare(b.label))
+}
+export function findNotes(lib: Library, some: Partial<NoteFilter>, today = '9999-12-31'): Note[] {
+  const f = { ...NO_NOTE_FILTER, ...some }
   const words = foldText(f.query).split(/\s+/).filter(Boolean)
   const books = new Map(lib.books.map((b) => [b.id, b]))
   return lib.notes.filter((n) => {
     if (f.book && n.book !== f.book) return false
     if ((f.only === 'said' && !n.said && !n.later) || (f.only === 'star' && !n.star) || (f.only === 'gone' && !n.gone)) return false
-    if (!words.length) return true
+    if (f.when && !within(n.on, f.when, today)) return false
     const b = books.get(n.book)
+    if (f.author && !authorsOf(b).includes(f.author)) return false
+    if (f.genre && !(b && (kindOf(b).genres as string[]).includes(f.genre))) return false
+    if (f.type && !(b && kindOf(b).type === f.type)) return false
+    if (!words.length) return true
     const hay = foldText([n.text, n.said, n.later, n.chapter, b?.title, b?.author].filter(Boolean).join(' '))
     return words.every((w) => hay.includes(w))
   }).sort((a, b) => b.on.localeCompare(a.on) || (a.at ?? 0) - (b.at ?? 0))
@@ -154,17 +189,6 @@ export function passageOf(notes: Note[], day: string): Note | null {
   let h = 7
   for (const c of day) h = (h * 31 + c.charCodeAt(0)) >>> 0
   return pool[h % pool.length]
-}
-/** Notes as text, by book: for a document, an e-mail, anywhere. */
-export function asMarkdown(lib: Library, notes: Note[]): string {
-  const by = new Map<string, Note[]>()
-  for (const n of notes) by.set(n.book, [...(by.get(n.book) ?? []), n])
-  return [...by].map(([id, ns]) => {
-    const b = lib.books.find((x) => x.id === id)
-    return [`## ${b?.title ?? 'A book you’ve removed'}${b?.author ? `, ${b.author}` : ''}`, ...inBookOrder(ns).map((n) => [
-      n.text && n.text.split('\n').map((l) => `> ${l}`).join('\n'), n.said, n.later, `(${[n.chapter, n.at !== undefined && `${Math.round(n.at * 100)}%`, n.on].filter(Boolean).join(', ')})`,
-    ].filter(Boolean).join('\n\n'))].join('\n\n')
-  }).join('\n\n')
 }
 
 /** A guess at a time shouldn’t look like a measurement. */

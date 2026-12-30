@@ -160,6 +160,14 @@ const BEGINS: Record<string, string> = {
   'To the Lighthouse': '“Yes, of course, if it’s fine to-morrow,” said Mrs. Ramsay. “But you’ll have to be up with the lark,” she added.',
 }
 const WANTS: [string, string, string, number][] = [['The Summer Book', 'Tove Jansson', 'Recommended by a friend, for the summer', 20], ['The Cyberiad', 'Stanisław Lem', 'After Solaris', 48]]
+/** What Open Library would say in the example, where it is never asked. */
+const theirs = (author: string, ...of: [string, number][]) => ({ on: '', of: of.map(([title, year]) => ({ key: '', title, author, year })) })
+export const DEMO_IDEAS: Record<string, { on: string; of: { key: string; title: string; author: string; year: number }[] }> = {
+  'Virginia Woolf': theirs('Virginia Woolf', ['Orlando', 1928], ['The Waves', 1931], ['Jacob’s Room', 1922], ['Flush', 1933]),
+  'Stanisław Lem': theirs('Stanisław Lem', ['The Cyberiad', 1965], ['The Invincible', 1964], ['The Futurological Congress', 1971], ['Fiasco', 1986]),
+  'Italo Calvino': theirs('Italo Calvino', ['The Baron in the Trees', 1957], ['Cosmicomics', 1965], ['If on a Winter’s Night a Traveler', 1979]),
+  'Henry David Thoreau': theirs('Henry David Thoreau', ['The Maine Woods', 1864], ['Cape Cod', 1865]),
+}
 export function buildDemo(now: Date): Library {
   let lib = EMPTY
   for (const step of [0, 1, 2] as const) lib = demoOpened(mergeReading(lib, demoFound(step, now), new Date(now.getTime() - READ_AT[step] * DAY)).library)

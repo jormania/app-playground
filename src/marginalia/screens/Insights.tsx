@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { hours, list, plural } from '../../shared/words'
 import { lightOf, useLights } from '../app/lights'
 import { useLibrary } from '../app/state'
-import { FirstFew, More, NewsList, Section } from '../components/bits'
+import { FirstFew, NewsList, Section } from '../components/bits'
 import { Cover } from '../components/Cover'
 import { ForeEdge } from '../components/ForeEdge'
 import { LookUp } from '../components/LookUp'
@@ -24,10 +24,12 @@ export function Insights({ open, browse }: Going) {
       <h1 className={styles.title}>Insights</h1>
       <Figures of={atAGlance(lib, today)} main />
       <TheYear open={open} />
-      <Interests browse={browse} open={open} />
+      <Finished open={open} />
+      <Interests browse={browse} />
+      <Taste browse={browse} open={open} />
       <UnderWay open={open} browse={browse} />
       {(how.figures.length > 0 || how.ends) && <Section title="Your pace"><Figures of={how.figures} />{how.ends && <p className={styles.lead}>{how.ends}</p>}</Section>}
-      <div className={styles.after}><More words="Each time you connected the Kobo" less="Hide the history"><Readings open={open} /></More></div>
+      <Readings open={open} />
     </>
   )
 }
@@ -66,7 +68,6 @@ function TheYear({ open }: { open: (id: string) => void }) {
         <h3>{monthName(at.key, 'long')}</h3>
         <ul className={styles.row} data-wrap>{at.books.map((b) => <li key={b.id}><button type="button" data-book={b.id} onClick={() => open(b.id)}><Cover book={b} /><span>{b.title}</span></button></li>)}</ul>
       </div>
-      <More words="Every book you’ve finished" less="Hide the earlier books"><Finished open={open} /></More>
     </Section>
   )
 }
@@ -106,17 +107,17 @@ const dayAhead = (day: string, today: string) => new Date(`${day}T12:00:00`).toL
 
 const BYS: Record<By, string> = { genre: 'genre', type: 'form', period: 'period' }
 /** Per genre, type or period: what you have, what of it you read, what you loved and what you marked. */
-function Interests({ browse, open }: Going) {
+function Interests({ browse }: Pick<Going, 'browse'>) {
   const { lib } = useLibrary()
   const [by, setBy] = useState<By>('genre')
   const xs = useMemo(() => interestsOf(lib, by), [lib, by])
-  const [says, back, fresh] = useMemo(() => [standsOut(lib), returnedTo(lib), untried(lib)], [lib])
+  const { most: says } = useMemo(() => standsOut(lib), [lib])
   const [read, unknown] = [finishedOf(lib).length, unknownOf(lib, by)]
   const most = Math.max(1, ...xs.map((x) => x.have))
   const pick = (name: string) => browse(by === 'genre' ? { genre: name as Genre } : by === 'type' ? { type: name as Type } : { period: name as Period })
   return (
     <Section title="Your interests">
-      {says.length > 0 && <p className={styles.lead}>{says.slice(0, 2).join(' ')}</p>}
+      {says && <p className={styles.lead}>{says}</p>}
       <div className={styles.sorted}>
         <p className={styles.by} role="group" aria-label="Your interests by">By {(Object.keys(BYS) as By[]).map((x) => <button key={x} type="button" aria-pressed={by === x} onClick={() => setBy(x)}>{BYS[x]}</button>)}</p>
         <p className={styles.key} aria-hidden="true"><i data-read="" /> read <i /> still to read</p>
@@ -139,56 +140,63 @@ function Interests({ browse, open }: Going) {
           <LookUp />
         </>
       )}
-      {(says.length > 2 || back.length > 0 || fresh.length > 0) && (
-        <More words="More about your taste">
-          {says.length > 2 && <p className={styles.lead}>{says.slice(2).join(' ')}</p>}
-          <div className={styles.columns}>
-            {back.length > 0 && <div className={styles.aside}><h3>Authors you came back to</h3><ul>{back.slice(0, 6).map(({ author, books }) => <li key={author}><b>{author.split(', ')[0]}</b> <span>{books.slice(0, 3).map((b, i) => <span key={b.id}>{i > 0 && ', '}<button type="button" className={styles.bookLink} onClick={() => open(b.id)}>{b.title}</button></span>)}{books.length > 3 && ` and ${books.length - 3} more`}</span></li>)}</ul></div>}
-            {fresh.length > 0 && <div className={styles.aside}><h3>Genres you haven’t tried yet</h3><ul>{fresh.slice(0, 6).map((x) => <li key={x.name}><button type="button" className={styles.link} onClick={() => browse({ genre: x.name })}>{genreName(x.name)}</button> <span>{plural(x.n, 'book')} waiting</span></li>)}</ul></div>}
-          </div>
-        </More>
-      )}
     </Section>
   )
 }
 
-/** Everything you finished, year by year. */
-function Finished({ open }: { open: (id: string) => void }) {
+/** What you loved, whom you came back to, and what you haven't tried. */
+function Taste({ browse, open }: Going) {
   const { lib } = useLibrary()
-  const [all, setAll] = useState(false)
-  const years = new Map<string, Book[]>()
-  for (const b of finishedOf(lib)) { const y = b.finished?.slice(0, 4) ?? ''; years.set(y, [...(years.get(y) ?? []), b]) }
-  const of = [...years].sort(([a], [b]) => b.localeCompare(a))
-  if (!of.length) return null
+  const [{ taste }, back, fresh] = useMemo(() => [standsOut(lib), returnedTo(lib), untried(lib)], [lib])
+  const loved = lib.books.filter((b) => b.mine.verdict === 'loved' && !b.dropped).sort((a, b) => (b.finished ?? '').localeCompare(a.finished ?? ''))
+  if (!taste.length && !loved.length && !back.length && !fresh.length) return null
   return (
-    <>
-      {(all ? of : of.slice(0, 2)).map(([y, books]) => (
-        <div key={y} className={styles.shelfYear}>
-          <h3>{y || 'No date'} <span className={styles.count}>{books.length}</span></h3>
-          <ul className={styles.row} data-wrap>{books.sort((a, b) => (b.finished ?? '').localeCompare(a.finished ?? '')).map((b) => <li key={b.id}><button type="button" data-book={b.id} onClick={() => open(b.id)}><Cover book={b} /><span>{b.title}</span></button></li>)}</ul>
+    <Section title="Your taste">
+      {taste.length > 0 && <p className={styles.lead}>{taste.join(' ')}</p>}
+      {loved.length > 0 && <div className={styles.part}><h3>Books you loved</h3><Covers of={loved} open={open} /></div>}
+      {(back.length > 0 || fresh.length > 0) && (
+        <div className={styles.columns}>
+          {back.length > 0 && <div className={styles.aside}><h3>Authors you came back to</h3><ul>{back.slice(0, 6).map(({ author, books }) => <li key={author}><b>{author.split(', ')[0]}</b> <span>{books.slice(0, 3).map((b, i) => <span key={b.id}>{i > 0 && ', '}<button type="button" className={styles.bookLink} onClick={() => open(b.id)}>{b.title}</button></span>)}{books.length > 3 && ` and ${books.length - 3} more`}</span></li>)}</ul></div>}
+          {fresh.length > 0 && <div className={styles.aside}><h3>Genres you haven’t tried yet</h3><ul>{fresh.slice(0, 6).map((x) => <li key={x.name}><button type="button" className={styles.link} onClick={() => browse({ genre: x.name })}>{genreName(x.name)}</button> <span>{plural(x.n, 'book')} waiting</span></li>)}</ul></div>}
         </div>
-      ))}
-      {of.length > 2 && !all && <button type="button" className={styles.plain} onClick={() => setAll(true)}>Show earlier years</button>}
-    </>
+      )}
+    </Section>
   )
 }
-/** Each time the Kobo was read, stamped on a slip as a library stamps one. */
+const Covers = ({ of, open }: { of: readonly Book[]; open: (id: string) => void }) => <FirstFew of={of} first={12}>{(some) => <ul className={styles.row} data-wrap>{some.map((b) => <li key={b.id}><button type="button" data-book={b.id} onClick={() => open(b.id)}><Cover book={b} /><span>{b.title}</span></button></li>)}</ul>}</FirstFew>
+
+/** Everything you finished, a year at a time. */
+function Finished({ open }: { open: (id: string) => void }) {
+  const { lib } = useLibrary()
+  const [chosen, setChosen] = useState<string | null>(null)
+  const by = new Map<string, Book[]>()
+  for (const b of finishedOf(lib)) { const y = b.finished?.slice(0, 4) ?? ''; by.set(y, [...(by.get(y) ?? []), b]) }
+  const years = [...by.keys()].sort((a, b) => b.localeCompare(a))
+  if (!years.length) return null
+  const year = chosen !== null && by.has(chosen) ? chosen : years[0]
+  const books = [...by.get(year)!].sort((a, b) => (b.finished ?? '').localeCompare(a.finished ?? ''))
+  return (
+    <Section title="Books you’ve finished">
+      {years.length > 1 && <p className={styles.by} role="group" aria-label="The year you finished them">{years.map((y) => <button key={y} type="button" aria-pressed={y === year} onClick={() => setChosen(y)}>{y || 'No date'}</button>)}</p>}
+      <p className={styles.quiet} data-count="" aria-live="polite">{year ? `You finished ${plural(books.length, 'book')} in ${year}.` : `The Kobo doesn’t say when you finished ${books.length === 1 ? 'this one' : `these ${books.length}`}.`}</p>
+      <Covers key={year} of={books} open={open} />
+    </Section>
+  )
+}
+/** Each time the Kobo was read, and what was new. */
 function Readings({ open }: { open: (id: string) => void }) {
   const { lib } = useLibrary()
-  const [all, setAll] = useState(false)
-  const past = all ? lib.past : lib.past.slice(0, 5)
+  if (!lib.past.length) return null
   return (
-    <>
-      {!lib.past.length && <p className={styles.quiet}>Nothing yet. This history stays on the computer that reads the Kobo.</p>}
-      {lib.past.length > 0 && (
+    <Section title="Updates from your Kobo">
+      <FirstFew of={lib.past} first={3}>{(some) => (
         <ol className={styles.log}>
-          {past.map((r) => {
+          {some.map((r) => {
             const day = dayOf(new Date(r.at))
-            return <li key={r.at}><h3><time dateTime={day}>{new Date(r.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</time></h3>{r.first ? <p className={styles.quiet}>The first time: {plural(r.books, 'book')} and {plural(r.notes, 'note')}.</p> : r.news.length ? <NewsList news={r.news} books={lib.books} open={open} /> : <p className={styles.quiet}>Nothing new since the time before.</p>}</li>
+            return <li key={r.at}><h3><time dateTime={day}>{new Date(r.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</time></h3>{r.first ? <p className={styles.quiet}>The first time: {plural(r.books, 'book')} and {plural(r.notes, 'note')}.</p> : r.news.length ? <NewsList news={r.news} books={lib.books} open={open} first={4} /> : <p className={styles.quiet}>Nothing new since the time before.</p>}</li>
           })}
         </ol>
-      )}
-      {lib.past.length > past.length && <button type="button" className={styles.plain} onClick={() => setAll(true)}>Show all {lib.past.length}</button>}
-    </>
+      )}</FirstFew>
+    </Section>
   )
 }

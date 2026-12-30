@@ -1,7 +1,6 @@
 /**
  * Notes as they are copied: the passage, what you wrote beside it, and where it stands. Twice over, since a paste takes
  * what it can: with headings and italics for a document, a mail or Notion, and as plain words for everything else.
- * The saved file is Markdown (`asMarkdown` in shelf.ts).
  */
 import type { Book, Library, Note } from '../domain'
 import { inBookOrder } from './shelf'

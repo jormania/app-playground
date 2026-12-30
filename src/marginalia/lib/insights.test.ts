@@ -54,11 +54,11 @@ describe('what interests you', () => {
   it('counts what you have and what you read of it, but not what left unread', () => {
     expect(interestsOf(lib(...books), 'genre')[0]).toMatchObject({ name: 'History', have: 3, read: 2, loved: 1 })
   })
-  it('keeps quiet on a handful of books', () => { expect(standsOut(lib(...books))).toEqual([]) })
+  it('keeps quiet on a handful of books', () => { expect(standsOut(lib(...books))).toEqual({ taste: [] }) })
   it('has something to say of the example, all of it whole sentences', () => {
     const demo = buildDemo(new Date('2026-12-29T12:00:00'))
     const how = howYouRead(demo, today)
-    const all = [...standsOut(demo), how.ends!, fullest(monthsOf(demo, today))!]
+    const all = [standsOut(demo).most!, ...standsOut(demo).taste, how.ends!, fullest(monthsOf(demo, today))!]
     expect(all.length).toBeGreaterThanOrEqual(3)
     for (const x of all) expect(x).toMatch(/^[A-Z].*\.$/)
     const figures = [...atAGlance(demo, today), ...how.figures]
@@ -83,10 +83,10 @@ describe('whether you finish what you start', () => {
 describe('what you finished most of', () => {
   const read = (k: number, tag: string) => Array.from({ length: k }, () => done('2026-01-01', { author: `Nobody ${n}`, tags: [tag] }))
   it('names those that share the lead, and none where many do', () => {
-    expect(standsOut(lib(...read(4, 'History'), ...read(3, 'Poetry')))[0]).toBe('You’ve finished more history than anything else: 4 books.')
+    expect(standsOut(lib(...read(4, 'History'), ...read(3, 'Poetry'))).most).toBe('You’ve finished more history than anything else: 4 books.')
     const fond = read(4, 'History').map((x, n) => (n < 2 ? { ...x, mine: { ...x.mine, verdict: 'loved' as const } } : x))
-    expect(standsOut(lib(...fond, ...read(3, 'Poetry')))[0]).toBe('You’ve finished more history than anything else, and you loved 2 of those 4 books.')
-    expect(standsOut(lib(...read(3, 'History'), ...read(3, 'Philosophy')))[0]).toMatch(/^You’ve finished more (history and philosophy|philosophy and history) than anything else: 3 books each\.$/)
+    expect(standsOut(lib(...fond, ...read(3, 'Poetry'))).most).toBe('You’ve finished more history than anything else, and you loved 2 of those 4 books.')
+    expect(standsOut(lib(...read(3, 'History'), ...read(3, 'Philosophy'))).most).toMatch(/^You’ve finished more (history and philosophy|philosophy and history) than anything else: 3 books each\.$/)
   })
 })
 describe('what is worth knowing before you start', () => {

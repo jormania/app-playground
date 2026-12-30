@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildDemo } from '../data/demo'
 import { EMPTY, type Book, type Library } from '../domain'
 import { deal, MOODS, NO_WISH, weighAll, type Mood } from './next'
-import { asFilter, countUp, find, findNotes, NO_FILTER, paceOf, passageOf, asMarkdown, statusOf } from './shelf'
+import { asFilter, countUp, find, findNotes, NO_FILTER, noteChoices, paceIn, paceOf, passageOf, secsFor, statusOf } from './shelf'
 import { kindOf, whenOf } from './kinds'
 
 const NOW = new Date(2026, 11, 29, 12)
@@ -89,7 +89,29 @@ describe('finding and counting', () => {
     expect(findNotes(demo, { query: 'melville map', book: '', only: '' })).toHaveLength(1)
     expect(passageOf(demo.notes, TODAY)).toBe(passageOf(demo.notes, TODAY))
     expect(passageOf([], TODAY)).toBeNull()
-    const md = asMarkdown(demo, findNotes(demo, { query: 'true places', book: '', only: '' }))
-    expect(md).toBe('## Moby-Dick, Herman Melville\n\n> It is not down in any map; true places never are.\n\nPrint this and put it over the desk.\n\n(Biographical, 10%, ' + demo.notes.find((n) => /true places/.test(n.text))!.on + ')')
+  })
+  it('narrows notes by when, who and what, and each menu counts what the others leave', () => {
+    const demo = buildDemo(new Date(`${TODAY}T12:00:00`))
+    const all = demo.notes.length
+    const by = noteChoices(demo, { query: '', only: '', book: '', author: '', genre: '', type: '', when: '' }, 'author', TODAY)
+    expect(by.reduce((n, o) => n + o.count, 0)).toBe(all)
+    const melville = by.find((o) => o.value === 'Herman Melville')!
+    expect(findNotes(demo, { author: 'Herman Melville' }, TODAY)).toHaveLength(melville.count)
+    const books = noteChoices(demo, { query: '', only: '', book: '', author: 'Herman Melville', genre: '', type: '', when: '' }, 'book', TODAY)
+    expect(books.map((o) => [o.label, o.count])).toEqual([['Moby-Dick', melville.count]])
+    const recent = findNotes(demo, { when: '30' }, TODAY)
+    expect(recent.length).toBeGreaterThan(0)
+    expect(recent.length).toBeLessThan(all)
+    expect(recent.every((n) => n.on >= '2026-11-29')).toBe(true)
+  })
+  it('learns the pace of the book you are in, and not from a clock that can’t be right', () => {
+    // 100,000 words, 30% in after five hours: 100 words a minute, where you usually read 200.
+    const slow = b('Dense', { status: 'reading', words: 100_000, percent: 30, secsRead: 5 * 3600 })
+    expect(Math.round(paceIn(slow, 200))).toBe(120)
+    expect(secsFor(slow, 200, true)!).toBeGreaterThan(secsFor({ ...slow, secsRead: 0 }, 200, true)!)
+    // The whole of a book, and one just begun, go by your usual pace.
+    expect(secsFor(slow, 200)).toBe(30_000)
+    expect(paceIn({ ...slow, secsRead: 600 }, 200)).toBe(200)
+    expect(paceIn({ ...slow, secsRead: 100 * 3600 }, 200)).toBe(200)
   })
 })

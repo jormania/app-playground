@@ -1,21 +1,20 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { BookmarkCheck, BookmarkPlus, BookOpen, Shuffle, X } from 'lucide-react'
 import { FilterBar } from '../../shared/FilterBar'
 import { plural } from '../../shared/words'
 import { keepFor, recall } from '../app/nav'
 import { useLibrary } from '../app/state'
-import { More, Section } from '../components/bits'
+import { Section } from '../components/bits'
+import { ByAuthors } from '../components/ByAuthors'
 import { Cover } from '../components/Cover'
 import { LookInside } from '../components/LookInside'
 import { ToFind } from '../components/Wants'
 import { GENRES, PERIODS, type Book, type Genre, type Period, type Want } from '../domain'
 import { knowingOf, sizeWords } from '../lib/choose'
-import { kindOf, periodFor, whenOf, whenWords, yearWords } from '../lib/kinds'
+import { kindOf, periodFor, whenOf, whenWords } from '../lib/kinds'
 import { genreName } from '../lib/insights'
-import { deal, MOODS, NO_WISH, tasteOf, TIMES, weighAll, type Mood, type Time, type Wish } from '../lib/next'
-import { moreBy, type Idea } from '../lib/openLibrary'
+import { deal, MOODS, NO_WISH, TIMES, weighAll, type Mood, type Time, type Wish } from '../lib/next'
 import { statusOf } from '../lib/shelf'
-import { haveIt, wantIt } from '../lib/wants'
 import styles from '../styles/ui.module.css'
 
 /** What to read next, from what is on the Kobo already. */
@@ -83,7 +82,7 @@ export function Next({ open, given, taken }: { open: (id: string) => void; given
         )}
         {!given && <ToFind open={open} given={null} taken={taken} />}
       </div>
-      <Elsewhere />
+      <ByAuthors open={open} />
       {looked && <LookInside book={looked} why={three.find((p) => p.book.id === looked.id)?.why ?? []} close={() => setInside(null)} open={open} />}
     </>
   )
@@ -103,37 +102,5 @@ function Suggestion({ b, why, size, open, look, put }: { b: Book; why: string[];
           <button type="button" className={styles.icon} aria-pressed={!!b.mine.next} aria-label={b.mine.next ? `Take ${b.title} off your pile` : `Add ${b.title} to your pile`} title={b.mine.next ? 'On your pile' : 'Add to your pile'} onClick={put}>{b.mine.next ? <BookmarkCheck size={19} aria-hidden /> : <BookmarkPlus size={19} aria-hidden />}</button></p>
       </div>
     </li>
-  )
-}
-/** Beyond the Kobo: what else the authors you liked best wrote. Open Library is asked only on a press. */
-function Elsewhere() {
-  const { lib, today, showing, store, asking, toast, want, onlyThere } = useLibrary()
-  const [ideas, setIdeas] = useState<Record<string, Idea[]>>({})
-  const [busy, setBusy] = useState('')
-  const best = useMemo(() => [...tasteOf(lib).authors].filter(([a, x]) => x.w >= 1 && !a.includes(', ')).sort((x, y) => y[1].w - x[1].w).slice(0, 8), [lib])
-  useEffect(() => { if (showing === 'mine') void store.get<Record<string, Idea[]>>('ideas').then((x) => { if (x) setIdeas(x) }).catch(() => {}) }, [store, showing])
-  if (showing === 'demo' || !best.length) return null
-  const ask = async (author: string) => {
-    setBusy(author)
-    try {
-      const found = await moreBy(author, lib.books.filter((b) => b.author === author).map((b) => ({ title: b.title, key: b.asked?.key })), knowingOf(lib, today).language, asking)
-      const next = { ...ideas, [author]: found.slice(0, 12) }
-      setIdeas(next)
-      await store.set('ideas', next)
-    } catch (e) { toast({ message: (e as Error).message, tone: 'danger' }) } finally { setBusy('') }
-  }
-  return (
-    <div className={styles.after}><More words="More by authors you like" less="Hide these authors">
-      <p className={styles.quiet}>See what else they’ve written, according to Open Library. Books you already have are left out.</p>
-      <ul className={styles.authors}>
-        {best.map(([author, x]) => (
-          <li key={author}>
-            <p><b>{author}</b> <span>{x.best.mine.verdict === 'loved' ? 'You loved' : 'You read'} {x.best.title}</span></p>
-            {ideas[author] ? <p className={styles.ideas}>{ideas[author].filter((i) => !haveIt(lib, { title: i.title, author }) && !onlyThere({ title: i.title, author })).slice(0, 6).map((i) => { const on = !!wantIt(lib, { title: i.title, author }); return <span key={i.key}><a href={`https://openlibrary.org${i.key}`} target="_blank" rel="noopener noreferrer">{i.title}</a>{i.year !== undefined && ` ${yearWords(i.year)}`}{i.rating && `, ${i.rating} out of 5`} <button type="button" className={styles.link} disabled={on} aria-label={on ? `${i.title} is on your list` : `Add ${i.title} to your list`} onClick={() => { want({ title: i.title, author, year: i.year, link: `https://openlibrary.org${i.key}`, why: `By the author of ${x.best.title}` }); toast(`${i.title} is on your list`) }}>{on ? 'On your list' : 'Add to your list'}</button></span> })}{!ideas[author].length && 'You already have everything it lists.'}</p>
-              : <button type="button" className={styles.small} disabled={!!busy} onClick={() => void ask(author)}>{busy === author ? 'Looking…' : 'Show more books'}</button>}
-          </li>
-        ))}
-      </ul>
-    </More></div>
   )
 }

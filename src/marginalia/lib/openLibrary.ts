@@ -17,7 +17,7 @@ export const BETWEEN = 400
 export class Unreachable extends Error { constructor() { super('Can’t reach Open Library right now. What it found so far is saved.'); this.name = 'Unreachable' } }
 export interface Asking { fetch?: typeof fetch; wait?: (ms: number) => Promise<void>; signal?: AbortSignal }
 
-interface Doc { key?: string; title?: string; author_name?: string[]; author_alternative_name?: string[]; editions?: { docs?: { title?: string; language?: string[] }[] }; first_publish_year?: number; subject?: string[]; number_of_pages_median?: number; edition_count?: number; ratings_average?: number; ratings_count?: number }
+interface Doc { key?: string; title?: string; author_name?: string[]; author_alternative_name?: string[]; editions?: { docs?: { title?: string; language?: string[] }[] }; first_publish_year?: number; subject?: string[]; number_of_pages_median?: number; edition_count?: number; cover_i?: number; language?: string[]; ratings_average?: number; ratings_count?: number }
 
 async function search(params: Record<string, string>, { fetch: f = fetch, wait = (ms) => new Promise((r) => setTimeout(r, ms)), signal }: Asking): Promise<Doc[]> {
   for (let n = 0; ; n++) {
@@ -91,23 +91,37 @@ export async function askAbout(b: Pick<Book, 'title' | 'author' | 'isbn'>, on: s
 }
 /** The library's own codes for languages. */
 const MARC: Record<string, string> = { en: 'eng', ro: 'rum', fr: 'fre', de: 'ger', es: 'spa', it: 'ita', pt: 'por', nl: 'dut', ru: 'rus', ja: 'jpn', pl: 'pol', hu: 'hun', el: 'gre', la: 'lat' }
-export interface Idea { key: string; title: string; author: string; year?: number; rating?: number }
+export interface Idea { key: string; title: string; author: string; year?: number; rating?: number; /** The number of its picture. */ cover?: number }
+export const ideaCover = (i: Idea) => (i.cover ? `https://covers.openlibrary.org/b/id/${i.cover}-M.jpg` : null)
+/**
+ * The same person, and not somebody who shares a surname: Edward Ashton is neither Clark Ashton Smith nor Edward Ashton
+ * Merritt. Initials may be there or not, as in Ursula (K.) Le Guin.
+ */
+export function sameName(a: string, b: string): boolean {
+  const [x, y] = [a, b].map((s) => letters(s.replace(/\(.*?\)/g, ' ')).split(' ').filter(Boolean))
+  const long = (p: string[]) => p.filter((w) => w.length > 1).sort().join(' ')
+  if (!x.length || !y.length || long(x) !== long(y)) return false
+  // A surname alone, with initials, has to have the same ones.
+  const first = (p: string[]) => p.filter((w) => w.length === 1).sort().join('')
+  return x.filter((w) => w.length > 1).length > 1 || first(x) === first(y)
+}
 /** What else an author wrote that you haven't got, the most printed first. */
 export async function moreBy(author: string, have: { title: string; key?: string }[], lang = 'en', how: Asking = {}): Promise<Idea[]> {
-  const docs = await search({ author, fields: FIELDS, limit: '40', sort: 'editions', lang }, how)
+  const docs = await search({ author, fields: `${FIELDS},cover_i,language`, limit: '60', sort: 'editions', lang }, how)
   const mine = new Set(have.map((b) => letters(bareTitle(b.title))))
   const keys = new Set(have.map((b) => b.key).filter(Boolean))
-  const [name] = surnames(author)
   const seen = new Set<string>()
   return docs.flatMap((d): Idea[] => {
     // By the name it has in your language, where there is such an edition.
     const ed = d.editions?.docs?.[0]
     const title = (ed?.language?.includes(MARC[lang] ?? '') && ed.title) || d.title || ''
     const [t, other] = [letters(bareTitle(title)), letters(bareTitle(d.title ?? ''))]
-    if (!t || !d.key || keys.has(d.key) || mine.has(t) || mine.has(other) || seen.has(t) || !letters(namesOf(d)).split(' ').includes(name) || /\b(collected|complete|selected|works|novels|box ?set|collection|omnibus|stories of)\b/.test(t)) return []
+    // One of many in an anthology, a stray copy nobody rated, or in another language only.
+    if ((d.author_name?.length ?? 0) > 3 || ((d.edition_count ?? 2) < 2 && !d.ratings_count) || (d.language?.length && MARC[lang] && !d.language.includes(MARC[lang]))) return []
+    if (!t || !d.key || keys.has(d.key) || mine.has(t) || mine.has(other) || seen.has(t) || ![...(d.author_name ?? []), ...(d.author_alternative_name ?? [])].some((n) => sameName(n, author)) || /\b(collected|complete|selected|works|novels|box ?set|books? set|collection|omnibus|stories of)\b/.test(t)) return []
     // The same book under a longer name.
     if ([...mine, ...seen].some((m) => m.length > 5 && (t.startsWith(`${m} `) || m.startsWith(`${t} `)))) return []
     seen.add(t)
-    return [{ key: d.key, title, author, ...((d.edition_count ?? 0) >= ENOUGH ? { year: d.first_publish_year } : {}), ...(d.ratings_average && (d.ratings_count ?? 0) >= 5 ? { rating: Math.round(d.ratings_average * 10) / 10 } : {}) }]
+    return [{ key: d.key, title, author, ...((d.edition_count ?? 0) >= ENOUGH ? { year: d.first_publish_year } : {}), ...(d.ratings_average && (d.ratings_count ?? 0) >= 5 ? { rating: Math.round(d.ratings_average * 10) / 10 } : {}), ...(d.cover_i ? { cover: d.cover_i } : {}) }]
   })
 }
