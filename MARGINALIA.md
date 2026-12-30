@@ -56,6 +56,9 @@ To be looked at on the owner's Kobo the first time, and struck off here:
 - [ ] The browser gives the Calibre folder and keeps it, `metadata.db` can be read while Calibre is open, and a changed tag arrives by itself.
 - [ ] *In Calibre, not on the Kobo* holds nothing that is on the Kobo, a book sent a minute ago included.
 - [ ] *What needs a look* has no false alarms in numbers, covers above all.
+- [ ] *Not in a collection* names only books that are in none (deleted collections are left out by `shelvesIn`).
+- [ ] *Only on the Kobo* is empty, or right, once Calibre is read again (names stored surname first, 2026-12-30).
+- [ ] *First lines* holds openings and no small print (tried on 100 of the owner's: 61 kept, 53 good enough to choose by).
 - [ ] The `book-library` skill on the laptop: one small job, then `undo`. Does Calibre's *send again* keep the place and highlights when only the cover or
   the description changed, and what does the Kobo keep under a new title?
 - [ ] On the phone, sharing a book's page to Marginalia opens *Books to find* with the title filled in.
@@ -66,6 +69,8 @@ To be looked at on the owner's Kobo the first time, and struck off here:
 the file every few seconds (`src/shared/useFolderWatch.ts`), reads it when it has changed and then stood still for one look, and waits
 while Calibre's journal lies beside it. What it says goes over the older list on the Kobo (`enrich`): tags and series win, the rest fills what is
 empty, and the Kobo's title stays. A book is matched by Calibre's id, then its name, ISBN, or title without the subtitle; two candidates are no match.
+Calibre writes a comma inside one name as a bar (`McEwan| Ian`), and `oneName` turns that round. Before a book is called the only copy, `maybeIn` looks once more and more kindly (a title without its
+spaces, the article at the end, title and author swapped, *Unknown* as no author): a wrong "only on the Kobo" costs more than a missed one.
 
 **Calibre is not a longer shelf** (the owner, 2026-12-29): "If I have something in Calibre and it's not on my Kobo, it's pretty much ignored … show
 them, but don't recommend from that list." What is to be read is sent to the Kobo at once, so the rest is a leftover or for somebody else. It is listed on
@@ -76,9 +81,10 @@ The library as last read, and that list, stay on the device under keys of their 
 
 ## What needs a look
 
-`lib/checks.ts`, in the shape of Liner Notes' checks and drawn by the same parts (`src/collection/Checks.tsx`): ten checks, a file that won't open, no cover,
-title, author, a gap or a clash in a series, there twice, form and genre, year, language, description. A finding goes when it is no longer true.
-*It's fine* (`Mine.fine`) silences one of them on one book, and *Warn me again* undoes that. It shows on *Reading* (the count), on *To do*, on the book's own page
+`lib/checks.ts`, in the shape of Liner Notes' checks and drawn by the same parts (`src/collection/Checks.tsx`): eleven checks, a file that won't open, no cover,
+title, author, a gap or a clash in a series, there twice, form and genre, year, language, description, and a book in no collection. A finding goes when it is no longer true.
+*It's fine* (`Mine.fine`) silences one of them on one book, and *Warn me again* undoes that. **Not in a collection** (`shelf`) is asked for by the owner, who has every book in at least one (2026-12-30). It speaks only when half the books
+are in one, or a Kobo with a single list of favourites would warn about all the rest. Only the owner can do it, on the Kobo (`YOURS`), so it never goes on the skill's list. It shows on *Reading* (the count), on *To do*, on the book's own page
 and as a filter in *Books*. Poems, plays and comics need no genre. A year with only the edition to go by counts as missing.
 
 **Each finding has a way out in the app** (`TROUBLE[t].what`): fill it in here (form, genres, year), put it on the list for the skill, find it in Calibre, or *It's fine*.
@@ -122,7 +128,7 @@ books the same form and genres. The screens say *form*; the column in Notion is 
 you have, *Notes* is what you wrote in it, *Insights* is what it all says of you over the years.
 
 **Reading, the front page**, goes in Liner Notes' order: the shelf (`lib/row.ts` for the order, `components/Bookshelf.tsx`), one sentence, the search, then one
-matter each: *What's new*, *Where you stopped*, *Something you marked*, *The Kobo*. *Where you stopped*
+matter each: *What's new*, *How was it?*, *Where you stopped*, *Something you marked*, *The Kobo*. *Where you stopped*
 has every book you're in the middle of side by side, one press from the other (the owner switches between them, 2026-12-30), and
 follows the shelf while the book in front is one of them. On the shelf they all show their cover: the one opened last is in the centre (`around` in `lib/row.ts`), by the
 hour (`lastAt`; *Last read* in Notion carries the hour too), and the shelf goes back to it when a new reading says it's another book. The page says how far along you are and never how many books are left.
@@ -214,6 +220,21 @@ One menu (*I'd like …*) and *Filters*; three books side by side, each with two
 which the owner found "complicated in an unnecessary way". Each unread book is weighed against the mood, the time, and what finished, loved and
 abandoned books say of authors and genres. Every point has a reason that can be said in words. Later volumes of a series wait for the earlier ones.
 A book stays on the pile until you read it: a reading of the Kobo that finds it opened takes it off. One you left for two months can go on it too (`onPile`, `leftAlone`).
+
+**What you thought** (`lib/rate.ts`, `screens/Rate.tsx` at `#/rate`, `components/AskRating.tsx`) is what *Next* learns most from, and the owner had rated none of 59. So Reading asks about a book finished in the last 45 days, one tap, and
+otherwise offers to go through the rest one at a time. *Not now* is quiet for a month, and a skipped one comes last. Both are kept on the device only.
+
+**First lines** (`lib/openings.ts`, `components/Tasters.tsx`): three unread books by how they begin, with no name on them until asked. An opening is never small print, thanks or somebody else's motto,
+and as a taster it mustn't name its own title or author either. `openingIn` is used wherever a beginning is shown.
+
+**Prize winners** (`data/prizes.ts`, `lib/prizes.ts`): Booker, International Booker (since 2016, when it went to single books), Pulitzer for Fiction, Hugo for best novel. The lists are Wikipedia's, read on the day in `PRIZES_READ_ON`,
+and are added to by hand once a year. Title and author must both agree.
+
+**More like one you loved** (`lib/alike.ts`, `components/MoreLike.tsx`), here and on a book's page: first what waits on the Kobo, by the uncommon subjects the two share, then genre, then your own collection; and on a press, what Open Library files under
+those subjects. The reason is always shown. It is as good as Open Library's subjects are, which varies.
+
+**Collections** are the Kobo's own, read and never written. *Books* can be arranged by them (`byShelf`; a book in two stands in both), a book's page leads to them, *Next* can be narrowed to one, and they count in *More like this* unless one holds a fifth of everything.
+
 The three stay while one is added to the pile; a new choice or *Show three others* changes them. 
 
 *More by authors you enjoyed* (`lib/authors.ts`, `components/ByAuthors.tsx`): the authors of what you loved, liked or finished, and what else they wrote. It asks Open Library only when

@@ -1,23 +1,25 @@
 import { ShowAs } from '../../collection/bits'
 import { useMemo } from 'react'
-import { BookMarked, LayoutGrid, List } from 'lucide-react'
+import { BookMarked, Folders, LayoutGrid, List } from 'lucide-react'
 import { FilterBar } from '../../shared/FilterBar'
 import { Finding, Found } from '../../shared/Found'
+import { usePhone } from '../../shared/usePhone'
 import { plural } from '../../shared/words'
 import { useLibrary } from '../app/state'
 import { Sticker } from '../../collection/Checks'
 import { openIn, TROUBLE } from '../lib/checks'
+import { FirstFew } from '../components/bits'
 import { BookCard, standing } from '../components/BookCard'
 import { Cover } from '../components/Cover'
 import { Bookcase } from '../components/Shelf'
 import { GENRES, PERIODS, TROUBLES, TYPES, type Book, type Status } from '../domain'
 import { genreName } from '../lib/insights'
 import { kindOf, periodFor, whenOf, whenWords } from '../lib/kinds'
-import { find, foundIn, isFiltered, NO_FILTER, pagesOf, SORTS, STATUS_NAME, statusOf, type Filter, type Sort } from '../lib/shelf'
+import { everRead, find, foundIn, isFiltered, NO_FILTER, pagesOf, SORTS, STATUS_NAME, statusOf, type Filter, type Sort } from '../lib/shelf'
 import styles from '../styles'
 
-export type Layout = 'covers' | 'spines' | 'lines'
-const LAYOUTS = [{ id: 'covers', name: 'Covers', icon: LayoutGrid }, { id: 'spines', name: 'Spines', icon: BookMarked }, { id: 'lines', name: 'List', icon: List }] as const
+export type Layout = 'covers' | 'spines' | 'lines' | 'shelves'
+const LAYOUTS = [{ id: 'covers', name: 'Covers', icon: LayoutGrid }, { id: 'spines', name: 'Spines', icon: BookMarked }, { id: 'lines', name: 'List', icon: List }, { id: 'shelves', name: 'By collection', icon: Folders }] as const
 const ONLY: Record<Exclude<Filter['only'], ''>, string> = { marked: 'Books with notes', loved: 'Books you loved', next: 'Your pile', unsorted: 'Not sorted yet', undated: 'Date unknown' }
 /** What another page leads to, and not a choice here: *Needs a look* has them. */
 const LED = new Set<Filter['only']>(['unsorted', 'undated'])
@@ -30,7 +32,14 @@ const stretches = (books: Book[], sort: Sort): [string, Book[]][] => {
   return [...by]
 }
 
-export function Books({ filter, setFilter, layout, setLayout, open }: { filter: Filter; setFilter: (f: Filter) => void; layout: Layout; setLayout: (l: Layout) => void; open: (id: string) => void }) {
+/** By your own collections on the Kobo. A book in two of them stands in both, as it does there. */
+export function byShelf(books: Book[], only = ''): { name: string; books: Book[] }[] {
+  const by = new Map<string, Book[]>()
+  for (const b of books) for (const s of b.shelves.length ? b.shelves : ['']) if (!only || s === only) by.set(s, [...(by.get(s) ?? []), b])
+  return [...by].map(([name, of]) => ({ name, books: of })).sort((a, b) => Number(!a.name) - Number(!b.name) || a.name.localeCompare(b.name))
+}
+
+export function Books({ filter, setFilter, layout: chosen, setLayout, open }: { filter: Filter; setFilter: (f: Filter) => void; layout: Layout; setLayout: (l: Layout) => void; open: (id: string) => void }) {
   const { lib, showing } = useLibrary()
   const books = useMemo(() => find(lib, filter, showing === 'mine'), [lib, filter, showing])
   const open_ = useMemo(() => openIn(lib.books, showing === 'mine'), [lib.books, showing])
@@ -39,6 +48,8 @@ export function Books({ filter, setFilter, layout, setLayout, open }: { filter: 
   const set = (p: Partial<Filter>) => setFilter({ ...filter, ...p })
   const here = lib.books.filter((b) => !b.gone)
   const shelves = [...new Set(here.flatMap((b) => b.shelves))].sort()
+  const phone = usePhone()
+  const layout = chosen === 'shelves' && !shelves.length ? 'covers' : chosen
   const left = lib.books.length - here.length
   const used = <T extends string>(all: readonly T[], of: (b: (typeof here)[number]) => T[]) => { const s = new Set(here.flatMap(of)); return all.filter((x) => s.has(x)) }
   const only = (Object.keys(ONLY) as (keyof typeof ONLY)[]).filter((o) => filter.only === o || (!LED.has(o) && find(lib, { ...NO_FILTER, only: o }).length > 0))
@@ -61,7 +72,7 @@ export function Books({ filter, setFilter, layout, setLayout, open }: { filter: 
           ...(left > 0 || filter.left ? [{ key: 'left', label: 'No longer on the Kobo', on: filter.left, set: (on: boolean) => set({ left: on, status: '' }) }] : []),
         ]}
         sort={{ label: 'Order', value: filter.sort, set: (sort) => set({ sort: sort as Sort }), options: Object.entries(SORTS).map(([value, label]) => ({ value, label })) }}
-        side={<ShowAs ways={LAYOUTS} value={layout} set={setLayout} />}
+        side={<ShowAs ways={shelves.length ? LAYOUTS : LAYOUTS.filter((l) => l.id !== 'shelves')} value={layout} set={setLayout} />}
         found={plural(books.length, 'book')}
         tools={!isFiltered(filter) ? <>{looks > 0 && <a href="#/todo">{looks} {looks === 1 ? 'needs' : 'need'} a look</a>}{lib.reading && <a href="#/calibre">What’s in Calibre</a>}</> : filter.trouble && <a href="#/todo">Put them right</a>}
         clear={() => setFilter({ ...NO_FILTER, sort: filter.sort })}
@@ -69,6 +80,15 @@ export function Books({ filter, setFilter, layout, setLayout, open }: { filter: 
       <Finding query={filter.query}>
       {!books.length && <p className={styles.empty}>{lib.books.length ? 'No books match. Try fewer filters.' : 'No books yet. Connect your Kobo and press Read the Kobo.'}</p>}
       {layout === 'covers' && <div className={styles.covers}>{books.map((b) => <BookCard key={b.id} book={b} open={open} extra={foundIn(b, filter.query)} />)}</div>}
+      {layout === 'shelves' && byShelf(books, filter.shelf).map(({ name, books: of }) => {
+        const read = of.filter(everRead).length
+        return (
+          <section key={name} className={styles.collected} aria-label={name || 'In no collection'}>
+            <header><h2>{name || 'In no collection'}</h2><p>{plural(of.length, 'book')}{read > 0 && `, ${read === of.length ? 'all' : read} finished`}</p></header>
+            <FirstFew of={of} first={phone ? 6 : 12}>{(some) => <div className={styles.covers}>{some.map((b) => <BookCard key={b.id} book={b} open={open} extra={foundIn(b, filter.query)} />)}</div>}</FirstFew>
+          </section>
+        )
+      })}
       {layout === 'spines' && stretches(books, filter.sort).map(([name, of]) => <section key={name} className={styles.stretch} aria-label={name || 'Books'}>{name && <h2>{name}</h2>}<Bookcase books={of} open={open} /></section>)}
       {layout === 'lines' && books.length > 0 && (
         <ul className={styles.lines}>

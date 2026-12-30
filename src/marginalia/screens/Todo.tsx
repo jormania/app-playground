@@ -13,7 +13,7 @@ import { FixForm } from '../components/FixForm'
 import { InCalibre } from '../components/InCalibre'
 import { LookUp } from '../components/LookUp'
 import type { Book, Trouble } from '../domain'
-import { findings, fineOf, HERE, howMany, onceEach, TROUBLE } from '../lib/checks'
+import { findings, fineOf, HERE, howMany, onceEach, TROUBLE, YOURS } from '../lib/checks'
 import { brief, jobsIn, jobWords } from '../lib/fixes'
 import styles from '../styles'
 
@@ -107,16 +107,17 @@ export function Todo({ back, open }: { back: () => void; open: (id: string) => v
               <div key={t} className={styles.kind}>
                 <div className={styles.kindHead}>
                   <h3>{TROUBLE[t].wrong} <span>{books.length}</span></h3>
-                  {books.length > 1 && <button type="button" className={styles.small} onClick={() => putOn(books.map((x) => add(x.book, x.of)), `${plural(books.length, 'book')} are on your to-do list`)}>Put all {books.length} on the list</button>}
+                  {books.length > 1 && !YOURS.has(t) && <button type="button" className={styles.small} onClick={() => putOn(books.map((x) => add(x.book, x.of)), `${plural(books.length, 'book')} are on your to-do list`)}>Put all {books.length} on the list</button>}
                 </div>
                 {t === 'sort' && <LookUp />}
+                {t === 'shelf' && <p className={styles.quiet}>Only you can do this, on the Kobo: hold your finger on the cover and choose <b>Add to collection</b>. The next time the Kobo is read, it’s off this list.</p>}
                 <FirstFew of={books} first={4}>{(some) => <ul className={styles.jobs}>
                   {some.map(({ book: b, why, of }) => (
                     <li key={b.id} className={styles.job}>
                       <button type="button" className={styles.jobMain} data-book={b.id} onClick={() => open(b.id)}><Cover book={b} /><span><b>{b.title}</b>{b.author && <span>{b.author}</span>}<span>{why}</span>{of.length > 1 && <small>Also: {list(of.slice(1).map((x) => TROUBLE[x].filter.toLowerCase()))}</small>}</span></button>
                       <span className={styles.acts}>
-                        <button type="button" className={styles.small} aria-label={`Put ${b.title} on the list`} onClick={() => putOn([add(b, of)], `${b.title} is on your to-do list`)}>Put it on the list</button>
-                        {of.some((x) => HERE.has(x)) ? <button type="button" className={styles.small} aria-label={`Fill it in for ${b.title}`} onClick={() => setEdit(b)}>Fill it in</button> : <InCalibre book={b} className={styles.small} />}
+                        {!YOURS.has(t) && <button type="button" className={styles.small} aria-label={`Put ${b.title} on the list`} onClick={() => putOn([add(b, of)], `${b.title} is on your to-do list`)}>Put it on the list</button>}
+                        {YOURS.has(t) ? null : of.some((x) => HERE.has(x)) ? <button type="button" className={styles.small} aria-label={`Fill it in for ${b.title}`} onClick={() => setEdit(b)}>Fill it in</button> : <InCalibre book={b} className={styles.small} />}
                         <button type="button" className={styles.small} aria-label={`${b.title} is fine as it is`} onClick={() => fine(b, of, true)}>It’s fine</button>
                       </span>
                     </li>

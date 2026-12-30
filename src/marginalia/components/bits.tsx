@@ -28,14 +28,16 @@ export function Connected() {
   return <Sign there={there} ask={() => void askThere()} name="Kobo" styles={styles} />
 }
 
+/** Three words, one press. `big`: where nothing else is asked. */
+export const Verdicts = ({ value, pick, big }: { value?: Verdict; pick: (v: Verdict) => void; big?: boolean }) => (
+  <div className={styles.verdict} data-big={big || undefined} role="group" aria-label="What you thought of it">
+    {VERDICTS.map((v) => <button key={v} type="button" aria-pressed={value === v} onClick={() => pick(v)}>{VERDICT_NAME[v]}</button>)}
+  </div>
+)
 /** What you thought of it: one of three words, or none. */
 export function VerdictPicker({ book: b }: { book: Book }) {
   const { say } = useLibrary()
-  return (
-    <div className={styles.verdict} role="group" aria-label="What you thought of it">
-      {VERDICTS.map((v: Verdict) => <button key={v} type="button" aria-pressed={b.mine.verdict === v} onClick={() => say(b.id, { verdict: b.mine.verdict === v ? undefined : v })}>{VERDICT_NAME[v]}</button>)}
-    </div>
-  )
+  return <Verdicts value={b.mine.verdict} pick={(v) => say(b.id, { verdict: b.mine.verdict === v ? undefined : v })} />
 }
 
 /** Numbers worth knowing, each with what it counts and what puts it in proportion. */

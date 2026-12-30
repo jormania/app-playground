@@ -14,9 +14,10 @@ const NOW = new Date(2026, 11, 29, 12)
 function device(lib: Library, fake: ReturnType<typeof fakeTables>) {
   const d = {
     lib,
-    async sync() {
+    async sync(meanwhile = () => {}) {
       const { ids, said } = await setUp(fake.link)
       d.lib = behind(absorb(d.lib, await pull(fake.link, ids, d.lib, said)))
+      meanwhile()
       const p: Pushing = {
         library: () => d.lib,
         bookSent: (id, nid, sent) => { d.lib = { ...d.lib, books: nid ? d.lib.books.map((b) => (b.id === id ? markBook(b, nid, sent) : b)) : d.lib.books.filter((b) => b.id !== id) } },
@@ -120,6 +121,20 @@ describe('Notion', () => {
     // And says there that it is yours.
     expect(fake.rows(/Books/).find((r) => r.properties.Name.title[0].text.content === 'Solaris').properties['Set by me'].multi_select.map((x: any) => x.name)).toEqual(['Type', 'Year'])
     expect(countUnsent(d.lib)).toBe(0)
+  })
+  it('doesn’t write over what you type there while it is still sending', async () => {
+    const fake = fakeTables()
+    const d = device(small(), fake)
+    await d.sync()
+    // Read on the Kobo again, so there is something to send; and you type in the row after the app has looked at it.
+    d.lib = { ...d.lib, books: d.lib.books.map((b) => (b.title === 'Solaris' ? { ...b, secsRead: b.secsRead + 6000, unsent: { facts: true as const } } : b)) }
+    const type = () => set(fake, 'Solaris', { Type: { select: { name: 'Essays' } }, Genres: { multi_select: [{ name: 'Philosophy' }] }, Year: { number: 1960 }, 'Set by me': { multi_select: [{ name: 'Type' }, { name: 'Genres' }, { name: 'Year' }] } })
+    await d.sync(type)
+    const row = () => fake.rows(/Books/).find((r) => r.properties.Name.title[0].text.content === 'Solaris').properties
+    expect([row().Type.select.name, row().Year.number]).toEqual(['Essays', 1960])
+    await d.sync()
+    expect(d.book('Solaris').mine).toMatchObject({ type: 'Essays', genres: ['Philosophy'], year: 1960 })
+    expect([row().Type.select.name, row().Year.number, countUnsent(d.lib)]).toEqual(['Essays', 1960, 0])
   })
   it('keeps the list of books to find on every device, one typed in Notion too', async () => {
     const fake = fakeTables()

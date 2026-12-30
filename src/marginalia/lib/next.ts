@@ -22,8 +22,8 @@ export const MOODS = {
 export type Mood = keyof typeof MOODS
 export const TIMES = { any: 'Any length', evening: 'An evening or two', week: 'A week or so', long: 'A long one' } as const
 export type Time = keyof typeof TIMES
-export interface Wish { mood: Mood | ''; time: Time; genre: Genre | ''; period: Period | '' }
-export const NO_WISH: Wish = { mood: '', time: 'any', genre: '', period: '' }
+export interface Wish { mood: Mood | ''; time: Time; genre: Genre | ''; period: Period | ''; /** One of your own collections. */ shelf: string }
+export const NO_WISH: Wish = { mood: '', time: 'any', genre: '', period: '', shelf: '' }
 export interface Pick { book: Book; score: number; why: string[] }
 
 const HOUR = 3600
@@ -75,6 +75,7 @@ export function weighAll(lib: Library, wish: Wish, today: string): Pick[] {
     const secs = secsFor(b, wpm, stale)
     if (wish.genre && !k.genres.includes(wish.genre)) return []
     if (wish.period && (w?.period !== wish.period || !isSure(w))) return []
+    if (wish.shelf && !b.shelves.includes(wish.shelf)) return []
     if (!fitsTime(secs, wish.time)) return []
     let score = 0
     const why: [number, string][] = []

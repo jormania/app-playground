@@ -3,14 +3,14 @@ import { ChoiceChips, ConfirmModal, Modal, ModalFooter } from '../../ds'
 import { Dictated } from '../../shared/Dictated'
 import { useLibrary } from '../app/state'
 import { TROUBLES, type Book, type Trouble } from '../domain'
-import { around, openTroubles, TROUBLE } from '../lib/checks'
+import { around, forSkill, openTroubles, TROUBLE } from '../lib/checks'
 import styles from '../styles'
 
 /** What is to be put right in one book, new or already on the list. */
 export function FixForm({ book: b, close }: { book: Book; close: () => void }) {
   const { lib, showing, putOn, takeOff } = useLibrary()
   const fix = b.mine.fix && !b.mine.fix.done ? b.mine.fix : undefined
-  const open = useMemo(() => openTroubles(b, around(lib.books, showing === 'mine')), [b, lib.books, showing])
+  const open = useMemo(() => forSkill(openTroubles(b, around(lib.books, showing === 'mine'))), [b, lib.books, showing])
   const [what, setWhat] = useState<Trouble[]>(fix?.what ?? open)
   const [note, setNote] = useState(fix?.note ?? '')
   const [leaving, setLeaving] = useState(false)

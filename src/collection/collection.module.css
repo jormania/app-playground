@@ -151,6 +151,10 @@ label:is(.main, .plain):has(:focus-visible) { outline: 2px solid var(--color-rin
 .leds[data-tone='third'] > span { opacity: 0.45; }
 .leds[data-tone='needs'] > span { background: repeating-linear-gradient(90deg, var(--sticker) 0 6px, transparent 6px 9px); }
 /* How many of each (Levels.tsx): a name, a number, and the lights under them. */
+/* Choices over what they choose: the line under the chosen one glows, and needs room to. */
+.panel > [role='group']:has(> button[aria-pressed]) + * { margin-top: 26px; }
+/* The words over a row of lights aren't part of its first line. */
+.panel > p + .levels, .panel > p + div > .levels { margin-top: 22px; }
 .levels { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; align-items: start; }
 .levels[data-wide] { gap: 10px 64px; }
 @media (min-width: 760px) { .levels[data-wide] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -158,6 +162,7 @@ label:is(.main, .plain):has(:focus-visible) { outline: 2px solid var(--color-rin
 .levels > li > button > .leds { grid-column: 1 / -1; }
 .levels strong { font-weight: 740; font-variant-numeric: tabular-nums; }
 .levels em { margin-right: 12px; font-size: 0.875rem; font-style: normal; color: var(--pencil, var(--sticker)); }
+.levels small { margin-right: 14px; font-size: 0.875rem; color: var(--color-muted); }
 .levels svg { margin-left: 6px; vertical-align: -3px; color: var(--color-muted); transition: transform 180ms ease; }
 .levels > li > button[aria-expanded='true'] svg { transform: rotate(180deg); }
 .levels > li > button:hover > span:first-child { text-decoration: underline; text-underline-offset: 3px; }

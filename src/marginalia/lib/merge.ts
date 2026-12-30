@@ -6,6 +6,7 @@
  * no time, no marks. So a book once finished stays finished, time read only ever adds up, and a mark that is gone
  * from the Kobo is kept here and says so.
  */
+import { openingIn } from './openings'
 import { hash } from '../../shared/notionFiles'
 import type { Book, Chapter, Library, News, Note, PastReading } from '../domain'
 import type { FromFile } from './epub'
@@ -196,7 +197,7 @@ export function applyFile(lib: Library, id: string, f: FromFile | null, bytes: n
   const at = book.status === 'reading' && bookmark ? placeIn(fileIn(bookmark, book.kobo), undefined, starts, chapters).chapter : undefined
   const next: Book = clean({
     ...book, bytes, chapters, chapter: at ?? book.chapter, words: f?.words ?? (isComic(book.format) ? undefined : book.words), pages: f?.pages ?? book.pages, tags: book.tags.length ? book.tags : f?.subjects ?? [], editionYear: book.editionYear ?? f?.year,
-    series: book.series ?? f?.series, seriesNo: book.seriesNo ?? (book.series ? undefined : f?.seriesNo), language: book.language ?? f?.language, isbn: book.isbn ?? f?.isbn, begins: f?.begins ?? book.begins,
+    series: book.series ?? f?.series, seriesNo: book.seriesNo ?? (book.series ? undefined : f?.seriesNo), language: book.language ?? f?.language, isbn: book.isbn ?? f?.isbn, begins: openingIn(f?.begins, book.author),
   })
   if (facts(next) !== facts(book)) next.unsent = { ...next.unsent, facts: true }
   const by = new Map(from.map((n) => [n.id, n]))

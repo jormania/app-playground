@@ -11,7 +11,7 @@ import { koboDay, openDatabase, rowsOf, tableColumns } from '../../shared/kobo/s
 import type { Book, Library } from '../domain'
 import { fileOf, plainText, yearIn } from './kobo'
 import { letters, nameKey, nobody } from './names'
-import { bareTitle } from './openLibrary'
+import { bareOf, bareTitle } from './openLibrary'
 
 export interface CalibreBook {
   id: number; uuid: string; title: string; author: string; tags: string[]; series?: string; seriesNo?: number; year?: number
@@ -21,6 +21,15 @@ export interface CalibreBook {
 export class NotCalibre extends Error { constructor() { super('That isn’t a Calibre library this app can read. Nothing was changed.'); this.name = 'NotCalibre' } }
 
 const str = (x: unknown) => String(x ?? '').trim()
+/**
+ * Calibre keeps a comma inside one name as a bar, because its own comma parts two authors: "McEwan| Ian", "King| Jr.".
+ * The first is a name the wrong way round; what comes after the second belongs to it. (Dropping the bar made "McEwan Ian"
+ * of the first, which is nobody on the Kobo, and nine books were said to have no copy: 2026-12-30.)
+ */
+export function oneName(a: string): string {
+  const m = /^([^|]+)\|\s*([^|]+)$/.exec(a)
+  return m && !/^(jr|sr|ii|iii|iv|ph\.? ?d|m\.? ?d|esq|inc|ltd|llc|co|dr|sir)\b\.?/i.test(m[2]) ? `${m[2].trim()} ${m[1].trim()}` : a.replace(/\|/g, '')
+}
 export async function readLibrary(bytes: Uint8Array, wal?: Uint8Array | null): Promise<CalibreBook[]> {
   const db = await openDatabase(bytes, wal)
   try {
@@ -43,8 +52,7 @@ export async function readLibrary(bytes: Uint8Array, wal?: Uint8Array | null): P
     return rowsOf(db, `SELECT id, title, uuid, ${['pubdate', 'timestamp', 'series_index'].map(col).join(', ')} FROM books`).map((r): CalibreBook => {
       const id = Number(r.id)
       const no = Number(r.series_index)
-      // "Martin Luther King, Jr." is kept as "King| Jr.": a comma parts two authors here.
-      const author = (authors.get(id) ?? []).map((a) => a.replace(/\|/g, '')).join(', ')
+      const author = (authors.get(id) ?? []).map(oneName).join(', ')
       const b: CalibreBook = {
         id, uuid: str(r.uuid), title: str(r.title), author: nobody(author) ? '' : author, tags: tags.get(id) ?? [], series: series.get(id)?.[0], seriesNo: series.has(id) && r.series_index !== null && Number.isFinite(no) ? no : undefined,
         year: yearIn(str(r.pubdate)), language: languages.get(id)?.[0], isbn: normalizeIsbn(isbns.get(id) ?? '') ?? undefined, publisher: publishers.get(id)?.[0], about: plainText(said.get(id) ?? '') || undefined, added: koboDay(r.timestamp) ?? undefined,
@@ -58,6 +66,8 @@ export async function readLibrary(bytes: Uint8Array, wal?: Uint8Array | null): P
 type Named = Pick<Book, 'title' | 'author' | 'uuid' | 'isbn'>
 /** By a key that only one of them has. Where two do, it says nothing: a wrong match gives a book another one's tags. */
 const single = <T>(xs: T[], key: (x: T) => string) => { const m = new Map<string, T | null>(); for (const x of xs) { const k = key(x); if (k) m.set(k, m.has(k) ? null : x) } return m }
+/** "Unknown" there and nothing here are the same nobody. */
+const wholeKey = (b: { title: string; author: string }) => nameKey(nobody(b.author) ? { title: b.title, author: '' } : b)
 const surname = (a: string) => (nobody(a) ? '' : letters(a.split(', ')[0]).split(' ').at(-1) ?? '')
 const bareKey = (b: { title: string; author: string }) => { const s = surname(b.author); return s && `${letters(bareTitle(b.title))}|${s}` }
 /**
@@ -66,9 +76,9 @@ const bareKey = (b: { title: string; author: string }) => { const s = surname(b.
  */
 export function matcher(library: CalibreBook[]): (b: Named) => CalibreBook | undefined {
   const byUuid = new Map(library.map((c) => [c.uuid, c]))
-  const [byName, byIsbn, byBare] = [single(library, nameKey), single(library, (c) => c.isbn ?? ''), single(library, bareKey)]
+  const [byName, byIsbn, byBare] = [single(library, wholeKey), single(library, (c) => c.isbn ?? ''), single(library, bareKey)]
   return (b) => {
-    const exact = (b.uuid && byUuid.get(b.uuid)) || byName.get(nameKey(b))
+    const exact = (b.uuid && byUuid.get(b.uuid)) || byName.get(wholeKey(b))
     if (exact) return exact
     const isbn = b.isbn ? byIsbn.get(b.isbn) : null
     if (isbn && (nobody(b.author) || !isbn.author || surname(b.author) === surname(isbn.author))) return isbn
@@ -76,6 +86,26 @@ export function matcher(library: CalibreBook[]): (b: Named) => CalibreBook | und
     const near = k ? byBare.get(k) : null
     const whole = (t: string) => letters(bareTitle(t)) === letters(t)
     return near && (whole(near.title) || whole(b.title)) ? near : undefined
+  }
+}
+/**
+ * Could one of these be the same book? Saying a book has no other copy is an alarm, so it takes less to call it off than
+ * it takes to match: two copies in Calibre, a name in another order, title and author swapped, or no author at all.
+ */
+export function maybeIn(library: CalibreBook[]): (b: Named) => CalibreBook[] {
+  // Without the spaces, so that "Men's Fitness" is "Mens Fitness"; and "Sellout, The" is the same as "The Sellout".
+  const tight = (t: string) => bareOf(letters(bareTitle(t).replace(/^(.+), (the|an?)$/i, '$1'))).replace(/ /g, '')
+  const words = (s: string) => letters(s).split(' ').filter((w) => w.length > 2)
+  const all = (b: Named) => [...new Set(words(`${b.title} ${b.author}`))].sort().join(' ')
+  const there = library.map((c) => ({ c, title: tight(c.title), whole: letters(c.title).replace(/ /g, ''), by: nobody(c.author) ? null : new Set(words(c.author)), all: all(c) }))
+  return (b) => {
+    const [title, whole, by, both] = [tight(b.title), letters(b.title).replace(/ /g, ''), nobody(b.author) ? null : words(b.author), all(b)]
+    return there.filter((x) => {
+      if ((both && x.all === both) || (b.isbn && x.c.isbn === b.isbn)) return true
+      const hand = by && x.by ? by.some((w) => x.by!.has(w)) : undefined
+      // By the same hand, a title may stop short of its subtitle. Without a hand to go by, it has to be the same.
+      return hand === false || !title || !x.title ? false : title === x.title || whole === x.whole || (!!hand && Math.min(title.length, x.title.length) >= 8 && (title.startsWith(x.title) || x.title.startsWith(title)))
+    }).map((x) => x.c)
   }
 }
 /** A book with what Calibre knows of it. What you sort by there, it says; the rest only fills what is empty. */
@@ -93,13 +123,13 @@ export interface Apart {
   alone: Book[]
 }
 export function apart(lib: Library, library: CalibreBook[], sent: Sent[]): Apart {
-  const find = matcher(library)
+  const [find, maybe] = [matcher(library), maybeIn(library)]
   const [here, left, alone] = [new Set<number>(), new Map<number, string>(), [] as Book[]]
   for (const b of lib.books) {
     if (b.dropped) continue
     const c = find(b)
     if (b.gone) { if (c) left.set(c.id, b.gone) } else if (c) here.add(c.id)
-    else if (fileOf(b.kobo)) alone.push(b)
+    else if (fileOf(b.kobo)) { const could = maybe(b); if (could.length) for (const x of could) here.add(x.id); else alone.push(b) }
   }
   // On the list, but found missing since: the Kobo is believed.
   for (const s of sent) { const c = find(s); if (c && !left.has(c.id)) here.add(c.id) }

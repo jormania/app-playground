@@ -271,6 +271,7 @@
 * + .kind { margin-top: 28px; }
 .jobs ~ .handover { margin-top: 22px; }
 .kindHead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin-bottom: 14px; }
+.kindHead + .quiet { margin-bottom: 20px; }
 .kindHead h3 { font-size: 1.1875rem; font-weight: 620; font-stretch: 106%; letter-spacing: -0.015em; line-height: 1.2; }
 .kindHead h3 > span { margin-left: 4px; font-weight: 560; font-variant-numeric: tabular-nums; color: var(--color-muted); }
 /* A book is taller than a record is, so it stands narrower in a row. */
@@ -304,3 +305,65 @@
 
 
 @media (prefers-reduced-motion: reduce) { .deal > li { animation: none; } .cardCover > :first-child { transition: none; } .card:hover .cardCover > :first-child { transform: none; } }
+
+/* ── what did you think? ───────────────────────────────────────────────── */
+.app .verdict[data-big] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%; max-width: 440px; }
+.app .verdict[data-big] > button { justify-content: center; padding: 0 8px; min-height: 56px; border-radius: 28px; background: var(--wash); font-size: 1.0625rem; font-weight: 620; text-align: center; color: var(--color-ink); }
+.app .verdict[data-big] > button:hover, .app .verdict[data-big] > button[aria-pressed='true'] { background: var(--wash-2); }
+.app .verdict[data-big] > button[aria-pressed='true']::before { left: 28%; right: 28%; bottom: 7px; }
+.askOne + .verdict[data-big] { margin-inline: auto; }
+.along { display: grid; gap: 8px; max-width: 520px; margin-bottom: 34px; }
+.rate { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 22px; animation: dealt 320ms var(--out) both; }
+.rate h2 { font-family: var(--font-book); font-size: clamp(1.75rem, 5vw, 2.75rem); font-weight: 520; line-height: 1.05; letter-spacing: -0.018em; overflow-wrap: anywhere; }
+.app .rate .verdict { margin-top: 26px; }
+.rate .acts { margin-top: 14px; }
+@media (min-width: 700px) { .rate { grid-template-columns: 200px minmax(0, 1fr); gap: 48px; align-items: center; min-height: 312px; } }
+@media (max-width: 560px) { .rate .verdict, .rate .acts { grid-column: 1 / -1; } .rate > div { display: contents; } .rate > div > * { grid-column: 2; align-self: start; } .rate { grid-template-rows: auto auto 1fr; row-gap: 6px; } .rate > .dealCover { grid-row: 1 / span 3; } .app .rate .verdict { margin-top: 22px; } }
+.recalled { max-width: 640px; margin-top: 48px; }
+.recalled h3 { margin-bottom: 14px; font-size: 1.1875rem; font-weight: 620; font-stretch: 106%; letter-spacing: -0.015em; line-height: 1.2; }
+.askOne { display: grid; justify-items: center; gap: 16px; margin-bottom: 20px; }
+.askOne .dealCover { width: 112px; }
+.askEnd { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 28px; margin-top: 18px; }
+.askOne div > * { display: block; }
+.askOne b { font-family: var(--font-book); font-size: 1.625rem; font-weight: 540; line-height: 1.1; letter-spacing: -0.014em; }
+.askOne span { margin-top: 3px; }
+.askOne small { margin-top: 4px; font-size: 0.875rem; color: var(--color-muted); }
+
+/* ── choosing by the first lines ───────────────────────────────────────── */
+.tasters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 44px; margin-top: 24px !important; }
+.tasters > li { display: grid; align-content: start; gap: 18px; min-width: 0; animation: dealt 420ms var(--out) both; }
+.tasters > li:nth-child(2) { animation-delay: 70ms; }
+.tasters > li:nth-child(3) { animation-delay: 140ms; }
+.told { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 18px; align-items: start; animation: dealt 320ms var(--out) both; }
+.told b, .told span, .told small { display: block; }
+.told > div > b { font-family: var(--font-book); font-size: 1.3125rem; font-weight: 560; line-height: 1.15; overflow-wrap: anywhere; }
+.told > div > span { margin-top: 2px; }
+.told small { margin-top: 3px; font-size: 0.875rem; color: var(--color-muted); }
+.told .dealTools { margin-top: 6px !important; }
+@media (min-width: 900px) { .tasters { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px; } }
+
+/* ── more like one you loved, and prizes ───────────────────────────────── */
+.choose li { width: 76px; }
+.choose button { position: relative; padding: 0 0 12px; }
+.choose button[aria-pressed='true']::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 2px; background: var(--lamp); box-shadow: 0 0 12px 1px var(--lamp); }
+.chosen { margin-top: 14px; animation: dealt 320ms var(--out) both; }
+.chosen cite { font-family: var(--font-read); font-style: normal; font-weight: 600; }
+.prize { display: grid; gap: 28px; }
+.prize h4 { margin: 0 0 10px; font-size: 0.9375rem; font-weight: 600; }
+.winners { display: grid; gap: 2px; }
+.winners li { display: grid; grid-template-columns: 2.6em minmax(0, 1fr) auto; align-items: baseline; gap: 4px 14px; padding: 7px 0; }
+.winners i { font-style: normal; font-size: 0.875rem; font-variant-numeric: tabular-nums; color: var(--color-muted); }
+.winners b { font-family: var(--font-read); font-weight: 500; }
+.winners small { display: block; margin: 2px 0 0; font-size: 0.875rem; color: var(--color-muted); }
+.winners li > button { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; white-space: nowrap; }
+.winners li > button:disabled { opacity: 1; text-decoration: none; font-weight: 400; color: var(--color-muted); cursor: default; }
+
+/* ── by collection ─────────────────────────────────────────────────────── */
+.collected + .collected { margin-top: 56px; }
+.collected > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; margin-bottom: 18px; }
+@media (max-width: 560px) { .collected .covers { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 16px; } }
+.collected h2 { font-size: clamp(1.375rem, 3.4vw, 1.75rem); font-weight: 640; font-stretch: 108%; letter-spacing: -0.02em; line-height: 1.15; overflow-wrap: anywhere; }
+.collected header p { font-size: 0.9375rem; color: var(--color-muted); }
+.factLink { position: relative; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--color-border-2); text-underline-offset: 3px; }
+.factLink::after { content: ''; position: absolute; inset: -10px -6px; }
+@media (prefers-reduced-motion: reduce) { .rate, .tasters > li, .told, .chosen { animation: none; } }

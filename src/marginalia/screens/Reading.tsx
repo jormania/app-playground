@@ -8,6 +8,7 @@ import { FolderButton } from '../../shared/FolderButton'
 import { dayWords, hours, plural } from '../../shared/words'
 import { usePhone } from '../../shared/usePhone'
 import { useLibrary } from '../app/state'
+import { AskRating } from '../components/AskRating'
 import { ReadButton, Section } from '../components/bits'
 import { Bookshelf } from '../components/Bookshelf'
 import { Cover } from '../components/Cover'
@@ -89,6 +90,7 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
             </> : <p className={styles.quiet}>From the next time the Kobo is read, you’ll see here what you’ve read, finished and marked since.</p>}
           </Section>
         )}
+        <AskRating open={open} />
         {at && <Section title="Where you stopped" icon={BookOpen}>{now.length > 1 && <Among books={now} at={at.id} today={today} pick={(id) => { setPicked(id); setShow({ id }) }} />}<OpenBook key={at.id} book={at} notes={lib.notes.filter((n) => n.book === at.id)} open={open} pace={pace} by={by} alone={now.length === 1} /></Section>}
         {passage && (
           <Section title="Something you marked" icon={Quote}>

@@ -16,6 +16,7 @@ import { EMPTY, TROUBLES, type Book, type Library, type Mine, type Note, type Pa
 import { fromFiles, fromHandle, isThere, koboCover, NotAKobo, pickKobo, readDevice, type Device, type FromKobo } from '../lib/device'
 import { readFile } from '../lib/epub'
 import { newWant } from '../lib/wants'
+import { openingOf } from '../lib/openings'
 import { apart, inCalibre, matcher, type Apart } from '../lib/calibre'
 import type { FromSkill, Work } from '../../collection/checks'
 import { fineOf } from '../lib/checks'
@@ -79,8 +80,15 @@ interface Marginalia {
   author: Looking | null
   lookAuthors: (some: Enjoyed[]) => Promise<void>
   stopAuthors: () => void
+  /** What Open Library files beside a book you liked, by that book's id. */
+  alike: Record<string, AskedOf>
+  liking: { id: string; busy?: boolean } | null
+  lookAlike: (book: Book) => Promise<void>
+  stopAlike: () => void
   /** What you say of a book. */
   say: (id: string, patch: Partial<Mine>) => void
+  /** The same with a word about it, and Undo. */
+  sayAll: (patches: Map<string, Partial<Mine>>, said: string) => void
   changeNote: (id: string, patch: Partial<Pick<Note, 'star' | 'later'>>) => void
   /** Forget a book that has left the Kobo, with its notes, or notes that have. Here and in Notion. */
   forget: (b: Book) => void
@@ -339,7 +347,8 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
       const b = byKobo.get(k.id)
       const path = fileOf(k.id)
       const file = b && path ? await d.file(path) : null
-      if (b && (b.bytes === undefined || (file && file.size !== b.bytes))) wanted.push({ b, k, file })
+      // A beginning that was only small print is looked for again (lib/openings.ts); after that it is either right or gone.
+      if (b && (b.bytes === undefined || (file && file.size !== b.bytes) || (file && b.begins && !openingOf(b)))) wanted.push({ b, k, file })
     }
     const have = new Set(await store.keys())
     let ready_: ((l: Library) => Library)[] = []
@@ -537,7 +546,7 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
   const onlyThere = useCallback((b: { title: string; author: string }) => !!aside?.(b), [aside])
   const value: Marginalia = {
     calibre, apart: setApart, calibreLink, onlyThere, record: numberOf, fine, putOn, askAgain, takeOff, work: showing === 'mine' ? work : null,
-    lib: shown, ready, today, showing, show, settings, updateSettings, readIt, pickIt, there, askThere, reading, stopReading, ...library, say, changeNote, forget, forgetNotes, want, changeWant, unwant,
+    lib: shown, ready, today, showing, show, settings, updateSettings, readIt, pickIt, there, askThere, reading, stopReading, ...library, say, sayAll, changeNote, forget, forgetNotes, want, changeWant, unwant,
     coverOf, coverNow, sync, syncNow, unsent: linked && showing === 'mine' ? unsent : 0, online, toast, toasts, ask, question, store, asking, reload, erase,
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

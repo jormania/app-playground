@@ -23,6 +23,7 @@ import { History } from './screens/History'
 import { Insights } from './screens/Insights'
 import { Next } from './screens/Next'
 import { Notes } from './screens/Notes'
+import { Rate } from './screens/Rate'
 import { Reading } from './screens/Reading'
 import { Settings } from './screens/Settings'
 import { Todo } from './screens/Todo'
@@ -35,10 +36,10 @@ const TABS = [
 ] as const
 const LAYOUT_KEY = 'marginalia:layout'
 /** Which tab a page belongs to. */
-const TAB: Record<Screen, (typeof TABS)[number]['screen'] | 'settings'> = { reading: 'reading', insights: 'insights', books: 'books', book: 'books', notes: 'notes', next: 'next', settings: 'settings', calibre: 'books', todo: 'reading', again: 'notes', history: 'reading' }
+const TAB: Record<Screen, (typeof TABS)[number]['screen'] | 'settings'> = { reading: 'reading', insights: 'insights', books: 'books', book: 'books', notes: 'notes', next: 'next', settings: 'settings', calibre: 'books', todo: 'reading', again: 'notes', history: 'reading', rate: 'reading' }
 /** Screens for reading rather than looking. */
-const NARROW = new Set<Screen>(['settings', 'notes', 'book', 'calibre', 'again', 'history'])
-const TITLE: Partial<Record<Screen, string>> = { settings: 'Settings', calibre: 'Calibre', todo: 'To do', again: 'Reread a passage', history: 'History' }
+const NARROW = new Set<Screen>(['settings', 'notes', 'book', 'calibre', 'again', 'history', 'rate'])
+const TITLE: Partial<Record<Screen, string>> = { settings: 'Settings', calibre: 'Calibre', todo: 'To do', again: 'Reread a passage', history: 'History', rate: 'What did you think?' }
 
 function Screens() {
   const { lib, ready, showing, show, sync, toasts, question } = useLibrary()
@@ -46,7 +47,7 @@ function Screens() {
   const [theme, setTheme] = useTheme()
   const [filter, setFilterState] = useState<Filter>(() => asFilter(recall('filter')))
   const setFilter = useCallback((f: Filter) => { setFilterState(f); keepFor('filter', f) }, [])
-  const [layout, setLayoutState] = useState<Layout>(() => { const l = readJson<unknown>(LAYOUT_KEY, 'covers'); return l === 'lines' || l === 'spines' ? l : 'covers' })
+  const [layout, setLayoutState] = useState<Layout>(() => { const l = readJson<unknown>(LAYOUT_KEY, 'covers'); return l === 'lines' || l === 'spines' || l === 'shelves' ? l : 'covers' })
   const setLayout = (l: Layout) => { setLayoutState(l); writeJson(LAYOUT_KEY, l) }
   const open = useCallback((id: string) => go(bookHash(id)), [go])
   const browse = (f: Partial<Filter>) => { setFilter({ ...NO_FILTER, ...f }); go('#/books', true) }
@@ -88,6 +89,7 @@ function Screens() {
     >
       {screen === 'reading' && <Reading open={open} browse={browse} />}
       {screen === 'history' && <History back={() => back('#/reading')} open={open} />}
+      {screen === 'rate' && <Rate back={() => back('#/reading')} open={open} />}
       {screen === 'insights' && <Insights open={open} browse={browse} />}
       {screen === 'books' && <Books filter={filter} setFilter={setFilter} layout={layout} setLayout={setLayout} open={open} />}
       {screen === 'book' && book && <BookPage key={book.id} book={book} back={() => back('#/books')} beside={beside} step={(id) => swap(bookHash(id))} open={open} browse={browse} />}

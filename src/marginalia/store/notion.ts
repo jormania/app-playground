@@ -175,7 +175,8 @@ export function absorb(before: Library, { books, notes, wants, at, unsure = new 
     // Another row than the one this was sent to, which is gone: another device made it, and may not have known all you said here.
     const anew = !!b.notionId && b.notionId !== r.book.notionId
     const own = b.unsent?.mine ? b.mine : anew ? { ...b.mine, ...clean(r.book.mine) } : theirs || joined.has(b.id) ? r.book.mine : mineFrom(b, r)
-    if (anew) b = { ...b, unsent: { ...b.unsent, mine: true } }
+    // What was told was told to the other row.
+    if (anew) b = clean({ ...b, told: undefined, unsent: { ...b.unsent, mine: true as const } })
     if (joined.has(b.id)) b = { ...b, unsent: { ...b.unsent, mine: true } }
     // The other device read the Kobo later: its word on the facts, but what only the files can say is kept. What this one
     // still had to send (what Open Library said, a reading from before) goes along, never over it.
@@ -269,6 +270,9 @@ export async function push(link: Link, ids: Ids, p: Pushing): Promise<Refused[]>
     const looks = openTroubles(b, among)
     const marked = p.library().notes.filter((n) => n.book === id && !n.dropped).length
     const properties = { ...(b.unsent.facts || !b.notionId ? factProps(b, marked, looks) : {}), ...(b.unsent.mine || !b.notionId ? mineProps(b, looks) : {}) }
+    // Sending three hundred rows takes minutes. What the row was given before and is still so isn't written again, or it would
+    // undo what you type there meanwhile (2026-12-30: four of the owner's corrections went that way).
+    for (const p of asTold(b)) delete properties[p]
     p.bookSent(id, await writeRow(link, ids.books, b.notionId, properties), { ...b, told: toldOf(b, looks), unsent: { facts: true, mine: true } })
   })
   for (const { id, text, said } of first.notes) await careful(id, (text || said).slice(0, 60), async () => {
@@ -291,6 +295,13 @@ export async function push(link: Link, ids: Ids, p: Pushing): Promise<Refused[]>
     p.bookSent(id, b.notionId, { ...b, unsent: { cover: true } })
   })
   return refused
+}
+
+/** How it is sorted, as far as the row already has it from here. */
+export function asTold(b: Book): string[] {
+  if (!b.told || !b.notionId) return []
+  const now = toldOf(b)
+  return [...(now.type === b.told.type ? ['Type'] : []), ...(now.genres === b.told.genres ? ['Genres'] : []), ...(now.year === b.told.year ? (now.year ? ['Year', 'Period'] : ['Year']) : [])]
 }
 
 const bare = (x: Book | Note | Want, more: object) => hash(Object.entries({ ...x, unsent: 0, edited: 0, notionId: 0, told: 0, ...more }).filter(([, v]) => v !== undefined).sort(([a], [b]) => (a < b ? -1 : 1)))

@@ -62,9 +62,9 @@ export async function askEach<T>(of: T[], ask: (x: T, how: Asking) => Promise<bo
   return skipped
 }
 
-interface Doc { key?: string; title?: string; author_name?: string[]; author_alternative_name?: string[]; editions?: { docs?: { title?: string; language?: string[] }[] }; first_publish_year?: number; subject?: string[]; number_of_pages_median?: number; edition_count?: number; cover_i?: number; language?: string[]; ratings_average?: number; ratings_count?: number }
+export interface Doc { key?: string; title?: string; author_name?: string[]; author_alternative_name?: string[]; editions?: { docs?: { title?: string; language?: string[] }[] }; first_publish_year?: number; subject?: string[]; number_of_pages_median?: number; edition_count?: number; cover_i?: number; language?: string[]; ratings_average?: number; ratings_count?: number }
 
-async function search(params: Record<string, string>, how: Asking): Promise<Doc[]> {
+export async function search(params: Record<string, string>, how: Asking): Promise<Doc[]> {
   const { fetch: f = fetch, signal, onBusy } = how
   for (let n = 0; ; n++) {
     signal?.throwIfAborted()
@@ -94,10 +94,10 @@ const EDITION = /[\s,:–—-]+(?:the )?(?:(?:complete|deluxe|special|revised|ex
 /** The title without what a shop adds to it: a subtitle, "(Penguin Classics)", "Book 2 of…". */
 export const bareTitle = (t: string) => t.replace(EDITION, '').replace(/\s*[([].*$/, '').replace(/\s*[:;–—]\s.*$/, '').replace(/:\s*.*$/, '').trim() || t
 /** "Gravity's" is asked for as "gravitys": the lone "s" that is left otherwise finds nothing. */
-const letters = (s: string) => foldText(s).replace(/(\p{L})['’ʼ]s\b/gu, '$1s').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+export const letters = (s: string) => foldText(s).replace(/(\p{L})['’ʼ]s\b/gu, '$1s').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 /** What some put round a name: "M.D. Gabor Maté", "Dr. Oliver Sacks". */
 const plainName = (a: string) => a.replace(/(^|[\s,])(?:dr|prof|sir|dame|m\.? ?d|ph\.? ?d|md|phd)\.?(?=[\s,]|$)/gi, '$1').replace(/^[\s,]+|[\s,]+$/g, '').replace(/ +/g, ' ') || a
-const surnames = (a: string) => plainName(a).split(', ').flatMap((x) => letters(x).split(' ').slice(-1)).filter((x) => x.length > 1 && !/^(jr|sr|ii|iii|phd|md)$/.test(x))
+export const surnames = (a: string) => plainName(a).split(', ').flatMap((x) => letters(x).split(' ').slice(-1)).filter((x) => x.length > 1 && !/^(jr|sr|ii|iii|phd|md)$/.test(x))
 /** Is it the same book? The title has to agree, and somebody's surname, or it is another *Meditations*. */
 type Named = Pick<Book, 'title' | 'author'>
 const namesOf = (d: Doc) => [...(d.author_name ?? []), ...(d.author_name?.length ? d.author_alternative_name ?? [] : [])].join(', ')
@@ -113,7 +113,7 @@ const volumeOf = (t: string) => { const v = VOLUME.exec(t)?.[1].toLowerCase(); r
 /** A second title of the same work, joined with an "or": *Frankenstein; or, The Modern Prometheus*. */
 const orElse = (t: string) => t.replace(/\s((or|sau|ou|oder|ossia|and other)\s.*|a novel|a novella|a memoir|roman)$/, '')
 /** A catalogue may file it with or without its article: *(The) Good Enough Parent*. */
-const bareOf = (t: string) => t.replace(/^(the|an?) (?=\S)/, '')
+export const bareOf = (t: string) => t.replace(/^(the|an?) (?=\S)/, '')
 /** A catalogue's own slip, where the author agrees: *Primeval and Others Times*. */
 const slip = (t: string) => t.replace(/(\p{L}{3,})s\b/gu, '$1')
 /** What stands after the colon, unless it speaks of the edition. */
@@ -139,7 +139,7 @@ export function sameWork(a: Named, b: Named, close = false): boolean {
 const question = (b: Named) => `${bareOf(letters(bareTitle(b.title)))} ${letters(plainName(b.author).split(', ')[0])}`.trim()
 /** Below this many editions, the year is an edition's and no proof of when the work first came out. */
 const ENOUGH = 3
-const FIELDS = 'key,title,author_name,author_alternative_name,editions,editions.title,editions.language,first_publish_year,subject,number_of_pages_median,edition_count,ratings_average,ratings_count'
+export const FIELDS = 'key,title,author_name,author_alternative_name,editions,editions.title,editions.language,first_publish_year,subject,number_of_pages_median,edition_count,ratings_average,ratings_count'
 export async function askAbout(b: Pick<Book, 'title' | 'author' | 'isbn'>, on: string, how: Asking = {}): Promise<Asked> {
   const isbn = normalizeIsbn(b.isbn)
   let docs = isbn ? (await search({ q: `isbn:${isbn}`, fields: FIELDS, limit: '3' }, how)) : []
@@ -163,8 +163,8 @@ export async function askAbout(b: Pick<Book, 'title' | 'author' | 'isbn'>, on: s
 /** Asked, and really answered. */
 export const answered = (a: Asked | undefined): boolean => !!a && (!!a.key || !!a.unknown)
 /** The library's own codes for languages. */
-const MARC: Record<string, string> = { en: 'eng', ro: 'rum', fr: 'fre', de: 'ger', es: 'spa', it: 'ita', pt: 'por', nl: 'dut', ru: 'rus', ja: 'jpn', pl: 'pol', hu: 'hun', el: 'gre', la: 'lat' }
-export interface Idea { key: string; title: string; author: string; year?: number; rating?: number; /** The number of its picture. */ cover?: number }
+export const MARC: Record<string, string> = { en: 'eng', ro: 'rum', fr: 'fre', de: 'ger', es: 'spa', it: 'ita', pt: 'por', nl: 'dut', ru: 'rus', ja: 'jpn', pl: 'pol', hu: 'hun', el: 'gre', la: 'lat' }
+export interface Idea { key: string; title: string; author: string; year?: number; rating?: number; /** The number of its picture. */ cover?: number; /** Why it is here, in a few words. */ why?: string }
 export const ideaCover = (i: Idea) => (i.cover ? `https://covers.openlibrary.org/b/id/${i.cover}-M.jpg` : null)
 /**
  * The same person, and not somebody who shares a surname: Edward Ashton is neither Clark Ashton Smith nor Edward Ashton

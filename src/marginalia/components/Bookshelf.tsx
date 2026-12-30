@@ -129,11 +129,11 @@ export function Bookshelf({ books, marked, wpm, today, open, seen, show }: { /**
   const lights = useLights()
   const id = now?.book.id
   useEffect(() => {
-    if (!now) return undefined
-    // Not every book that goes past.
+    // Not every book that goes past, however slowly the device lets it.
+    if (!now || !settled) return undefined
     const t = setTimeout(() => { lightBy(now.book); keepFor('front', { id: now.book.id, latest }); seen?.(now.book.id) }, 130)
     return () => clearTimeout(t)
-  }, [id, lights, latest]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [id, settled, lights, latest]) // eslint-disable-line react-hooks/exhaustive-deps
   const known = useRef(latest)
   useEffect(() => { if (known.current !== latest) { known.current = latest; to(ids.indexOf(latest)) } }, [latest]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const i = show ? ids.indexOf(show.id) : -1; if (i >= 0) to(i) }, [show]) // eslint-disable-line react-hooks/exhaustive-deps

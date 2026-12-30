@@ -15,12 +15,14 @@ import type { Book, Library } from '../domain'
 import type { Enjoyed } from '../lib/authors'
 import { knowingOf } from '../lib/choose'
 import { dayOf } from '../lib/merge'
+import { likeThis } from '../lib/alike'
 import { answered, askAbout, askEach, moreBy, Unreachable, type Asking, type Idea } from '../lib/openLibrary'
 import type { Settings } from '../store/settings'
 
 /** Set while a run isn't finished. */
 const LEFT = 'look:unfinished'
 const HAD = 'ideas'
+const ALIKE = 'alike'
 /** Set once the books an earlier version took for unknown are put up to be asked again: it asked in a way that missed many. */
 const AGAIN = 'look:rechecked:2'
 const FIRST = 1500
@@ -156,8 +158,40 @@ export function useOpenLibrary({ store, asking, online, free, mine, settings, li
   }, [asking, libRef, nowRef, store, toast])
   const stopAuthors = useCallback(() => authors.current?.abort(), [])
 
+  /* ── what is like a book you liked ───────────────────────────────────── */
+  const [alike, setAlike] = useState<Record<string, AskedOf>>({})
+  const [liking, setLiking] = useState<{ id: string; busy?: boolean } | null>(null)
+  const like = useRef<AbortController | null>(null)
+  useEffect(() => { if (mine) void store.get(ALIKE).then((x) => setAlike(asKept(x))).catch(() => {}) }, [store, mine])
+  const lookAlike = useCallback(async (book: Book) => {
+    if (like.current) return
+    const stop = new AbortController()
+    like.current = stop
+    const [on, lang, where] = [dayOf(nowRef.current()), knowingOf(libRef.current, dayOf(nowRef.current())).language, showingRef.current]
+    try {
+      const skipped = await askEach([book], async (b0, how) => {
+        const with_ = { ...how, onBusy: () => setLiking({ id: b0.id, busy: true }) }
+        setLiking({ id: b0.id })
+        let b = libRef.current.books.find((x) => x.id === b0.id) ?? b0
+        // What it is about comes first, where that was never asked.
+        if (!answered(b.asked) && b.author) {
+          const asked = await askAbout(b, on, with_)
+          stop.signal.throwIfAborted()
+          b = { ...b, asked }
+          await change((l) => ({ ...l, books: l.books.map((x) => (x.id === b0.id ? { ...x, asked, unsent: { ...x.unsent, facts: true as const } } : x)) }), where)
+        }
+        const of = await likeThis(b, libRef.current, lang, with_)
+        stop.signal.throwIfAborted()
+        setAlike(await store.update<Record<string, AskedOf>>(ALIKE, (x) => ({ ...asKept(x), [b0.id]: { on, of } })))
+        return true
+      }, { ...asking, signal: stop.signal })
+      if (skipped.length) toast('Open Library didn’t answer. You can try again later.')
+    } catch (e) { if (!stop.signal.aborted) toast({ message: message(e), tone: 'danger' }) } finally { like.current = null; setLiking(null) }
+  }, [asking, change, libRef, nowRef, showingRef, store, toast])
+  const stopAlike = useCallback(() => like.current?.abort(), [])
+
   /** Another library is opened, or this one is erased: nothing may be written into it any more. */
-  const halt = useCallback((erased = false) => { run.current?.abort(); authors.current?.abort(); if (erased) { setLeft(''); setIdeas({}) } }, [])
+  const halt = useCallback((erased = false) => { run.current?.abort(); authors.current?.abort(); like.current?.abort(); if (erased) { setLeft(''); setIdeas({}); setAlike({}) } }, [])
   useEffect(() => () => halt(), [halt])
-  return { looking, left, lookUp, lookUpRest, stopLooking, ideas, author, lookAuthors, stopAuthors, halt }
+  return { looking, left, lookUp, lookUpRest, stopLooking, ideas, author, lookAuthors, stopAuthors, alike, liking, lookAlike, stopAlike, halt }
 }

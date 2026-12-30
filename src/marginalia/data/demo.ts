@@ -12,7 +12,17 @@ import { plainText } from '../lib/kobo'
 const DAY = 86_400_000
 /** How far each book was at four readings, in per cent; `-` before it was there, or after it left. */
 type Steps = [number | '-', number | '-', number | '-', number | '-']
-interface Row { t: string; a: string; tags: string; k: number; at: Steps; /** Days ago it was put on. */ in: number; year?: number; s?: [string, number]; pages?: number; mine?: Mine; ch?: [number, string][]; about?: string; lang?: string; shelf?: string }
+interface Row { t: string; a: string; tags: string; k: number; at: Steps; /** Days ago it was put on. */ in: number; year?: number; s?: [string, number]; pages?: number; mine?: Mine; ch?: [number, string][]; about?: string; lang?: string }
+/** The example reader's collections on the Kobo. A book can be in two, and one or two were forgotten. */
+const SHELVES: Record<string, string[]> = {
+  'Always here': ['Essays', 'Letters from a Stoic', 'Poems', 'Meditations', 'The Pillow Book', 'Leaves of Grass', 'Walden'],
+  'Long evenings': ['Moby-Dick', 'Middlemarch', 'War and Peace', 'The Brothers Karamazov', 'Crime and Punishment', 'Cloud Atlas', 'Noaptea de Sânziene', 'Jane Eyre', 'Wuthering Heights', 'Pride and Prejudice'],
+  'Other worlds': ['Solaris', 'His Master’s Voice', 'The Time Machine', 'The War of the Worlds', 'Invisible Cities', 'Piranesi', 'Cloud Atlas', 'Alice’s Adventures in Wonderland', 'Dracula', 'Frankenstein', 'Inferno'],
+  'Out of doors': ['Walden', 'The Voyage of the Beagle', 'On the Origin of Species', 'Treasure Island', 'Robinson Crusoe', 'Three Men in a Boat', 'The Odyssey', 'The Iliad'],
+  'Short and good': ['Dubliners', 'Heart of Darkness', 'The Death of Ivan Ilyich', 'Metamorphosis', 'The Trial', 'Mrs Dalloway', 'To the Lighthouse', 'A Room of One’s Own', 'Candide', 'The Symposium', 'Hamlet', 'A Study in Scarlet', 'The Sign of the Four', 'The Adventures of Sherlock Holmes'],
+  'True stories': ['If This Is a Man', 'Sapiens', 'The Souls of Black Folk'],
+  Manga: ['A Distant Neighborhood', 'The Walking Man', 'Solanin'],
+}
 const LONG_AGO: Steps = [100, 100, 100, 100]
 const NOT_YET: Steps = [0, 0, 0, 0]
 
@@ -22,7 +32,7 @@ const ROWS: Row[] = [
   { t: 'Walden', a: 'Henry David Thoreau', tags: 'Essays, Nature, Philosophy', k: 114, at: [62, 100, 100, 100], in: 320, year: 1854, mine: { verdict: 'loved', note: 'He walks to his mother’s for dinner and still gets the main thing right.' }, about: 'Two years, two months and two days in a cabin he built himself, a mile from any neighbour.',
     ch: [[0.01, 'Economy'], [0.25, 'Where I Lived, and What I Lived For'], [0.31, 'Reading'], [0.35, 'Sounds'], [0.41, 'Solitude'], [0.45, 'Visitors'], [0.51, 'The Bean-Field'], [0.55, 'The Village'], [0.57, 'The Ponds'], [0.69, 'Higher Laws'], [0.86, 'The Pond in Winter'], [0.91, 'Spring'], [0.96, 'Conclusion']] },
   { t: 'A Room of One’s Own', a: 'Virginia Woolf', tags: 'Essays, Literary criticism, Feminism', k: 38, at: [0, 0, 24, 71], in: 45, year: 1929, about: 'Two lectures on women and fiction, by way of a lawn, a library and a lunch.', ch: [[0.01, 'One'], [0.21, 'Two'], [0.36, 'Three'], [0.51, 'Four'], [0.7, 'Five'], [0.83, 'Six']] },
-  { t: 'Meditations', a: 'Marcus Aurelius', tags: 'Philosophy, Stoicism', k: 45, at: LONG_AGO, in: 900, mine: { verdict: 'loved', note: 'Kept on the Kobo to open anywhere.' }, shelf: 'Always here', ch: [[0.01, 'Book I'], [0.08, 'Book II'], [0.14, 'Book III'], [0.2, 'Book IV'], [0.3, 'Book V'], [0.4, 'Book VI'], [0.5, 'Book VII'], [0.6, 'Book VIII'], [0.7, 'Book IX'], [0.8, 'Book X'], [0.88, 'Book XI'], [0.94, 'Book XII']] },
+  { t: 'Meditations', a: 'Marcus Aurelius', tags: 'Philosophy, Stoicism', k: 45, at: LONG_AGO, in: 900, mine: { verdict: 'loved', note: 'Kept on the Kobo to open anywhere.' }, ch: [[0.01, 'Book I'], [0.08, 'Book II'], [0.14, 'Book III'], [0.2, 'Book IV'], [0.3, 'Book V'], [0.4, 'Book VI'], [0.5, 'Book VII'], [0.6, 'Book VIII'], [0.7, 'Book IX'], [0.8, 'Book X'], [0.88, 'Book XI'], [0.94, 'Book XII']] },
   { t: 'Middlemarch', a: 'George Eliot', tags: 'Fiction, Literary, Classics', k: 316, at: LONG_AGO, in: 640, year: 1871, mine: { verdict: 'loved' }, ch: [[0.01, 'Miss Brooke'], [0.14, 'Old and Young'], [0.27, 'Waiting for Death'], [0.4, 'Three Love Problems'], [0.52, 'The Dead Hand'], [0.65, 'The Widow and the Wife'], [0.77, 'Two Temptations'], [0.88, 'Sunset and Sunrise'], [0.99, 'Finale']] },
   { t: 'Pride and Prejudice', a: 'Jane Austen', tags: 'Fiction, Romance, Humor, Classics', k: 122, at: LONG_AGO, in: 1100, year: 1813, mine: { verdict: 'liked' }, ch: [[0.01, 'Volume I'], [0.36, 'Volume II'], [0.64, 'Volume III']] },
   { t: 'Dubliners', a: 'James Joyce', tags: 'Short stories, Literary', k: 67, at: [100, 100, 100, 100], in: 480, year: 1914, mine: { verdict: 'liked' }, ch: [[0.01, 'The Sisters'], [0.06, 'An Encounter'], [0.11, 'Araby'], [0.15, 'Eveline'], [0.4, 'A Little Cloud'], [0.77, 'The Dead']] },
@@ -50,8 +60,8 @@ const ROWS: Row[] = [
   { t: 'To the Lighthouse', a: 'Virginia Woolf', tags: 'Fiction, Literary', k: 70, at: NOT_YET, in: 50, year: 1927, mine: { next: true } },
   { t: 'On the Origin of Species', a: 'Charles Darwin', tags: 'Science, Natural history, Evolution', k: 150, at: LONG_AGO, in: 720, year: 1859, mine: { verdict: 'liked' }, ch: [[0.02, 'Variation under Domestication'], [0.15, 'Struggle for Existence'], [0.95, 'Recapitulation and Conclusion']] },
   { t: 'The Voyage of the Beagle', a: 'Charles Darwin', tags: 'Travel, Natural history, Science', k: 206, at: NOT_YET, in: 260, year: 1839 },
-  { t: 'Essays', a: 'Michel de Montaigne', tags: 'Essays, Philosophy', k: 480, at: [9, 11, 11, 12], in: 1200, shelf: 'Always here', ch: [[0.01, 'Book the First'], [0.42, 'Book the Second'], [0.74, 'Book the Third']] },
-  { t: 'Letters from a Stoic', a: 'Seneca', tags: 'Philosophy, Letters', k: 90, at: NOT_YET, in: 640, shelf: 'Always here' },
+  { t: 'Essays', a: 'Michel de Montaigne', tags: 'Essays, Philosophy', k: 480, at: [9, 11, 11, 12], in: 1200, ch: [[0.01, 'Book the First'], [0.42, 'Book the Second'], [0.74, 'Book the Third']] },
+  { t: 'Letters from a Stoic', a: 'Seneca', tags: 'Philosophy, Letters', k: 90, at: NOT_YET, in: 640 },
   { t: 'The Odyssey', a: 'Homer', tags: 'Poetry, Epic poetry, Mythology', k: 117, at: LONG_AGO, in: 980, year: 2017, mine: { verdict: 'loved' } },
   { t: 'The Iliad', a: 'Homer', tags: 'Poetry, Epic poetry, Mythology', k: 152, at: NOT_YET, in: 200, year: 2023 },
   { t: 'The Symposium', a: 'Plato', tags: 'Philosophy, Dialogues', k: 25, at: NOT_YET, in: 700, year: 1999 },
@@ -61,7 +71,7 @@ const ROWS: Row[] = [
   { t: 'Candide', a: 'Voltaire', tags: 'Fiction, Satire', k: 31, at: NOT_YET, in: 280, year: 1759 },
   { t: 'Robinson Crusoe', a: 'Daniel Defoe', tags: 'Fiction, Adventure', k: 121, at: [0, 0, '-', '-'], in: 900, year: 1719 },
   { t: 'Leaves of Grass', a: 'Walt Whitman', tags: 'Poetry', k: 121, at: NOT_YET, in: 340, year: 1855 },
-  { t: 'Poems', a: 'Emily Dickinson', tags: 'Poetry', k: 34, at: [40, 40, 40, 40], in: 500, shelf: 'Always here' },
+  { t: 'Poems', a: 'Emily Dickinson', tags: 'Poetry', k: 34, at: [40, 40, 40, 40], in: 500 },
   { t: 'Invisible Cities', a: 'Italo Calvino', tags: 'Fiction, Literary, Travel', k: 33, at: LONG_AGO, in: 230, year: 1972, mine: { verdict: 'loved' } },
   { t: 'Solaris', a: 'Stanisław Lem', tags: 'Fiction, Science fiction', k: 66, at: LONG_AGO, in: 270, year: 1961, mine: { verdict: 'loved' } },
   { t: 'His Master’s Voice', a: 'Stanisław Lem', tags: 'Fiction, Science fiction, Philosophy', k: 78, at: NOT_YET, in: 60, year: 1968 },
@@ -73,7 +83,7 @@ const ROWS: Row[] = [
   { t: 'Why We Sleep', a: 'Matthew Walker', tags: 'Science, Health, Psychology', k: 105, at: [22, 22, 22, 22], in: 470, year: 2017, mine: { status: 'dropped' } },
   { t: 'A Distant Neighborhood', a: 'Jirō Taniguchi', tags: 'Manga', k: 0, pages: 414, at: LONG_AGO, in: 390, year: 1998, mine: { verdict: 'loved' } },
   { t: 'The Walking Man', a: 'Jirō Taniguchi', tags: 'Manga', k: 0, pages: 238, at: NOT_YET, in: 90, year: 1992 },
-  { t: 'Solanin', a: 'Inio Asano', tags: 'Manga', k: 0, pages: 432, at: [0, 35, 100, 100], in: 95, year: 2005, mine: { verdict: 'liked' } },
+  { t: 'Solanin', a: 'Inio Asano', tags: 'Manga', k: 0, pages: 432, at: [0, 35, 100, 100], in: 95, year: 2005 },
   { t: 'scan_0417 final', a: '', tags: '', k: 12, at: NOT_YET, in: 33 },
 ]
 /** Book, where in it (0 to 1), the passage, what the reader wrote, the reading it first shows in, days ago. */
@@ -173,7 +183,7 @@ export function demoKobo(step: 0 | 1 | 2 | 3, now: Date): KoboLibrary {
     const here = at > 0 && at < 100 ? chapters.filter((c) => c.at! <= at / 100).at(-1) : undefined
     return [{
       id: id(r), title: r.t, author: r.a, series: r.s?.[0], seriesNo: r.s?.[1], format: r.pages ? 'Comic' : 'EPUB', status: at === 100 ? 'finished' : at > 0 ? 'reading' : 'unread', percent: at, secsRead: Math.round(((r.k ? r.k * 1000 / 242 : r.pages! / 3.4) * 60 * at) / 100 * (0.88 + (i % 7) * 0.04)),
-      bookmark: here?.file, added: ago(r.in), started: last && ago(r.in - Math.round(r.in * 0.2)), finished: at === 100 ? last : undefined, lastRead: last, shelves: r.shelf ? [r.shelf] : [], chapters, about: r.about ? plainText(r.about) : ABOUT[r.t], language: r.lang ?? 'en',
+      bookmark: here?.file, added: ago(r.in), started: last && ago(r.in - Math.round(r.in * 0.2)), finished: at === 100 ? last : undefined, lastRead: last, shelves: Object.keys(SHELVES).filter((k) => SHELVES[k].includes(r.t)), chapters, about: r.about ? plainText(r.about) : ABOUT[r.t], language: r.lang ?? 'en',
     }]
   })
   const notes = MARKED.flatMap(([t, at, text, said, from, days], n): KoboNote[] => {
@@ -222,6 +232,13 @@ export const DEMO_IDEAS: Record<string, { on: string; of: { key: string; title: 
   'Stanisław Lem': theirs('Stanisław Lem', ['The Cyberiad', 1965], ['The Invincible', 1964], ['The Futurological Congress', 1971], ['Fiasco', 1986]),
   'Italo Calvino': theirs('Italo Calvino', ['The Baron in the Trees', 1957], ['Cosmicomics', 1965], ['If on a Winter’s Night a Traveler', 1979]),
   'Henry David Thoreau': theirs('Henry David Thoreau', ['The Maine Woods', 1864], ['Cape Cod', 1865]),
+}
+/** What Open Library would say is like a book, in the example. */
+const like = (...of: [string, string, number, string][]) => ({ on: '', of: of.map(([title, author, year, why]) => ({ key: '', title, author, year, why })) })
+export const DEMO_ALIKE: Record<string, { on: string; of: { key: string; title: string; author: string; year: number; why: string }[] }> = {
+  Solaris: like(['Roadside Picnic', 'Arkady Strugatsky', 1972, 'About extraterrestrial beings'], ['The Left Hand of Darkness', 'Ursula K. Le Guin', 1969, 'About life on other planets'], ['Rendezvous with Rama', 'Arthur C. Clarke', 1973, 'About extraterrestrial beings']),
+  Walden: like(['Pilgrim at Tinker Creek', 'Annie Dillard', 1974, 'About natural history and solitude'], ['A Sand County Almanac', 'Aldo Leopold', 1949, 'About natural history'], ['The Living Mountain', 'Nan Shepherd', 1977, 'About natural history']),
+  'Invisible Cities': like(['Labyrinths', 'Jorge Luis Borges', 1962, 'Also fantasy'], ['Einstein’s Dreams', 'Alan Lightman', 1992, 'Also fantasy']),
 }
 export function buildDemo(now: Date): Library {
   let lib = EMPTY

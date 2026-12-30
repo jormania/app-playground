@@ -1,4 +1,4 @@
-import { BookCheck, BookOpen, CalendarCheck, CalendarDays, Gauge, Heart, Hourglass, Shapes } from 'lucide-react'
+import { ArrowRight, BookCheck, BookOpen, CalendarCheck, CalendarDays, Gauge, Heart, Hourglass, Shapes } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Levels } from '../../collection/Levels'
 import { dayWords, hours, list, plural } from '../../shared/words'
@@ -11,6 +11,7 @@ import { LookUp } from '../components/LookUp'
 import { dress } from '../components/Shelf'
 import type { Book } from '../domain'
 import { atAGlance, finishedOf, fullest, genreName, howYouRead, interestsOf, lasting, leftAlone, monthsOf, oneByOne, rateOf, standsOut, unknownOf, type By } from '../lib/insights'
+import { unrated } from '../lib/rate'
 import { lastTouched, paceOf, pagesOf, roundTime, secsFor, tickedOff, underWay, type Filter } from '../lib/shelf'
 import { BookRow } from '../components/BookRow'
 import { BookLines } from '../components/Twisty'
@@ -150,11 +151,13 @@ function Taste({ open }: Pick<Going, 'open'>) {
   const { lib } = useLibrary()
   const taste = useMemo(() => standsOut(lib), [lib])
   const loved = lib.books.filter((b) => b.mine.verdict === 'loved' && !b.dropped).sort((a, b) => (b.finished ?? '').localeCompare(a.finished ?? ''))
-  if (!taste.length && !loved.length) return null
+  const waiting = unrated(lib).length
+  if (!taste.length && !loved.length && !waiting) return null
   return (
     <Section title="Your taste" icon={Heart}>
       {taste.length > 0 && <ul className={styles.says}>{taste.map((t) => <li key={t}>{t}</li>)}</ul>}
       {loved.length > 0 && <div className={styles.part}><h3>Books you loved</h3><Covers of={loved} open={open} /></div>}
+      {waiting > 0 && <p className={taste.length || loved.length ? styles.after : styles.quiet}>{!taste.length && !loved.length && 'You haven’t said yet what you thought of the books you’ve finished. '}<a className={styles.go} href="#/rate">{waiting === 1 ? 'Rate the last one you finished' : `Rate the ${waiting} you haven’t yet`} <ArrowRight size={16} aria-hidden /></a></p>}
     </Section>
   )
 }

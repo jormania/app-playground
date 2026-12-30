@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { EMPTY, type Book, type Library } from '../domain'
-import { apart, inCalibre, matcher, NotCalibre, readLibrary, type CalibreBook } from './calibre'
+import { apart, inCalibre, matcher, oneName, NotCalibre, readLibrary, type CalibreBook } from './calibre'
 import { CALIBRE } from './fixtures/calibreDb'
 import { koboDb } from './fixtures/koboDb'
 import { applyCalibre } from './merge'
@@ -63,6 +63,18 @@ describe('what is only in one of the two', () => {
     const x = apart(l, shelf, [{ title: 'Just sent', author: 'A' }, { title: 'Was here', author: 'A' }])
     expect(x.only.map((o) => [o.c.title, o.left])).toEqual([['Never', undefined], ['Was here', '2026-10-01']])
     expect(x.alone.map((o) => o.title)).toEqual(['Alone'])
+  })
+  it('calls no book the only copy while Calibre could have it', () => {
+    expect(['McEwan| Ian', 'Martin Luther King| Jr.', 'Le Guin| Ursula K.', 'Ian McEwan'].map(oneName)).toEqual(['Ian McEwan', 'Martin Luther King Jr.', 'Ursula K. Le Guin', 'Ian McEwan'])
+    // Twice in Calibre, the name in another order, the two swapped, and no author on the Kobo.
+    const there = [c({ id: 1, title: 'Poems', author: 'John Clare' }), c({ id: 2, title: 'Poems', author: 'John Clare', uuid: 'v' }), c({ id: 3, title: 'Saville', author: 'Storey David' }), c({ id: 4, title: 'Bram Stoker', author: 'Dracula' }), c({ id: 5, title: 'Walden', author: 'Henry David Thoreau' })]
+    const x = apart(lib(b({ title: 'Poems', author: 'John Clare' }), b({ title: 'Saville', author: 'David Storey' }), b({ title: 'Dracula', author: 'Bram Stoker' }), b({ title: 'Walden', author: '' }), b({ title: 'Saville', author: 'Somebody Else', kobo: 'file:///mnt/onboard/other.epub' })), there, [])
+    expect(x.alone.map((o) => o.author)).toEqual(['Somebody Else'])
+    expect(x.only).toEqual([])
+    // Nobody's book, spelled without its apostrophe; an article put last; a subtitle nobody marked off.
+    const y = apart(lib(b({ title: 'Mens Fitness The Guide 2021', author: 'Unknown' }), b({ title: 'The Conservationist', author: 'Nadine Gordimer' }), b({ title: 'Six Not-So-Easy Pieces', author: 'Richard Feynman' })), [c({ id: 1, title: 'Men’s Fitness: The Guide 2021', author: '' }), c({ id: 2, title: 'Conservationist, The', author: 'Nadine Gordimer' }), c({ id: 3, title: 'Six Not-So-Easy Pieces Einstein’s Relativity', author: 'R. P. Feynman' })], [])
+    expect([y.alone, y.only]).toEqual([[], []])
+    expect(matcher([c({ title: 'Yoga', author: '' })])(b({ title: 'Yoga', author: 'Unknown' }))?.title).toBe('Yoga')
   })
   it('opens Calibre at the record where it is known', () => {
     expect(inCalibre('My Books', l.books[0], shelf[0])).toBe('calibre://show-book/My_Books/1')

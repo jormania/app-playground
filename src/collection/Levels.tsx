@@ -14,6 +14,12 @@ export interface Level {
   tone?: Tone
   /** How many of them carry your own hand: their lights are in its colour, and `says` stands beside the number. */
   mine?: { n: number; says: string }
+  /** A few quiet words beside the number. */
+  note?: string
+  /** Shown for the number: "12 of 61". */
+  shown?: string
+  /** How much of its own line is lit, where each line has its own whole. */
+  part?: number
 }
 /**
  * How many there are of each, as lines of lights under a name and a number. The longest line is full and the others are
@@ -29,10 +35,10 @@ function Line({ x, full, go, inside }: { x: Level; full: number; go?: (id: strin
   const id = useId()
   return (
     <li data-level={x.id}>
-      <button type="button" aria-expanded={inside && open} aria-controls={inside && open ? id : undefined} aria-label={[x.name, x.aloud ?? x.n, x.mine?.n && x.mine.says].filter(Boolean).join(', ')} onClick={() => (inside ? setOpen(!open) : go!(x.id))}>
+      <button type="button" aria-expanded={inside && open} aria-controls={inside && open ? id : undefined} aria-label={[x.name, x.aloud ?? x.shown ?? x.n, x.note, x.mine?.n && x.mine.says].filter(Boolean).join(', ')} onClick={() => (inside ? setOpen(!open) : go!(x.id))}>
         <span>{x.name}{inside && <ChevronDown size={16} aria-hidden />}</span>
-        <span>{!!x.mine?.n && <em>{x.mine.says}</em>}<strong>{x.n}</strong></span>
-        <Leds part={x.n / full} mine={(x.mine?.n ?? 0) / full} tone={x.tone} />
+        <span>{!!x.mine?.n && <em>{x.mine.says}</em>}{x.note && <small>{x.note}</small>}<strong>{x.shown ?? x.n}</strong></span>
+        <Leds part={x.part ?? x.n / full} mine={(x.mine?.n ?? 0) / full} tone={x.tone} />
       </button>
       {inside && open && <div id={id}>{inside(x.id)}</div>}
     </li>

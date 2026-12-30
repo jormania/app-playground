@@ -7,6 +7,9 @@ import { keepFor, recall } from '../app/nav'
 import { useLibrary } from '../app/state'
 import { FirstFew, Section } from '../components/bits'
 import { ByAuthors } from '../components/ByAuthors'
+import { LikeOneYouLoved } from '../components/MoreLike'
+import { Prizes } from '../components/Prizes'
+import { Tasters } from '../components/Tasters'
 import { Cover } from '../components/Cover'
 import { LookInside } from '../components/LookInside'
 import { BookLines } from '../components/Twisty'
@@ -45,6 +48,7 @@ export function Next({ open, given, taken }: { open: (id: string) => void; given
   const looked = inside ? lib.books.find((b) => b.id === inside) : undefined
   const pile = lib.books.filter(onPile)
   const [genres, periods] = [GENRES.filter((g) => waiting.some((b) => kindOf(b).genres.includes(g))), PERIODS.map((p) => p.name).filter((p) => waiting.some((b) => periodFor(b) === p))]
+  const shelves = [...new Set(waiting.flatMap((b) => b.shelves))].sort((a, b) => a.localeCompare(b))
   const knowing = useMemo(() => knowingOf(lib, today), [lib, today])
   const fresh = useMemo(() => untried(lib), [lib])
   const put = (b: Book) => { say(b.id, { next: b.mine.next ? undefined : true }); if (!b.mine.next) toast(`${b.title} is on your pile`) }
@@ -61,6 +65,7 @@ export function Next({ open, given, taken }: { open: (id: string) => void; given
             fields={[
               { key: 'time', label: 'Length', value: wish.time === 'any' ? '' : wish.time, any: TIMES.any, set: (t) => setWish({ time: (t || 'any') as Time }), options: Object.entries(TIMES).filter(([k]) => k !== 'any').map(([value, label]) => ({ value, label })) },
               { key: 'genre', label: 'Genre', value: wish.genre, set: (g) => setWish({ genre: g as Genre | '' }), options: genres.map((value) => ({ value, label: genreName(value) })) },
+              ...(shelves.length ? [{ key: 'shelf', label: 'Collection', value: shelves.includes(wish.shelf) ? wish.shelf : '', set: (shelf: string) => setWish({ shelf }), options: shelves.map((value) => ({ value })) }] : []),
               { key: 'period', label: 'Period', value: wish.period, set: (p) => setWish({ period: p as Period | '' }), options: periods.map((value) => ({ value })) },
             ]}
             found={picks.length ? `${plural(picks.length, 'book')} ${picks.length === 1 ? 'fits' : 'fit'}` : 'No book fits all of that'}
@@ -88,6 +93,7 @@ export function Next({ open, given, taken }: { open: (id: string) => void; given
         )}
         {!given && <ToFind open={open} given={null} taken={taken} />}
       </div>
+      <Tasters wpm={knowing.wpm} look={setInside} put={put} />
       {fresh.length > 0 && (
         <Section title="Genres you haven’t tried yet" icon={Compass}>
           <p className={styles.quiet}>You have books of these on your Kobo and haven’t started one.</p>
@@ -99,7 +105,9 @@ export function Next({ open, given, taken }: { open: (id: string) => void; given
           )}</FirstFew>
         </Section>
       )}
+      <LikeOneYouLoved open={open} />
       <ByAuthors open={open} />
+      {lib.books.length > 0 && <Prizes open={open} />}
       {looked && <LookInside book={looked} why={three.find((p) => p.book.id === looked.id)?.why ?? []} close={() => setInside(null)} open={open} />}
     </>
   )

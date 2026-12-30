@@ -49,6 +49,14 @@ describe('what needs a look', () => {
     expect(look(phone).cover).toHaveLength(1)
     expect(look({ ...phone, hasCover: true })).toEqual({})
   })
+  it('misses a book in no collection only where you keep your books in them', () => {
+    const [in_, out] = [(title: string) => b({ title, shelves: ['Best'] }), (title: string) => b({ title })]
+    expect(look(in_('A'), in_('B'), out('C')).shelf).toEqual(['C: It’s in none of your collections'])
+    expect(look(in_('A'), out('B'), out('C'))).toEqual({})
+    // Only you can do that, so the skill isn't asked, and it doesn't hide behind what else is wrong.
+    const books = [in_('A'), in_('B'), b({ title: 'C', about: '' })]
+    expect(onceEach(findings({ books })).map((f) => [f.trouble, f.books.map((x) => x.of)])).toEqual([['about', [['about']]], ['shelf', [['shelf']]]])
+  })
   it('has a name of its own for every one, as Notion tells them apart by it', () => {
     expect(new Set(TROUBLES.map((t) => TROUBLE[t].filter)).size).toBe(TROUBLES.length)
     expect(TROUBLES.filter((t) => TROUBLE[t].filter.includes(','))).toEqual([])

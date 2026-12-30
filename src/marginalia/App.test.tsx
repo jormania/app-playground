@@ -8,7 +8,7 @@ import { SIDE, TABLES, koboDb, type Row } from './lib/fixtures/koboDb'
 import { book } from './lib/fixtures/epub'
 import { CALIBRE } from './lib/fixtures/calibreDb'
 import type { ProviderProps } from './app/state'
-import type { Library } from './domain'
+import { EMPTY, type Library } from './domain'
 import { LIBRARY } from './store/backup'
 
 // No canvas here, and a picture never finishes loading.
@@ -274,12 +274,12 @@ describe('what needs a look', () => {
     await open()
     expect(words(screen.getByRole('region', { name: /^Needs a look/ }))).toContain('Description')
     await go('#/todo')
-    expect(toDo().querySelectorAll('[data-book]')).toHaveLength(6)
+    expect(toDo().querySelectorAll('[data-book]')).toHaveLength(8)
     await press('Essays is fine as it is', toDo())
-    await waitFor(() => expect(toDo().querySelectorAll('[data-book]')).toHaveLength(5))
+    await waitFor(() => expect(toDo().querySelectorAll('[data-book]')).toHaveLength(7))
     await press('Show the 1 you said is fine')
     await press('Warn me again about Essays')
-    await waitFor(() => expect(toDo().querySelectorAll('[data-book]')).toHaveLength(6))
+    await waitFor(() => expect(toDo().querySelectorAll('[data-book]')).toHaveLength(8))
   })
   it('puts it on the list, hands it over in one message, and takes it off again', async () => {
     await open()
@@ -302,9 +302,69 @@ describe('what needs a look', () => {
     await press('Cancel')
     await press(/^Essays ?Michel/, toDo())
     const own = await screen.findByRole('region', { name: /^What needs a look/ })
-    expect(words(own)).toMatch(/No description.*The other 9 checks passed/)
+    expect(words(own)).toMatch(/No description.*The other 10 checks passed/)
     await press('It’s fine, don’t warn me', own)
     await waitFor(() => expect(screen.queryByRole('region', { name: /^What needs a look/ })).toBeNull())
+  })
+  it('names the book that is in no collection, and leaves that to you', async () => {
+    await open()
+    await go('#/todo')
+    const kind = screen.getByRole('heading', { name: /^Not in a collection/ }).parentElement!.parentElement!
+    expect(words(kind)).toMatch(/Why We Sleep.*It’s in none of your collections/)
+    expect(words(kind)).toMatch(/Only you can do this, on the Kobo/)
+    expect(within(kind).queryByRole('button', { name: /on the list$/ })).toBeNull()
+  })
+})
+describe('what you thought of them', () => {
+  const some = (n: number): Library => ({ ...EMPTY, books: Array.from({ length: n }, (_, i) => ({ id: `r${i}`, kobo: `r${i}`, title: `Read ${i}`, author: `Ann ${i}`, tags: ['Fiction', 'Science fiction'], shelves: [], format: 'EPUB' as const, status: 'finished' as const, percent: 100, secsRead: 9000, added: '2025-01-01', finished: `2026-0${i + 1}-10`, mine: {} })) as unknown as Library['books'] })
+  const home = async (lib: Library) => { mine(); const store = memoryStore(); await store.set(LIBRARY, lib); await open({ store }); return store }
+  it('asks about one just finished, and takes one tap for it', async () => {
+    const lib = some(4)
+    lib.books[3].finished = '2026-12-20'
+    const store = await home(lib)
+    const ask = await screen.findByRole('region', { name: 'How was it?' })
+    expect(words(ask)).toMatch(/Read 3/)
+    await press('Loved it', ask)
+    await waitFor(async () => expect((await kept(store)).books[3].mine.verdict).toBe('loved'))
+    // And then about the rest, all in one go.
+    expect(words(await screen.findByRole('region', { name: 'How were they?' }))).toMatch(/You’ve finished 3 books/)
+    await press('Not now')
+    expect(screen.queryByRole('region', { name: /^How w(as|ere)/ })).toBeNull()
+  })
+  it('goes through them one tap each, latest first, and back along the line', async () => {
+    const store = await home(some(3))
+    await go('#/rate')
+    const now_ = () => words(screen.getByRole('heading', { level: 2 }))
+    expect(now_()).toBe('Read 2')
+    expect(page()).toMatch(/1 of 3/)
+    await press('Loved it')
+    expect(now_()).toBe('Read 1')
+    await press('Liked it')
+    await press('The one before')
+    await press('So-so')
+    expect(now_()).toBe('Read 0')
+    await press('Skip it')
+    expect(page()).toMatch(/2 books rated. You skipped 1/)
+    await waitFor(async () => expect((await kept(store)).books.map((b) => b.mine.verdict)).toEqual([undefined, 'so-so', 'loved']))
+    await press('Go through the one you skipped')
+    expect(now_()).toBe('Read 0')
+  })
+})
+describe('your collections', () => {
+  it('stand each under its own name, a book in two of them in both', async () => {
+    await open()
+    await go('#/books')
+    await press('By collection')
+    const of = (name: string) => screen.getByRole('region', { name })
+    expect(words(of('Always here'))).toMatch(/Walden/)
+    expect(words(of('Out of doors'))).toMatch(/Walden/)
+    expect(words(of('In no collection'))).toMatch(/Why We Sleep/)
+    const all = screen.getAllByRole('region').map((r) => r.getAttribute('aria-label')).filter(Boolean)
+    expect(all.at(-1)).toBe('In no collection')
+    await press(/^Walden/, of('Always here'))
+    await press('The collection Out of doors')
+    await screen.findByRole('region', { name: 'Out of doors' })
+    expect(screen.queryByRole('region', { name: 'Always here' })).toBeNull()
   })
 })
 
@@ -374,6 +434,39 @@ describe('choosing', () => {
     await waitFor(() => expect(page()).not.toContain('You’re looking at a demo'))
     await press('Save')
     await waitFor(() => expect(words(screen.getByRole('region', { name: 'Books to find' }))).toContain('Susanna Clarke'))
+  })
+})
+
+describe('new ways to choose', () => {
+  it('shows openings with nobody’s name on them until you ask', async () => {
+    await open()
+    await go('#/next')
+    const part = await screen.findByRole('region', { name: 'First lines' })
+    expect(within(part).getAllByRole('button', { name: 'Which book is it?' })).toHaveLength(3)
+    expect(within(part).queryByRole('img')).toBeNull()
+    await act(async () => { fireEvent.click(within(part).getAllByRole('button', { name: 'Which book is it?' })[0]) })
+    const before = words(part)
+    // What is on the table stays there when one goes on the pile.
+    await press(/^Add .* to your pile$/, part)
+    expect(words(part)).toBe(before)
+  })
+  it('says how you stand with a prize, and puts one on the list to find', async () => {
+    await open()
+    await go('#/next')
+    const part = await screen.findByRole('region', { name: 'Prize winners' })
+    await press(/^Booker Prize/, part)
+    const add = within(part).getAllByRole('button', { name: /^Add .* to your list$/ })[0]
+    const title = add.getAttribute('aria-label')!.replace(/^Add (.*) to your list$/, '$1')
+    await act(async () => { fireEvent.click(add) })
+    expect(words(screen.getByRole('region', { name: 'Books to find' }))).toContain(title)
+  })
+  it('says what is like one you loved', async () => {
+    await open()
+    await go('#/next')
+    const part = await screen.findByRole('region', { name: 'More like one you loved' })
+    await press('Solaris', part)
+    expect(words(part)).toMatch(/On your Kobo, not started/)
+    expect(words(part)).toMatch(/Roadside Picnic/)
   })
 })
 

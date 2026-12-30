@@ -3,6 +3,7 @@
  * its cover. An EPUB is a zip, and a zip says at its end where everything is, so only the pieces that are needed
  * are read from the Kobo, never the whole file. Comics (CBZ) are zips too: pages and a first picture.
  */
+import { openingIn } from './openings'
 import type { Chapter } from '../domain'
 import { plainText, yearIn } from './kobo'
 
@@ -131,7 +132,7 @@ export async function readFile(file: Blob, format: string): Promise<FromFile | n
   if (!drawn && words) {
     const first = chapters.find((c) => !FRONT.test(c.title))?.file
     const at = Math.max(0, first ? spine.indexOf(first) : counts.findIndex((n) => n >= 150))
-    for (const file_ of spine.slice(at, at + 4)) { begins = beginningIn(await read(file_)); if (begins.split(/\s+/).length >= 25) break }
+    for (const file_ of spine.slice(at, at + 6)) { const t = beginningIn(await read(file_)); if (t.split(/\s+/).length >= 25 && openingIn(t, said('creator').join(', '))) { begins = t; break } }
   }
   const cover = [...items.values()].find((i) => /cover-image/.test(i.props))?.at ?? items.get(meta('cover'))?.at ?? all(opf, 'reference').filter((r) => /cover/i.test(r.getAttribute('type') ?? '')).map((r) => join(base, r.getAttribute('href') ?? ''))[0] ?? [...zip.keys()].find((n) => /cover[^/]*$/i.test(n) && PICTURE.test(n))
   const isbn = said('identifier').map((s) => s.replace(/[^\dXx]/g, '')).find((s) => /^97[89]\d{10}$/.test(s))

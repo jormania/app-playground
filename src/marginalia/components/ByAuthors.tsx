@@ -1,19 +1,16 @@
 import { useMemo, useState } from 'react'
-import { Check, Feather, Plus, Search } from 'lucide-react'
+import { Feather, Search } from 'lucide-react'
 import { dayWords, plural } from '../../shared/words'
 import type { AskedOf } from '../app/openLibrary'
 import { useLibrary } from '../app/state'
 import { DEMO_IDEAS } from '../data/demo'
 import type { Book } from '../domain'
 import { enjoyed, type Enjoyed } from '../lib/authors'
-import { yearWords } from '../lib/kinds'
-import { ideaCover, type Idea } from '../lib/openLibrary'
 import { everRead, statusOf } from '../lib/shelf'
-import { haveIt, wantIt } from '../lib/wants'
-import { FirstFew, Section } from './bits'
-import { Jacket } from './Cover'
+import { haveIt } from '../lib/wants'
+import { Section } from './bits'
+import { Ideas } from './Ideas'
 import { Twisty } from './Twisty'
-import objects from '../styles/objects.module.css'
 import styles from '../styles'
 
 /** How many authors at a time. */
@@ -60,7 +57,7 @@ function Author({ a, asked, open }: { a: Enjoyed; asked?: AskedOf; open: (id: st
   return (
     <Twisty head={<><span><strong>{a.name}</strong> <small>{a.why}</small></span>{there && <b>{there}</b>}</>}>
       {a.waiting.length > 0 && <Books title="On your Kobo, not started" of={a.waiting} open={open} />}
-      {ideas && (ideas.length ? <><h4>To look for</h4><FirstFew of={ideas} first={6}>{(some) => <ul className={styles.ideas}>{some.map((i) => <OneIdea key={i.key || i.title} i={i} />)}</ul>}</FirstFew></> : <p>Open Library knows nothing else by them that you don’t have.</p>)}
+      {ideas && (ideas.length ? <><h4>To look for</h4><Ideas of={ideas} /></> : <p>Open Library knows nothing else by them that you don’t have.</p>)}
       {read.length > 0 && <Books title="You’ve read" of={read} open={open} />}
     </Twisty>
   )
@@ -68,23 +65,3 @@ function Author({ a, asked, open }: { a: Enjoyed; asked?: AskedOf; open: (id: st
 const Books = ({ title, of, open }: { title: string; of: Book[]; open: (id: string) => void }) => (
   <><h4>{title}</h4><ul className={styles.bookLines}>{of.map((b) => <li key={b.id}><button type="button" className={styles.bookLink} data-book={b.id} onClick={() => open(b.id)}>{b.title}</button></li>)}</ul></>
 )
-function OneIdea({ i }: { i: Idea }) {
-  const { lib, want, toast } = useLibrary()
-  const [bare, setBare] = useState(false)
-  const [picture, on] = [ideaCover(i), !!wantIt(lib, i)]
-  const link = i.key ? `https://openlibrary.org${i.key}` : undefined
-  const face = (
-    <>
-      <span className={objects.cover}>{picture && !bare ? <img src={picture} alt="" loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={() => setBare(true)} /> : <Jacket author={i.author} title={i.title} />}</span>
-      <b>{i.title}</b>
-    </>
-  )
-  const about = [i.year !== undefined && yearWords(i.year), i.rating && `${i.rating} out of 5`].filter(Boolean).join(' · ')
-  return (
-    <li>
-      {link ? <a href={link} target="_blank" rel="noopener noreferrer" title="See it on Open Library">{face}</a> : <div>{face}</div>}
-      {about && <small>{about}</small>}
-      <button type="button" className={styles.link} disabled={on} aria-label={on ? `${i.title} is on your list` : `Add ${i.title} to your list`} onClick={() => { want({ title: i.title, author: i.author, year: i.year, link }); toast(`${i.title} is on your list of books to find`) }}>{on ? <><Check size={15} aria-hidden /> On your list</> : <><Plus size={15} aria-hidden /> Add</>}</button>
-    </li>
-  )
-}

@@ -82,6 +82,7 @@ describe('when a book was written', () => {
     expect(when('Joseph Conrad', 1996, 1900)).toMatchObject({ year: 1900 })
   })
   it('takes your year', () => { expect(whenWords(when('Homer', 1996, 1488, -720))).toBe('720 BC') })
+  it('knows the period of a writer whose book has no year of its own', () => expect(when('Kenji Miyazawa', 2018)?.period).toBe('1900–1945'))
   it('doesn’t mix up people who share a name', () => {
     expect(authorTimes('Zadie Smith')).toBeNull()
     expect(authorTimes('Peter Swift')).toBeNull()

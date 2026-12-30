@@ -22,7 +22,11 @@ export const TROUBLE: Record<Trouble, Wrong> = {
   year: { label: 'The year is known', wrong: 'The year isn’t known', state: 'look', filter: 'Year', what: 'Nothing says when it was written' },
   language: { label: 'The language is known', wrong: 'No language', state: 'look', filter: 'Language', what: 'The file doesn’t say which one it’s in' },
   about: { label: 'It has a description', wrong: 'No description', state: 'look', filter: 'Description', what: 'Nothing tells you what it’s about' },
+  shelf: { label: 'It’s in a collection', wrong: 'Not in a collection', state: 'look', filter: 'Collection', what: 'It’s in none of the ones you made' },
 }
+/** Only you can do it, on the Kobo itself: neither the app nor the skill writes there. */
+export const YOURS = new Set<Trouble>(['shelf'])
+export const forSkill = (of: Trouble[]) => of.filter((t) => !YOURS.has(t))
 /** What the app keeps itself, and can be settled here without touching the file. */
 export const HERE = new Set<Trouble>(['sort', 'year'])
 const FILE_NAME = /_|\.(epub|kepub|pdf|mobi|azw3?|cbz|cbr|docx?|txt)$/i
@@ -34,13 +38,13 @@ export function twiceOver(books: Book[]): Set<string> {
   return new Set([...by.values()].filter((x) => x.length > 1).flat().map((b) => b.id))
 }
 /** What is there besides the book itself: two of the checks compare. */
-export interface Around { twice: Set<string>; series: Map<string, Book[]>; /** False for the example, whose covers are all drawn. */ covers: boolean }
+export interface Around { twice: Set<string>; series: Map<string, Book[]>; /** False for the example, whose covers are all drawn. */ covers: boolean; /** You keep your books in collections: at least half of them are in one. With fewer, it's a list of favourites. */ shelves: boolean }
 const place = (b: Pick<Book, 'series' | 'seriesNo'>) => `${b.series!.toLowerCase()} ${b.seriesNo}`
 export function around(books: Book[], covers = true): Around {
   const here = books.filter((b) => !b.gone && !b.dropped)
   const series = new Map<string, Book[]>()
   for (const b of here) if (b.series && b.seriesNo !== undefined) series.set(place(b), [...(series.get(place(b)) ?? []), b])
-  return { twice: twiceOver(here), series, covers }
+  return { twice: twiceOver(here), series, covers, shelves: here.length > 0 && here.filter((b) => b.shelves.length).length * 2 >= here.length }
 }
 
 const short = (s: string) => (s.length > 60 ? `${s.slice(0, 58).trim()}…` : s)
@@ -64,11 +68,12 @@ export function troubleOf(b: Book, t: Trouble, at: Around): string | null {
     case 'year': { const w = whenOf(b); return isSure(w) ? null : w?.year ? `Only this edition’s is known: ${w.year}` : 'Not in the file' }
     case 'language': return b.language || b.format === 'Comic' ? null : 'Not in the file'
     case 'about': return b.about?.trim() ? null : 'Not in the file'
+    case 'shelf': return at.shelves && !b.shelves.length ? 'It’s in none of your collections' : null
   }
 }
 const PASSED: Record<Trouble, (b: Book) => string> = {
   file: (b) => b.format, cover: () => 'Yes', title: () => 'Yes', author: (b) => b.author, series: (b) => (b.series ? `Book ${b.seriesNo} of ${b.series}` : 'Not part of one'), twice: () => 'Yes',
-  sort: (b) => { const k = kindOf(b); return [k.type, ...k.genres].join(', ') }, year: (b) => whenWords(whenOf(b)), language: (b) => (b.language ? 'Yes' : 'Comics don’t need one'), about: () => 'Yes',
+  sort: (b) => { const k = kindOf(b); return [k.type, ...k.genres].join(', ') }, year: (b) => whenWords(whenOf(b)), language: (b) => (b.language ? 'Yes' : 'Comics don’t need one'), about: () => 'Yes', shelf: (b) => b.shelves.join(', ') || 'You don’t keep all your books in collections',
 }
 
 export const fineOf = (b: Pick<Book, 'mine' | 'fine'>): Trouble[] => (b.mine.fine ?? b.fine ?? []).filter((t): t is Trouble => (TROUBLES as readonly string[]).includes(t))
@@ -98,11 +103,11 @@ export function findings(lib: Pick<Library, 'books'>, covers = true, listed = tr
     return books.length ? [{ trouble, books }] : []
   })
 }
-/** The same with each book only once, under the first of what is wrong with it; `of` is all of it. */
+/** The same with each book only once, under the first of what is wrong with it; `of` is all of it. What only you can do is a list of its own, whole. */
 export function onceEach(found: Finding[]): { trouble: Trouble; books: { book: Book; why: string; of: Trouble[] }[] }[] {
   const all = new Map<string, Trouble[]>()
   for (const f of found) for (const { book } of f.books) all.set(book.id, [...(all.get(book.id) ?? []), f.trouble])
-  return found.flatMap((f) => { const books = f.books.flatMap((x) => { const of = all.get(x.book.id)!; return of[0] === f.trouble ? [{ ...x, of }] : [] }); return books.length ? [{ trouble: f.trouble, books }] : [] })
+  return found.flatMap((f) => { const books = f.books.flatMap((x) => { const of = all.get(x.book.id)!; return of[0] === f.trouble || YOURS.has(f.trouble) ? [{ ...x, of: YOURS.has(f.trouble) ? [f.trouble] : forSkill(of) }] : [] }); return books.length ? [{ trouble: f.trouble, books }] : [] })
 }
 export const asked = (b: Book, t: Trouble) => !!b.mine.fix && !b.mine.fix.done && b.mine.fix.what.includes(t)
 /** How many books, whatever is wrong with each. */

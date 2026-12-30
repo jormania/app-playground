@@ -29,7 +29,7 @@ export interface Chapter { title: string; at: number; file?: string }
 export interface Asked { on: string; key?: string; /** It answered, and doesn't know the book. Without this or a key, it may only have failed to answer (before 2026-12-31). */ unknown?: true; year?: number; subjects?: string[]; pages?: number; /** What its readers give it, out of 5, and how many of them. */ rating?: number; raters?: number }
 
 /** What can be wrong with a book (lib/checks.ts). */
-export const TROUBLES = ['file', 'cover', 'title', 'author', 'series', 'twice', 'sort', 'year', 'language', 'about'] as const
+export const TROUBLES = ['file', 'cover', 'title', 'author', 'series', 'twice', 'sort', 'year', 'language', 'about', 'shelf'] as const
 export type Trouble = (typeof TROUBLES)[number]
 /** What the skill is asked to put right in a book (lib/fixes.ts). `since`: the minute it was asked, or asked again: the job goes by it, so an answer to an earlier asking isn't taken for this one's. `done`: the day it was found to be right. */
 export interface Fix { what: Trouble[]; note?: string; since: string; said?: Said; done?: string }
