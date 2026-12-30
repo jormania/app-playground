@@ -48,7 +48,7 @@ const bytes = async (f: File | null) => (f ? new Uint8Array(await f.arrayBuffer(
 const text = async (f: File | null) => (f ? f.text().catch(() => '') : '')
 export async function readDevice(d: Device): Promise<FromKobo> {
   const db = await bytes(await d.file(DATABASE))
-  if (!db) throw new NotAKobo(d.name === '.kobo' ? 'That is the hidden folder inside it. Choose the Kobo itself, the drive one step up.' : 'That doesn’t look like a Kobo: there is no .kobo folder with its database in it. Nothing was changed.')
+  if (!db) throw new NotAKobo(d.name === '.kobo' ? 'That’s the hidden folder inside the Kobo. Choose the Kobo itself, one step up.' : 'That doesn’t look like a Kobo: it has no .kobo folder with a database inside. Nothing was changed.')
   const kobo = await readKobo(db, await bytes(await d.file(`${DATABASE}-wal`)))
   // Calibre has written this list under both names.
   const calibre = readCalibre(await text(await d.file('metadata.calibre')) || await text(await d.file('.metadata.calibre')))

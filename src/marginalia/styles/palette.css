@@ -66,6 +66,7 @@
   /* The pencil, and its softer side for a wash behind a word. */
   --pencil:      #b01c3a;
   --pencil-soft: rgba(176, 28, 58, 0.11);
+  --mark-found: #f3dc8f;
 
   /* The tint at the head of the page, and the fold of the book. */
   --tint: oklch(0.935 calc(var(--c) * 0.13) var(--h));
@@ -113,6 +114,7 @@
 
   --pencil:      #ff8f97;
   --pencil-soft: rgba(255, 143, 151, 0.15);
+  --mark-found: #6b5a1c;
 
   --tint: oklch(0.24 calc(var(--c) * 0.18) var(--h));
   --fold: rgba(0, 0, 0, 0.5);

@@ -48,7 +48,7 @@ describe('ForestView', () => {
     await user.click(within(kinds).getByRole('button', { name: /Passages/ }))
     expect(titles()).toEqual(['I can’t begin to tell you the things I discovered'])
     expect(screen.getByText('1 of 3')).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Clear' }))
+    await user.click(screen.getByRole('button', { name: 'Clear all' }))
     expect(titles()).toHaveLength(3)
   })
 
@@ -64,7 +64,7 @@ describe('ForestView', () => {
     const user = userEvent.setup()
     render(<Harness initial={{ ...EMPTY_FILTER, domain: 'nesslabs.com' }} />)
     expect(titles()).toHaveLength(2)
-    expect((screen.getByRole('combobox', { name: /Site/ }) as HTMLSelectElement).value).toBe('nesslabs.com')
+    expect(screen.getByRole('button', { name: 'Remove the filter Site: nesslabs.com' })).toBeTruthy()
     await user.click(screen.getByRole('radio', { name: 'List' }))
     expect(localStorage.getItem('silva:forest-mode')).toBe('"list"')
   })

@@ -10,7 +10,7 @@ import { useConfirm, type OpenQuestion, type Question } from '../../shared/useCo
 import { useDrive } from '../../shared/useDrive'
 import { useOnline } from '../../shared/useOnline'
 import { useReadsItself } from '../../shared/useReadsItself'
-import { plural } from '../../shared/words'
+import { list, plural } from '../../shared/words'
 import { buildDemo, demoCalibre, demoFound, demoOpened } from '../data/demo'
 import { EMPTY, type Book, type Library, type Mine, type Note, type PastReading, type Want } from '../domain'
 import { fromFiles, fromHandle, isThere, koboCover, NotAKobo, pickKobo, readDevice, type Device, type FromKobo } from '../lib/device'
@@ -22,7 +22,7 @@ import { fileOf } from '../lib/kobo'
 import { applyCalibre, applyFile, clean, dayOf, looksWrong, mergeReading, type Starts } from '../lib/merge'
 import { askAbout, BETWEEN, type Asking } from '../lib/openLibrary'
 import { CHANNEL, DB, LIBRARY } from '../store/backup'
-import { absorb, behind, countUnsent, elsewhere, linkTo, markBook, markNote, markWant, pull, push, readSaid, sayRead, setUp, tell, type Ids, type Link, type Refused } from '../store/notion'
+import { absorb, adopted, behind, countUnsent, discard, elsewhere, linkTo, markBook, markNote, markWant, pull, push, readSaid, sayRead, setUp, tell, type Ids, type Link, type Refused } from '../store/notion'
 import { connected, loadSettings, saveSettings, SHOWING_KEY, type Settings } from '../store/settings'
 import { useCalibre, type Calibre } from './calibre'
 import { DRIVE } from './drives'
@@ -32,6 +32,9 @@ export type Showing = 'demo' | 'mine'
 const DEMO = 'demo-library'
 /** The Notion page this library was last sent to. */
 const SENT_TO = 'sent-to'
+/** The databases on that page it was sent to: ones made anew in their place are empty. */
+const SENT_TABLES = 'sent-tables'
+const WHICH = ['books', 'notes', 'wants'] as const
 /** Where each file of each book begins: only this device needs it, to place a note. */
 const STARTS = 'starts'
 /** Books whose files are opened before what they said is kept. */
@@ -111,8 +114,10 @@ class Unplugged extends Error {}
 export function newsLine(r: PastReading): string {
   const n = (...w: string[]) => r.news.filter((x) => w.includes(x.what)).length
   const marks = r.news.filter((x) => x.what === 'noted').reduce((a, x) => a + (parseInt(x.said, 10) || 0), 0)
-  const parts = [n('finished') && `${n('finished')} finished`, n('moved', 'started', 'again') && `${n('moved', 'started', 'again')} read on`, marks && plural(marks, 'new note'), n('added') && `${n('added')} added`, n('removed') && `${n('removed')} taken off`].filter(Boolean)
-  return parts.length ? `${parts.join(', ')}.` : 'Nothing new since last time.'
+  const [done, on] = [n('finished'), n('moved', 'started', 'again')]
+  const you = [done && `finished ${plural(done, 'book')}`, on && `read on in ${done ? on : plural(on, 'book')}`].filter((x) => !!x) as string[]
+  const came = [marks && plural(marks, 'new note'), n('added') && plural(n('added'), 'new book'), n('removed') && `${plural(n('removed'), 'book')} gone`].filter((x) => !!x) as string[]
+  return [you.length && `You ${list(you)}.`, came.length && `${list(came)}.`].filter(Boolean).join(' ') || 'Nothing new since last time.'
 }
 
 export function LibraryProvider({ children, store: given, now = () => new Date(), link: givenLink, asking }: ProviderProps) {
@@ -154,12 +159,14 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
       if (n === made.current && JSON.stringify(l) !== JSON.stringify(libRef.current)) { libRef.current = l; setLib(l) }
     }
   }, [store])
-  const change = useCallback(async (fn: (l: Library) => Library, where = showingRef.current) => {
+  /** False when it couldn't be kept, which has been said then. */
+  const change = useCallback(async (fn: (l: Library) => Library, where = showingRef.current): Promise<boolean> => {
     if (where === showingRef.current) { made.current += 1; libRef.current = fn(libRef.current); setLib(libRef.current) }
     try {
       await store.update<Library>(keyOf(where), (l) => fn({ ...EMPTY, ...l }))
       channel.current?.postMessage('changed')
-    } catch (e) { toast({ message: `That couldn’t be kept on this device: ${message(e)}`, tone: 'danger' }) }
+      return true
+    } catch (e) { toast({ message: `That couldn’t be saved on this device: ${message(e)}`, tone: 'danger' }); return false }
   }, [store, toast])
   const load = useCallback(async (s: Showing) => {
     let l = await store.get<Library>(keyOf(s))
@@ -185,9 +192,10 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
     if (typeof BroadcastChannel === 'undefined') return undefined
     const c = new BroadcastChannel(CHANNEL)
     channel.current = c
-    c.onmessage = () => { void load(showingRef.current) }
+    // Through catchUp, which waits for what is being changed here at the same moment.
+    c.onmessage = () => { if (showingRef.current === 'mine') void catchUp().catch(() => {}); else void load(showingRef.current) }
     return () => { channel.current = null; c.close() }
-  }, [load])
+  }, [load, catchUp])
   const show = useCallback((s: Showing) => { writeJson(SHOWING_KEY, s); lookAbort.current?.abort(); abort.current?.abort(); void load(s) }, [load])
   const updateSettings = useCallback((patch: Partial<Settings>) => { setSettings((s) => { const next = { ...s, ...patch }; saveSettings(next); return next }) }, [])
 
@@ -212,10 +220,17 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
         known.current = { link, ...(await setUp(link)) }
         const { ids } = known.current
         const was = await store.get<string>(SENT_TO)
-        if (was && was !== link.page) await mine(elsewhere)
+        // Databases made anew are as empty as another page: what isn't there wasn't deleted.
+        const tables = await store.get<Partial<Ids>>(SENT_TABLES)
+        const other = was && was !== link.page ? WHICH : WHICH.filter((w) => tables?.[w] && tables[w] !== ids[w])
+        if (other.length && !(await mine((l) => elsewhere(l, other)))) throw new Error('This device has no room left for your books.')
         if (was !== link.page) await store.set(SENT_TO, link.page)
+        await store.set(SENT_TABLES, ids)
         const got = await pull(link, ids, libRef.current, known.current.said, dayOf(nowRef.current()))
-        await mine((l) => behind(absorb(l, got)))
+        // A book that goes on under the id it has in Notion takes its picture along.
+        for (const [old, id] of adopted(libRef.current, got.books)) { const pic = await store.get<Blob>(cover(old)); if (pic) { await store.set(cover(id), pic); await store.del(cover(old)) } }
+        if (!(await mine((l) => behind(absorb(l, got))))) throw new Error('This device has no room left for your books.')
+        if (got.twins?.length) await discard(link, got.twins)
         for (const { book, coverUrl } of got.books) if (coverUrl) coverAt.current.set(book.notionId!, coverUrl)
         // The example may have been opened meanwhile: what is sent is read from where it is kept.
         const kept = async () => (showingRef.current === 'mine' ? libRef.current : (await store.get<Library>(LIBRARY)) ?? EMPTY)
@@ -274,7 +289,7 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
     } catch (e) { if (!stop.signal.aborted && !quiet) toast({ message: message(e), tone: 'danger' }) } finally {
       lookAbort.current = null
       setLooking(null)
-      if (done && !quiet && where === showingRef.current) toast(books.length === 1 ? (found ? 'Found it in Open Library.' : 'Open Library doesn’t know this one. You can fill it in yourself.') : `${plural(done, 'book')} asked about, ${found} found.`)
+      if (done && !quiet && where === showingRef.current) toast(books.length === 1 ? (found ? 'Found it in Open Library.' : 'Open Library doesn’t know this one. You can add the details yourself.') : `Open Library knew ${found} of the ${plural(done, 'book')}.`)
     }
   }, [asking, change, toast])
   const lookUpAsked = useCallback(async (books: Book[]) => {
@@ -305,11 +320,12 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
     const at = nowRef.current()
     const { reading: r, missing } = mergeReading(libRef.current, found, at)
     if (looksWrong(missing.length, libRef.current.books.filter((b) => !b.gone).length)) {
-      if (quiet) { toast(`${missing.length} books aren’t on the Kobo that is connected, so nothing was changed. Press Read the Kobo to take a look.`); return false }
-      if (!(await ask({ title: `${missing.length} books aren’t there`, message: 'Is this the right Kobo, with everything on it? If it is, they’ll be kept here as no longer on it. If not, nothing changes.', yes: 'They’re gone', no: 'Leave it as it was' }))) return false
+      if (quiet) { toast(`${plural(missing.length, 'book')} ${missing.length === 1 ? 'is' : 'are'} missing from this Kobo, so nothing was changed. Press Read the Kobo to decide what to do.`); return false }
+      if (!(await ask({ title: `${plural(missing.length, 'book')} ${missing.length === 1 ? 'is' : 'are'} missing from this Kobo`, message: 'Is this the right Kobo, with all its books on it? If so, the missing ones stay in the app, marked as no longer on the Kobo. If not, nothing changes.', yes: missing.length === 1 ? 'Yes, it’s gone' : 'Yes, they’re gone', no: 'No, change nothing' }))) return false
     }
-    await change((l) => mergeReading(l, found, at).library, where)
-    if (r.news.length || !quiet) toast(r.first ? `${plural(r.books, 'book')} and ${plural(r.notes, 'note')} read.` : newsLine(r))
+    if (!(await change((l) => mergeReading(l, found, at).library, where))) return false
+    if (found.kobo.unmarked) toast({ message: 'Your highlights couldn’t be read this time. The notes already here are safe.', tone: 'danger' })
+    if (r.news.length || !quiet) toast(r.first ? `All done: ${plural(r.books, 'book')} and ${plural(r.notes, 'note')}.` : newsLine(r))
     return true
   }, [ask, change, toast])
   /** The books' own files: once each, and again only when the file is another. */
@@ -386,12 +402,12 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
       const starts = (await store.get<Starts>(STARTS)) ?? {}
       if (!(await takeIn(from, starts, 'mine', quiet))) return
       await calibreRef.current.sentIs(from.calibre)
-      if (!d.whole) { if (!quiet) toast('Without the books’ own files there are no covers, lengths or subjects. Everything else is here.'); return }
+      if (!d.whole) { if (!quiet) toast('Everything is here except covers, lengths and subjects. Those need the whole drive.'); return }
       await openBooks(d, from, starts, stop.signal)
       if (settingsRef.current.askLibrary) void lookUp(libRef.current.books.filter((b) => !b.gone && !b.asked && b.author), true)
     } catch (e) {
-      if (stop.signal.aborted) { if (showingRef.current === where) toast('Stopped. What was read so far is kept, and next time it goes on from here.') }
-      else if (e instanceof Unplugged) toast({ message: 'The Kobo came unplugged. What was read so far is kept: connect it and read again to finish.', tone: 'danger' })
+      if (stop.signal.aborted) { if (showingRef.current === where) toast('Stopped. What’s here so far is saved, and next time it picks up from this point.') }
+      else if (e instanceof Unplugged) toast({ message: 'The Kobo came unplugged. What’s here so far is saved. Connect it again to finish.', tone: 'danger' })
       else if (!quiet) toast({ message: e instanceof NotAKobo ? e.message : `The Kobo couldn’t be read: ${message(e)}`, tone: 'danger' })
     } finally { abort.current = null; setReading(null) }
   }, [change, given, lookUp, openBooks, store, takeIn, toast])
@@ -400,7 +416,7 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
   const readIt = useCallback(async (files?: FileList) => {
     // Forgotten on the desk: say so, and don't open a window to choose a drive in.
     if (!files && showingRef.current === 'mine' && !abort.current && (await askThere()) === 'away') {
-      toast({ message: 'The Kobo can’t be found. Is it connected, and did you tap Connect on its screen? If so, its drive letter may have changed.', tone: 'danger', actionLabel: 'Choose the drive', onAction: () => void pickIt() })
+      toast({ message: 'Can’t find the Kobo. Is it connected, and did you tap Connect on its screen? If so, its drive letter may have changed.', tone: 'danger', actionLabel: 'Choose the drive', onAction: () => void pickIt() })
       return
     }
     // The input empties itself once this returns, so the files are taken now.
@@ -417,18 +433,18 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
 
   /* ── what you change ─────────────────────────────────────────────────── */
   const say = useCallback((id: string, patch: Partial<Mine>) => void change((l) => ({ ...l, books: l.books.map((b) => (b.id === id ? { ...b, mine: clean({ ...b.mine, ...patch }), unsent: { ...b.unsent, mine: true as const } } : b)) })), [change])
-  const changeNote = useCallback((id: string, patch: Partial<Pick<Note, 'star' | 'later'>>) => void change((l) => ({ ...l, notes: l.notes.map((n) => (n.id === id ? clean({ ...n, ...patch, unsent: true as const }) : n)) })), [change])
+  const changeNote = useCallback((id: string, patch: Partial<Pick<Note, 'star' | 'later'>>) => void change((l) => ({ ...l, notes: l.notes.map((n) => (n.id === id ? clean({ ...n, ...patch, unsent: true as const, edited: true as const }) : n)) })), [change])
   const fine = useCallback((b: Book, t: Trouble, on: boolean) => {
     const put = (yes: boolean) => void change((l) => ({ ...l, books: l.books.map((x) => { if (x.id !== b.id) return x; const rest = (x.fine ?? []).filter((y) => y !== t); const now_ = yes ? [...rest, t] : rest; return clean({ ...x, fine: now_.length ? now_ : undefined }) }) }))
     put(on)
-    if (on) toast({ message: `${b.title} is fine as it is`, actionLabel: 'Undo', onAction: () => put(false) })
+    if (on) toast({ message: `${b.title} is off this list`, actionLabel: 'Undo', onAction: () => put(false) })
   }, [change, toast])
   const want = useCallback((w: Pick<Want, 'title' | 'author'> & Partial<Want>) => { const next = newWant(w, dayOf(nowRef.current()), String(nowRef.current().getTime())); void change((l) => ({ ...l, wants: [...l.wants, next] })) }, [change])
   const changeWant = useCallback((id: string, patch: Partial<Want>) => void change((l) => ({ ...l, wants: l.wants.map((w) => (w.id === id ? clean({ ...w, ...patch, unsent: true as const }) : w)) })), [change])
   const unwant = useCallback((w: Want) => {
     void change((l) => ({ ...l, wants: l.wants.map((x) => (x.id === w.id ? { ...x, dropped: true as const } : x)) }))
     // Its row may be gone from Notion by the time it is wanted back: then it gets another.
-    toast({ message: `${w.title} taken off the list`, actionLabel: 'Undo', onAction: () => void change((l) => ({ ...l, wants: l.wants.some((x) => x.id === w.id) ? l.wants.map((x) => (x.id === w.id ? clean({ ...x, dropped: undefined }) : x)) : [...l.wants, clean({ ...w, notionId: undefined, unsent: true as const })] })) })
+    toast({ message: `${w.title} is off your list`, actionLabel: 'Undo', onAction: () => void change((l) => ({ ...l, wants: l.wants.some((x) => x.id === w.id) ? l.wants.map((x) => (x.id === w.id ? clean({ ...x, dropped: undefined }) : x)) : [...l.wants, clean({ ...w, notionId: undefined, unsent: true as const })] })) })
   }, [change, toast])
   const putAway = useCallback((books: Set<string>, notes: Set<string>, said: string) => {
     void change((l) => ({ ...l, books: l.books.map((b) => (books.has(b.id) ? { ...b, dropped: true as const } : b)), notes: l.notes.map((n) => (notes.has(n.id) ? { ...n, dropped: true as const } : n)) }))
@@ -472,8 +488,9 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
     return () => { here = false }
   }, [ready, showing, reading, lib.books.length, store])
 
-  const reload = useCallback(() => load(showingRef.current), [load])
+  const reload = useCallback(() => { setSettings(loadSettings()); return load(showingRef.current) }, [load])
   const erase = useCallback(async () => {
+    abort.current?.abort(); lookAbort.current?.abort()
     const keys = await store.keys()
     await store.replace(showingRef.current === 'demo' ? [DEMO] : keys.filter((k) => k !== DEMO), [])
     if (showingRef.current === 'mine') { known.current = null; calibreRef.current.reset(); urls.current.forEach((u) => URL.revokeObjectURL(u)); urls.current.clear() }

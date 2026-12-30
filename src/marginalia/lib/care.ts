@@ -12,13 +12,13 @@ export const TROUBLES = ['file', 'cover', 'title', 'author', 'series', 'twice', 
 export type Trouble = (typeof TROUBLES)[number]
 /** What it is called, and how it is put right. The first ones come right when the book is sent again, the others when Calibre is read. */
 export const TROUBLE: Record<Trouble, { name: string; what: string }> = {
-  file: { name: 'Won’t open', what: 'The app can’t open the file. If the Kobo can’t either, convert the book again in Calibre and send it.' },
-  cover: { name: 'No cover', what: 'Neither the book nor the Kobo has a picture of it. Give it one in Calibre, then send the book again.' },
-  title: { name: 'Called after its file', what: 'The title still looks like the name of a file. Correct it in Calibre, then send the book again.' },
-  author: { name: 'No author', what: 'Nobody is named. Give it one in Calibre.' },
-  series: { name: 'Where in the series', what: 'The number is missing, or two books have the same one. Correct it in Calibre.' },
-  twice: { name: 'There twice', what: 'The same title and author, in two files. Keep the one you have your notes in.' },
-  sort: { name: 'Not sorted', what: 'Nothing says what kind of book it is. A tag in Calibre does it, or Set it right on its page.' },
+  file: { name: 'Won’t open', what: 'The app can’t open the file. If the Kobo can’t either, convert the book again in Calibre and send it over.' },
+  cover: { name: 'No cover', what: 'Add one in Calibre, then send the book to the Kobo again.' },
+  title: { name: 'Title is a file name', what: 'Give it a proper title in Calibre, then send the book to the Kobo again.' },
+  author: { name: 'No author', what: 'Add one in Calibre.' },
+  series: { name: 'Series number', what: 'It’s missing, or two books share it. Fix it in Calibre.' },
+  twice: { name: 'Duplicates', what: 'The same title and author, in two files. Keep the one with your notes in it.' },
+  sort: { name: 'Not sorted yet', what: 'The app can’t tell what kind of book it is. Add a tag in Calibre, or press Edit details on its page.' },
 }
 const FILE_NAME = /_|\.(epub|kepub|pdf|mobi|azw3?|cbz|cbr|docx?|txt)$/i
 
@@ -38,9 +38,9 @@ export function needsALook(lib: Library, covers = true): Finding[] {
       case 'author': return nobody(b.author) ? ' ' : false
       case 'series': {
         if (!b.series) return false
-        if (b.seriesNo === undefined) return `${b.series}, without a number`
+        if (b.seriesNo === undefined) return `${b.series}, no number yet`
         const other = inSeries.get(`${b.series.toLowerCase()} ${b.seriesNo}`)!.find((x) => nameKey(x) !== nameKey(b))
-        return other ? `${b.series}, no. ${b.seriesNo}, as is ${other.title}` : false
+        return other ? `Book ${b.seriesNo} of ${b.series}, and so is ${other.title}` : false
       }
       case 'twice': return twice.has(b.id) ? ' ' : false
       case 'sort': return kindOf(b).type ? false : ' '

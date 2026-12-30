@@ -12,7 +12,7 @@ import type { FromFile } from './epub'
 import { chapterName, fileIn, isComic, pathOf, type FromCalibre, type KoboBook, type KoboLibrary, type KoboNote } from './kobo'
 import { plural } from '../../shared/words'
 import { enrich, matcher, type CalibreBook } from './calibre'
-import { nameKey } from './names'
+import { nameKey, nobody } from './names'
 import { sameWork } from './openLibrary'
 import { settle } from './wants'
 
@@ -47,10 +47,23 @@ const fromKobo = (k: KoboBook): { chapters: Chapter[]; starts: [string, number][
   return { chapters: placed.filter((c) => c.title).map((c) => ({ title: c.title, at: c.at!, file: c.file })), starts: placed.map((c) => [c.file, c.at!]) }
 }
 
-export const looksWrong = (missing: number, had: number) => missing > 5 && missing > had * 0.4
+/** So much is missing that it is more likely another Kobo, or half of one. All of it always is, however little there was. */
+export const looksWrong = (missing: number, had: number) => missing > 0 && (missing === had || (missing > 5 && missing > had * 0.4))
 
 /** The part of a book that a reading of the Kobo decides, to tell whether anything has to be sent. */
 const facts = (b: Book) => hash(Object.entries({ ...b, uuid: 0, unread: 0, fine: 0, mine: 0, unsent: 0, notionId: 0, said: 0, told: 0, dropped: 0 }).filter(([, v]) => v !== undefined).sort(([x], [y]) => (x < y ? -1 : 1)))
+/** What the Kobo's clock adds to what is known. Its count starts from nothing when a book is sent again. */
+function moreSecs(k: { id: string; percent: number; secsRead: number }, was: Book | undefined): number {
+  if (!was) return k.secsRead
+  // What the Kobo last said isn't known where the book came from Notion: no more than what goes beyond the total is new.
+  if (was.secsKobo === undefined) return Math.max(0, k.secsRead - was.secsRead)
+  // A file under a new name that is less far along was sent again, and its count began from nothing. Of anything else only a
+  // lower count tells that: in doubt too little is counted, never the same hours twice.
+  const again = k.id !== was.kobo && k.percent < was.percent
+  return !again && k.secsRead >= was.secsKobo ? k.secsRead - was.secsKobo : k.secsRead
+}
+/** A book that was read to the end once, whatever the Kobo says since. */
+const readBefore = (b: Book | undefined) => !!b && (b.status === 'finished' || !!b.finished)
 const noteFacts = (n: Note) => hash([n.text, n.said, n.chapter ?? 0, n.at === undefined ? 0 : Math.round(n.at * 1000), n.gone ?? 0, n.book])
 
 export function mergeReading(lib: Library, found: Found, now: Date): { library: Library; reading: PastReading; missing: Book[] } {
@@ -62,8 +75,10 @@ export function mergeReading(lib: Library, found: Found, now: Date): { library: 
   const inLibrary = found.library && matcher(found.library)
   const here = new Set(found.kobo.books.map((k) => k.id))
   const byKobo = new Map(lib.books.map((b) => [b.kobo, b]))
-  // A file that Calibre renamed is still the same book: one that has gone and one that has come with the same name.
-  const loose = new Map(lib.books.filter((b) => !here.has(b.kobo)).map((b) => [nameKey(b), b]))
+  // A file that Calibre renamed is still the same book: one that has gone and one that has come, with the same record in
+  // Calibre or the same name. Of several, the one that was there last. Without an author a title says too little.
+  const lost = lib.books.filter((b) => !here.has(b.kobo)).sort((a, b) => (a.gone ?? '9').localeCompare(b.gone ?? '9'))
+  const [byUuid, loose] = [new Map(lost.flatMap((b) => (b.uuid ? [[b.uuid, b] as const] : []))), new Map(lost.filter((b) => !nobody(b.author)).map((b) => [nameKey(b), b]))]
   const used = new Set<string>()
   const idOf = new Map<string, string>()
 
@@ -72,10 +87,13 @@ export function mergeReading(lib: Library, found: Found, now: Date): { library: 
   const had = new Map(lib.notes.map((n) => [n.id, n]))
 
   const books = found.kobo.books.map((k): Book => {
-    let was = byKobo.get(k.id)
-    if (!was) { const l = loose.get(nameKey(k)); if (l && !used.has(l.id)) was = l }
-    if (was) used.add(was.id)
     const c = calibre.get(pathKey(pathOf(k.id))) ?? calibreByName.get(nameKey(k))
+    let was = byKobo.get(k.id)
+    if (!was) {
+      const uuid = c?.uuid ?? inLibrary?.({ title: k.title, author: k.author || c?.author || '', isbn: k.isbn })?.uuid
+      was = [uuid && byUuid.get(uuid), loose.get(nameKey({ title: k.title, author: k.author || c?.author || '' }))].find((l): l is Book => !!l && !used.has(l.id))
+    }
+    if (was) used.add(was.id)
     const listed = fromKobo(k)
     const opened = !!was?.bytes && was.chapters?.length
     const chapters = opened ? was!.chapters : listed.chapters.length ? listed.chapters : was?.chapters
@@ -83,9 +101,8 @@ export function mergeReading(lib: Library, found: Found, now: Date): { library: 
     const place = k.status === 'unread' || !k.bookmark ? {} : placeIn(fileIn(k.bookmark, k.id), undefined, starts, chapters)
     // Kobo's own name for the chapter, should the file have none.
     const named = place.chapter ?? (k.bookmark ? chapterName(k.chapters.find((x) => x.file === fileIn(k.bookmark!, k.id))?.title ?? '') : '')
-    const wasRead = was?.status === 'finished' && k.status === 'unread'
-    const raw = was?.secsKobo ?? was?.secsRead ?? 0
-    const secs = k.secsRead >= raw ? k.secsRead - raw : k.secsRead
+    const wasRead = readBefore(was) && k.status === 'unread'
+    const secs = moreSecs(k, was)
     let b: Book = {
       ...(was ?? { id: `b${hash(k.id)}${(k.id.length % 36).toString(36)}`, mine: {}, tags: [], hasCover: false, shelves: [] }),
       kobo: k.id, uuid: c?.uuid ?? was?.uuid, title: k.title, author: k.author || c?.author || '', series: k.series ?? c?.series ?? was?.series, seriesNo: k.seriesNo ?? (k.series ? undefined : c?.seriesNo) ?? was?.seriesNo,
@@ -142,15 +159,16 @@ export function mergeReading(lib: Library, found: Found, now: Date): { library: 
     return [!was || noteFacts(was) !== noteFacts(next) ? { ...next, unsent: true } : next]
   })
   const kept = new Set(notes.map((n) => n.id))
-  const lost = lib.notes.filter((n) => !kept.has(n.id)).map((n): Note => (n.gone ? n : { ...n, gone: day, unsent: true }))
+  // Marks that couldn't be read aren't marks that have gone.
+  const lostNotes = lib.notes.filter((n) => !kept.has(n.id)).map((n): Note => (n.gone || found.kobo.unmarked ? n : { ...n, gone: day, unsent: true }))
 
   const wants = settle(lib.wants, all, day)
   const arrived = new Set(wants.filter((w, i) => w.found && !lib.wants[i].found).map((w) => all.find((b) => !b.gone && sameWork(b, w))?.id))
-  for (const n of news) if (n.what === 'added' && arrived.has(n.book)) n.said = 'It was on your list to find'
+  for (const n of news) if (n.what === 'added' && arrived.has(n.book)) n.said = 'It was on your list'
 
   const reading: PastReading = { at: now.toISOString(), ...(first ? { first: true as const } : {}), books: books.length, notes: notes.length, news: inOrder(news) }
   return {
-    library: { ...lib, books: all, notes: [...notes, ...lost], wants, reading: { at: reading.at, device: found.device }, past: first || news.length ? [reading, ...lib.past].slice(0, KEEP) : lib.past },
+    library: { ...lib, books: all, notes: [...notes, ...lostNotes], wants, reading: { at: reading.at, device: found.device }, past: first || news.length ? [reading, ...lib.past].slice(0, KEEP) : lib.past },
     reading, missing,
   }
 }

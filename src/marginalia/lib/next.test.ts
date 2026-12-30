@@ -31,7 +31,7 @@ describe('what to read next', () => {
     const picks = names(weighAll(demo, { ...NO_WISH, mood: 'dark' }, TODAY))
     expect(picks.indexOf('The Sign of the Four')).toBeGreaterThanOrEqual(0)
     expect(picks.indexOf('The Sign of the Four')).toBeLessThan(picks.indexOf('The Adventures of Sherlock Holmes'))
-    expect(weighAll(demo, NO_WISH, TODAY).find((p) => p.book.title === 'The Sign of the Four')!.why[0]).toBe('Next in Sherlock Holmes, after A Study in Scarlet')
+    expect(weighAll(demo, NO_WISH, TODAY).find((p) => p.book.title === 'The Sign of the Four')!.why[0]).toBe('Next in Sherlock Holmes: you’ve finished A Study in Scarlet')
   })
   it('leans to an author you loved, and away from one you gave up on', () => {
     const l = lib(b('Good', { author: 'A', status: 'finished', mine: { verdict: 'loved' } }), b('Bad', { author: 'B', mine: { status: 'dropped' } }), b('More of B', { author: 'B' }), b('More of A', { author: 'A' }))

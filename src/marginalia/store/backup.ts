@@ -1,8 +1,10 @@
 import { indexedDbStore, type KeyValueStore } from '../../shared/kvStore'
 import { readJson, writeJson } from '../../shared/storage'
+import { plural } from '../../shared/words'
 import { dayStamp, saveFile, type BackupSource, type SaveResult } from '../../shared/backup'
 import { EMPTY, type Book, type Library, type Note, type PastReading, type Want } from '../domain'
 import { countUnsent } from './notion'
+import { connected, loadSettings, saveSettings, type Settings } from './settings'
 
 export const DB = 'marginalia'
 export const LIBRARY = 'library'
@@ -11,8 +13,10 @@ const LAST = 'backup:last:marginalia'
 export const CHANNEL = 'marginalia'
 
 /** Everything the library knows, without the covers: those come back with a reading, or from Notion. */
-export interface BackupFile { app: 'marginalia'; version: 1; exportedAt: string; library: Library }
-export const fileOf = (library: Library, now = new Date()): BackupFile | null => (library.books.length || library.wants.length ? { app: 'marginalia', version: 1, exportedAt: now.toISOString(), library } : null)
+export interface BackupFile { app: 'marginalia'; version: 1; exportedAt: string; library: Library; /** What you chose in Settings. Never the token or the page: those are this device's. */ choices?: Choices }
+export type Choices = Pick<Settings, 'autoRead' | 'askLibrary' | 'calibre'>
+export const fileOf = (library: Library, now = new Date(), choices?: Choices): BackupFile | null => (library.books.length || library.wants.length ? { app: 'marginalia', version: 1, exportedAt: now.toISOString(), library, ...(choices ? { choices } : {}) } : null)
+const choicesOf = (x: Partial<Settings>): Partial<Choices> => ({ ...(typeof x.autoRead === 'boolean' ? { autoRead: x.autoRead } : {}), ...(typeof x.askLibrary === 'boolean' ? { askLibrary: x.askLibrary } : {}), ...(typeof x.calibre === 'string' ? { calibre: x.calibre } : {}) })
 
 const str = (x: unknown): x is string => typeof x === 'string'
 const words = (x: unknown): x is string[] => Array.isArray(x) && x.every(str)
@@ -30,20 +34,24 @@ export function parseBackup(raw: unknown): { ok: true; value: BackupFile } | { o
   if (!Array.isArray(books) || !Array.isArray(notes) || !books.every(isBook) || !notes.every(isNote) || Number.isNaN(Date.parse(f.exportedAt ?? ''))) return { ok: false, error: 'That backup is damaged, so nothing was changed.' }
   return { ok: true, value: f as BackupFile }
 }
-/** Restored rows are sent to Notion again as they now are; the ones it has keep their row. */
+const when = (x: any): x is { at: string } => !!x && typeof x === 'object' && str(x.at) && !Number.isNaN(Date.parse(x.at))
+/**
+ * Restored rows are sent to Notion again as they now are. Each finds the row it has there by its App ID, not by the row's
+ * address: a row that is no longer there would say that it was deleted, and take what left the Kobo with it.
+ */
 export const restored = ({ library }: BackupFile): Library => ({
-  ...EMPTY, ...library, past: Array.isArray(library.past) ? library.past.filter(isPast) : [],
-  books: library.books.map((b) => ({ ...b, unsent: { ...b.unsent, facts: true, mine: true } })),
-  notes: library.notes.map((n) => ({ ...n, unsent: true })),
-  wants: (Array.isArray(library.wants) ? library.wants.filter(isWant) : []).map((w) => ({ ...w, unsent: true })),
+  ...EMPTY, ...library, reading: when(library.reading) && str(library.reading.device) ? library.reading : null, elsewhere: when(library.elsewhere) ? library.elsewhere : undefined, past: Array.isArray(library.past) ? library.past.filter(isPast) : [],
+  books: library.books.map((b) => ({ ...b, notionId: undefined, unsent: { ...b.unsent, facts: true, mine: true } })),
+  notes: library.notes.map((n) => ({ ...n, notionId: undefined, unsent: true, edited: true })),
+  wants: (Array.isArray(library.wants) ? library.wants.filter(isWant) : []).map((w) => ({ ...w, notionId: undefined, unsent: true })),
 })
 export const announce = () => { if (typeof BroadcastChannel === 'undefined') return; const c = new BroadcastChannel(CHANNEL); c.postMessage('changed'); c.close() }
 
 /** For the Cabinet's backup of every app, which opens this app's data without the app. */
 export const deviceBackup = (store: KeyValueStore = indexedDbStore(DB)) => ({
-  build: async () => { const lib = await store.get<Library>(LIBRARY); return lib ? fileOf(lib) : null },
+  build: async () => { const lib = await store.get<Library>(LIBRARY); return lib ? fileOf(lib, new Date(), choicesOf(loadSettings()) as Choices) : null },
   check: parseBackup,
-  put: async (f: BackupFile) => { await store.set(LIBRARY, restored(f)); announce() },
+  put: async (f: BackupFile) => { await store.set(LIBRARY, restored(f)); if (f.choices) saveSettings({ ...loadSettings(), ...choicesOf(f.choices) }); announce() },
   last: () => readJson<string | null>(LAST, null),
   mark: (at: string) => { writeJson(LAST, at) },
 })
@@ -64,7 +72,7 @@ export function backupSource(store: KeyValueStore, onRestored: () => void | Prom
       let raw: unknown = null
       try { raw = JSON.parse(text) } catch { /* not a backup */ }
       const r = parseBackup(raw)
-      return r.ok ? { ok: true, value: r.value, from: r.value.exportedAt, detail: `It has ${r.value.library.books.length} books and ${r.value.library.notes.length} notes.` } : r
+      return r.ok ? { ok: true, value: r.value, from: r.value.exportedAt, detail: `It has ${plural(r.value.library.books.length, 'book')} and ${plural(r.value.library.notes.length, 'note')}. It also replaces the verdicts and thoughts you’ve added since${connected(loadSettings()) ? ', in Notion too' : ''}.` } : r
     },
     restore: async (f) => { await b.put(f); await onRestored(); return { ok: true } },
     last: b.last,

@@ -1,5 +1,5 @@
 import { test, expect, describe } from 'vitest'
-import { computeBeen, computeStats, toReview } from './stats.js'
+import { computeAhead, computeBeen, computeOverview, computeStats, moneyForMonth, perOuting, toReview } from './stats.js'
 
 const today = '2026-07-08'
 
@@ -86,5 +86,88 @@ describe('computeBeen', () => {
   test('to go through: attended, nothing noted; the ones with a price first; free ones only from before Skipped existed', () => {
     const more = [been({ name: 'no price', plannedDate: '2026-12-20' }), been({ name: 'old', cost: 10, plannedDate: '2026-01-01' }), been({ name: 'new', cost: 10, plannedDate: '2026-11-01' }), been({ name: 'free then', tags: ['free'], plannedDate: '2026-12-23' }), been({ name: 'free now', tags: ['free'], plannedDate: '2026-12-24' }), { name: 'open', cost: 10 }]
     expect(toReview(more).map((e) => e.name)).toEqual(['new', 'old', 'free then', 'no price'])
+  })
+})
+
+describe('the money beside the month, ahead, and per outing (2026-12-30)', () => {
+  const list = [
+    { category: 'play', attended: true, plannedDate: '2026-12-05', paid: 120 },
+    { category: 'play', attended: true, plannedDate: '2026-12-12', paid: 80 },
+    { category: 'play', attended: true, plannedDate: '2026-11-20' },
+    { category: 'movie', attended: true, plannedDate: '2026-12-14', paid: 30 },
+    { category: 'movie', attended: true, plannedDate: '2026-12-15', tags: ['free'] },
+    { category: 'concert', skipped: true, plannedDate: '2026-12-20', paid: 60 },
+    { category: 'concert', going: true, plannedDate: '2026-12-31', paid: 150 },
+    { category: 'play', going: true, plannedDate: '2027-01-09', paid: 90 },
+    { category: 'play', going: true, plannedDate: '2027-01-17', paid: 70 },
+    { category: 'art', going: true, plannedDate: '2026-12-02', paid: 40 },
+    { category: 'art', paid: 25 },
+  ]
+  const today = '2026-12-30'
+
+  test('a month: spent on what was closed in it, booked for what is still open in it', () => {
+    expect(moneyForMonth(list, '2026-12', today)).toEqual({ spent: 290, booked: 190 })
+    expect(moneyForMonth(list, '2027-01', today)).toEqual({ spent: 0, booked: 160 })
+    expect(moneyForMonth(list, '2026-10', today)).toEqual({ spent: 0, booked: 0 })
+  })
+  test('ahead: open and paid for, by month from this one; a day already past counts in this month', () => {
+    expect(computeAhead(list, today)).toEqual({
+      months: [{ key: '2026-12', count: 2, spent: 190 }, { key: '2027-01', count: 2, spent: 160 }],
+      undated: 1,
+    })
+  })
+  test('per outing: free counts at 0, unnoted is left out, one-offs say nothing', () => {
+    expect(perOuting(list)).toEqual([
+      { key: 'play', name: 'play', count: 2, spent: 200, average: 100 },
+      { key: 'movie', name: 'movie', count: 2, spent: 30, average: 15 },
+    ])
+  })
+})
+
+describe('where, by the venue alone (2026-12-30)', () => {
+  test('one venue written with and without its address is one place, named without it', () => {
+    const s = computeStats([
+      { place: 'Club Control, Strada Constantin Mille 4, sector 1, București' },
+      { place: 'Club Control' },
+      { place: 'MNAC — Muzeul Național de Artă Contemporană, Palatul Parlamentului' },
+    ], '2026-12-30')
+    expect(s.topPlaces[0]).toEqual({ name: 'Club Control', count: 2 })
+    expect(s.topPlaces).toHaveLength(2)
+  })
+})
+
+describe('computeOverview: the week, then the list (2026-12-30)', () => {
+  const today = '2026-12-30'
+  const list = [
+    { id: 'p2', name: 'Late film', plannedDate: '2026-12-31', plannedTime: '21:00', category: 'movie' },
+    { id: 'g1', name: 'Concert', plannedDate: '2026-12-31', plannedTime: '19:00', going: true, category: 'concert', place: 'Ateneu, Str. Franklin 1' },
+    { id: 'p1', name: 'Expo', plannedDate: '2027-01-05', category: 'art', dateExpiring: '2027-01-06' },
+    { id: 'far', name: 'Far', plannedDate: '2027-01-06', category: 'art' },
+    { id: 'c1', name: 'Closing show', dateExpiring: '2027-01-02', category: 'art', place: 'Ateneu', tickets: [{ url: 'x' }] },
+    { id: 'late', name: 'Missed it', plannedDate: '2026-12-20' },
+    { id: 'idea', name: 'Someday', category: 'event' },
+    { id: 'done', name: 'Been', plannedDate: '2026-12-31', attended: true },
+  ]
+  const radar = [
+    { id: 'r1', dates: ['2026-12-31'], good: true },
+    { id: 'r2', dates: ['2027-01-02'], kept: true },
+    { id: 'r3', dates: ['2027-02-01'] },
+  ]
+  const marquee = [{ id: 'm1', dates: ['2027-01-01', '2027-01-03'] }, { id: 'm2', dates: ['2026-12-29'] }]
+  const o = computeOverview(list, today, { radar, marquee })
+
+  test('the week: planned in the next seven days, by day, going first, then by hour; nothing closed', () => {
+    expect(o.week.map(e => e.id)).toEqual(['g1', 'p2', 'p1'])
+  })
+  test('closing: ends this week and not already planned for it; late: behind its day', () => {
+    expect(o.closing.map(e => e.id)).toEqual(['c1'])
+    expect(o.late).toBe(1)
+  })
+  test('elsewhere: the other two, this week, what you have not kept', () => {
+    expect(o.elsewhere).toEqual({ radar: { count: 1, good: 1 }, marquee: { count: 1 } })
+  })
+  test('the list: its shape, and places by venue', () => {
+    expect(o.list).toEqual({ open: 7, going: 1, ideas: 1, tickets: 1 })
+    expect(o.places[0]).toEqual({ name: 'Ateneu', count: 2 })
   })
 })

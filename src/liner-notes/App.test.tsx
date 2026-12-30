@@ -129,6 +129,7 @@ describe('one finding', () => {
   it('goes away when it is checked again and solved, and says so when it is not', async () => {
     await open()
     await go('#/albums')
+    press(/^Filters/)
     fireEvent.change(screen.getByLabelText('Needs a look'), { target: { value: 'low' } })
     await act(async () => { press(/The Long Row/) })
     await go(location.hash)
@@ -204,6 +205,7 @@ describe('several at once', () => {
   it('go on the list, each for its own trouble, and come off with one Undo', async () => {
     await open()
     await go('#/albums')
+    press(/^Filters/)
     fireEvent.change(screen.getByLabelText('Needs a look'), { target: { value: 'any' } })
     press('Choose several')
     const bar = await screen.findByRole('region', { name: 'Chosen albums' })

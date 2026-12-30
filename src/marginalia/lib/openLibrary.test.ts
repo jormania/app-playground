@@ -23,6 +23,16 @@ describe('Open Library', () => {
     expect((await askAbout({ ...b, isbn: '9780691096124' }, 'd', how)).year).toBe(1854)
     expect(how.urls).toHaveLength(2)
   })
+  it('doesn’t believe an ISBN of another book by the same hand, unless nothing answers to the title', async () => {
+    const civil = { key: '/works/OL2W', title: 'Civil Disobedience', author_name: ['Henry David Thoreau'], first_publish_year: 1849, edition_count: 90 }
+    expect((await askAbout({ ...b, isbn: '9780691096124' }, 'd', asking({ docs: [civil] }, { docs: [walden] }))).year).toBe(1854)
+    expect((await askAbout({ ...b, isbn: '9780691096124' }, 'd', asking({ docs: [civil] }, { docs: [] }))).year).toBe(1849)
+  })
+  it('tells a sequel from a longer name of the same work', async () => {
+    const doc = (title: string, first_publish_year: number, edition_count: number, author = 'Isaac Asimov') => ({ key: title, title, author_name: [author], first_publish_year, edition_count })
+    expect((await askAbout({ title: 'Foundation', author: 'Isaac Asimov', isbn: undefined }, 'd', asking({ docs: [doc('Foundation and Empire', 1945, 60), doc('Foundation', 1951, 120)] }))).year).toBe(1951)
+    expect((await askAbout({ title: 'Don Quixote', author: 'Miguel de Cervantes', isbn: undefined }, 'd', asking({ docs: [doc('Don Quixote de la Mancha', 1605, 900, 'Miguel de Cervantes')] }))).year).toBe(1605)
+  })
   it('waits when it is busy, and says so when it stays away', async () => {
     expect((await askAbout(b, 'd', asking(429, 503, { docs: [walden] }))).year).toBe(1854)
     await expect(askAbout(b, 'd', asking(500, 500, 500))).rejects.toThrow(Unreachable)

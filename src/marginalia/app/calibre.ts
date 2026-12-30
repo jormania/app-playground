@@ -105,8 +105,8 @@ export function useCalibre({ store, on, there, example, now, toast, named, take 
   const { now: lookNow, ask } = useFolderWatch(store, FOLDER, on, look, () => { setState(null); seen.current = ''; bad.current = ''; listed.current = '' })
 
   const choose = useCallback(async (files?: FileList) => {
-    const no = (e: unknown) => calls.current.toast({ message: e instanceof Error && e.message ? e.message : 'Calibre’s library couldn’t be read.', tone: 'danger' })
-    const done = (n: number, name: string) => { if (name) calls.current.named(name); calls.current.toast(`Calibre has ${n.toLocaleString('en-GB')} ${n === 1 ? 'book' : 'books'}. What it knows of the ones on your Kobo is in.`) }
+    const no = (e: unknown) => calls.current.toast({ message: e instanceof Error && e.message ? e.message : 'Your Calibre library couldn’t be read.', tone: 'danger' })
+    const done = (n: number, name: string) => { if (name) calls.current.named(name); calls.current.toast(`Found ${n.toLocaleString('en-GB')} ${n === 1 ? 'book' : 'books'} in Calibre. The ones on your Kobo now have your own tags and series.`) }
     try {
       if (files) {
         const f = [...files].find((x) => x.name === DATABASE)
@@ -119,7 +119,7 @@ export function useCalibre({ store, on, there, example, now, toast, named, take 
       }
       const h = await pickDrive('marginalia-calibre', 'documents')
       if (!h) return
-      if (!(await fileIn(h, DATABASE))) { no(new Error('There’s no Calibre library in that folder. It’s the one with metadata.db in it, usually called Calibre Library.')); return }
+      if (!(await fileIn(h, DATABASE))) { no(new Error('That folder isn’t a Calibre library. Look for the one with metadata.db in it, usually called Calibre Library.')); return }
       await store.set(FOLDER, h)
       await lookNow()
       done(kept.current?.books.length ?? 0, h.name)

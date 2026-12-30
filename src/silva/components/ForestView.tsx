@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { SegmentedControl } from '../../ds'
+import { FilterBar } from '../../shared/FilterBar'
 import { readJson, writeJson } from '../../shared/storage'
 import type { Thing } from '../lib/notion'
 import type { Source } from '../lib/sources'
@@ -79,13 +80,6 @@ export function ForestView({
 }: ForestViewProps) {
   const [mode, setModeState] = useState<ForestMode>(() => readMode())
   const [sort, setSortState] = useState<LibrarySort>(() => readSort())
-  const [moreOpen, setMoreOpen] = useState(() => hasSecondaryFilter(filter))
-
-  // A filter arriving from elsewhere (a site link in a detail) opens the
-  // drawer it lives in, so the narrowing is visible and undoable.
-  useEffect(() => {
-    if (hasSecondaryFilter(filter)) setMoreOpen(true)
-  }, [filter])
 
   function setMode(next: ForestMode) {
     setModeState(next)
@@ -151,95 +145,33 @@ export function ForestView({
             is where a half-memory goes; this box only narrows. */}
         <Lede>{collectionSentence(kept)}</Lede>
         <KindChips counts={groupCounts} value={filter.group} onChange={(group) => update({ group })} />
-        <div className={find.searchRow}>
-          <SearchField
-            label="Filter the forest by words"
-            placeholder="Filter by words"
-            value={filter.query}
-            onChange={(query) => update({ query })}
-          />
-
-          <button
-            type="button"
-            className={styles.moreToggle}
-            aria-expanded={moreOpen}
-            onClick={() => setMoreOpen((o) => !o)}
-          >
-            Narrow{hasSecondaryFilter(filter) ? ' •' : ''}
-          </button>
-        </div>
-
-        <div className={styles.controls}>
-          <label className={styles.sortLabel}>
-            <span className={styles.visuallyHidden}>Order</span>
-            <select className={find.select} value={sort} onChange={(e) => setSort(e.target.value as LibrarySort)}>
-              {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-            </select>
-          </label>
-          <SegmentedControl className={styles.layout} value={mode} onChange={(v) => setMode(v as ForestMode)} options={MODES} size="sm" label="Layout" />
-        </div>
-
-        {moreOpen && (
-          <div className={styles.drawer}>
-            {domains.length > 0 && (
-              <label className={styles.facet}>
-                <span>Site</span>
-                <select className={find.select} value={filter.domain ?? ''} onChange={(e) => update({ domain: e.target.value || null })}>
-                  <option value="">Any site</option>
-                  {domains.map((d) => <option key={d.value} value={d.value}>{d.label} ({d.count})</option>)}
-                </select>
-              </label>
-            )}
-            {tags.length > 0 && (
-              <label className={styles.facet}>
-                <span>Tag</span>
-                <select className={find.select} value={filter.tag ?? ''} onChange={(e) => update({ tag: e.target.value || null })}>
-                  <option value="">Any tag</option>
-                  {tags.map((t) => <option key={t.value} value={t.value}>{t.label} ({t.count})</option>)}
-                </select>
-              </label>
-            )}
-            {loci.length > 0 && (
-              <label className={styles.facet}>
-                <span>Clearing</span>
-                <select className={find.select} value={filter.locusId ?? ''} onChange={(e) => update({ locusId: e.target.value || null })}>
-                  <option value="">Any clearing</option>
-                  {loci.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-                </select>
-              </label>
-            )}
-            <div
-              className={styles.toggles}
-              data-count={(kept.some((t) => t.favourite) ? 1 : 0) + (linkCount > 0 ? 3 : 0)}
-            >
-              {kept.some((t) => t.favourite) && (
-                <Toggle label="Favourites" checked={filter.favourites} onChange={(v) => update({ favourites: v })} />
-              )}
-              {linkCount > 0 && (
-                <>
-                  <Toggle label="Unopened" checked={filter.unopened} onChange={(v) => update({ unopened: v })} />
-                  <Toggle label="No preview" checked={filter.missingPreview} onChange={(v) => update({ missingPreview: v })} />
-                  <Toggle label="Kept twice" checked={filter.duplicates} onChange={(v) => update({ duplicates: v })} />
-                </>
-              )}
-            </div>
-            {domains.length === 0 && tags.length === 0 && loci.length === 0 && linkCount === 0 && (
-              <p className={styles.hint}>Sites, tags and clearings appear here once the forest has some.</p>
-            )}
-          </div>
-        )}
-
-        {/* Unnarrowed, the count is the Everything chip's own number, so the
-            line is kept for screen readers only. */}
-        <p className={narrowed ? find.status : find.visuallyHidden} aria-live="polite">
-          {narrowed ? `${shown.length} of ${kept.length}` : `${kept.length} kept`}
-          {narrowed && (
-            <button type="button" className={find.textLink} onClick={() => onFilterChange(EMPTY_FILTER)}>Clear</button>
-          )}
-          {query && onForage && shown.length > 0 && (
-            <button type="button" className={find.textLink} onClick={() => onForage(query)}>Search by meaning in Forage</button>
-          )}
-        </p>
+        <SearchField
+          label="Filter the forest by words"
+          placeholder="Filter by words"
+          value={filter.query}
+          onChange={(query) => update({ query })}
+        />
+        {/* Forage shares the box and the kinds above, so only the rest is the shared bar. */}
+        <FilterBar
+          className={styles.filters}
+          fields={[
+            { key: 'domain', label: 'Site', any: 'Any site', value: filter.domain ?? '', set: (v) => update({ domain: v || null }), options: domains },
+            { key: 'tag', label: 'Tag', any: 'Any tag', value: filter.tag ?? '', set: (v) => update({ tag: v || null }), options: tags },
+            { key: 'locus', label: 'Clearing', any: 'Any clearing', value: filter.locusId ?? '', set: (v) => update({ locusId: v || null }), options: loci.map((l) => ({ value: l.id, label: l.name })) },
+            ...(kept.some((t) => t.favourite) || filter.favourites ? [{ key: 'favourites', label: 'Favourites', on: filter.favourites, set: (v: boolean) => update({ favourites: v }) }] : []),
+            ...(linkCount > 0 ? [
+              { key: 'unopened', label: 'Unopened', on: filter.unopened, set: (v: boolean) => update({ unopened: v }) },
+              { key: 'preview', label: 'No preview', on: filter.missingPreview, set: (v: boolean) => update({ missingPreview: v }) },
+              { key: 'twice', label: 'Kept twice', on: filter.duplicates, set: (v: boolean) => update({ duplicates: v }) },
+            ] : []),
+          ]}
+          sort={{ value: sort, set: (v) => setSort(v as LibrarySort), options: SORTS }}
+          side={<SegmentedControl value={mode} onChange={(v) => setMode(v as ForestMode)} options={MODES} size="sm" label="Layout" />}
+          found={narrowed ? `${shown.length} of ${kept.length}` : <span className={find.visuallyHidden}>{kept.length} kept</span>}
+          tools={query && onForage && shown.length > 0 && <button type="button" className={find.textLink} onClick={() => onForage(query)}>Search by meaning in Forage</button>}
+          narrowed={narrowed}
+          clear={() => onFilterChange(EMPTY_FILTER)}
+        />
       </div>
 
       {shown.length === 0 ? (
@@ -291,10 +223,6 @@ function reasonFor(query: string, thing: Thing, ctx: LibraryContext): string | u
   return matchReason(fields)
 }
 
-function hasSecondaryFilter(filter: LibraryFilter): boolean {
-  return Boolean(filter.domain || filter.tag || filter.locusId || filter.sourceId || filter.favourites || filter.unopened || filter.missingPreview || filter.duplicates)
-}
-
 function readMode(): ForestMode {
   const stored = readJson<string>(MODE_KEY, 'cards')
   return MODES.some((m) => m.value === stored) ? (stored as ForestMode) : 'cards'
@@ -303,12 +231,4 @@ function readMode(): ForestMode {
 function readSort(): LibrarySort {
   const stored = readJson<string>(SORT_KEY, 'recent')
   return SORTS.some((s) => s.value === stored) ? (stored as LibrarySort) : 'recent'
-}
-
-function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <button type="button" className={find.chip} aria-pressed={checked} onClick={() => onChange(!checked)}>
-      {label}
-    </button>
-  )
 }

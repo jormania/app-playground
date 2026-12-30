@@ -6,7 +6,7 @@
 import { PERIODS, type Book, type Genre, type Library, type Period, type Type } from '../domain'
 import { list, plural } from '../../shared/words'
 import { kindOf, periodFor } from './kinds'
-import { pagesOf, paceOf, secsFor, statusOf } from './shelf'
+import { everRead, pagesOf, paceOf, secsFor, statusOf } from './shelf'
 
 const DAY = 86_400_000
 const ms = (day: string) => Date.parse(`${day}T12:00:00Z`)
@@ -14,7 +14,7 @@ const days = (from: string, to: string) => Math.round((ms(to) - ms(from)) / DAY)
 const isDay = (d: string | undefined): d is string => !!d && !Number.isNaN(ms(d))
 
 /* ── what you read, and when ─────────────────────────────────────────────── */
-export const finishedOf = (lib: Library) => lib.books.filter((b) => statusOf(b) === 'finished')
+export const finishedOf = (lib: Library) => lib.books.filter(everRead)
 export interface Month { key: string; books: Book[] }
 /** The last twelve months, the oldest first, each with what was finished in it. */
 export function monthsOf(lib: Library, today: string): Month[] {
@@ -79,7 +79,7 @@ export function interestsOf(lib: Library, by: By): Interest[] {
   for (const n of lib.notes) marks.set(n.book, (marks.get(n.book) ?? 0) + 1)
   const out = new Map<string, Interest>()
   for (const b of lib.books) {
-    const read = statusOf(b) === 'finished'
+    const read = everRead(b)
     if (b.gone && !read) continue
     for (const g of groupsOf(b, by)) {
       const x = out.get(g) ?? { name: g, have: 0, read: 0, loved: 0, marks: 0, secs: 0 }
@@ -91,16 +91,23 @@ export function interestsOf(lib: Library, by: By): Interest[] {
 }
 /** A genre inside a sentence. */
 export const says = (g: string) => (g === 'Literary' ? 'literary fiction' : g === 'Historical' ? 'historical fiction' : g === 'Young readers' ? 'books for young readers' : g[0].toLowerCase() + g.slice(1))
+/** A genre standing by itself: "Literary" alone says little. */
+export const genreName = (g: string) => { const s = says(g); return s[0].toUpperCase() + s.slice(1) }
 /** What stands out, in sentences. Nothing is said on too few books. */
 export function standsOut(lib: Library): string[] {
   const xs = interestsOf(lib, 'genre')
   const out: string[] = []
   const read = finishedOf(lib).length
   if (read < 5 || !xs.length) return out
-  if (xs[0].read >= 3) out.push(`More of what you finished is ${says(xs[0].name)} than anything else: ${xs[0].read} of ${read} books.`)
+  // Out of how many isn't said: books that aren't sorted yet would count against it.
+  const top = xs.filter((x) => x.read === xs[0].read).map((x) => says(x.name))
   const said = xs.filter((x) => x.read >= 3)
   const loved = [...said].filter((x) => x.loved >= 2).sort((a, b) => b.loved / b.read - a.loved / a.read)[0]
-  if (loved) out.push(`What you love most often is ${says(loved.name)}: ${loved.loved} of the ${loved.read} you read.`)
+  // One genre that is both is one sentence, not two that say nearly the same.
+  const both = loved && top.length === 1 && loved.name === xs[0].name
+  if (both) out.push(`You’ve finished more ${top[0]} than anything else, and you loved ${loved.loved} of those ${loved.read} books.`)
+  else if (xs[0].read >= 3 && top.length <= 3) out.push(`You’ve finished more ${list(top)} than anything else: ${plural(xs[0].read, 'book')}${top.length > 1 ? ' each' : ''}.`)
+  if (loved && !both) out.push(`Your favourites are most often ${says(loved.name)}: you loved ${loved.loved} of the ${loved.read} you read.`)
   const marked = [...said].filter((x) => x.marks >= 5).sort((a, b) => b.marks / b.read - a.marks / a.read)[0]
   if (marked) out.push(`Your pencil is busiest in ${says(marked.name)}, with ${plural(marked.marks, 'mark')}.`)
   const l = lately(lib)
@@ -133,7 +140,7 @@ export function untried(lib: Library): { name: Genre; n: number }[] {
 /** Begun and not touched for two months, or given up. One nearly done doesn't count as put down. */
 export const putDown = (b: Book, today: string) => statusOf(b) === 'dropped' || (statusOf(b) === 'reading' && b.percent < 90 && isDay(b.lastRead) && days(b.lastRead, today) >= 60)
 export type Length = 'short' | 'middling' | 'long'
-export const LENGTHS: Record<Length, string> = { short: 'short books, under 200 pages', middling: 'books of 200 to 450 pages', long: 'long books, over 450 pages' }
+export const LENGTHS: Record<Length, string> = { short: 'short books', middling: 'mid-length books', long: 'long books' }
 export const lengthOf = (b: Book): Length | undefined => { const p = pagesOf(b); return !p || kindOf(b).type === 'Manga & comics' ? undefined : p < 200 ? 'short' : p <= 450 ? 'middling' : 'long' }
 export interface Tried { done: number; left: number }
 export interface Habits { lengths: Map<Length, Tried>; types: Map<Type, Tried>; genres: Map<Genre, Tried> }
@@ -141,7 +148,7 @@ export function habitsOf(lib: Library, today: string): Habits {
   const h: Habits = { lengths: new Map(), types: new Map(), genres: new Map() }
   const add = <K,>(m: Map<K, Tried>, k: K, done: boolean) => { const t = m.get(k) ?? { done: 0, left: 0 }; m.set(k, done ? { ...t, done: t.done + 1 } : { ...t, left: t.left + 1 }) }
   for (const b of lib.books) {
-    const done = statusOf(b) === 'finished'
+    const done = everRead(b)
     if (!done && !putDown(b, today)) continue
     const [l, k] = [lengthOf(b), kindOf(b)]
     if (l) add(h.lengths, l, done)
@@ -151,17 +158,52 @@ export function habitsOf(lib: Library, today: string): Habits {
   return h
 }
 
-/** How you read, in sentences. */
-export function howYouRead(lib: Library, today: string): string[] {
-  const out: string[] = []
-  const [rate, pace, habits] = [rateOf(lib, today), paceOf(lib.books), habitsOf(lib, today)]
-  if (rate) { const m = Math.round((rate * 7) / 60 / 30) * 30; out.push(`Lately you’ve read about ${m < 60 ? `${Math.max(10, Math.round((rate * 7) / 600) * 10)} minutes` : `${m / 60} ${m === 60 ? 'hour' : 'hours'}`} a week.`) }
-  if (pace.yours) out.push(`Your pace is about ${Math.round(pace.wpm / 10) * 10} words a minute, so a book of 300 pages takes you some ${Math.round((300 * 280) / pace.wpm / 60)} hours.`)
-  const waiting = lib.books.filter((b) => !b.gone && statusOf(b) === 'unread')
-  const secs = waiting.reduce((n, b) => n + (secsFor(b, pace.wpm) ?? 0), 0)
-  if (rate && waiting.length > 2 && secs) out.push(`The ${waiting.length} unread books on the Kobo would last you about ${lasting(secs, rate)}.`)
-  const tried = (Object.keys(LENGTHS) as Length[]).flatMap((l) => { const t = habits.lengths.get(l); return t && t.done + t.left >= 3 ? [`${t.done} of ${t.done + t.left} ${LENGTHS[l]}`] : [] })
-  if (tried.length > 1) out.push(`Of what you started, you finished ${list(tried)}.`)
+/** Whether you finish what you start. Lengths come into it only where they make a difference. */
+function whatYouFinish(lib: Library, today: string, { lengths }: Habits): string | undefined {
+  const [done, left] = [finishedOf(lib).length, lib.books.filter((b) => !everRead(b) && putDown(b, today)).length]
+  const all = done + left
+  if (all < 5) return undefined
+  const tried = [...lengths].map(([l, t]) => ({ l, done: t.done, all: t.done + t.left })).filter((t) => t.all >= 3).sort((a, b) => b.done / b.all - a.done / a.all)
+  const [best, worst] = [tried[0], tried.at(-1)]
+  if (!left) return `You finish what you start: all ${all} books so far${['short', 'long'].every((l) => tried.some((t) => t.l === l)) ? ', short and long alike' : ''}.`
+  if (best && worst && best.done / best.all - worst.done / worst.all >= 0.25) return `You’re more likely to finish ${LENGTHS[best.l]} than ${LENGTHS[worst.l]}: ${best.done} of ${best.all}, against ${worst.done} of ${worst.all}.`
+  return `${done / all >= 0.75 ? 'You finish most of what you start' : 'You don’t mind putting a book down'}: ${done} of ${all} finished so far.`
+}
+
+/** One thing worth knowing at a glance: a number, what it counts, and what puts it in proportion. */
+export interface Figure { n: string; of: string; more?: string }
+const hoursWords = (secs: number) => { const m = Math.round(secs / 60 / 30) * 30; return m < 60 ? `${Math.max(10, Math.round(secs / 600) * 10)} min` : `${m / 60} h` }
+/** What says most about your reading. A figure with nothing behind it is left out. */
+export function atAGlance(lib: Library, today: string): Figure[] {
+  const [so, done, rate] = [yearSoFar(lib, today), finishedOf(lib).length, rateOf(lib, today)]
+  const secs = lib.books.reduce((n, b) => n + b.secsRead, 0)
+  const diff = so.before === null ? null : so.n - so.before
+  const out: Figure[] = [
+    { n: String(so.n), of: `${so.n === 1 ? 'book' : 'books'} finished in ${so.year}`, more: diff === null ? undefined : diff === 0 ? 'the same as by this day last year' : `${Math.abs(diff)} ${diff > 0 ? 'more' : 'fewer'} than by this day last year` },
+    { n: String(done), of: `${done === 1 ? 'book' : 'books'} finished in all`, more: secs > 3600 ? `${Math.round(secs / 3600)} hours of reading on the Kobo` : undefined },
+  ]
+  if (rate) out.push({ n: hoursWords(rate * 7), of: 'of reading a week', more: 'over the last six months' })
+  if (lib.notes.length) out.push({ n: String(lib.notes.length), of: lib.notes.length === 1 ? 'passage marked' : 'passages marked', more: `in ${plural(new Set(lib.notes.map((n) => n.book)).size, 'book')}` })
   return out
 }
+/** The months you finished most in, when one or two stand out. */
+export function fullest(months: Month[]): string | undefined {
+  const most = Math.max(0, ...months.map((m) => m.books.length))
+  const best = months.filter((m) => m.books.length === most)
+  if (most < 2 || best.length > 2) return undefined
+  const name = (key: string) => new Date(`${key}-15T12:00:00`).toLocaleDateString('en-GB', { month: 'long' })
+  return `You finished most in ${list(best.map((m) => name(m.key)))}: ${plural(most, 'book')}${best.length > 1 ? ' each' : ''}.`
+}
+/** How you read: your pace, how long your unread books would last, and whether you finish what you start. */
+export function howYouRead(lib: Library, today: string): { figures: Figure[]; ends?: string } {
+  const figures: Figure[] = []
+  const [rate, pace] = [rateOf(lib, today), paceOf(lib.books)]
+  if (pace.yours) figures.push({ n: `${Math.round((300 * 280) / pace.wpm / 60)} h`, of: 'for a book of 300 pages', more: `at about ${Math.round(pace.wpm / 10) * 10} words a minute` })
+  const waiting = lib.books.filter((b) => !b.gone && statusOf(b) === 'unread')
+  const secs = waiting.reduce((n, b) => n + (secsFor(b, pace.wpm) ?? 0), 0)
+  if (rate && waiting.length > 2 && secs) figures.push({ n: lasting(secs, rate), of: 'of unread books on your Kobo', more: `${waiting.length} books, at the rate you read now` })
+  return { figures, ends: whatYouFinish(lib, today, habitsOf(lib, today)) }
+}
+/** How many finished books an answer about your interests can't count, because the app doesn't know that of them. */
+export const unknownOf = (lib: Library, by: By) => finishedOf(lib).filter((b) => !groupsOf(b, by).length).length
 export type { Period }

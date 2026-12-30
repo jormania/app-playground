@@ -18,21 +18,21 @@ export function ToFind({ open, given, taken }: { open: (id: string) => void; /**
   const [adding, setAdding] = useState(false)
   const [came, setCame] = useState(false)
   const [waiting, arrived] = [openWants(lib), foundWants(lib)]
-  const copy = async () => { const t = wantsAsText(waiting); toast((await copyRich(t, `<ul>${waiting.map((w) => `<li>${wantsAsText([w]).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</li>`).join('')}</ul>`)) ? 'The list is copied' : { message: 'This browser wouldn’t copy it.', tone: 'danger' }) }
+  const copy = async () => { const t = wantsAsText(waiting); toast((await copyRich(t, `<ul>${waiting.map((w) => `<li>${wantsAsText([w]).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</li>`).join('')}</ul>`)) ? 'List copied' : { message: 'Your browser didn’t allow copying.', tone: 'danger' }) }
   return (
-    <Section title="To find" id="to-find" side={waiting.length > 0 ? <button type="button" className={styles.small} onClick={() => void copy()}><Copy size={15} aria-hidden /> Copy the list</button> : undefined}>
-      <p className={styles.quiet}>Books you want and don’t have. Once one is on the Kobo, it’s ticked off when the Kobo is read.</p>
-      {adding || given ? <Add given={given} close={() => { setAdding(false); taken() }} keep={(w) => { want(w); toast(`${w.title} is on the list`) }} open={open} /> : <p className={styles.actions}><button type="button" className={styles.plain} onClick={() => setAdding(true)}><Plus size={18} aria-hidden /> Add a book</button></p>}
+    <Section title="Books to find" id="to-find" side={waiting.length > 0 ? <button type="button" className={styles.small} onClick={() => void copy()}><Copy size={15} aria-hidden /> Copy the list</button> : undefined}>
+      <p className={styles.quiet}>Books you want but don’t have yet. When one turns up on your Kobo, the app ticks it off.</p>
+      {adding || given ? <Add given={given} close={() => { setAdding(false); taken() }} keep={(w) => { want(w); toast(`${w.title} is on your list`) }} open={open} /> : <p className={styles.actions}><button type="button" className={styles.plain} onClick={() => setAdding(true)}><Plus size={18} aria-hidden /> Add a book</button></p>}
       {waiting.length > 0 && (
         <ul className={styles.wants}>
           {waiting.map((w) => (
             <li key={w.id}>
-              <div><b>{w.title}</b>{w.author && <span>{w.author}{w.year !== undefined && `, ${yearWords(w.year)}`}</span>}{w.why && <em>{w.why}</em>}<small>Since {dayWords(w.on, today)}</small></div>
+              <div><b>{w.title}</b>{w.author && <span>{w.author}{w.year !== undefined && `, ${yearWords(w.year)}`}</span>}{w.why && <em>{w.why}</em>}<small>Added {dayWords(w.on, today)}</small></div>
               <span className={styles.wantTools}>
                 {w.link && /^https?:\/\//i.test(w.link) && <a className={styles.icon} href={w.link} target="_blank" rel="noopener noreferrer" aria-label={`Where you found ${w.title}`} title="Where you found it"><ExternalLink size={17} aria-hidden /></a>}
-                <a className={styles.icon} href={toLoom(w)} aria-label={`Put ${w.title} in Loom as something to do`} title="Put it in Loom"><ListTodo size={18} aria-hidden /></a>
-                <button type="button" className={styles.icon} onClick={() => changeWant(w.id, { found: today })} aria-label={`You have ${w.title} now`} title="I have it"><Check size={18} aria-hidden /></button>
-                <button type="button" className={styles.icon} onClick={() => unwant(w)} aria-label={`Take ${w.title} off the list`} title="Take it off"><X size={18} aria-hidden /></button>
+                <a className={styles.icon} href={toLoom(w)} aria-label={`Add ${w.title} to Loom`} title="Add to Loom"><ListTodo size={18} aria-hidden /></a>
+                <button type="button" className={styles.icon} onClick={() => changeWant(w.id, { found: today })} aria-label={`Mark ${w.title} as found`} title="Got it"><Check size={18} aria-hidden /></button>
+                <button type="button" className={styles.icon} onClick={() => unwant(w)} aria-label={`Take ${w.title} off your list`} title="Take it off"><X size={18} aria-hidden /></button>
               </span>
             </li>
           ))}
@@ -53,14 +53,14 @@ function Add({ given, close, keep, open }: { given: Pick<Want, 'title' | 'author
   const field = (k: 'title' | 'author' | 'why', label: string, more = {}) => <p><label htmlFor={`${id}${k}`}>{label}</label><input id={`${id}${k}`} value={w[k]} onChange={(e) => setW({ ...w, [k]: e.target.value })} maxLength={300} autoComplete="off" {...more} /></p>
   return (
     <form className={styles.add} onSubmit={(e) => { e.preventDefault(); if (!named) { first.current?.focus(); return } keep({ ...named, why: w.why.trim() || undefined, link: given?.link }); close() }}>
-      {given && <p className={styles.quiet}>Shared from another app. Put the title and the author right, and keep it.</p>}
+      {given && <p className={styles.quiet}>Shared from another app. Check the title and author, then save.</p>}
       {field('title', 'Title', { ref: first, autoFocus: true, required: true })}
       {field('author', 'Author')}
-      {field('why', 'Why you want it', { placeholder: 'Who told you about it, what for' })}
-      {have && <p className={styles.quiet} role="status">You have {have.title} already. <button type="button" className={styles.link} onClick={() => { close(); open(have.id) }}>Open its page</button></p>}
-      {named && !have && !wanted && onlyThere(named) && <p className={styles.quiet} role="status">It’s in Calibre, and not on the Kobo.</p>}
-      {!have && wanted && <p className={styles.quiet} role="status">It’s on the list already.</p>}
-      <p className={styles.actions}><button type="submit" className={styles.main} disabled={!!wanted && !have}>Keep it</button><button type="button" className={styles.plain} onClick={close}>Cancel</button></p>
+      {field('why', 'Why you want it', { placeholder: 'Who recommended it? What for?' })}
+      {have && <p className={styles.quiet} role="status">{have.gone ? `You used to have ${have.title} on the Kobo.` : `You already have ${have.title}.`} <button type="button" className={styles.link} onClick={() => { close(); open(have.id) }}>Open its page</button></p>}
+      {named && !have && !wanted && onlyThere(named) && <p className={styles.quiet} role="status">It’s in Calibre, but not on the Kobo.</p>}
+      {!have && wanted && <p className={styles.quiet} role="status">It’s already on your list.</p>}
+      <p className={styles.actions}><button type="submit" className={styles.main} disabled={!!wanted && !have}>Save</button><button type="button" className={styles.plain} onClick={close}>Cancel</button></p>
     </form>
   )
 }

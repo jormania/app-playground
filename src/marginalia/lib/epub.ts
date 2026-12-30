@@ -9,6 +9,14 @@ import { plainText, yearIn } from './kobo'
 export interface FromFile { subjects: string[]; year?: number; words?: number; pages?: number; chapters: Chapter[]; /** Where every file of it begins, those that name no chapter too. */ starts?: [string, number][]; cover?: Blob; series?: string; seriesNo?: number; isbn?: string; language?: string; /** Its first paragraph or two. */ begins?: string }
 interface Entry { name: string; method: number; packed: number; size: number; at: number }
 
+/** What is in a zip, by name: as it is written, or else without its capitals and with its accents in one form. A zip made on another system can spell a name its own way. */
+class Names extends Map<string, Entry> {
+  private plain = new Map<string, string>()
+  private static of = (n: string) => n.normalize('NFC').toLowerCase()
+  set(name: string, e: Entry) { this.plain.set(Names.of(name), name); return super.set(name, e) }
+  get(name: string) { return super.get(name) ?? super.get(this.plain.get(Names.of(name)) ?? '') }
+  has(name: string) { return super.has(name) || this.plain.has(Names.of(name)) }
+}
 const bytesOf = async (f: Blob, from: number, to: number) => new Uint8Array(await f.slice(from, to).arrayBuffer())
 /** The list at the end of a zip. Null where it isn't one, or is of the kind over 4 GB. */
 export async function zipOf(file: Blob): Promise<Map<string, Entry> | null> {
@@ -21,7 +29,7 @@ export async function zipOf(file: Blob): Promise<Map<string, Entry> | null> {
   if (at === 0xffffffff || at + size > file.size || size > 40_000_000) return null
   const dir = await bytesOf(file, at, at + size)
   const d = new DataView(dir.buffer)
-  const out = new Map<string, Entry>()
+  const out = new Names()
   for (let i = 0; i + 46 <= dir.length && d.getUint32(i, true) === 0x02014b50;) {
     const [n, x, c] = [d.getUint16(i + 28, true), d.getUint16(i + 30, true), d.getUint16(i + 32, true)]
     const name = new TextDecoder().decode(dir.subarray(i + 46, i + 46 + n))

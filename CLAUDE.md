@@ -73,7 +73,7 @@ rather than copying an app's local copy.** Today it has: `notify/`, `installFlag
 `weather`, `photo`, `storage`, `kvStore`, `notionId`, `notionClient`, `notionShared`, `useWakeLock`, `theme`,
 `findings`, `share`, `startApp`, `notice`, `patient`, `SettingsLayout`, `anthropic`, `apiUsage`, `ApiSpend`, `claudeKey`, `ClaudePanel`, `spendLog`, `backup`, `BackupPanel`, `BackupReminder`, `GuideLink`, `UpdateNotice`, `busy`, `freshness`, `KeepData`, `NotionPanel`, `notionCopy`, `NotionCopyPanel`, `notionFiles`, `ReminderPanel`, `SyncBanner`, `useOnline`, `useConfirm`, `models`, `axisLockSlider`, `fullscreen`,
 `haptics`, `dictation`, `Dictated`, `mediaSession`, `qrCode`, `useSwipeAction`, `useSwipePager`, `useBackToClose`,
-`useDialog`, `text`, `words`, `lightDark`, `trail`, `drive`, `useDrive`, `DriveStatus`, `useReadsItself`, `useFolderWatch`, `FolderButton`, `connections`, `notionTables`, `oneTab`, `coverLight`, `coverLights`, `bookCover`, `kobo/`, `useWidth`, `usePhone`, `useFullscreenOnTap`, `appMarks`, `appFlake`, `ice.css`, `CrashScreen`,
+`useDialog`, `text`, `words`, `lightDark`, `trail`, `drive`, `useDrive`, `DriveStatus`, `useReadsItself`, `useFolderWatch`, `FolderButton`, `connections`, `notionTables`, `oneTab`, `coverLight`, `coverLights`, `bookCover`, `kobo/`, `useWidth`, `usePhone`, `FilterBar`, `Found`, `useFullscreenOnTap`, `appMarks`, `appFlake`, `ice.css`, `CrashScreen`,
 `Medallion`. Several apps deliberately
 keep their own version of one of these, so read
 [`src/shared/CLAUDE.md`](src/shared/CLAUDE.md) before promoting, re-exporting or
@@ -90,6 +90,7 @@ reconciling anything. Rules that apply from any app:
 - **Settings come in one order**: the app's own options → Reminders → Notion → Claude → Backup →
   anything that erases, which `<SettingsLayout>` keeps. With `connected`, Notion leads until it is.
 - **A line that says what just happened** (saved, deleted, Undo) takes its timing from `notice.ts`; the app draws it.
+- **Search and filters over a list are `<FilterBar>`** (`Found` highlights what a search found): search, one row of choices at most, the rest behind *Filters*.
 - **An app with a guide opens it from its own screen**: an open-book icon (`<GuideLink>`) or a menu
   line, never a row at the end of Settings. The registry's `joins.guide` says where each one is.
 - **Restyling an app?** Read "What the redesigns taught" in [`src/ds/README.md`](src/ds/README.md) first: reading and
