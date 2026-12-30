@@ -12,8 +12,10 @@ import type { FromFile } from './epub'
 import { chapterName, fileIn, isComic, pathOf, type FromCalibre, type KoboBook, type KoboLibrary, type KoboNote } from './kobo'
 import { plural } from '../../shared/words'
 import { enrich, matcher, type CalibreBook } from './calibre'
-import { nameKey, nobody } from './names'
+import { facing, nameKey, nobody } from './names'
+import { leftAlone } from './insights'
 import { sinceOf } from './recap'
+import { beganOn, statusOf } from './shelf'
 import { sameWork } from './openLibrary'
 import { settle } from './wants'
 
@@ -106,22 +108,24 @@ export function mergeReading(lib: Library, found: Found, now: Date): { library: 
     const secs = moreSecs(k, was)
     let b: Book = {
       ...(was ?? { id: `b${hash(k.id)}${(k.id.length % 36).toString(36)}`, mine: {}, tags: [], hasCover: false, shelves: [] }),
-      kobo: k.id, uuid: c?.uuid ?? was?.uuid, title: k.title, author: k.author || c?.author || '', series: k.series ?? c?.series ?? was?.series, seriesNo: k.seriesNo ?? (k.series ? undefined : c?.seriesNo) ?? was?.seriesNo,
+      kobo: k.id, uuid: c?.uuid ?? was?.uuid, title: k.title, author: facing(k.author || c?.author || ''), series: k.series ?? c?.series ?? was?.series, seriesNo: k.seriesNo ?? (k.series ? undefined : c?.seriesNo) ?? was?.seriesNo,
       publisher: k.publisher ?? c?.publisher, language: k.language ?? c?.language ?? was?.language, isbn: k.isbn ?? c?.isbn ?? was?.isbn, about: k.about ?? c?.about,
       format: k.format, status: wasRead ? 'finished' : k.status, percent: wasRead ? 100 : k.percent, chapter: (k.status === 'reading' && named) || undefined, chapters,
       secsRead: (was?.secsRead ?? 0) + secs, secsKobo: k.secsRead,
-      added: was?.added ?? k.added ?? day, started: was?.started ?? k.started ?? (k.status === 'unread' ? undefined : first ? k.lastRead : day),
+      added: was?.added ?? k.added ?? day, started: beganOn(was?.started ?? (!was || was.status === 'unread' ? k.started : undefined), k.lastRead ?? was?.lastRead, (was?.secsRead ?? 0) + secs),
       finished: k.finished ?? was?.finished, lastRead: [k.lastRead, was?.lastRead].filter(Boolean).sort().at(-1), lastAt: k.status === 'reading' ? [k.lastAt, was?.lastAt].filter(Boolean).sort().at(-1) : undefined, tags: c?.tags.length ? c.tags : was?.tags ?? [], editionYear: c?.year ?? was?.editionYear, shelves: k.shelves, gone: null, said: undefined, dropped: undefined,
     }
     const own = inLibrary?.(b)
     if (own) b = enrich(b, own)
     // Opened again after you gave it up: you haven't, then.
     if (was && b.mine.status === 'dropped' && (k.percent > was.percent || secs > 300)) b.mine = { ...b.mine, status: undefined }
+    // On your pile until you read it.
+    if (b.mine.next && (statusOf(b) === 'finished' || (statusOf(b) === 'reading' && !leftAlone(b, day)))) b.mine = clean({ ...b.mine, next: undefined })
     idOf.set(k.id, b.id)
 
     const say = (what: News['what'], said = '', n?: number) => {
       const read = what === 'moved' || what === 'finished' || what === 'started' || what === 'again'
-      news.push({ what, book: b.id, title: b.title, author: b.author, said, ...(secs >= 60 && was && read ? { secs } : {}), ...(read ? { from: what === 'moved' || what === 'finished' ? was?.percent ?? 0 : 0, to: b.percent, ...(b.chapter ? { in: b.chapter } : {}) } : {}), ...(n ? { n } : {}) })
+      news.push({ what, book: b.id, title: b.title, author: b.author, said, ...(secs >= 60 && read ? { secs } : {}), ...(read ? { from: what === 'moved' || what === 'finished' ? was?.percent ?? 0 : 0, to: b.percent, ...(b.chapter ? { in: b.chapter } : {}) } : {}), ...(n ? { n } : {}) })
     }
     const at = b.chapter ? `${b.chapter}, ${b.percent}%` : `${b.percent}%`
     if (!was) { if (!first) { say('added'); if (b.status === 'finished') say('finished'); else if (b.status === 'reading') say('started', `Now at ${at}`) } } else {

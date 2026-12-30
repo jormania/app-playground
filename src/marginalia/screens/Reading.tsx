@@ -81,7 +81,7 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
         {(news || lib.past.length > 0) && (
           <Section title="What’s new" icon={Sparkles}>
             {news ? <>
-              <p className={styles.lead}>{news.quiet && `Nothing new when the Kobo was read ${dayWords(dayOf(new Date(news.quiet)), today)}. This is from the time before. `}{spanWords(news.recap, today, !!news.quiet)}</p>
+              <p className={styles.lead}>{news.quiet && `Nothing new when the Kobo was read ${onDay(dayWords(dayOf(new Date(news.quiet)), today))}. This is from the time before. `}{spanWords(news.recap, today, !!news.quiet)}</p>
               <WhatsNew of={news.recap} open={open} first={phone ? 4 : 5} />
               {lib.past.length > 1 && <p className={styles.after}><a className={styles.go} href="#/history">Earlier updates <ArrowRight size={16} aria-hidden /></a></p>}
             </> : <p className={styles.quiet}>From the next time the Kobo is read, you’ll see here what you’ve read, finished and marked since.</p>}
@@ -104,6 +104,8 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
     </>
   )
 }
+/** "on 18 December", but "yesterday" and "3 days ago". */
+const onDay = (d: string) => (/^\d+ [A-Z]/.test(d) ? `on ${d}` : d)
 /** How many stand in a line, so that several lines are as good as even: five are three and two, never four and one. */
 const inOneLine = (all: number, most: number) => Math.ceil(all / Math.ceil(all / most))
 /** Every book you are in the middle of, one press from the other. */

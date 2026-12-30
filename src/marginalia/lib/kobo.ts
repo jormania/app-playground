@@ -68,10 +68,12 @@ export const chapterName = (t: string, book = ''): string => {
 
 /** Tags and entities out of a blurb. No markup in it is ever drawn. */
 export function plainText(html: string): string {
-  const named: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: '’', nbsp: ' ', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', mdash: '—', ndash: '–', hellip: '…' }
+  const named: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: '’', nbsp: ' ', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', mdash: '—', ndash: '–', hellip: '…', bull: '•', middot: '·', laquo: '«', raquo: '»', sbquo: '‚', bdquo: '„', copy: '©', reg: '®', trade: '™', deg: '°', euro: '€', pound: '£', szlig: 'ß', aelig: 'æ', oelig: 'œ', oslash: 'ø', iexcl: '¡', iquest: '¿', shy: '' }
+  // "&eacute;" is an e with an acute on it, and so for the others.
+  const accents: Record<string, string> = { acute: '\u0301', grave: '\u0300', circ: '\u0302', uml: '\u0308', tilde: '\u0303', cedil: '\u0327', ring: '\u030a', caron: '\u030c' }
   return html.replace(/<(br|\/p|\/div|\/h\d|\/li)[^>]*>/gi, '\n').replace(/<[^>]*>/g, '')
     .replace(/&#x([0-9a-f]+);/gi, (m, h) => { const c = parseInt(h, 16); return c > 0 && c < 0x110000 ? String.fromCodePoint(c) : m }).replace(/&#(\d+);/g, (m, d) => (Number(d) > 0 && Number(d) < 0x110000 ? String.fromCodePoint(Number(d)) : m))
-    .replace(/&(\w+);/g, (m, n) => named[n.toLowerCase()] ?? m).replace(/[ \t\u00a0]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim()
+    .replace(/&([a-z])(acute|grave|circ|uml|tilde|cedil|ring|caron);/gi, (_, l, a) => (l + accents[a.toLowerCase()]).normalize('NFC')).replace(/&(\w+);/g, (m, n) => named[n.toLowerCase()] ?? m).replace(/[ \t\u00a0]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim()
 }
 
 export async function readKobo(bytes: Uint8Array, wal?: Uint8Array | null): Promise<KoboLibrary> {

@@ -42,10 +42,10 @@ To be looked at on the owner's Kobo the first time, and struck off here:
 - [ ] The model is named right (`.kobo/version`; Libra 2 is id 388, Libra Colour 390).
 - [ ] The number of books is that on the Kobo, with no previews or articles among them.
 - [ ] A few percentages and chapters are those on its screen.
-- [ ] *Time read* is plausible: `TimeSpentReading` is taken for seconds.
+- [x] *Time read* is plausible, taken for seconds (30 December 2026: a novel of 350 pages is 5 to 20 hours).
 - [ ] A book sent again under the same name, and under another: what the Kobo then says of its hours, status and notes.
 - [ ] Dates near midnight: does the Kobo write a zone (`Z`) with its times, and are they in UTC?
-- [ ] Finished dates are there (`LastTimeFinishedReading`), and those read long ago aren't all one day.
+- [x] Finished dates are there. Those read long ago do share a day (30 December 2026): see *What the real Kobo taught*.
 - [ ] Covers come up for PDFs too: they are found by a hash of the image's id (`coverPaths`).
 - [ ] Manga is sorted as such, from CBZ and from EPUBs made of pictures.
 - [x] Open Library answers from the live site, ratings too (29 December 2026). It files a work under its first title and in its own script, so
@@ -140,6 +140,19 @@ The owner, 2026-12-30: "less robotic, more human like, friendly, with good infor
 
 `words.test.ts` holds 3, 4 and 7 in every text on the screens and in the guide. The rest takes reading it aloud.
 
+## What the real Kobo taught (2026-12-30)
+
+Seen in the owner's own library, which the invented one had not shown:
+
+- `LastTimeStartedReading` is the last time a book was opened, so *Started* was the day it was finished. `beganOn` (`lib/shelf.ts`) drops a day that can't have held the
+  hours read. Where the beginning isn't known, `latelyOf` assumes an hour a day.
+- Books ticked off as finished in one go have that day as their finish date and no time read. `tickedOff` keeps them out of the months, the years and the comparison
+  with last year. They still count as read, and *No date* in Insights holds them.
+- Open Library gives 1900 or 1901 to books whose year it doesn't know. It is believed only of an author who wrote then.
+- A novel can be filed under *Drama*, *Diaries* or *Psychology*. One such word doesn't outweigh "fiction" (`kindFrom`, `kindOf`).
+- A comic's file holds few words, which says nothing of its length (`wordsOf`).
+- Calibre writes some authors as "Ito, Junji". `facing` (`lib/names.ts`) turns the name round, or the same person is two authors.
+
 ## Insights
 
 `lib/insights.ts` works all of it out of the library itself, so it is right after one reading and on a phone. In this order: *at a glance* (`atAGlance`),
@@ -175,6 +188,7 @@ period are counted aloud (`unknownOf`) with a way to them, because on the owner'
 One menu (*I'd like …*) and *Filters*; three books side by side, each with two reasons. It was nine moods with a line under each and three more menus,
 which the owner found "complicated in an unnecessary way". Each unread book is weighed against the mood, the time, and what finished, loved and
 abandoned books say of authors and genres. Every point has a reason that can be said in words. Later volumes of a series wait for the earlier ones.
+A book stays on the pile until you read it: a reading of the Kobo that finds it opened takes it off. One you left for two months can go on it too (`onPile`, `leftAlone`).
 The three stay while one is added to the pile; a new choice or *Show three others* changes them. 
 
 *More by authors you enjoyed* (`lib/authors.ts`, `components/ByAuthors.tsx`): the authors of what you loved, liked or finished, and what else they wrote. It asks Open Library only when

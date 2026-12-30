@@ -57,7 +57,7 @@ const REPORTED = new Set<Genre>(['Philosophy', 'Psychology', 'History', 'Politic
 const words = (tags: string[]) => tags.flatMap((t) => t.split(/\s*(?:--|[/;|]|, (?=fiction|general|history))\s*/i)).map((t) => foldText(t).replace(/_/g, ' ').trim()).filter((t) => t && t.length < 90)
 
 export interface Kind { type: Type | null; genres: Genre[] }
-export function kindFrom(tags: string[], format: string): Kind {
+export function kindFrom(tags: string[], format: string): Kind & { /** The type only follows from the genres: no word says it. */ guessed: boolean } {
   const ws = words(tags)
   const hit = (r: RegExp) => ws.filter((w) => r.test(w)).length
   const isStory = ws.some((w) => /\bfiction\b|\bnovel(la)?s?\b|\b(detective|mystery|sea|ghost|love|adventure|spy|war|horror|western) stories\b|\broman(e)?\b|\bfictiune\b/.test(w) && !/non-?fiction|nonfictiune|science/.test(w))
@@ -65,6 +65,9 @@ export function kindFrom(tags: string[], format: string): Kind {
   // "Science fiction" isn't science, and "historical fiction" isn't history.
   if (!ws.some((w) => /\bscience\b|stiinta/.test(w.replace(/science[- ]fiction/g, '')) || /physics|fizica|mathemat|matemat|astronom|cosmolog|biolog|chemistr|evolution|genetic/.test(w))) genres = genres.filter((g) => g !== 'Science')
   let type = format === 'Comic' ? 'Manga & comics' as const : TYPE_RULES.find(([t, r]) => (t === 'Fiction' ? isStory : hit(r)))?.[0] ?? null
+  // One word among many files a novel under drama or diaries. A play or a memoir says so more than once, or says no story.
+  if ((type === 'Drama' || type === 'Memoir & letters') && isStory && hit(TYPE_RULES.find(([t]) => t === type)![1]) < 2) type = 'Fiction'
+  const guessed = !type
   if (!type) type = genres.some((g) => TOLD.has(g)) ? 'Fiction' : genres.some((g) => REPORTED.has(g)) ? 'Non-fiction' : null
   if (type === 'Fiction' || type === 'Short stories') {
     // What a story is set in or about isn't its genre.
@@ -72,7 +75,7 @@ export function kindFrom(tags: string[], format: string): Kind {
     genres = own.length ? own : ['Literary']
   }
   if (genres.length > 1) genres = genres.filter((g) => g !== 'Literary')
-  return { type, genres: genres.slice(0, 3) }
+  return { type, genres: genres.slice(0, 3), guessed }
 }
 
 /** Everything a book is filed under, the nearest to you first. */
@@ -81,8 +84,15 @@ export function kindOf(b: Pick<Book, 'tags' | 'asked' | 'format' | 'mine' | 'sai
   if (b.said) return { type: b.mine.type ?? b.said.type ?? null, genres: b.mine.genres ?? b.said.genres ?? [], mine }
   const own = kindFrom(b.tags, b.format)
   const asked = kindFrom(b.asked?.subjects ?? [], b.format)
-  const genres = b.mine.genres ?? (own.genres.length && !(own.genres.length === 1 && own.genres[0] === 'Literary' && asked.genres.length) ? own.genres : asked.genres)
-  return { type: b.mine.type ?? own.type ?? asked.type ?? null, genres: [...genres].sort((x, y) => GENRES.indexOf(x) - GENRES.indexOf(y)), mine }
+  // Filed under what it is about, a novel looks like a study, until somebody says that it is one.
+  const novel = own.guessed && own.type === 'Non-fiction' && !asked.guessed && (asked.type === 'Fiction' || asked.type === 'Short stories')
+  const type = b.mine.type ?? (novel ? asked.type : own.type) ?? asked.type ?? null
+  // One may say it is a novel and the other what it is about: that isn't its genre either.
+  const story = type === 'Fiction' || type === 'Short stories'
+  const [mineOwn, theirs] = [own.genres, asked.genres].map((gs) => (story ? gs.filter((g) => !REPORTED.has(g)) : gs))
+  const found = mineOwn.length && !(mineOwn.length === 1 && mineOwn[0] === 'Literary' && theirs.length) ? mineOwn : theirs
+  const genres = b.mine.genres ?? (story && !found.length ? ['Literary' as const] : found)
+  return { type, genres: [...genres].sort((x, y) => GENRES.indexOf(x) - GENRES.indexOf(y)), mine }
 }
 
 /**
@@ -94,7 +104,8 @@ export function whenOf(b: Pick<Book, 'author' | 'asked' | 'editionYear' | 'mine'
   if (b.mine.year !== undefined) return { period: periodOf(b.mine.year), year: b.mine.year, how: 'you' }
   if (b.said) return b.said.period ? { period: b.said.period, ...(b.said.year !== undefined ? { year: b.said.year } : {}), how: 'catalogue' } : null
   const life = authorTimes(b.author)
-  const asked = b.asked?.year
+  // 1900 and 1901 are what Open Library has for many books whose year it doesn't know. Of a known author they may be true.
+  const asked = !life && (b.asked?.year === 1900 || b.asked?.year === 1901) ? undefined : b.asked?.year
   if (life) {
     const inLife = (y: number | undefined) => (y !== undefined && y >= life[0] - 2 && y <= life[1] + 4 ? y : undefined)
     const year = inLife(asked) ?? inLife(b.editionYear)

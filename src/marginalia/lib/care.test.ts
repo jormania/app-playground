@@ -9,8 +9,9 @@ describe('what needs a look', () => {
   it('finds nothing in a book that has everything', () => expect(look(b({ title: 'Walden', series: 'S', seriesNo: 0 }))).toEqual({}))
   it('says what is wrong with each', () => {
     expect(look(b({ title: 'Shut', unread: true, hasCover: false }), b({ title: 'Bare', hasCover: false }), b({ title: 'my_scan' }), b({ title: 'Whose', author: 'Unknown' }), b({ title: 'Loose', tags: [] })))
-      .toEqual({ file: ['EPUB'], cover: ['Bare'], title: ['my_scan'], author: ['Whose'], sort: ['Loose'] })
+      .toEqual({ file: ['EPUB'], cover: ['Bare'], title: ['my_scan'], author: ['No author yet'], sort: ['Loose'] })
   })
+  it('sees a title standing where the author should be', () => expect(look(b({ title: 'Ann Lee', author: 'Collected Stories, 1933-1969 (1970)' })).author).toEqual(['It says “Collected Stories, 1933-1969 (1970)”']))
   it('doesn’t miss a cover in a book it hasn’t opened yet', () => expect(look(b({ title: 'New', hasCover: false, bytes: undefined }))).toEqual({}))
   it('finds a gap and a clash in a series, but calls the same book twice only that', () => {
     const f = look(b({ title: 'A', series: 'S', seriesNo: 1 }), b({ title: 'B', series: 'S', seriesNo: 1 }), b({ title: 'C', series: 'S' }), b({ id: 'd1', title: 'D', series: 'S', seriesNo: 4 }), b({ id: 'd2', title: 'D', series: 'S', seriesNo: 4 }))

@@ -5,7 +5,8 @@ import { inCalibre } from './calibre'
 import { knowingOf, worthKnowing } from './choose'
 import { toSilva } from './copy'
 import { beginningIn, sentenceEnds } from './epub'
-import { atAGlance, doneBy, fullest, habitsOf, howYouRead, interestsOf, lasting, monthsOf, oneByOne, putDown, rateOf, standsOut, yearSoFar } from './insights'
+import { atAGlance, doneBy, finishedOf, fullest, habitsOf, howYouRead, interestsOf, lasting, latelyOf, monthsOf, oneByOne, putDown, rateOf, standsOut, yearSoFar } from './insights'
+import { beganOn, tickedOff } from './shelf'
 import { haveIt, settle, sharedWant } from './wants'
 
 const today = '2026-12-29'
@@ -47,6 +48,27 @@ describe('how fast you go', () => {
     // One whose length isn't known has no day, and nothing is said of all of them.
     const odd = oneByOne([b({ status: 'reading' }), two], 200, 3600, today)
     expect([odd.days.size, odd.whole]).toEqual([1, undefined])
+  })
+})
+describe('what the Kobo’s days don’t say', () => {
+  const off = (day: string, p: Partial<Book> = {}) => done(day, { secsRead: 0, ...p })
+  it('doesn’t count books ticked off together as read that month', () => {
+    const l = lib(off('2026-03-04'), off('2026-03-04'), done('2026-03-04', { secsRead: 40_000 }), off('2026-05-03'))
+    expect(tickedOff(l.books).size).toBe(2)
+    expect(yearSoFar(l, today).n).toBe(2)
+    expect(monthsOf(l, today).map((m) => m.books.length).filter(Boolean)).toEqual([1, 1])
+    expect(finishedOf(l)).toHaveLength(4)
+    // A Kobo that keeps no time can't tell.
+    expect(tickedOff([off('2026-03-04'), off('2026-03-04')]).size).toBe(0)
+  })
+  it('knows that nobody reads sixteen hours in a day', () => {
+    expect(beganOn('2026-12-30', '2026-12-30', 57_000)).toBeUndefined()
+    expect(beganOn('2026-12-30', '2026-12-30', 4_500)).toBe('2026-12-30')
+    expect(beganOn('2026-12-10', '2026-12-30', 57_000)).toBe('2026-12-10')
+  })
+  it('still counts the hours where it doesn’t know when you began', () => {
+    const r = latelyOf(lib(done('2026-12-01', { secsRead: 60 * 3600 })), today)!
+    expect(Math.round((r.rate * r.over) / 3600)).toBe(60)
   })
 })
 describe('what interests you', () => {
@@ -154,7 +176,7 @@ describe('books to find', () => {
 describe('ways out to other apps', () => {
   it('opens Calibre at the book, only with a library to name', () => {
     expect(inCalibre('', b({}))).toBeNull()
-    expect(decodeURIComponent(inCalibre('D:\\Books\\Calibre Library', b({ title: 'Walden: Or', author: 'Henry David Thoreau, X' }))!)).toBe('calibre://search/Calibre_Library?q=title:"Walden" author:"Henry David Thoreau"')
+    expect(decodeURIComponent(inCalibre('D:\\Books\\Calibre Library', b({ title: 'Walden: Or', author: 'Henry David Thoreau, X' }))!)).toBe('calibre://search/Calibre_Library?q=title:"Walden" author:"Thoreau"')
   })
   it('hands Silva the passage and its source, unless it is too long for an address', () => {
     const note = { id: 'n', book: 'b', text: 'A & B', said: '', on: today }

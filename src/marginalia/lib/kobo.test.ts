@@ -61,6 +61,7 @@ describe('around the database', () => {
   })
   it('takes the markup out of a blurb', () => {
     expect(plainText('<div><p>One &#8212; two</p><p>it&rsquo;s <b>three</b></p></div>')).toBe('One — two\nit’s three')
+    expect(plainText('Bren&eacute; Brown &bull; &Icirc;n ro&scedil;u &laquo;Fran&ccedil;oise&raquo; &nosuch;')).toBe('Brené Brown • În roşu «Françoise» &nosuch;')
   })
   it('looks for a cover in two numbered folders', () => {
     for (const p of coverPaths('file____mnt_onboard_x_y_epub')) expect(p).toMatch(/^\.kobo-images\/\d{1,3}\/\d{1,3}\/file____mnt_onboard_x_y_epub - .+\.parsed$/)

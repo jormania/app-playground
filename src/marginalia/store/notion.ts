@@ -8,6 +8,7 @@
  */
 import { hash } from '../../shared/notionFiles'
 import { describe, discard, findTables, itsOwnFault, late, linkTo, rows, setUpTables, trashRow, writeRow, type Page, type Refused, type TableLink } from '../../shared/notionTables'
+import { beganOn } from '../lib/shelf'
 import type { Book, Library, Mine, Note, Want } from '../domain'
 import { clean, KEEP } from '../lib/merge'
 import { nameKey, nobody } from '../lib/names'
@@ -111,7 +112,7 @@ const keepPast = (b: Book, r: Book): Book => ({
   ...b, ...((r.status === 'finished' || r.finished) && b.status === 'unread' ? { status: 'finished' as const, percent: 100 } : {}), finished: b.finished ?? r.finished,
   // Notion has whole minutes, so a little more there is only the rounding. Where it truly has more, another computer counted, and what the Kobo's own clock said then isn't known here.
   ...(r.secsRead > b.secsRead + 60 ? { secsRead: r.secsRead, secsKobo: undefined } : {}),
-  added: earliest(b.added, r.added) ?? b.added, started: earliest(b.started, r.started), lastRead: [b.lastRead, r.lastRead].filter(Boolean).sort().at(-1),
+  added: earliest(b.added, r.added) ?? b.added, started: beganOn(earliest(b.started, r.started), [b.lastRead, r.lastRead].filter(Boolean).sort().at(-1), Math.max(b.secsRead, r.secsRead)), lastRead: [b.lastRead, r.lastRead].filter(Boolean).sort().at(-1),
   ...(b.status === 'reading' ? { lastAt: [b.lastAt, r.lastAt].filter(Boolean).sort().at(-1) } : {}),
 })
 /**

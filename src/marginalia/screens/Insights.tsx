@@ -10,8 +10,8 @@ import { ForeEdge } from '../components/ForeEdge'
 import { LookUp } from '../components/LookUp'
 import { dress } from '../components/Shelf'
 import type { Book } from '../domain'
-import { atAGlance, finishedOf, fullest, genreName, howYouRead, interestsOf, lasting, monthsOf, oneByOne, putDown, rateOf, standsOut, unknownOf, type By } from '../lib/insights'
-import { lastTouched, paceOf, pagesOf, roundTime, secsFor, statusOf, type Filter } from '../lib/shelf'
+import { atAGlance, finishedOf, fullest, genreName, howYouRead, interestsOf, lasting, leftAlone, monthsOf, oneByOne, rateOf, standsOut, unknownOf, type By } from '../lib/insights'
+import { lastTouched, paceOf, pagesOf, roundTime, secsFor, tickedOff, underWay, type Filter } from '../lib/shelf'
 import { BookRow } from '../components/BookRow'
 import { BookLines } from '../components/Twisty'
 import styles from '../styles'
@@ -51,19 +51,22 @@ function Finished({ open }: { open: (id: string) => void }) {
   const [month, setMonth] = useState<string | null>(null)
   const lately = useMemo(() => monthsOf(lib, today), [lib, today])
   const all = useMemo(() => finishedOf(lib).sort((a, b) => (b.finished ?? '').localeCompare(a.finished ?? '')), [lib])
+  // Ticked off by hand, several at once: that day isn't when you read them.
+  const off = useMemo(() => tickedOff(lib.books), [lib])
+  const yearOf = (b: Book) => (off.has(b.id) ? '' : b.finished?.slice(0, 4) ?? '')
   if (!all.length) return null
-  const years = [...(lately.some((m) => m.books.length) ? [LATELY] : []), ...[...new Set(all.map((b) => b.finished?.slice(0, 4) ?? ''))].sort((a, b) => b.localeCompare(a))]
+  const years = [...(lately.some((m) => m.books.length) ? [LATELY] : []), ...[...new Set(all.map(yearOf))].sort((a, b) => b.localeCompare(a))]
   const year = chosen !== null && years.includes(chosen) ? chosen : years[0]
   const months = year === LATELY ? lately : year ? monthsOf(lib, `${year}-12-31`) : []
   const at = months.find((m) => m.key === month && m.books.length)
-  const books = year ? [...months].reverse().flatMap((m) => [...m.books].reverse()) : all.filter((b) => !b.finished)
+  const books = year ? [...months].reverse().flatMap((m) => [...m.books].reverse()) : all.filter((b) => !yearOf(b))
   const most = Math.max(1, ...months.map((m) => m.books.reduce((n, b) => n + thick(b) + 1, 0)))
   const k = Math.min(MOST, TALLEST / most)
   const when = year === LATELY ? 'in the last twelve months' : `in ${year}`
   return (
     <Section title="Books you’ve finished" icon={BookCheck}>
       {years.length > 1 && <p className={styles.by} role="group" aria-label="When you finished them">{years.map((y) => <button key={y} type="button" aria-pressed={y === year} onClick={() => { setChosen(y); setMonth(null) }}>{y === LATELY ? 'Last 12 months' : y || 'No date'}</button>)}</p>}
-      <p className={styles.lead} aria-live="polite">{year ? `You finished ${plural(books.length, 'book')} ${when}. ${fullest(months) ?? ''}` : `The Kobo doesn’t say when you finished ${books.length === 1 ? 'this one' : `these ${books.length}`}.`}</p>
+      <p className={styles.lead} aria-live="polite">{year ? `You finished ${plural(books.length, 'book')} ${when}. ${fullest(months) ?? ''}` : `The Kobo doesn’t know when you read ${books.length === 1 ? 'this one' : `these ${books.length}`}.${off.size ? ` ${books.length === off.size ? 'They were' : `${off.size} of them were`} marked as finished several at a time, with no reading time.` : ''}`}</p>
       {months.length > 0 && <ol className={styles.piles} style={{ '--tallest': `${Math.ceil(most * k) + 26}px` } as React.CSSProperties}>
         {months.map((m) => (
           <li key={m.key}>
@@ -85,8 +88,8 @@ function Finished({ open }: { open: (id: string) => void }) {
 function UnderWay({ open }: Pick<Going, 'open'>) {
   const { lib, today } = useLibrary()
   const [rate, pace] = [rateOf(lib, today), paceOf(lib.books)]
-  const begun = lib.books.filter((b) => !b.gone && statusOf(b) === 'reading').sort((a, b) => lastTouched(b).localeCompare(lastTouched(a)))
-  const [now, down] = [begun.filter((b) => !putDown(b, today)), begun.filter((b) => putDown(b, today))]
+  const begun = underWay(lib.books)
+  const [now, down] = [begun.filter((b) => !leftAlone(b, today)), begun.filter((b) => leftAlone(b, today))]
   if (!begun.length) return null
   const { days, whole } = oneByOne(now, pace.wpm, rate, today)
   return (

@@ -61,7 +61,7 @@ function Author({ a, asked, open }: { a: Enjoyed; asked?: AskedOf; open: (id: st
     <Twisty head={<><span><strong>{a.name}</strong> <small>{a.why}</small></span>{there && <b>{there}</b>}</>}>
       {a.waiting.length > 0 && <Books title="On your Kobo, not started" of={a.waiting} open={open} />}
       {ideas && (ideas.length ? <><h4>To look for</h4><FirstFew of={ideas} first={6}>{(some) => <ul className={styles.ideas}>{some.map((i) => <OneIdea key={i.key || i.title} i={i} />)}</ul>}</FirstFew></> : <p>Open Library knows nothing else by them that you don’t have.</p>)}
-      <Books title="You’ve read" of={read} open={open} />
+      {read.length > 0 && <Books title="You’ve read" of={read} open={open} />}
     </Twisty>
   )
 }

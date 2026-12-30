@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { EMPTY, type Library } from '../domain'
+import { facing } from './names'
 import { koboDb, SIDE, TABLES, type Row } from './fixtures/koboDb'
 import { readKobo } from './kobo'
 import { applyFile, looksWrong, mergeReading, placeIn, type Found } from './merge'
@@ -44,6 +45,10 @@ describe('what happened since', () => {
     expect(said(r)).toEqual(['moved Walden: From Reading, 40%, to Spring, 83%'])
     expect(r.reading.news[0].secs).toBe(1800)
   })
+  it('counts the hours in a book that came and was begun since', async () => {
+    const r = await again(await first(), (t) => { t.content.push({ ContentID: `${SIDE}Lem/Solaris.epub`, ContentType: '6', Title: 'Solaris', Attribution: 'Stanisław Lem', ReadStatus: 1, ___PercentRead: 30, TimeSpentReading: 5400, IsDownloaded: 'true' }) })
+    expect(r.reading.news.find((n) => n.what === 'started')).toMatchObject({ title: 'Solaris', secs: 5400, to: 30 })
+  })
   it('tells what was finished, started, added, taken off and marked', async () => {
     const r = await again(await first(), (t) => {
       Object.assign(row(t, 'Walden'), { ReadStatus: 2, ___PercentRead: 100 })
@@ -55,6 +60,37 @@ describe('what happened since', () => {
     expect(said(r)).toEqual(['finished Walden', 'started Vol 01: Now at 12%', 'noted Walden: 1 new note', 'added Solaris', 'removed The Odyssey'])
     expect(r.library.books.find((b) => b.title === 'The Odyssey')).toMatchObject({ gone: '2026-12-22', status: 'finished' })
     expect(r.missing).toHaveLength(1)
+  })
+})
+describe('an author', () => {
+  it('is one person whichever way round the name is, and two people stay two', () => {
+    const f = (a: string) => facing(a)
+    expect(['Ito, Junji', 'Guin, Ursula K. le', 'Feynman, Richard Phillips', 'Nagoski, Emily,', 'Woolf, Virginia'].map(f)).toEqual(['Junji Ito', 'Ursula K. le Guin', 'Richard Phillips Feynman', 'Emily Nagoski', 'Virginia Woolf'])
+    for (const a of ['Homer, Emily Wilson', 'Plato, Aristotle', 'David Graeber, David Wengrow', 'Voltaire, John Butt', 'Junji Ito', '']) expect(f(a)).toBe(a)
+  })
+  it('keeps the book’s row, its notes and your words when the name is turned round', async () => {
+    const l = await first()
+    const old = { ...l, books: l.books.map((b) => (b.title === 'Walden' ? { ...b, author: 'Thoreau, Henry David', mine: { verdict: 'loved' as const } } : b)) }
+    const r = (await again(old, (t) => { row(t, 'Walden').Attribution = 'Thoreau, Henry David' })).library.books.filter((b) => b.title === 'Walden')
+    expect(r).toHaveLength(1)
+    expect(r[0]).toMatchObject({ author: 'Henry David Thoreau', mine: { verdict: 'loved' }, unsent: { facts: true } })
+  })
+})
+describe('your pile', () => {
+  const piled = async (title: string) => { const l = await first(); return { ...l, books: l.books.map((b) => (b.title === title ? { ...b, mine: { next: true as const } } : b)) } }
+  const isOn = (l: Library, title: string) => l.books.find((b) => b.title === title)!.mine.next
+  it('holds a book until you read it, and Notion hears of it', async () => {
+    const l = await piled('Vol 01')
+    expect(isOn((await again(l)).library, 'Vol 01')).toBe(true)
+    const r = (await again(l, (t) => Object.assign(row(t, 'Vol 01'), { ReadStatus: 1, ___PercentRead: 12, DateLastRead: '2026-12-21T20:00:00Z' }))).library
+    expect(isOn(r, 'Vol 01')).toBeUndefined()
+    expect(r.books.find((b) => b.title === 'Vol 01')!.unsent).toMatchObject({ mine: true })
+  })
+  it('keeps one you had left half read, until you open it again', async () => {
+    const [l, long] = [await piled('Walden'), (t: Record<string, Row[]>) => { row(t, 'Walden').DateLastRead = '2026-06-01T20:00:00Z' }]
+    const left = { ...l, books: l.books.map((b) => (b.title === 'Walden' ? { ...b, lastRead: '2026-06-01', lastAt: undefined } : b)) }
+    expect(isOn((await again(left, long)).library, 'Walden')).toBe(true)
+    expect(isOn((await again(left, (t) => { Object.assign(row(t, 'Walden'), { ___PercentRead: 60, DateLastRead: '2026-12-21T20:00:00Z' }) })).library, 'Walden')).toBeUndefined()
   })
 })
 describe('what a Kobo forgets', () => {

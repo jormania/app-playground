@@ -20,7 +20,7 @@ export function OpenBook({ book: b, notes, open, pace, by, alone }: { /** The on
         <p className={styles.by}><button type="button" onClick={() => open(b.id)}>{b.title}</button></p>
         <p className={styles.where}>{b.chapter ?? `${b.percent}% in`}</p>
         <Facts down of={[
-          [FileText, pages ? `Page ${Math.max(1, Math.round((pages * b.percent) / 100))} of ${pages}` : `${b.percent}% in`], left !== undefined && [Hourglass, `About ${hours(roundTime(left))} left${pace.yours ? ' at your pace' : ''}`],
+          !!pages && [FileText, `Page ${Math.max(1, Math.round((pages * b.percent) / 100))} of ${pages}`], left !== undefined && [Hourglass, `About ${hours(roundTime(left))} left${pace.yours ? ' at your pace' : ''}`],
           !!by && [CalendarCheck, `Done around ${by}${alone ? '' : ', if you read only this one'}`],
         ]} />
       </div>

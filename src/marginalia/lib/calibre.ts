@@ -118,5 +118,5 @@ export function inCalibre(library: string, b: Pick<Book, 'title' | 'author'>, re
   if (!name) return null
   if (record) return `calibre://show-book/${encodeURIComponent(name)}/${record.id}`
   const words = (s: string) => s.replace(/["\\]+/g, ' ').trim()
-  return `calibre://search/${encodeURIComponent(name)}?q=${encodeURIComponent(`title:"${words(bareTitle(b.title))}"${b.author ? ` author:"${words(b.author.split(', ')[0])}"` : ''}`)}`
+  return `calibre://search/${encodeURIComponent(name)}?q=${encodeURIComponent(`title:"${words(bareTitle(b.title))}"${b.author ? ` author:"${words(b.author.split(', ')[0].split(' ').at(-1)!)}"` : ''}`)}`
 }

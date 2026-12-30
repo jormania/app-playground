@@ -17,7 +17,7 @@ const LONG_AGO: Steps = [100, 100, 100, 100]
 const NOT_YET: Steps = [0, 0, 0, 0]
 
 const ROWS: Row[] = [
-  { t: 'Moby-Dick', a: 'Herman Melville', tags: 'Fiction, Sea stories, Adventure, Classics', k: 209, at: [31, 44, 52, 58], in: 210, year: 1851, mine: { next: true }, about: 'A schoolmaster with nothing particular to interest him on shore signs on to a whaler whose captain is after one whale only.',
+  { t: 'Moby-Dick', a: 'Herman Melville', tags: 'Fiction, Sea stories, Adventure, Classics', k: 209, at: [31, 44, 52, 58], in: 210, year: 1851, about: 'A schoolmaster with nothing particular to interest him on shore signs on to a whaler whose captain is after one whale only.',
     ch: [[0.01, 'Loomings'], [0.03, 'The Spouter-Inn'], [0.09, 'Biographical'], [0.2, 'The Mast-Head'], [0.23, 'The Quarter-Deck'], [0.31, 'The Whiteness of the Whale'], [0.42, 'Moby Dick'], [0.44, 'The Affidavit'], [0.52, 'Stubb’s Supper'], [0.58, 'The Prairie'], [0.72, 'The Try-Works'], [0.88, 'The Symphony'], [0.93, 'The Chase']] },
   { t: 'Walden', a: 'Henry David Thoreau', tags: 'Essays, Nature, Philosophy', k: 114, at: [62, 100, 100, 100], in: 320, year: 1854, mine: { verdict: 'loved', note: 'He walks to his mother’s for dinner and still gets the main thing right.' }, about: 'Two years, two months and two days in a cabin he built himself, a mile from any neighbour.',
     ch: [[0.01, 'Economy'], [0.25, 'Where I Lived, and What I Lived For'], [0.31, 'Reading'], [0.35, 'Sounds'], [0.41, 'Solitude'], [0.45, 'Visitors'], [0.51, 'The Bean-Field'], [0.55, 'The Village'], [0.57, 'The Ponds'], [0.69, 'Higher Laws'], [0.86, 'The Pond in Winter'], [0.91, 'Spring'], [0.96, 'Conclusion']] },

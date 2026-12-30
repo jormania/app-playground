@@ -1,6 +1,6 @@
 import { PageHead } from '../../collection/bits'
 import { useEffect, useRef, useState } from 'react'
-import { AlignLeft, BookCheck, Bookmark, BookmarkPlus, BookOpen, BookX, CalendarDays, Copy, LibraryBig, Lightbulb, PencilLine, Unplug } from 'lucide-react'
+import { Clock, AlignLeft, BookCheck, Bookmark, BookmarkPlus, BookOpen, BookX, CalendarDays, Copy, LibraryBig, Lightbulb, PencilLine, Unplug } from 'lucide-react'
 import { ChoiceChips, Field, Modal, ModalFooter, SelectField, SettingsToggle } from '../../ds'
 import { Dictated } from '../../shared/Dictated'
 import { copyRich } from '../../shared/share'
@@ -17,9 +17,9 @@ import { Passage } from '../components/Passage'
 import { GENRES, TYPES, type Book, type Genre, type Note, type Type } from '../domain'
 import { isSure, kindOf, whenOf, whenWords, yearWords } from '../lib/kinds'
 import { knowingOf, languageName, ratingWords, worthKnowing } from '../lib/choose'
-import { genreName } from '../lib/insights'
+import { genreName, leftAlone } from '../lib/insights'
 import { manyNotes } from '../lib/copy'
-import { inBookOrder, pagesOf, paceOf, roundTime, secsFor, statusOf, type Filter } from '../lib/shelf'
+import { inBookOrder, onPile, pagesOf, paceOf, roundTime, secsFor, statusOf, tickedOff, type Filter } from '../lib/shelf'
 import styles from '../styles'
 
 export function BookPage({ book: b, back, beside, step, open, browse }: { book: Book; back: () => void; beside: { at: number; of: number; before?: string; after?: string } | null; step: (id: string) => void; open: (id: string) => void; browse: (f: Partial<Filter>) => void }) {
@@ -29,6 +29,7 @@ export function BookPage({ book: b, back, beside, step, open, browse }: { book: 
   const lost = notes.filter((n) => n.gone && !b.gone)
   const [k, w, status, pages, pace] = [kindOf(b), whenOf(b), statusOf(b), pagesOf(b), paceOf(lib.books)]
   const secs = secsFor(b, pace.wpm, status === 'reading')
+  const ticked = tickedOff(lib.books).has(b.id)
   const know = status === 'finished' ? [] : worthKnowing(b, lib, knowingOf(lib, today))
   const more = lib.books.filter((x) => x.id !== b.id && !x.gone && (b.series ? x.series === b.series : b.author && x.author === b.author)).sort((x, y) => (x.seriesNo ?? 0) - (y.seriesNo ?? 0))
   const byAuthor = b.series ? lib.books.filter((x) => x.id !== b.id && !x.gone && b.author && x.author === b.author && x.series !== b.series) : []
@@ -45,7 +46,7 @@ export function BookPage({ book: b, back, beside, step, open, browse }: { book: 
   }, [beside, step, editing])
   const state: (Fact | false | undefined)[] = [
     status === 'reading' && [BookOpen, `${b.percent}% read`], status === 'reading' && !!b.chapter && [Bookmark, b.chapter], status === 'reading' && !!b.lastRead && [CalendarDays, `Last opened ${dayWords(b.lastRead, today)}`],
-    status === 'finished' && [BookCheck, b.finished ? `Finished ${dayWords(b.finished, today)}` : 'Finished'], status === 'dropped' && [BookX, `You gave up at ${b.percent}%`], status === 'unread' && [BookOpen, 'Not started'],
+    status === 'finished' && [BookCheck, b.finished && !ticked ? `Finished ${dayWords(b.finished, today)}` : 'Finished'], status === 'dropped' && [BookX, `You gave up at ${b.percent}%`], status === 'unread' && [BookOpen, 'Not started'], status === 'unread' && b.secsRead >= 1800 && [Clock, `${hours(b.secsRead)} spent in it before`],
     !!b.gone && [Unplug, `Left the Kobo ${dayWords(b.gone, today)}`],
   ]
   return (
@@ -66,14 +67,14 @@ export function BookPage({ book: b, back, beside, step, open, browse }: { book: 
           {(notes.length > 0 || status === 'reading' || !!b.chapters?.length) && <ForeEdge book={b} notes={notes} to={to} />}
           <div className={styles.bookSay}>
             {status !== 'unread' && <VerdictPicker book={b} />}
-            {status === 'unread' && !b.gone && <button type="button" className={styles.plain} aria-pressed={!!b.mine.next} onClick={() => say(b.id, { next: b.mine.next ? undefined : true })}><BookmarkPlus size={18} aria-hidden /> {b.mine.next ? 'On your pile' : 'Add to your pile'}</button>}
+            {!b.gone && (status === 'unread' || onPile(b) || leftAlone(b, today)) && <button type="button" className={styles.plain} aria-pressed={!!b.mine.next} onClick={() => say(b.id, { next: b.mine.next ? undefined : true })}><BookmarkPlus size={18} aria-hidden /> {b.mine.next ? 'On your pile' : 'Add to your pile'}</button>}
           </div>
           <Mine key={b.id} b={b} save={(note) => say(b.id, { note: note || undefined })} />
         </div>
       </article>
       {notes.length > 0 && (
         <Section title={plural(notes.length, 'note')} icon={PencilLine} side={<button type="button" className={styles.small} onClick={async () => { const { plain, html } = manyNotes(lib, notes); toast((await copyRich(plain, html)) ? `${plural(notes.length, 'note')} copied` : { message: 'Your browser didn’t allow copying.', tone: 'danger' }) }}><Copy size={15} aria-hidden /> {notes.length === 1 ? 'Copy it' : `Copy these ${notes.length}`}</button>}>
-          {lost.length > 0 && <p className={styles.notice}>{lost.length === notes.length ? 'These notes are' : `${plural(lost.length, 'note')} ${lost.length === 1 ? 'is' : 'are'}`} no longer on the Kobo. That can happen when you send a book to it again, so the app keeps them for you. <button type="button" className={styles.link} onClick={async () => { if (lost.length < 4 || await ask({ title: `Forget ${plural(lost.length, 'note')}?`, message: 'This is the only copy: they’re no longer on the Kobo.', yes: 'Forget them', danger: true })) forgetNotes(lost) }}>Forget {lost.length === 1 ? 'it' : 'them'}</button></p>}
+          {lost.length > 0 && <p className={styles.notice}>{lost.length === notes.length && lost.length > 1 ? 'These notes are' : `${plural(lost.length, 'note')} ${lost.length === 1 ? 'is' : 'are'}`} no longer on the Kobo. That can happen when you send a book to it again, so the app keeps them for you. <button type="button" className={styles.link} onClick={async () => { if (lost.length < 4 || await ask({ title: `Forget ${plural(lost.length, 'note')}?`, message: 'This is the only copy: they’re no longer on the Kobo.', yes: 'Forget them', danger: true })) forgetNotes(lost) }}>Forget {lost.length === 1 ? 'it' : 'them'}</button></p>}
           <div className={styles.passages}>{notes.map((n) => <Passage key={n.id} note={n} />)}</div>
         </Section>
       )}
@@ -88,7 +89,7 @@ export function BookPage({ book: b, back, beside, step, open, browse }: { book: 
         <dl className={styles.facts}>
           {([
             ['Length', [pages && plural(pages, 'page'), secs && status !== 'finished' && `about ${hours(roundTime(secs))}${status === 'reading' ? ' left' : ''}`].filter(Boolean).join(', ')],
-            ['Time spent', b.secsRead >= 60 ? hours(b.secsRead) : ''], ['Added', dayWords(b.added, today)], ['Started', b.started && dayWords(b.started, today)], ['Finished', b.finished && dayWords(b.finished, today)],
+            ['Time spent', b.secsRead >= 60 ? hours(b.secsRead) : ''], ['Added', dayWords(b.added, today)], ['Started', b.started && dayWords(b.started, today)], [ticked ? 'Marked finished' : 'Finished', b.finished && dayWords(b.finished, today)],
             ['Collections', b.shelves.join(', ')], ['Language', languageName(b.language)], ['Publisher', b.publisher], ['Format', b.format], ['Tags', b.tags.slice(0, 12).join(', ')],
             ['First published', b.asked?.year !== undefined ? yearWords(b.asked.year) : ''],
           ] as [string, string | undefined][]).filter(([, v]) => v).map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{v}</dd></div>)}

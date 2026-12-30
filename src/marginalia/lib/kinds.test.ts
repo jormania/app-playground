@@ -21,9 +21,16 @@ describe('sorting a book by what it is filed under', () => {
     ['Detective and mystery stories', 'Fiction: Crime & mystery'],
     ['Short stories; Ghost stories', 'Short stories: Horror & gothic'],
     ['Sea stories', 'Fiction: Adventure'],
+    ['Drama; Fiction; Humorous stories', 'Fiction: Humour'],
+    ['Drama; English drama; Tragedies; Fiction', 'Drama: '],
     ['', 'null: '],
     ['Kindle; to-read', 'null: '],
   ])('%s', (tags, want) => { expect(of(tags)).toBe(want) })
+  it('doesn’t take what a novel is about for its genre, whoever says which', () => {
+    const k = (tags: string[], subjects: string[]) => kindOf({ tags, asked: { on: '2026-01-01', subjects }, format: 'EPUB', mine: {} }).genres
+    expect(k(['Psychology', 'Politics'], ['Fiction', 'Irish fiction'])).toEqual(['Literary'])
+    expect(k(['Psychology'], ['Nonfiction'])).toEqual(['Psychology'])
+  })
   it('knows a comic by its file', () => { expect(of('', 'Comic')).toBe('Manga & comics: ') })
   it('lets your own word stand over all of it', () => {
     expect(kindOf({ tags: ['Fiction', 'Horror'], format: 'EPUB', mine: { type: 'Essays' } })).toMatchObject({ type: 'Essays', genres: ['Horror & gothic'], mine: { type: true, genres: false } })
@@ -41,6 +48,11 @@ describe('when a book was written', () => {
     // So a list says nothing, and a book's own page says it is this edition's.
     expect(whenWords(when('Somebody New', 2019))).toBe('')
     expect(when('Somebody New')).toBeNull()
+  })
+  it('doesn’t believe the year Open Library has for books it knows no year of', () => {
+    expect(when('Somebody New', 2003, 1900)).toEqual({ period: '2000 on', year: 2003, how: 'edition' })
+    expect(when('Somebody New', undefined, 1901)).toBeNull()
+    expect(when('Joseph Conrad', 1996, 1900)).toMatchObject({ year: 1900 })
   })
   it('takes your year', () => { expect(whenWords(when('Homer', 1996, 1488, -720))).toBe('720 BC') })
   it('doesn’t mix up people who share a name', () => {

@@ -16,7 +16,7 @@ import { knowingOf, sizeWords } from '../lib/choose'
 import { kindOf, periodFor, whenOf, whenWords } from '../lib/kinds'
 import { genreName } from '../lib/insights'
 import { deal, MOODS, NO_WISH, TIMES, untried, weighAll, type Mood, type Time, type Wish } from '../lib/next'
-import { statusOf } from '../lib/shelf'
+import { onPile, statusOf } from '../lib/shelf'
 import styles from '../styles'
 
 /**
@@ -43,7 +43,7 @@ export function Next({ open, given, taken }: { open: (id: string) => void; given
     setSeen(used); setRound(round + 1); keepFor('dealt', [...used]); keepFor('round', round + 1)
   }
   const looked = inside ? lib.books.find((b) => b.id === inside) : undefined
-  const pile = waiting.filter((b) => b.mine.next)
+  const pile = lib.books.filter(onPile)
   const [genres, periods] = [GENRES.filter((g) => waiting.some((b) => kindOf(b).genres.includes(g))), PERIODS.map((p) => p.name).filter((p) => waiting.some((b) => periodFor(b) === p))]
   const knowing = useMemo(() => knowingOf(lib, today), [lib, today])
   const fresh = useMemo(() => untried(lib), [lib])

@@ -8,7 +8,7 @@ import { lightBy, lightOf, useLights } from '../app/lights'
 import { keepFor, recall } from '../app/nav'
 import type { Book } from '../domain'
 import { barOf, inARow, JUMPS, lastOf, opensAt, type OnShelf } from '../lib/row'
-import { pagesOf, roundTime, secsFor, statusOf } from '../lib/shelf'
+import { pagesOf, roundTime, secsFor, statusOf, tickedOff } from '../lib/shelf'
 import { VERDICT_NAME } from '../store/schema'
 import { Cover } from './Cover'
 import { pick } from './jacket'
@@ -80,12 +80,12 @@ export function sizeOf(b: Book, tall: number): Size {
 }
 
 /** What the one in front is to you, in a line. */
-function standing(b: Book, of: OnShelf['of'], wpm: number, today: string) {
+function standing(b: Book, of: OnShelf['of'], wpm: number, today: string, ticked: boolean) {
   const [secs, pages] = [secsFor(b, wpm, true), pagesOf(b)]
   const long = secs ? `about ${hours(roundTime(secs))}` : pages ? `${pages} pages` : ''
   const cap = (s: string) => s && s[0].toUpperCase() + s.slice(1)
   if (of === 'reading') return [b.chapter ? `${b.chapter}, ${b.percent}% in` : `${b.percent}% in`, long && secs && `${cap(long)} left`]
-  if (of === 'finished') return [b.finished ? `Finished ${dayWords(b.finished, today)}` : 'Finished']
+  if (of === 'finished') return [b.finished && !ticked ? `Finished ${dayWords(b.finished, today)}` : 'Finished']
   if (of === 'dropped') return [b.percent ? `You gave up at ${b.percent}%` : 'You gave up on it']
   return [of === 'pile' ? 'On your pile' : 'Not started', cap(long)]
 }
@@ -99,6 +99,7 @@ export function Bookshelf({ books, marked, wpm, today, open, seen, show }: { /**
   const [box, width] = useWidth<HTMLDivElement>(360)
   const row = useMemo(() => inARow(books), [books])
   const ids = useMemo(() => row.map((x) => x.book.id), [row])
+  const off = useMemo(() => tickedOff(books), [books])
   // The one you opened last on the Kobo. Where you left the shelf holds only until that is another book.
   const latest = ids[opensAt(row)]
   const [left] = useState(() => { const was = recall('front') as { id?: string; latest?: string } | undefined; return was?.latest === latest ? ids.indexOf(was?.id ?? '') : -1 })
@@ -143,7 +144,7 @@ export function Bookshelf({ books, marked, wpm, today, open, seen, show }: { /**
   if (!now) return null
   const [from, until] = seenFrom(at)
   const b = now.book
-  const lines = standing(b, now.of, wpm, today).filter(Boolean)
+  const lines = standing(b, now.of, wpm, today, off.has(b.id)).filter(Boolean)
   const jumps = JUMPS.filter((j) => row.some((x) => x.of === j.of))
   return (
     <div className={styles.shelf} style={{ '--tall': `${tall}px` } as CSSProperties}>

@@ -33,6 +33,20 @@ describe('what to read next', () => {
     expect(picks.indexOf('The Sign of the Four')).toBeLessThan(picks.indexOf('The Adventures of Sherlock Holmes'))
     expect(weighAll(demo, NO_WISH, TODAY).find((p) => p.book.title === 'The Sign of the Four')!.why[0]).toBe('Next in Sherlock Holmes: you’ve finished A Study in Scarlet')
   })
+  it('goes on with a series while you read the one before it again', () => {
+    const one = b('One', { author: 'A', series: 'S', seriesNo: 1, status: 'reading', percent: 10, finished: '2025-01-01', lastRead: TODAY })
+    const why = (...books: Book[]) => weighAll(lib(...books), NO_WISH, TODAY).find((p) => p.book.title === 'Two')!
+    const two = b('Two', { author: 'A', series: 'S', seriesNo: 2 })
+    expect(why(one, two).why[0]).toBe('Next in S: you’ve finished One')
+    // A second copy of the first, never opened, changes nothing.
+    expect(why(b('One again', { series: 'S', seriesNo: 1 }), one, two).why[0]).toBe('Next in S: you’ve finished One')
+  })
+  it('suggests what you left only after the two months Insights speaks of', () => {
+    const left = (lastRead: string) => names(weighAll(lib(b('Left', { status: 'reading', percent: 30, lastRead })), NO_WISH, TODAY))
+    expect([left('2026-10-31'), left('2026-10-30')]).toEqual([[], ['Left']])
+    const l = lib(b('Left', { status: 'reading', percent: 30, lastRead: '2026-01-01', mine: { next: true } }), b('Read', { status: 'finished', mine: { next: true } }))
+    expect(find(l, { ...NO_FILTER, only: 'next' }).map((x) => x.title)).toEqual(['Left'])
+  })
   it('leans to an author you loved, and away from one you gave up on', () => {
     const l = lib(b('Good', { author: 'A', status: 'finished', mine: { verdict: 'loved' } }), b('Bad', { author: 'B', mine: { status: 'dropped' } }), b('More of B', { author: 'B' }), b('More of A', { author: 'A' }))
     const picks = weighAll(l, NO_WISH, TODAY)

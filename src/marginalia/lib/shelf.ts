@@ -8,11 +8,29 @@ import { nameKey } from './names'
 export const statusOf = (b: Book): Status => (b.mine.status === 'finished' ? 'finished' : b.mine.status === 'dropped' && b.status !== 'finished' ? 'dropped' : b.status)
 /** Read to the end at least once, also while you read it again. */
 export const everRead = (b: Book) => statusOf(b) === 'finished' || !!b.finished
+/**
+ * The Kobo's own "started" is the last time you sat down with a book, so it is mostly the day you finished it. A day that
+ * can't have held all that reading isn't when it began.
+ */
+export const beganOn = (started: string | undefined, lastRead: string | undefined, secs: number) => (started && (!lastRead || started < lastRead || (secs >= 60 && secs <= 3 * 3600)) ? started : undefined)
+/**
+ * Books somebody ticked off as finished, two or more on one day, and the Kobo never saw them read: that day says nothing
+ * about when they were. Only where the Kobo counts time at all.
+ */
+export function tickedOff(books: Book[]): Set<string> {
+  const by = new Map<string, Book[]>()
+  if (books.some((b) => b.secsRead >= 60)) for (const b of books) if (b.finished && b.secsRead < 60) by.set(b.finished, [...(by.get(b.finished) ?? []), b])
+  return new Set([...by.values()].filter((x) => x.length > 1).flat().map((b) => b.id))
+}
+/** Picked to read next: not started, or begun and left. Reading it takes it off (merge.ts). */
+export const onPile = (b: Book) => !b.gone && !!b.mine.next && (statusOf(b) === 'unread' || statusOf(b) === 'reading')
 export const STATUS_NAME: Record<Status, string> = { reading: 'Reading', unread: 'Not started', finished: 'Finished', dropped: 'Gave up' }
 
 /** A page of print holds about this many words. */
 const A_PAGE = 280
-export const pagesOf = (b: Book): number | undefined => b.pages ?? (b.words ? Math.max(1, Math.round(b.words / A_PAGE)) : b.asked?.pages)
+/** The words in it, unless it is a comic: what little text its file has says nothing of how long that is. */
+const wordsOf = (b: Book) => (b.words && b.words < 12_000 && kindOf(b).type === 'Manga & comics' ? undefined : b.words)
+export const pagesOf = (b: Book): number | undefined => b.pages ?? (wordsOf(b) ? Math.max(1, Math.round(b.words! / A_PAGE)) : b.asked?.pages)
 const AVERAGE = 230
 /** Your own pace, in words a minute, from the books the Kobo timed; an ordinary reader's until there are enough. */
 export function paceOf(books: Book[]): { wpm: number; yours: boolean } {
@@ -40,7 +58,8 @@ export function paceIn(b: Book, wpm: number): number {
 export function secsFor(b: Book, usual: number, left = false): number | undefined {
   const part = left ? 1 - b.percent / 100 : 1
   const wpm = left ? paceIn(b, usual) : usual
-  if (b.words) return (b.words * part * 60) / wpm
+  const words = wordsOf(b)
+  if (words) return (words * part * 60) / wpm
   // A page of comics takes about a quarter of a minute.
   if (b.pages) return b.pages * part * (kindOf(b).type === 'Manga & comics' ? 15 : (A_PAGE * 60) / wpm)
   return undefined
@@ -97,7 +116,7 @@ export function find(lib: Library, f: Filter): Book[] {
     if (marked && !marked.has(b.id)) return false
     if (twice && !twice.has(b.id)) return false
     if (f.only === 'loved' && b.mine.verdict !== 'loved') return false
-    if (f.only === 'next' && !b.mine.next) return false
+    if (f.only === 'next' && !onPile(b)) return false
     if (f.type || f.genre || f.only === 'unsorted') {
       const k = kindOf(b)
       if ((f.type && k.type !== f.type) || (f.genre && !k.genres.includes(f.genre)) || (f.only === 'unsorted' && k.type)) return false

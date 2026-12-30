@@ -4,7 +4,7 @@
  * gives has a reason that can be said in words, and the reasons are what is shown.
  */
 import type { Book, Genre, Library, Period, Type } from '../domain'
-import { habitsOf, lengthOf, says } from './insights'
+import { habitsOf, leftAlone, lengthOf, says } from './insights'
 import { isSure, kindOf, whenOf } from './kinds'
 import { nameKey } from './names'
 import { everRead, paceOf, secsFor, statusOf } from './shelf'
@@ -32,7 +32,7 @@ const fitsTime = (secs: number | undefined, t: Time) => t === 'any' || (secs !==
 /** How a finished (or abandoned) book speaks for others like it. */
 export const worth = (b: Book, marks: number) => {
   const v = b.mine.verdict
-  const base = statusOf(b) === 'dropped' ? -1.5 : v === 'loved' ? 2 : v === 'liked' ? 1 : v === 'so-so' ? -1 : statusOf(b) === 'finished' ? 0.4 : 0
+  const base = statusOf(b) === 'dropped' ? -1.5 : v === 'loved' ? 2 : v === 'liked' ? 1 : v === 'so-so' ? -1 : everRead(b) ? 0.4 : 0
   return base + (marks >= 8 ? 0.8 : marks >= 3 ? 0.4 : 0)
 }
 export interface Taste { authors: Map<string, { w: number; best: Book }>; genres: Map<Genre, { w: number; n: number }>; types: Map<Type, number> }
@@ -41,12 +41,12 @@ export function tasteOf(lib: Library): Taste {
   for (const n of lib.notes) marks.set(n.book, (marks.get(n.book) ?? 0) + 1)
   const t: Taste = { authors: new Map(), genres: new Map(), types: new Map() }
   for (const b of lib.books) {
-    const s = statusOf(b)
-    if (s !== 'finished' && s !== 'dropped') continue
+    // One you're reading again was still finished once.
+    if (!everRead(b) && statusOf(b) !== 'dropped') continue
     const w = worth(b, marks.get(b.id) ?? 0)
     const k = kindOf(b)
     if (b.author) { const a = t.authors.get(b.author); t.authors.set(b.author, { w: (a?.w ?? 0) + w, best: a && worth(a.best, marks.get(a.best.id) ?? 0) >= w ? a.best : b }) }
-    for (const g of k.genres) { const x = t.genres.get(g) ?? { w: 0, n: 0 }; t.genres.set(g, { w: x.w + w, n: x.n + (s === 'finished' ? 1 : 0) }) }
+    for (const g of k.genres) { const x = t.genres.get(g) ?? { w: 0, n: 0 }; t.genres.set(g, { w: x.w + w, n: x.n + (everRead(b) ? 1 : 0) }) }
     if (k.type) t.types.set(k.type, (t.types.get(k.type) ?? 0) + w)
   }
   return t
@@ -63,12 +63,12 @@ export function weighAll(lib: Library, wish: Wish, today: string): Pick[] {
   const mood = wish.mood ? (MOODS[wish.mood] as { name: string; types: Partial<Record<Type, number>>; genres: Partial<Record<Genre, number>>; long: number; periods?: Partial<Record<Period, number>> }) : null
   // A second copy of one you have read, or gave up on, is no news.
   const known = new Set(lib.books.filter((b) => b.author && (everRead(b) || statusOf(b) === 'dropped')).map(nameKey))
-  const inSeries = (b: Book, no: number) => lib.books.find((x) => x.series === b.series && x.seriesNo === no && x.id !== b.id)
+  const inSeries = (b: Book, no: number) => { const of = lib.books.filter((x) => x.series === b.series && x.seriesNo === no && x.id !== b.id); return of.find(everRead) ?? of[0] }
   return lib.books.flatMap((b): Pick[] => {
     if (b.gone) return []
     const s = statusOf(b)
     // One you put down months ago is a suggestion too.
-    const stale = s === 'reading' && !!b.lastRead && months(b.lastRead, today) >= 2
+    const stale = leftAlone(b, today)
     if ((s !== 'unread' && !stale) || (s === 'unread' && known.has(nameKey(b)))) return []
     const k = kindOf(b)
     const w = whenOf(b)
@@ -98,7 +98,7 @@ export function weighAll(lib: Library, wish: Wish, today: string): Pick[] {
     if (k.type) score += soft(taste.types.get(k.type) ?? 0, 0.8)
 
     if (b.series && b.seriesNo && b.seriesNo > 1) {
-      const read = before && statusOf(before) === 'finished'
+      const read = before && everRead(before)
       if (read) say(2.2, `Next in ${b.series}: you’ve finished ${before.title}`)
       else if (before) score -= 6
       else score -= 0.8

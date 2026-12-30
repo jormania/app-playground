@@ -6,7 +6,7 @@
 import { PERIODS, type Book, type Genre, type Library, type Period, type Type } from '../domain'
 import { list, plural } from '../../shared/words'
 import { kindOf, periodFor } from './kinds'
-import { everRead, pagesOf, paceOf, secsFor, statusOf } from './shelf'
+import { everRead, pagesOf, paceOf, secsFor, statusOf, tickedOff } from './shelf'
 
 const DAY = 86_400_000
 const ms = (day: string) => Date.parse(`${day}T12:00:00Z`)
@@ -15,11 +15,13 @@ const isDay = (d: string | undefined): d is string => !!d && !Number.isNaN(ms(d)
 
 /* ── what you read, and when ─────────────────────────────────────────────── */
 export const finishedOf = (lib: Library) => lib.books.filter(everRead)
+/** Those whose day of finishing is known, and not just the day somebody ticked them off. */
+const datedOf = (lib: Library) => { const off = tickedOff(lib.books); return finishedOf(lib).filter((b) => isDay(b.finished) && !off.has(b.id)) }
 export interface Month { key: string; books: Book[] }
 /** The last twelve months, the oldest first, each with what was finished in it. */
 export function monthsOf(lib: Library, today: string): Month[] {
   const [y, m] = [Number(today.slice(0, 4)), Number(today.slice(5, 7))]
-  const done = finishedOf(lib)
+  const done = datedOf(lib)
   return Array.from({ length: 12 }, (_, i) => {
     const n = y * 12 + (m - 1) - (11 - i)
     const key = `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, '0')}`
@@ -29,7 +31,7 @@ export function monthsOf(lib: Library, today: string): Month[] {
 /** Finished this year, and by the same day last year. `before` is null without a record of last year. */
 export function yearSoFar(lib: Library, today: string): { year: string; n: number; before: number | null } {
   const [year, last] = [today.slice(0, 4), String(Number(today.slice(0, 4)) - 1)]
-  const done = finishedOf(lib).map((b) => b.finished).filter(isDay)
+  const done = datedOf(lib).map((b) => b.finished!)
   const by = (y: string) => done.filter((d) => d.startsWith(y) && d.slice(5) <= today.slice(5)).length
   return { year, n: by(year), before: done.some((d) => d.slice(0, 4) <= last) ? by(last) : null }
 }
@@ -39,15 +41,15 @@ export function yearSoFar(lib: Library, today: string): { year: string; n: numbe
 const LATELY = 180
 /**
  * Seconds a day you have been reading lately, by the Kobo's clock. A book's time is spread over the days between its
- * first and its last, so it works from one reading and on a phone. Null while there is too little to go by. `over` is
+ * first and its last, so it works from one reading and on a phone. Where the first isn't known, an hour a day is assumed. Null while there is too little to go by. `over` is
  * how many days it looks back: fewer than LATELY while the record is younger than that.
  */
 export function latelyOf(lib: Library, today: string): { rate: number; over: number } | null {
   let [secs, first] = [0, 0]
   for (const b of lib.books) {
-    if (!b.secsRead || !isDay(b.lastRead) || !isDay(b.started)) continue
+    if (!b.secsRead || !isDay(b.lastRead)) continue
     const ago = days(b.lastRead, today)
-    const long = Math.max(1, days(b.started, b.lastRead) + 1)
+    const long = Math.max(1, isDay(b.started) ? days(b.started, b.lastRead) + 1 : Math.min(Math.ceil(b.secsRead / 3600), days(b.added, b.lastRead) + 1))
     const since = Math.min(LATELY, ago + long)
     if (ago < 0 || ago >= LATELY) continue
     secs += b.secsRead * Math.min(1, (since - ago) / long)
@@ -128,7 +130,7 @@ export function standsOut(lib: Library): string[] {
 }
 /** Is the last dozen unlike the ones before it? */
 function lately(lib: Library): string | undefined {
-  const done = finishedOf(lib).filter((b) => isDay(b.finished)).sort((a, b) => b.finished!.localeCompare(a.finished!))
+  const done = datedOf(lib).sort((a, b) => b.finished!.localeCompare(a.finished!))
   const [now, before] = [done.slice(0, 12), done.slice(12)]
   if (now.length < 8 || before.length < 8) return undefined
   const share = (bs: Book[], g: Genre) => bs.filter((b) => kindOf(b).genres.includes(g)).length / bs.length
@@ -138,8 +140,10 @@ function lately(lib: Library): string | undefined {
   return `Lately it’s more ${says(best.g)}: ${n} of your last ${now.length} books.`
 }
 /* ── what you finish, and what you put down ──────────────────────────────── */
-/** Begun and not touched for two months, or given up. One nearly done doesn't count as put down. */
-export const putDown = (b: Book, today: string) => statusOf(b) === 'dropped' || (statusOf(b) === 'reading' && b.percent < 90 && isDay(b.lastRead) && days(b.lastRead, today) >= 60)
+/** Begun, and not opened for two months. The one place that says how long that is. */
+export const leftAlone = (b: Book, today: string) => statusOf(b) === 'reading' && isDay(b.lastRead) && days(b.lastRead, today) >= 60
+/** Left alone, or given up. One nearly done doesn't count as put down. */
+export const putDown = (b: Book, today: string) => statusOf(b) === 'dropped' || (b.percent < 90 && leftAlone(b, today))
 export type Length = 'short' | 'middling' | 'long'
 export const LENGTHS: Record<Length, string> = { short: 'short books', middling: 'mid-length books', long: 'long books' }
 export const lengthOf = (b: Book): Length | undefined => { const p = pagesOf(b); return !p || kindOf(b).type === 'Manga & comics' ? undefined : p < 200 ? 'short' : p <= 450 ? 'middling' : 'long' }
