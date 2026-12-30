@@ -89,7 +89,7 @@ export function bookFromPage(page: Page): BookRow | null {
     coverUrl: cover, shown: { status, type, genres, year, period },
     book: clean({
       id, kobo, title: title(p.Name), author: text(p.Author), series: text(p.Series) || undefined, seriesNo: num(p['No. in series']), publisher: text(p.Publisher) || undefined, language: text(p.Language) || undefined, isbn: text(p.ISBN) || undefined, about: text(p.About) || undefined, begins: text(p['How it begins']) || undefined,
-      format: text(p.Format) || 'EPUB', words: num(p.Words), pages: num(p.Words) ? undefined : num(p.Pages), status: percent >= 100 ? 'finished' as const : percent > 0 || (status === 'reading') ? 'reading' as const : 'unread' as const, percent, chapter: text(p.Chapter) || undefined, chapters: contentsFrom(text(p.Contents)),
+      format: text(p.Format) || 'EPUB', words: num(p.Words), pages: num(p.Words) ? undefined : num(p.Pages), status: percent >= 100 && status !== 'reading' && status !== 'dropped' ? 'finished' as const : percent > 0 || (status === 'reading') ? 'reading' as const : 'unread' as const, percent, chapter: text(p.Chapter) || undefined, chapters: contentsFrom(text(p.Contents)),
       secsRead: (num(p['Minutes read']) ?? 0) * 60, added: date(p.Added) || date(p['Last read']) || '2000-01-01', started: date(p.Started) || undefined, finished: date(p.Finished) || undefined, lastRead: date(p['Last read']) || undefined, tags: split(text(p.Tags)), shelves: split(text(p.Collections)),
       asked: askedFrom(text(p['Open Library'])), mine, gone: p['On the Kobo']?.checkbox ? null : date(p['Left on']) || '2000-01-01', hasCover: !!cover, said: clean({ type, genres: genres.length ? genres : undefined, period, year }), notionId: page.id,
     }),

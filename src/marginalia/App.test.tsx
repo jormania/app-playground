@@ -32,7 +32,8 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 const words = (el: Element) => (el.textContent ?? '').replace(/\s+/g, ' ')
 const page = () => words(screen.getByRole('main'))
 const go = async (hash: string) => { await act(async () => { location.hash = hash; window.dispatchEvent(new HashChangeEvent('hashchange')) }) }
-const press = async (name: string | RegExp, in_: HTMLElement = document.body) => { await act(async () => { fireEvent.click(within(in_).getByRole('button', { name })) }) }
+/** Waits for the button: a press before it may still be turning the page. */
+const press = async (name: string | RegExp, in_: HTMLElement = document.body) => { const b = await within(in_).findByRole('button', { name }); await act(async () => { fireEvent.click(b) }) }
 const open = async (props: Omit<ProviderProps, 'children'> = {}) => { render(<App store={memoryStore()} now={now} {...props} />); await screen.findByRole('heading', { level: 1 }) }
 const mine = () => localStorage.setItem('marginalia:showing', '"mine"')
 
@@ -292,11 +293,19 @@ describe('insights', () => {
     await press('Type', interests)
     await press(/^Essays: /, interests)
     expect(location.hash).toBe('#/books')
-    expect(screen.getByLabelText('Type')).toHaveProperty('value', 'Essays')
+    expect(await screen.findByLabelText('Type')).toHaveProperty('value', 'Essays')
   })
 })
 
 describe('finding your way', () => {
+  it('hands the keyboard to the page that opened', async () => {
+    await open()
+    const b = await screen.findByRole('button', { name: 'Open the page of Moby-Dick' })
+    b.focus()
+    await press('Open the page of Moby-Dick')
+    await screen.findByRole('button', { name: 'Set it right' })
+    expect(document.activeElement).toBe(screen.getByRole('main'))
+  })
   it('filters, opens a book, steps to the next and comes back', async () => {
     await open()
     await go('#/books')

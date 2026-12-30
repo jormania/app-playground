@@ -4,7 +4,7 @@
  * It reads the Kobo in the browser and keeps the record, here and in Notion. It never writes to the Kobo:
  * books get there by Calibre. MARGINALIA.md has the whole of it.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BookOpen, ChartNoAxesColumn, Library, PenLine, SlidersHorizontal, Sparkle } from 'lucide-react'
 import { ToastStack } from '../ds'
 import { GuideLink } from '../shared/GuideLink'
@@ -74,6 +74,16 @@ function Shell() {
   }, [book, lib, filter])
   useEffect(() => { document.title = `${book?.title ?? TITLE[screen] ?? TABS.find((t) => t.screen === tab)?.label ?? ''} · Marginalia` }, [book, screen, tab])
 
+  // What you pressed goes away with its page. The keyboard, and a screen reader, go on from the new one, not from the top of everything.
+  const page = useRef<HTMLElement>(null)
+  const at = book?.id ?? screen
+  const was = useRef(at)
+  useEffect(() => {
+    if (was.current === at) return
+    was.current = at
+    if (!document.activeElement || document.activeElement === document.body) page.current?.focus({ preventScroll: true })
+  }, [at])
+
   return (
     <div className={styles.app}>
       <header className={styles.header}>
@@ -92,7 +102,7 @@ function Shell() {
           </div>
         </div>
       </header>
-      <main className={styles.page} data-screen={screen}>
+      <main ref={page} tabIndex={-1} className={styles.page} data-screen={screen}>
         {!ready ? <p className={styles.empty} role="status">Opening…</p> : (
           <>
             {showing === 'demo' && screen !== 'settings' && <p className={styles.demo}>This is an example reader. <button type="button" className={styles.link} onClick={() => { show('mine'); location.hash = '#/reading' }}>Use my own Kobo</button></p>}

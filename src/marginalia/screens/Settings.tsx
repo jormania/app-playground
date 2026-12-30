@@ -46,7 +46,7 @@ export function Settings({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t
             </NotionPanel>
           </section>
         }
-        backup={<section><BackupPanel source={source} what="your books, your notes and what you said of them" intro={on ? 'Notion already has a full copy. A file of your own is an extra.' : undefined} without="the books themselves, their covers and your Notion token" /></section>}
+        backup={<section><BackupPanel source={source} what="your books, your notes and what you said of them" intro={on ? 'Notion already has a full copy. A file of your own is an extra. Putting an old one back also puts its verdicts and thoughts over newer ones in Notion.' : undefined} without="the books themselves, their covers and your Notion token" /></section>}
         erase={
           <section>
             <h2>{showing === 'demo' ? 'Start the example over' : 'Erase everything on this device'}</h2>

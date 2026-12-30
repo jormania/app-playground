@@ -32,14 +32,36 @@ async function search(params: Record<string, string>, { fetch: f = fetch, wait =
 /** The title without what a shop adds to it: a subtitle, "(Penguin Classics)", "Book 2 of…". */
 export const bareTitle = (t: string) => t.replace(/\s*[([].*$/, '').replace(/\s*[:;–—]\s.*$/, '').replace(/:\s*.*$/, '').trim() || t
 const letters = (s: string) => foldText(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
-const surnames = (a: string) => a.split(', ').flatMap((x) => letters(x).split(' ').slice(-1)).filter((x) => x.length > 1)
+const surnames = (a: string) => a.split(', ').flatMap((x) => letters(x).split(' ').slice(-1)).filter((x) => x.length > 1 && !/^(jr|sr|ii|iii|phd|md)$/.test(x))
 /** Is it the same book? The title has to agree, and somebody's surname, or it is another *Meditations*. */
 type Named = Pick<Book, 'title' | 'author'>
 const namesOf = (d: Doc) => [...(d.author_name ?? []), ...(d.author_name?.length ? d.author_alternative_name ?? [] : [])].join(', ')
-const isIt = (d: Doc, b: Named) => [d.title, d.editions?.docs?.[0]?.title].some((title) => title && sameWork({ title, author: namesOf(d) }, b))
-export function sameWork(a: Named, b: Named): boolean {
-  const [mine, theirs] = [letters(bareTitle(b.title)), letters(bareTitle(a.title))]
-  const title = !!mine && !!theirs && (mine === theirs || (Math.min(mine.length, theirs.length) > 5 && (mine.startsWith(theirs) || theirs.startsWith(mine))))
+const isIt = (d: Doc, b: Named, close = false) => [d.title, d.editions?.docs?.[0]?.title].some((title) => title && sameWork({ title, author: namesOf(d) }, b, close))
+const mostEditions = (docs: Doc[]) => [...docs].sort((x, y) => (y.edition_count ?? 0) - (x.edition_count ?? 0))[0]
+/** Its entries. Where the one with the most editions has the very title, a longer title is a sequel (*Foundation and Empire*); where it hasn't, that is how the work is known (*Don Quixote de la Mancha*). */
+const itself = (docs: Doc[], b: Named) => { const near = docs.filter((d) => isIt(d, b, true)); return near.length && isIt(mostEditions(near), b) ? near.filter((d) => isIt(d, b)) : near }
+/** "Vol. 3", "Book Two": which one of several it is. In brackets it only places a title that has a name of its own. */
+const VOLUME = /[\s,:;–—-]*\b(?:vol(?:ume|umul)?|book|part|partea|tome|tomul|cartea)\b\.?\s*(\d+|[ivx]+|one|two|three|four|five|six|seven)\b/i
+const WORDS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven']
+const ROMAN = ['', 'i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii']
+const volumeOf = (t: string) => { const v = VOLUME.exec(t)?.[1].toLowerCase(); return v === undefined ? undefined : /^\d/.test(v) ? Number(v) : Math.max(WORDS.indexOf(v), ROMAN.indexOf(v)) }
+/** A second title of the same work, joined with an "or": *Frankenstein; or, The Modern Prometheus*. */
+const orElse = (t: string) => t.replace(/\s((or|sau|ou|oder|ossia|and other)\s.*|a novel|a novella|a memoir|roman)$/, '')
+/** What stands after the colon, unless it speaks of the edition. */
+const subtitle = (t: string) => { const s = letters(/[:;–—]\s*(.+)$/.exec(t)?.[1] ?? ''); return /\b(edition|annotated|novel|novella|classics?|illustrated|memoir|stories|poems|translat\w+|unabridged|complete)\b|^(or|sau)\b/.test(s) ? '' : s }
+/** `close` takes a title that goes on after the other as well, for a search that found nothing better. */
+export function sameWork(a: Named, b: Named, close = false): boolean {
+  const open = [a.title, b.title].map((t) => t.replace(/\s*[([].*$/, '').trim() || t)
+  const [one, two] = open.map((t) => t.replace(VOLUME, '').trim() || t)
+  const [mine, theirs] = [one, two].map((t) => letters(bareTitle(t)))
+  // A sequel can begin with the whole of the title before it (Foundation and Empire): nothing less than the same title will do.
+  const [subA, subB] = [subtitle(one), subtitle(two)]
+  // Volumes: both said, or one said outside brackets, where saying none means the first.
+  const [inA, inB] = open.map(volumeOf)
+  const [anyA, anyB] = [volumeOf(a.title), volumeOf(b.title)]
+  const volume = anyA !== undefined && anyB !== undefined ? anyA === anyB : (inA ?? 1) === (inB ?? 1)
+  const begins = close && Math.min(mine.length, theirs.length) > 5 && (mine.startsWith(`${theirs} `) || theirs.startsWith(`${mine} `))
+  const title = !!mine && !!theirs && (begins || mine === theirs || orElse(mine) === theirs || mine === orElse(theirs)) && volume && (!subA || !subB || subA === subB || subA.startsWith(`${subB} `) || subB.startsWith(`${subA} `))
   const names = surnames(b.author)
   const have = letters(a.author).split(' ')
   return title && (!names.length || !have[0] || names.some((n) => have.includes(n)))
@@ -52,11 +74,14 @@ export async function askAbout(b: Pick<Book, 'title' | 'author' | 'isbn'>, on: s
   let docs = isbn ? (await search({ q: `isbn:${isbn}`, fields: FIELDS, limit: '3' }, how)) : []
   // An ISBN is exact, but the wrong one can stand in a file: the author still has to agree.
   const names = surnames(b.author)
-  docs = docs.filter((d) => !names.length || names.some((n) => letters(namesOf(d)).split(' ').includes(n)))
-  if (!docs.length && b.title) docs = (await search({ q: letters(`${bareTitle(b.title)} ${b.author.split(', ')[0]}`), fields: FIELDS, limit: '8' }, how)).filter((d) => isIt(d, b))
+  const byIsbn = docs.filter((d) => !names.length || names.some((n) => letters(namesOf(d)).split(' ').includes(n)))
+  // So does the title, or it may be another book by the same hand. Where nothing answers to the title, the ISBN is believed after all: a translation can go by any name.
+  docs = itself(byIsbn, b)
+  if (!docs.length && b.title) docs = itself(await search({ q: letters(`${bareTitle(b.title)} ${b.author.split(', ')[0]}`), fields: FIELDS, limit: '8' }, how), b)
+  if (!docs.length) docs = byIsbn
   if (!docs.length) return { on }
   // Of several entries for one work, the one with the most editions is the work itself.
-  const best = [...docs].sort((x, y) => (y.edition_count ?? 0) - (x.edition_count ?? 0))[0]
+  const best = mostEditions(docs)
   const years = docs.filter((d) => (d.edition_count ?? 0) >= ENOUGH).map((d) => d.first_publish_year).filter((y): y is number => typeof y === 'number' && y > -3000 && y < 2200)
   const rating = best.ratings_average
   return {

@@ -6,8 +6,9 @@ export async function koboDb(tables: Record<string, Row[]>, wal = false): Promis
   const SQL = await initSqlJs()
   const db = new SQL.Database()
   for (const [name, rows] of Object.entries(tables)) {
-    if (!rows.length) continue
+    // No marks is a table with nothing in it. For a database without the table, leave it out.
     const cols = [...new Set(rows.flatMap((r) => Object.keys(r)))]
+    if (!rows.length) { if (name !== 'Bookmark') continue; cols.push('BookmarkID', 'VolumeID', 'Text', 'Annotation') }
     db.run(`CREATE TABLE "${name}" (${cols.map((c) => `"${c}"`).join(', ')})`)
     for (const r of rows) db.run(`INSERT INTO "${name}" VALUES (${cols.map(() => '?').join(', ')})`, cols.map((c) => r[c] ?? null))
   }

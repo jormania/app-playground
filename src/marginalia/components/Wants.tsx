@@ -57,7 +57,7 @@ function Add({ given, close, keep, open }: { given: Pick<Want, 'title' | 'author
       {field('title', 'Title', { ref: first, autoFocus: true, required: true })}
       {field('author', 'Author')}
       {field('why', 'Why you want it', { placeholder: 'Who told you about it, what for' })}
-      {have && <p className={styles.quiet} role="status">You have {have.title} already. <button type="button" className={styles.link} onClick={() => { close(); open(have.id) }}>Open its page</button></p>}
+      {have && <p className={styles.quiet} role="status">{have.gone ? `You had ${have.title} on the Kobo before.` : `You have ${have.title} already.`} <button type="button" className={styles.link} onClick={() => { close(); open(have.id) }}>Open its page</button></p>}
       {named && !have && !wanted && onlyThere(named) && <p className={styles.quiet} role="status">It’s in Calibre, and not on the Kobo.</p>}
       {!have && wanted && <p className={styles.quiet} role="status">It’s on the list already.</p>}
       <p className={styles.actions}><button type="submit" className={styles.main} disabled={!!wanted && !have}>Keep it</button><button type="button" className={styles.plain} onClick={close}>Cancel</button></p>

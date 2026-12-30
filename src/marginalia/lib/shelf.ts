@@ -6,6 +6,8 @@ import { nameKey } from './names'
 
 /** What a book is to you: your word before the Kobo's. */
 export const statusOf = (b: Book): Status => (b.mine.status === 'finished' ? 'finished' : b.mine.status === 'dropped' && b.status !== 'finished' ? 'dropped' : b.status)
+/** Read to the end at least once, also while you read it again. */
+export const everRead = (b: Book) => statusOf(b) === 'finished' || !!b.finished
 export const STATUS_NAME: Record<Status, string> = { reading: 'Reading', unread: 'Not started', finished: 'Finished', dropped: 'Gave up' }
 
 /** A page of print holds about this many words. */

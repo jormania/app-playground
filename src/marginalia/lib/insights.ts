@@ -6,7 +6,7 @@
 import { PERIODS, type Book, type Genre, type Library, type Period, type Type } from '../domain'
 import { list, plural } from '../../shared/words'
 import { kindOf, periodFor } from './kinds'
-import { pagesOf, paceOf, secsFor, statusOf } from './shelf'
+import { everRead, pagesOf, paceOf, secsFor, statusOf } from './shelf'
 
 const DAY = 86_400_000
 const ms = (day: string) => Date.parse(`${day}T12:00:00Z`)
@@ -14,7 +14,7 @@ const days = (from: string, to: string) => Math.round((ms(to) - ms(from)) / DAY)
 const isDay = (d: string | undefined): d is string => !!d && !Number.isNaN(ms(d))
 
 /* ── what you read, and when ─────────────────────────────────────────────── */
-export const finishedOf = (lib: Library) => lib.books.filter((b) => statusOf(b) === 'finished')
+export const finishedOf = (lib: Library) => lib.books.filter(everRead)
 export interface Month { key: string; books: Book[] }
 /** The last twelve months, the oldest first, each with what was finished in it. */
 export function monthsOf(lib: Library, today: string): Month[] {
@@ -79,7 +79,7 @@ export function interestsOf(lib: Library, by: By): Interest[] {
   for (const n of lib.notes) marks.set(n.book, (marks.get(n.book) ?? 0) + 1)
   const out = new Map<string, Interest>()
   for (const b of lib.books) {
-    const read = statusOf(b) === 'finished'
+    const read = everRead(b)
     if (b.gone && !read) continue
     for (const g of groupsOf(b, by)) {
       const x = out.get(g) ?? { name: g, have: 0, read: 0, loved: 0, marks: 0, secs: 0 }
@@ -141,7 +141,7 @@ export function habitsOf(lib: Library, today: string): Habits {
   const h: Habits = { lengths: new Map(), types: new Map(), genres: new Map() }
   const add = <K,>(m: Map<K, Tried>, k: K, done: boolean) => { const t = m.get(k) ?? { done: 0, left: 0 }; m.set(k, done ? { ...t, done: t.done + 1 } : { ...t, left: t.left + 1 }) }
   for (const b of lib.books) {
-    const done = statusOf(b) === 'finished'
+    const done = everRead(b)
     if (!done && !putDown(b, today)) continue
     const [l, k] = [lengthOf(b), kindOf(b)]
     if (l) add(h.lengths, l, done)

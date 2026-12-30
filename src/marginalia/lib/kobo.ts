@@ -20,11 +20,18 @@ export interface KoboBook {
   chapters: { file: string; title: string; at?: number }[]
 }
 export interface KoboNote { id: string; book: string; chapterId: string; text: string; said: string; on?: string; progress?: number }
-export interface KoboLibrary { books: KoboBook[]; notes: KoboNote[] }
+export interface KoboLibrary { books: KoboBook[]; notes: KoboNote[]; /** The list of marks isn't there, or is in a form the app doesn't know: `notes` says nothing then. */ unmarked?: true }
 
 const str = (x: unknown) => String(x ?? '').trim()
 const num = (x: unknown): number | undefined => { const n = typeof x === 'number' ? x : x === null || x === undefined || x === '' ? NaN : Number(x); return Number.isFinite(n) ? n : undefined }
 const yes = (x: unknown) => x === 1 || x === '1' || String(x).toLowerCase() === 'true'
+/** The day by your own clock, where the Kobo says in which zone it wrote (a Z, or an offset): half past midnight here is still yesterday in its Z. */
+const dayIn = (x: unknown): string | null => {
+  const day = koboDay(x)
+  if (!day || !/T\d\d:\d\d.*(Z|[+-]\d\d:?\d\d)$/.test(String(x)) || /T00:00:00(\.0+)?Z$/.test(String(x))) return day
+  const d = new Date(String(x))
+  return Number.isNaN(d.getTime()) ? day : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
 const some = <T extends string>(x: T): T | undefined => x || undefined
 
 const FORMATS: [RegExp, string][] = [[/\.kepub(\.epub)?$/i, 'EPUB'], [/\.epub$/i, 'EPUB'], [/\.cb[zr7]$/i, 'Comic'], [/\.pdf$/i, 'PDF'], [/\.(mobi|azw3?)$/i, 'MOBI'], [/\.txt$/i, 'TXT'], [/\.html?$/i, 'HTML'], [/\.rtf$/i, 'RTF']]
@@ -62,7 +69,7 @@ export function plainText(html: string): string {
 
 export async function readKobo(bytes: Uint8Array, wal?: Uint8Array | null): Promise<KoboLibrary> {
   const db = await openKobo(bytes, wal)
-  try { return { books: booksIn(db), notes: notesIn(db) } } finally { db.close() }
+  try { const [books, notes] = [booksIn(db), notesIn(db)]; return { books, notes: notes ?? [], ...(notes ? {} : { unmarked: true as const }) } } finally { db.close() }
 }
 
 function booksIn(db: Database): KoboBook[] {
@@ -86,13 +93,13 @@ function booksIn(db: Database): KoboBook[] {
     const s = num(r.ReadStatus) ?? 0
     const percent = Math.max(0, Math.min(100, Math.round(num(r.___PercentRead) ?? 0)))
     const status = s === 2 ? 'finished' : s === 1 || percent > 0 ? 'reading' : 'unread'
-    const lastRead = koboDay(r.DateLastRead) ?? undefined
+    const lastRead = dayIn(r.DateLastRead) ?? undefined
     return [{
       id, title: str(r.Title) || nameOf(id), author: str(r.Attribution).replace(/\s*[;&]\s*/g, ', '), series: some(str(r.Series)), seriesNo: num(str(r.SeriesNumber).replace(',', '.').replace(/^#/, '')),
       publisher: some(str(r.Publisher)), language: some(str(r.Language)), isbn: normalizeIsbn(r.ISBN) ?? undefined, about: some(plainText(str(r.Description))),
       format: formatOf(id, str(r.MimeType)), status, percent: status === 'finished' ? 100 : percent, secsRead: Math.max(0, num(r.TimeSpentReading) ?? 0), bookmark: some(str(r.ChapterIDBookmarked)),
-      added: koboDay(r.DateAdded) ?? koboDay(r.DateCreated) ?? koboDay(r.___SyncTime) ?? undefined,
-      started: status === 'unread' ? undefined : koboDay(r.LastTimeStartedReading) ?? undefined, finished: status === 'finished' ? koboDay(r.LastTimeFinishedReading) ?? lastRead : undefined,
+      added: dayIn(r.DateAdded) ?? dayIn(r.DateCreated) ?? dayIn(r.___SyncTime) ?? undefined,
+      started: status === 'unread' ? undefined : dayIn(r.LastTimeStartedReading) ?? undefined, finished: status === 'finished' ? dayIn(r.LastTimeFinishedReading) ?? lastRead : undefined,
       lastRead: status === 'unread' ? undefined : lastRead, imageId: some(str(r.ImageId)), shelves: shelves.get(id) ?? [], chapters: chapters.get(id) ?? [],
     }]
   })
@@ -146,16 +153,16 @@ function shelvesIn(db: Database): Map<string, string[]> {
   return out
 }
 
-function notesIn(db: Database): KoboNote[] {
+function notesIn(db: Database): KoboNote[] | null {
   const has = tableColumns(db, 'Bookmark')
-  if (!['BookmarkID', 'VolumeID'].every((c) => has.has(c))) return []
+  if (!['BookmarkID', 'VolumeID'].every((c) => has.has(c)) || !(has.has('Text') || has.has('Annotation'))) return null
   const col = (name: string) => (has.has(name) ? `"${name}"` : `NULL AS "${name}"`)
   return rowsOf(db, `SELECT BookmarkID, VolumeID, ${['ContentID', 'Text', 'Annotation', 'DateCreated', 'ChapterProgress', 'Hidden', 'Type'].map(col).join(', ')} FROM Bookmark`).flatMap((r): KoboNote[] => {
     const [text, said] = [str(r.Text), str(r.Annotation)]
     // A folded corner has neither, and says only where you were.
     if (!str(r.BookmarkID) || (!text && !said) || yes(r.Hidden) || /dogear/i.test(str(r.Type))) return []
     const p = num(r.ChapterProgress)
-    return [{ id: str(r.BookmarkID), book: str(r.VolumeID), chapterId: str(r.ContentID), text: tidy(text), said: tidy(said), on: koboDay(r.DateCreated) ?? undefined, progress: p !== undefined && p >= 0 && p <= 1 ? p : undefined }]
+    return [{ id: str(r.BookmarkID), book: str(r.VolumeID), chapterId: str(r.ContentID), text: tidy(text), said: tidy(said), on: dayIn(r.DateCreated) ?? undefined, progress: p !== undefined && p >= 0 && p <= 1 ? p : undefined }]
   })
 }
 /** A marked passage carries the book's own line breaks and indents. */

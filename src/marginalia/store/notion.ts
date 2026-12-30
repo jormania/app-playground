@@ -7,13 +7,14 @@
  * type, genres and year, your next pile) can be said on any device, or typed in Notion, and goes everywhere.
  */
 import { hash } from '../../shared/notionFiles'
-import { describe, findTables, itsOwnFault, late, linkTo, rows, setUpTables, trashRow, writeRow, type Refused, type TableLink } from '../../shared/notionTables'
+import { describe, discard, findTables, itsOwnFault, late, linkTo, rows, setUpTables, trashRow, writeRow, type Page, type Refused, type TableLink } from '../../shared/notionTables'
 import type { Book, Library, Mine, Note, Want } from '../domain'
 import { clean } from '../lib/merge'
+import { nameKey, nobody } from '../lib/names'
 import { bookFromPage, factProps, mineProps, noteFromPage, noteProps, TABLES, toldOf, wantFromPage, wantProps, type BookRow, type Which } from './schema'
 
 export type Link = TableLink
-export { linkTo, type Refused }
+export { discard, linkTo, type Refused }
 export type Ids = Record<Which, string>
 export const look = (link: Link): Promise<Partial<Ids>> => findTables(link, TABLES)
 export const setUp = async (link: Link): Promise<{ ids: Ids; said: string }> => { const { ids, said } = await setUpTables(link, TABLES); return { ids, said: said.books ?? '' } }
@@ -22,14 +23,68 @@ export const tell = (link: Link, ids: Ids, said: string) => describe(link, ids.b
 export const sayRead = (at: string, books: number) => `Kobo last read ${at.slice(0, 16)}Z: ${books} books.`
 export const readSaid = (s: string): { at: string } | null => { const m = /last read (\d{4}-\d\d-\d\dT\d\d:\d\d)Z/.exec(s); return m ? { at: `${m[1]}:00.000Z` } : null }
 
-export interface Pulled { books: BookRow[]; notes: Note[]; wants: Want[]; /** When the Kobo was last read, by the word of whichever device did it. */ at: string }
+export interface Pulled {
+  books: BookRow[]; notes: Note[]; wants: Want[]
+  /** Rows a query left out that are too many to ask about one by one, while some of them turned out to be there: Notion's index is behind, and nothing is concluded from it. */
+  unsure?: Set<string>
+  /** Databases that were emptied: that is no word on any one book, so what is kept here stays, and goes back. */
+  cleared?: Set<Which>
+  /** Books, by id, whose row was joined with a second one; and notes whose row doesn't point at their book's. Both have something to send. */
+  joined?: Set<string>
+  astray?: Set<string>
+  /** Second rows of one thing, to be thrown away once what they say is kept. */
+  twins?: string[]
+  /** When the Kobo was last read, by the word of whichever device did it. */ at: string }
 export async function pull(link: Link, ids: Ids, held: Library, said = '', today = new Date().toISOString().slice(0, 10)): Promise<Pulled> {
   const [b, n, w] = [await rows(link, ids.books), await rows(link, ids.notes), await rows(link, ids.wants)]
   const known = (xs: { notionId?: string }[]) => xs.flatMap((x) => (x.notionId ? [x.notionId] : []))
-  b.push(...await late(link, b, known(held.books)))
-  n.push(...await late(link, n, known(held.notes)))
-  w.push(...await late(link, w, known(held.wants)))
-  return { wants: w.flatMap((p) => wantFromPage(p, today) ?? []), books: b.flatMap((p) => bookFromPage(p) ?? []), notes: n.flatMap((p) => noteFromPage(p) ?? []), at: readSaid(said)?.at ?? '' }
+  const unsure = new Set<string>()
+  const cleared = new Set<Which>()
+  for (const [which, there, ids_] of [['books', b, known(held.books)], ['notes', n, known(held.notes)], ['wants', w, known(held.wants)]] as [Which, Page[], string[]][]) {
+    const seen = new Set(there.map((p) => p.id))
+    const lost = ids_.filter((id) => !seen.has(id))
+    // Many at once were cleared out on purpose, or were all written just now. A few of them tell which.
+    const some = lost.length > FEW ? Array.from({ length: 5 }, (_, i) => lost[Math.floor((i * (lost.length - 1)) / 4)]) : lost
+    const found = await late(link, there, some)
+    there.push(...found)
+    if (some !== lost && found.length) lost.forEach((id) => unsure.add(id))
+    // All the books, or a great many of anything. A last note or want that you delete there is only that, unless the books went too.
+    else if (some !== lost || (lost.length && !found.length && lost.length === ids_.length && (which === 'books' ? lost.length > 1 : cleared.has('books')))) cleared.add(which)
+  }
+  const books = oneRowEach(b.flatMap((p) => bookFromPage(p) ?? []), (x) => x.book.id, (x) => x.book.notionId!, (x) => !!x.coverUrl, (x, y) => { const mine = together(x.book.mine, y.book.mine, 'note'); return mine && { ...x, book: { ...x.book, mine } } })
+  const notes = oneRowEach(n.flatMap((p) => noteFromPage(p) ?? []), (x) => x.id, (x) => x.notionId!, () => false, (x, y) => { const own = together({ star: x.star, later: x.later }, { star: y.star, later: y.later }, 'later'); return own && { ...x, ...own } })
+  const wants = oneRowEach(w.flatMap((p) => wantFromPage(p, today) ?? []), (x) => x.id, (x) => x.notionId!, () => false, (x, y) => ({ ...y, ...x }))
+  const row = new Map(books.stay.map((x) => [x.book.id, x.book.notionId!]))
+  const points = new Map(n.map((p): [string, string] => [p.id, p.properties.Book?.relation?.[0]?.id ?? '']))
+  const astray = new Set(notes.stay.filter((x) => row.has(x.book) && points.get(x.notionId!) !== row.get(x.book)).map((x) => x.id))
+  return { wants: wants.stay, books: books.stay, notes: notes.stay, at: readSaid(said)?.at ?? '', unsure, cleared, joined: books.joined, astray: new Set([...astray, ...notes.joined]), twins: [...books.twins, ...notes.twins, ...wants.twins] }
+}
+/** More than this missing at once isn't asked about one by one (`late`, src/shared/notionTables.ts). */
+const FEW = 20
+/** What two rows say of one thing, as one. Null where they say different things: then a person decides, and both stay. */
+function together<T extends object>(a: T, b: T, prose: keyof T): T | null {
+  const out = { ...clean(b), ...clean(a) } as T
+  for (const k of Object.keys(out) as (keyof T)[]) {
+    if (a[k] === undefined || b[k] === undefined || JSON.stringify(a[k]) === JSON.stringify(b[k])) continue
+    if (k !== prose) return null
+    out[k] = `${a[k]}\n${b[k]}` as T[keyof T]
+  }
+  return out
+}
+/** One thing in two rows: two devices sent it at the same moment, or an answer got lost and it was sent again. Every device keeps the same one, and what was said in the other. */
+function oneRowEach<T>(all: T[], id: (x: T) => string, row: (x: T) => string, covered: (x: T) => boolean, join: (a: T, b: T) => T | null): { stay: T[]; twins: string[]; joined: Set<string> } {
+  const by = new Map<string, T[]>()
+  for (const x of all) by.set(id(x), [...(by.get(id(x)) ?? []), x])
+  const weight = (x: T) => `${covered(x) ? 0 : 1}${row(x)}`
+  const twins: string[] = []
+  const joined = new Set<string>()
+  const stay = [...by.values()].flatMap((xs) => {
+    const [first, ...rest] = xs.length > 1 ? [...xs].sort((a, b) => weight(a).localeCompare(weight(b))) : xs
+    let one = first
+    const apart = rest.filter((x) => { const both = join(one, x); if (!both) return true; if (JSON.stringify(both) !== JSON.stringify(one)) joined.add(id(x)); one = both; twins.push(row(x)); return false })
+    return [one, ...apart]
+  })
+  return { stay, twins, joined }
 }
 
 /** What stands in the row now, against what it was last given: the difference is yours, typed in Notion. */
@@ -48,30 +103,73 @@ export const behind = (lib: Library): Library => {
   return lib.books.some(late_) ? { ...lib, books: lib.books.map((b) => (late_(b) ? { ...b, unsent: { ...b.unsent, facts: true as const } } : b)) } : lib
 }
 
-export function absorb(lib: Library, { books, notes, wants, at }: Pulled): Library {
+const earliest = (...ds: (string | undefined)[]) => ds.filter((d): d is string => !!d && d !== '2000-01-01').sort()[0]
+/** The same book known from two sides. What was read stays read, and time only adds up; the rest is as the first says. */
+const keepPast = (b: Book, r: Book): Book => ({
+  ...b, ...((r.status === 'finished' || r.finished) && b.status === 'unread' ? { status: 'finished' as const, percent: 100 } : {}), finished: b.finished ?? r.finished,
+  // Notion has whole minutes, so a little more there is only the rounding. Where it truly has more, another computer counted, and what the Kobo's own clock said then isn't known here.
+  ...(r.secsRead > b.secsRead + 60 ? { secsRead: r.secsRead, secsKobo: undefined } : {}),
+  added: earliest(b.added, r.added) ?? b.added, started: earliest(b.started, r.started), lastRead: [b.lastRead, r.lastRead].filter(Boolean).sort().at(-1),
+})
+/**
+ * Books this device met on the Kobo before it met them in Notion, under an id of its own. By the file they are the same
+ * ones, or by the name, where the file in Notion isn't on the Kobo any more. Old id to new.
+ */
+export function adopted(lib: Library, books: BookRow[]): Map<string, string> {
+  const held = new Set(lib.books.map((b) => b.id))
+  const files = new Set(lib.books.map((b) => b.kobo))
+  const free = new Map([...books].filter((x) => x.book.kobo && !held.has(x.book.id)).sort((x, y) => Number(!x.book.gone) - Number(!y.book.gone)).map((x) => [x.book.kobo, x.book.id]))
+  const byName = new Map([...books].filter((x) => !held.has(x.book.id) && !files.has(x.book.kobo) && !nobody(x.book.author)).sort((x, y) => Number(!x.book.gone) - Number(!y.book.gone)).map((x) => [nameKey(x.book), x.book.id]))
+  const there = new Set(books.map((x) => x.book.id))
+  const taken = new Set<string>()
+  return new Map(lib.books.flatMap((b) => {
+    if (b.notionId || b.dropped || there.has(b.id)) return []
+    const id = [free.get(b.kobo), byName.get(nameKey(b))].find((x) => x && !taken.has(x))
+    if (id) taken.add(id)
+    return id ? [[b.id, id] as const] : []
+  }))
+}
+
+export function absorb(before: Library, { books, notes, wants, at, unsure = new Set(), cleared = new Set(), joined = new Set(), astray = new Set() }: Pulled): Library {
+  const names = adopted(before, books)
+  const lib: Library = names.size ? { ...before, books: before.books.map((b) => (names.has(b.id) ? { ...b, id: names.get(b.id)! } : b)), notes: before.notes.map((n) => (names.has(n.book) ? { ...n, book: names.get(n.book)!, unsent: true as const } : n)) } : before
   const here = lib.reading?.at ?? ''
   // A minute's grace: the word in Notion has no seconds.
   const theirs = !!at && at > (here ? `${here.slice(0, 16)}:59.999Z` : '')
   const byRow = new Map(books.map((x) => [x.book.notionId!, x]))
   const byId = new Map([...books].reverse().map((x) => [x.book.id, x]))
   const used = new Set<string>()
-  const mine = lib.books.flatMap((b): Book[] => {
+  /** Books that get another row, so their notes have to point there. */
+  const moved = new Set<string>()
+  const mine = lib.books.flatMap((held): Book[] => {
+    let b = held
     const r = (b.notionId && byRow.get(b.notionId)) || byId.get(b.id)
+    if (!r && b.notionId && unsure.has(b.notionId)) return [b]
     if (b.dropped) return r ? [{ ...b, notionId: r.book.notionId }] : []
     if (!r) {
       if (!b.notionId) return [b]
       // Its row was deleted in Notion. What has left the Kobo goes with it; what is there gets a new one.
-      return b.gone ? [] : [{ ...b, notionId: undefined, unsent: { facts: true, mine: true, ...(b.hasCover ? { cover: true as const } : {}) } }]
+      if (b.gone && !cleared.has('books')) return []
+      moved.add(b.id)
+      return [{ ...b, notionId: undefined, unsent: { facts: true, mine: true, ...(b.hasCover ? { cover: true as const } : {}) } }]
     }
     used.add(r.book.id)
-    const own = b.unsent?.mine ? b.mine : theirs ? r.book.mine : mineFrom(b, r)
-    // The other device read the Kobo later: its word on the facts, but what only the files can say is kept.
-    if (theirs && !b.unsent?.facts) return [clean({ ...b, ...clean({ ...r.book, chapters: undefined, tags: undefined }), tags: b.tags.length ? b.tags : r.book.tags, chapters: b.chapters?.length ? b.chapters : r.book.chapters, asked: b.asked ?? r.book.asked, gone: r.book.gone, chapter: r.book.chapter, hasCover: b.hasCover || r.book.hasCover, secsKobo: undefined, mine: own, unsent: b.unsent })]
+    // What another device saw finished stays so, also where this one read the Kobo later and found it wiped.
+    b = keepPast(b, r.book)
+    if (!b.notionId) b = { ...b, unsent: { ...b.unsent, facts: true } }
+    // Another row than the one this was sent to, which is gone: another device made it, and may not have known all you said here.
+    const anew = !!b.notionId && b.notionId !== r.book.notionId
+    const own = b.unsent?.mine ? b.mine : anew ? { ...b.mine, ...clean(r.book.mine) } : theirs || joined.has(b.id) ? r.book.mine : mineFrom(b, r)
+    if (anew) b = { ...b, unsent: { ...b.unsent, mine: true } }
+    if (joined.has(b.id)) b = { ...b, unsent: { ...b.unsent, mine: true } }
+    // The other device read the Kobo later: its word on the facts, but what only the files can say is kept. What this one
+    // still had to send (what Open Library said, a reading from before) goes along, never over it.
+    if (theirs) { const next = clean({ ...b, ...clean({ ...r.book, chapters: undefined, tags: undefined }), tags: b.tags.length ? b.tags : r.book.tags, chapters: b.chapters?.length ? b.chapters : r.book.chapters, asked: b.asked ?? r.book.asked, gone: r.book.gone, chapter: r.book.chapter, hasCover: b.hasCover || r.book.hasCover, secsKobo: undefined, mine: own, unsent: b.unsent }); return [b.unsent?.facts ? clean(keepPast(next, b)) : next] }
     const typed = !b.unsent?.mine && !same(own, r.book.mine)
     return [clean({ ...b, mine: own, ...(typed ? { unsent: { ...b.unsent, mine: true as const } } : {}), asked: b.asked ?? r.book.asked, hasCover: b.hasCover || r.book.hasCover, notionId: r.book.notionId })]
   })
   const have = new Set(mine.map((b) => b.id))
-  const fresh = [...byId.values()].filter((x) => !used.has(x.book.id) && !have.has(x.book.id)).map((x) => x.book).reverse()
+  const fresh = [...byId.values()].filter((x) => !used.has(x.book.id) && !have.has(x.book.id)).map((x) => (joined.has(x.book.id) ? { ...x.book, unsent: { mine: true as const } } : x.book)).reverse()
 
   const nRow = new Map(notes.map((n) => [n.notionId!, n]))
   const nId = new Map([...notes].reverse().map((n) => [n.id, n]))
@@ -79,19 +177,24 @@ export function absorb(lib: Library, { books, notes, wants, at }: Pulled): Libra
   const known = new Set(books_.map((b) => b.id))
   const kept = lib.notes.flatMap((n): Note[] => {
     const r = (n.notionId && nRow.get(n.notionId)) || nId.get(n.id)
+    if (!r && n.notionId && unsure.has(n.notionId)) return [n]
     if (n.dropped) return r ? [{ ...n, notionId: r.notionId }] : []
-    if (!r) return !n.notionId ? [n] : n.gone ? [] : [{ ...n, notionId: undefined, unsent: true }]
-    if (n.unsent) return [{ ...n, notionId: r.notionId }]
-    return [theirs ? clean({ ...r, id: n.id }) : clean({ ...n, star: r.star, later: r.later, notionId: r.notionId })]
+    if (!r) return !n.notionId ? [n] : n.gone && !cleared.has('notes') ? [] : [{ ...n, notionId: undefined, unsent: true }]
+    const anew = n.notionId !== r.notionId
+    const unsent = n.unsent || (anew && ((n.star && !r.star) || (n.later && !r.later))) || astray.has(n.id) || moved.has(n.book) ? true as const : undefined
+    // The star and the later thought are yours, from whichever device you gave them; the rest is the Kobo's.
+    const own = n.edited ? { star: n.star, later: n.later } : anew ? { star: n.star ?? r.star, later: n.later ?? r.later } : { star: r.star, later: r.later }
+    return [clean({ ...(theirs && !n.unsent ? { ...r, id: n.id } : n), ...own, edited: n.edited, notionId: r.notionId, unsent })]
   })
   const ids = new Set(kept.map((n) => n.id))
-  const more = [...nId.values()].filter((n) => !ids.has(n.id) && known.has(n.book)).reverse()
+  const more = [...nId.values()].filter((n) => !ids.has(n.id) && known.has(n.book)).map((n) => (astray.has(n.id) ? { ...n, unsent: true as const } : n)).reverse()
   // Wants belong to no device: what changed here and wasn't sent wins, otherwise the row does.
   const [wRow, wId] = [new Map(wants.map((w) => [w.notionId!, w])), new Map([...wants].reverse().map((w) => [w.id, w]))]
   const list = lib.wants.flatMap((w): Want[] => {
     const r = (w.notionId && wRow.get(w.notionId)) || wId.get(w.id)
+    if (!r && w.notionId && unsure.has(w.notionId)) return [w]
     if (w.dropped) return r ? [{ ...w, notionId: r.notionId }] : []
-    if (!r) return w.notionId ? [] : [w]
+    if (!r) return !w.notionId ? [w] : cleared.has('wants') ? [{ ...w, notionId: undefined, unsent: true }] : []
     return [w.unsent ? { ...w, notionId: r.notionId } : { ...r, id: w.id }]
   })
   const got = new Set(list.map((w) => w.id))
@@ -99,12 +202,13 @@ export function absorb(lib: Library, { books, notes, wants, at }: Pulled): Libra
   return { ...lib, wants: wanted, books: books_, notes: [...kept, ...more], ...(theirs ? { elsewhere: { at } } : {}) }
 }
 
-/** Another Notion page than the one these were sent to: nothing is known of it yet, so everything is sent. */
-export const elsewhere = (lib: Library): Library => ({
+/** Another Notion page than the one these were sent to, or other databases on it: nothing is known there yet, so everything is sent, and nothing here is taken for deleted. */
+export const elsewhere = (lib: Library, which: readonly Which[] = ['books', 'notes', 'wants']): Library => ({
   ...lib,
-  books: lib.books.filter((b) => !b.dropped).map((b) => ({ ...b, notionId: undefined, unsent: { facts: true, mine: true, ...(b.hasCover ? { cover: true as const } : {}) } })),
-  notes: lib.notes.filter((n) => !n.dropped).map((n) => ({ ...n, notionId: undefined, unsent: true })),
-  wants: lib.wants.filter((w) => !w.dropped).map((w) => ({ ...w, notionId: undefined, unsent: true })),
+  books: !which.includes('books') ? lib.books : lib.books.filter((b) => !b.dropped).map((b) => ({ ...b, notionId: undefined, unsent: { facts: true, mine: true, ...(b.hasCover ? { cover: true as const } : {}) } })),
+  // A note points at a row among the books, so with new books it is written again.
+  notes: which.includes('notes') ? lib.notes.filter((n) => !n.dropped).map((n) => ({ ...n, notionId: undefined, unsent: true })) : which.includes('books') ? lib.notes.map((n) => ({ ...n, unsent: true })) : lib.notes,
+  wants: !which.includes('wants') ? lib.wants : lib.wants.filter((w) => !w.dropped).map((w) => ({ ...w, notionId: undefined, unsent: true })),
 })
 export const unsentIn = (lib: Library) => ({ books: lib.books.filter((b) => b.dropped || (b.unsent && Object.keys(b.unsent).length)), notes: lib.notes.filter((n) => n.unsent || n.dropped), wants: lib.wants.filter((w) => w.unsent || w.dropped) })
 export const countUnsent = (lib: Library) => { const u = unsentIn(lib); return u.books.length + u.notes.length + u.wants.length }
@@ -161,7 +265,7 @@ export async function push(link: Link, ids: Ids, p: Pushing): Promise<Refused[]>
   return refused
 }
 
-const bare = (x: Book | Note | Want, more: object) => hash(Object.entries({ ...x, unsent: 0, notionId: 0, told: 0, ...more }).filter(([, v]) => v !== undefined).sort(([a], [b]) => (a < b ? -1 : 1)))
+const bare = (x: Book | Note | Want, more: object) => hash(Object.entries({ ...x, unsent: 0, edited: 0, notionId: 0, told: 0, ...more }).filter(([, v]) => v !== undefined).sort(([a], [b]) => (a < b ? -1 : 1)))
 /** Clear what was sent and still is as it was sent. */
 export function markBook(now: Book, notionId: string, sent: Book): Book {
   const left = { ...now.unsent }
@@ -170,5 +274,5 @@ export function markBook(now: Book, notionId: string, sent: Book): Book {
   if (sent.unsent?.cover) delete left.cover
   return clean({ ...now, notionId, ...(sent.unsent?.facts || sent.unsent?.mine ? { told: toldOf(sent) } : {}), unsent: Object.keys(left).length ? left : undefined })
 }
-export const markNote = (now: Note, notionId: string, sent: Note): Note => clean({ ...now, notionId, unsent: bare(now, {}) === bare(sent, {}) ? undefined : true })
+export const markNote = (now: Note, notionId: string, sent: Note): Note => { const asSent = bare(now, {}) === bare(sent, {}); return clean({ ...now, notionId, unsent: asSent ? undefined : true, edited: asSent ? undefined : now.edited }) }
 export const markWant = (now: Want, notionId: string, sent: Want): Want => clean({ ...now, notionId, unsent: bare(now, {}) === bare(sent, {}) ? undefined : true })

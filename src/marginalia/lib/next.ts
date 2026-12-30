@@ -6,7 +6,8 @@
 import type { Book, Genre, Library, Period, Type } from '../domain'
 import { habitsOf, lengthOf } from './insights'
 import { isSure, kindOf, whenOf } from './kinds'
-import { paceOf, pagesOf, secsFor, statusOf, roundTime } from './shelf'
+import { nameKey } from './names'
+import { everRead, paceOf, pagesOf, secsFor, statusOf, roundTime } from './shelf'
 import { hours } from '../../shared/words'
 
 export const MOODS = {
@@ -61,13 +62,15 @@ export function weighAll(lib: Library, wish: Wish, today: string): Pick[] {
   const { wpm, yours } = paceOf(lib.books)
   const habits = habitsOf(lib, today)
   const mood = wish.mood ? (MOODS[wish.mood] as { name: string; types: Partial<Record<Type, number>>; genres: Partial<Record<Genre, number>>; long: number; periods?: Partial<Record<Period, number>> }) : null
+  // A second copy of one you have read, or gave up on, is no news.
+  const known = new Set(lib.books.filter((b) => b.author && (everRead(b) || statusOf(b) === 'dropped')).map(nameKey))
   const inSeries = (b: Book, no: number) => lib.books.find((x) => x.series === b.series && x.seriesNo === no && x.id !== b.id)
   return lib.books.flatMap((b): Pick[] => {
     if (b.gone) return []
     const s = statusOf(b)
     // One you put down months ago is a suggestion too.
     const stale = s === 'reading' && !!b.lastRead && months(b.lastRead, today) >= 2
-    if (s !== 'unread' && !stale) return []
+    if ((s !== 'unread' && !stale) || (s === 'unread' && known.has(nameKey(b)))) return []
     const k = kindOf(b)
     const w = whenOf(b)
     const secs = secsFor(b, wpm, stale)

@@ -28,7 +28,14 @@
 button.there { cursor: pointer; }
 .there::before { content: ''; width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--color-border-2); }
 .there[data-there='here']::before { background: var(--color-ink); box-shadow: none; }
-@media (max-width: 420px) { .there[data-there='away'] { display: none; } }
+@media (max-width: 420px) {
+  .there[data-there='away'] { display: none; }
+  /* On a narrow phone the words give way, never the two buttons beside them. */
+  .header > div { gap: 10px; }
+  .said { min-width: 0; }
+  .said > * { flex: none; }
+  .said > .tag { display: block; flex: 0 1 auto; min-width: 0; line-height: 44px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
 .icon { position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--color-muted) !important; cursor: pointer; }
 .icon:hover:not(:disabled) { color: var(--color-ink) !important; background: var(--wash); }
 .icon[aria-pressed='true'], .icon[aria-current] { color: var(--color-ink) !important; }
@@ -49,6 +56,8 @@ button.there { cursor: pointer; }
   .tabs a[aria-current]::after { bottom: 5px; left: 0; width: 100%; }
 }
 .page { position: relative; box-sizing: border-box; max-width: 1160px; margin: 0 auto; padding: 14px var(--gutter) calc(140px + env(safe-area-inset-bottom)); }
+/* It takes the focus when a page opens, which is for the keyboard to go on from and nothing to see. */
+.page:focus, .page:focus-visible { outline: none; }
 @media (min-width: 860px) { .page { padding-bottom: 96px; } }
 .page:is([data-screen='settings']) { max-width: 840px; }
 .page:is([data-screen='notes'], [data-screen='book']) { max-width: 1040px; }

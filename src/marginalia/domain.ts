@@ -108,6 +108,8 @@ export interface Note {
   gone?: string
   notionId?: string
   unsent?: true
+  /** You changed the star or the thought here, and it wasn't sent yet: until it is, the row in Notion doesn't decide them. */
+  edited?: true
   dropped?: true
 }
 export type Happened = 'added' | 'back' | 'started' | 'moved' | 'finished' | 'again' | 'noted' | 'removed'

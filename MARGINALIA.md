@@ -20,8 +20,11 @@ shares its plumbing and not its look.
 3. `lib/kobo.ts` reads books, places, marks and collections. Every column is asked for before it is used. Previews, Pocket
    articles, books that are only in the cloud and deleted marks are left out.
 4. `lib/merge.ts` compares with what is kept and makes the news. A book sent again under another file name keeps its row and its
-   notes; one that isn't there is marked `gone`, after a question when that is much of the library (`looksWrong`).
+   notes: it is known by Calibre's id, or else by title and author. Without an author it isn't guessed. One that isn't there is marked
+   `gone`, after a question when that is much of the library or all of it (`looksWrong`). Once finished it stays finished, whatever the
+   Kobo says after a book was sent again. Its count of hours begins again then: in doubt too little is added, never the same hours twice.
    A mark that is missing while its book is still there is kept too: a Kobo can lose them when a book is sent again.
+   A list of marks that can't be read at all changes nothing (`unmarked`), and the app says so.
 5. `lib/epub.ts` opens each book's own file once, and again only when its size changes: words, contents, subjects, cover. It reads
    the few parts it needs out of the zip and not the whole file. This also places each note in the book. What was opened is kept
    every eight books, so a reading that was stopped goes on where it was.
@@ -40,6 +43,8 @@ To be looked at on the owner's Kobo the first time, and struck off here:
 - [ ] The number of books is that on the Kobo, with no previews or articles among them.
 - [ ] A few percentages and chapters are those on its screen.
 - [ ] *Time read* is plausible: `TimeSpentReading` is taken for seconds.
+- [ ] A book sent again under the same name, and under another: what the Kobo then says of its hours, status and notes.
+- [ ] Dates near midnight: does the Kobo write a zone (`Z`) with its times, and are they in UTC?
 - [ ] Finished dates are there (`LastTimeFinishedReading`), and those read long ago aren't all one day.
 - [ ] Covers come up for PDFs too: they are found by a hash of the image's id (`coverPaths`).
 - [ ] Manga is sorted as such, from CBZ and from EPUBs made of pictures.
@@ -108,7 +113,7 @@ app (`share_target` in the manifest, a first guess to put right, always on your 
 
 ## Links to other things
 
-Each opens the other app with a draft, and writes nothing there (INTEGRATION_ROADMAP.md, 3):
+Each opens the other app (INTEGRATION_ROADMAP.md, 3). Silva gets a draft; Loom adds what it is sent as it opens:
 
 - **Silva**: a passage with its source, through the address its share target reads. Silva's own Kobo import doesn't know it has that one, so
   importing the same book there as well makes a second seed.
@@ -136,6 +141,16 @@ Three databases found by name on one page (`store/schema.ts` is the list of colu
 
 The facts belong to the device that read the Kobo last; what you say of a book goes everywhere (`store/notion.ts`). The rest (rows a
 query leaves out, two tabs, another page) works as in LINER_NOTES.md, from the same `src/shared/notionTables.ts`.
+
+What is missing in Notion, and what the app makes of it:
+
+- **One row deleted**: a book on the Kobo gets a new one; a book that has left the Kobo is taken for thrown away, here too.
+- **All the books gone, or more than twenty rows at once, or databases made anew**: cleared out, and no word on any one book. Everything stays here and goes back.
+- **More than twenty missing, and some of them are there when asked for**: Notion's index is behind. Nothing is concluded, and the next sync looks again.
+- **Two rows of one book or note**: joined, with what was said in both, and the second goes to Notion's trash. Where they disagree both stay, for you to choose.
+
+A backup finds its rows by *App ID* again. It carries the choices in Settings but the theme, never the token, and its verdicts go over newer ones.
+`store/years.test.ts` plays years of this at random. **Change `merge.ts` or `absorb` only with it green**, and see [`MARGINALIA_AUDIT.md`](MARGINALIA_AUDIT.md) for what it caught.
 
 Live page: Dev → App Databases → [Marginalia](https://app.notion.com/p/445d3e6d60db81dfbe07e3bbf92dc10a).
 [Starter Template](https://app.notion.com/p/445d3e6d60db81a2aeafdbabf489f69c): a new column goes there the same day.
