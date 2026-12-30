@@ -2896,7 +2896,7 @@ reduced-motion block and assert every `@keyframes` name the file declares is
 switched off somewhere inside it, which would stop the next animation from
 arriving unguarded too.
 
-## R-046 — `vite-plugin-pwa` 1.3 → 2.0, the one major R-008's inventory never listed · `modernise` · `open`
+## R-046 — `vite-plugin-pwa` 1.3 → 2.0, the one major R-008's inventory never listed · `modernise` · `done 2026-12-30`
 
 **Impact:** none visible if done right. This is the plugin that writes Sol
 Odyssey's and Click Deck's service workers. Two hooks in `vite.config.js` are
