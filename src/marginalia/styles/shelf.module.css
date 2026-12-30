@@ -37,12 +37,13 @@
 /* Read, and it shows: one crease. */
 [data-status='finished'] > .spine > i { position: absolute; inset: 0 auto 0 4px; width: 1px; background: currentColor; opacity: 0.38; }
 /* A ribbon hangs from what you are reading. */
-[data-status='reading'] > .spine > i { position: absolute; top: calc(100% + 1px); left: calc(50% - 2px); width: 4px; height: calc(var(--tall) * 0.08); background: var(--color-ink); }
+.ribbon { display: none; }
+[data-status='reading'] > .ribbon { display: block; position: absolute; top: calc(100% + 1px); left: 76%; width: 5px; height: calc(var(--tall) * 0.08); background: var(--color-ink); }
 
 /* One taken off the shelf. Its page is where it stands, on its own light. */
 .held { --w: min(56vw, 230px); --tall: calc(var(--w) * 1.5); position: relative; width: calc(var(--w) * 1.22); height: var(--tall); margin: 26px 0 22px; perspective: calc(var(--w) * 7); perspective-origin: 50% 96%; }
 .held > .volume { inset: 0 auto 0 calc(var(--w) * 0.14); width: var(--w); transform: rotateY(24deg); }
-.held .spine > i { display: none; }
+.held .volume > i { display: none; }
 .held::after { content: ''; position: absolute; z-index: -1; inset: auto -12% -9%; height: 18%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--lamp) 42%, rgba(0, 0, 0, 0.42)), transparent); }
 @media (min-width: 760px) { .held { --w: clamp(210px, 25vw, 330px); } }
 @media (max-height: 520px) and (min-width: 600px) { .held { --w: min(26vw, 48vh); } }

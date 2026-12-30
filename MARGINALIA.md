@@ -95,7 +95,9 @@ books the same form and genres. The screens say *form*; the column in Notion is 
 
 **Reading, the front page**, goes in Liner Notes' order: the shelf (`lib/row.ts` for the order, `components/Bookshelf.tsx`), one sentence, the search, then one
 matter each: *Where you stopped*, *Since last time* (*What changed* once it's older than today; a book once, with everything that happened to it), *Something you marked*, *The Kobo*. *Where you stopped*
-follows the shelf while the book in front is one you're in the middle of. The page says how far along you are and never how many books are left.
+has every book you're in the middle of side by side, one press from the other (the owner switches between them, 2026-12-30), and
+follows the shelf while the book in front is one of them. On the shelf they all show their cover: the one opened last is in the centre (`around` in `lib/row.ts`), by the
+hour (`lastAt`; *Last read* in Notion carries the hour too), and the shelf goes back to it when a new reading says it's another book. The page says how far along you are and never how many books are left.
 
 The owner, 2026-12-30: "nice and beautiful and simple in its concept but complex in what it can offer to the user, incrementally. You currently
 throw everything at the user." So:

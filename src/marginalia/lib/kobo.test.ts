@@ -7,7 +7,7 @@ describe('reading a Kobo’s database', () => {
     const { books } = await readKobo(await koboDb(TABLES()))
     expect(books.map((b) => b.title)).toEqual(['Walden', 'The Odyssey', 'Vol 01'])
     const [w, o, m] = books
-    expect(w).toMatchObject({ status: 'reading', percent: 40, secsRead: 7200, added: '2026-11-02', lastRead: '2026-12-20', started: '2026-12-01', about: 'A cabin & a pond.', format: 'EPUB', shelves: ['Slow books'], isbn: '9780691096124' })
+    expect(w).toMatchObject({ status: 'reading', percent: 40, secsRead: 7200, added: '2026-11-02', lastRead: '2026-12-20', lastAt: new Date('2026-12-20T21:14:00').toISOString(), started: '2026-12-01', about: 'A cabin & a pond.', format: 'EPUB', shelves: ['Slow books'], isbn: '9780691096124' })
     expect(w.chapters).toEqual([{ file: 'OEBPS/c1.xhtml', title: 'Economy', at: 0 }, { file: 'OEBPS/c2.xhtml', title: 'Reading', at: 0.3 }, { file: 'OEBPS/c3.xhtml', title: 'Spring', at: 0.8 }])
     expect(o).toMatchObject({ status: 'finished', finished: '2026-10-02', percent: 100 })
     expect(m).toMatchObject({ format: 'Comic', status: 'unread', series: 'A Quiet Street', seriesNo: 1, author: '' })

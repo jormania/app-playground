@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { BookOpen, Quote, Shuffle, Sparkles, Tablet } from 'lucide-react'
 import { SearchFor } from '../../collection/bits'
 import { BackupReminder } from '../../shared/BackupReminder'
@@ -9,10 +9,12 @@ import { usePhone } from '../../shared/usePhone'
 import { useLibrary } from '../app/state'
 import { NewsList, ReadButton, Section } from '../components/bits'
 import { Bookshelf } from '../components/Bookshelf'
+import { Cover } from '../components/Cover'
 import { EmptyShelf } from '../components/EmptyShelf'
 import { LookUp } from '../components/LookUp'
 import { OpenBook } from '../components/OpenBook'
 import { Passage } from '../components/Passage'
+import type { Book } from '../domain'
 import { another } from '../lib/again'
 import { doneBy, rateOf } from '../lib/insights'
 import { dayOf } from '../lib/merge'
@@ -34,10 +36,12 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
   const pace = useMemo(() => paceOf(lib.books), [lib.books])
   const now = useMemo(() => underWay(books), [books])
   const marked = useMemo(() => new Set(lib.notes.filter((n) => !n.gone).map((n) => n.book)), [lib.notes])
-  const [ahead, setAhead] = useState('')
+  const [picked, setPicked] = useState('')
+  const [show, setShow] = useState<{ id: string }>()
   const [turn, setTurn] = useState(0)
-  // Open at the book on the shelf in front of you, where you are in the middle of it, or else at the one you read last.
-  const at = now.find((b) => b.id === ahead) ?? now[0]
+  // Open at the one you picked, here or on the shelf, or else at the one you opened last. The rest of the shelf doesn't change it.
+  const at = now.find((b) => b.id === picked) ?? now[0]
+  const seen = (id: string) => { if (now.some((b) => b.id === id)) setPicked(id) }
   const passages = useMemo(() => lib.notes.filter((n) => n.book !== at?.id), [lib.notes, at?.id])
   if (!lib.books.length) return <Start />
 
@@ -54,7 +58,7 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
   return (
     <>
       {phone && <div className={styles.first}>{search}</div>}
-      {books.length > 0 && <Bookshelf books={books} marked={marked} wpm={pace.wpm} today={today} open={open} seen={setAhead} />}
+      {books.length > 0 && <Bookshelf books={books} marked={marked} wpm={pace.wpm} today={today} open={open} seen={seen} show={show} />}
       <section className={styles.hero}>
         {now.length ? <>
           <h1>You’re reading {now.length === 1 ? 'one book.' : <button type="button" onClick={() => browse({ status: 'reading' })}>{now.length} books.</button>}</h1>
@@ -69,7 +73,7 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
       <LookUp only="progress" />
 
       <div className={styles.bands}>
-        {at && <Section title="Where you stopped" icon={BookOpen}><OpenBook book={at} notes={lib.notes.filter((n) => n.book === at.id)} open={open} pace={pace} by={by} /></Section>}
+        {at && <Section title="Where you stopped" icon={BookOpen}>{now.length > 1 && <Among books={now} at={at.id} today={today} pick={(id) => { setPicked(id); setShow({ id }) }} />}<OpenBook key={at.id} book={at} notes={lib.notes.filter((n) => n.book === at.id)} open={open} pace={pace} by={by} alone={now.length === 1} /></Section>}
         {news && <Section title={fresh ? 'Since last time' : 'What changed'} icon={Sparkles}>{!fresh && <p className={styles.quiet}>When the Kobo was read {dayWords(dayOf(new Date(news.at)), today)}.</p>}<NewsList news={news.news} books={lib.books} open={open} first={phone ? 4 : 5} covers /></Section>}
         {passage && (
           <Section title="Something you marked" icon={Quote}>
@@ -84,6 +88,22 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
         </Section>
       </div>
     </>
+  )
+}
+/** How many stand in a line, so that several lines are as good as even: five are three and two, never four and one. */
+const inOneLine = (all: number, most: number) => Math.ceil(all / Math.ceil(all / most))
+/** Every book you are in the middle of, one press from the other. */
+function Among({ books, at, today, pick }: { books: Book[]; at: string; today: string; pick: (id: string) => void }) {
+  return (
+    <div className={styles.among} style={{ '--n': inOneLine(books.length, 7), '--on-phone': inOneLine(books.length, 4) } as CSSProperties} role="group" aria-label="The books you’re reading">
+      {books.map((b) => (
+        <button key={b.id} type="button" aria-current={b.id === at || undefined} aria-label={`${b.title}, ${b.percent}% in`} onClick={() => pick(b.id)}>
+          <Cover book={b} />
+          <b>{b.percent}%</b>
+          {b.lastRead && <small>{dayWords(b.lastRead, today)}</small>}
+        </button>
+      ))}
+    </div>
   )
 }
 function Start() {

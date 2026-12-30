@@ -68,6 +68,8 @@ export interface Book {
   started?: string
   finished?: string
   lastRead?: string
+  /** The moment you last had it open, while you are reading it: several can be read on one day. */
+  lastAt?: string
   /** Calibre's tags and the book's own subjects, as they are. */
   tags: string[]
   /** The year in the file: often only this edition's. */

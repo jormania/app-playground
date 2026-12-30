@@ -1,7 +1,7 @@
 import { chosen, date, fileUrl, names, text, title, wDate, wMulti, wNum, wRel, wSel, wText, wTick, wTitle, type Column, type Page, type Props, type Tables } from '../../shared/notionTables'
 import { GENRES, PERIODS, TYPES, type Book, type Chapter, type Genre, type Mine, type Note, type Period, type Status, type Told, type Type, type Verdict, type Want } from '../domain'
 import { isSure, kindOf, whenOf } from '../lib/kinds'
-import { clean } from '../lib/merge'
+import { clean, dayOf } from '../lib/merge'
 import { pagesOf, STATUS_NAME, statusOf } from '../lib/shelf'
 
 /**
@@ -37,6 +37,14 @@ const contentsFrom = (s: string): Chapter[] => s.split('\n').flatMap((l) => { co
 const askedLine = (b: Book) => (b.asked ? [b.asked.on, b.asked.key || (b.asked.unknown ? 'not known' : 'not found'), b.asked.year ?? '', b.asked.rating ? `rated ${b.asked.rating} by ${b.asked.raters}` : ''].filter((x) => x !== '').join(' ') : '')
 const askedFrom = (s: string): Book['asked'] => { const m = /^(\d{4}-\d\d-\d\d) (\/\S+|not found|not known)(?: (-?\d+))?(?: rated ([\d.]+) by (\d+))?$/.exec(s); return m ? clean({ on: m[1], key: m[2].startsWith('/') ? m[2] : undefined, unknown: m[2] === 'not known' ? true as const : undefined, year: m[3] ? Number(m[3]) : undefined, rating: m[4] ? Number(m[4]) : undefined, raters: m[5] ? Number(m[5]) : undefined }) : undefined }
 
+/** With the hour where it is known, so that the phone too can tell which of two books read on one day was the last. */
+const lastProp = (b: Book) => wDate(b.lastAt && dayOf(new Date(b.lastAt)) === b.lastRead ? b.lastAt : b.lastRead)
+const lastFrom = (p: any): Pick<Book, 'lastRead' | 'lastAt'> => {
+  const s = String(p?.date?.start ?? '')
+  const d = s.includes('T') ? new Date(s) : null
+  return d && !Number.isNaN(d.getTime()) ? { lastRead: dayOf(d), lastAt: d.toISOString() } : { lastRead: s.slice(0, 10) || undefined }
+}
+
 export const toldOf = (b: Book): Told => { const [k, w] = [kindOf(b), whenOf(b)]; return { type: k.type ?? '', genres: [...k.genres].sort().join('; '), year: w && isSure(w) && w.year !== undefined ? String(w.year) : '' } }
 
 /** What you say, and what it changes. Sent apart from the rest, so that neither device writes over the other's half. */
@@ -50,7 +58,7 @@ export const mineProps = (b: Book): Props => {
 }
 export const factProps = (b: Book, marked: number): Props => ({
   Name: wTitle(b.title), Author: wText(b.author), 'Read %': wNum(b.percent), Chapter: wText(b.chapter ?? ''), 'Minutes read': wNum(Math.round(b.secsRead / 60)), Pages: wNum(pagesOf(b) ?? null), Words: wNum(b.words ?? null),
-  Series: wText(b.series ?? ''), 'No. in series': wNum(b.seriesNo ?? null), Added: wDate(b.added), Started: wDate(b.started), Finished: wDate(b.finished), 'Last read': wDate(b.lastRead), 'On the Kobo': wTick(!b.gone), 'Left on': wDate(b.gone), Marked: wNum(marked),
+  Series: wText(b.series ?? ''), 'No. in series': wNum(b.seriesNo ?? null), Added: wDate(b.added), Started: wDate(b.started), Finished: wDate(b.finished), 'Last read': lastProp(b), 'On the Kobo': wTick(!b.gone), 'Left on': wDate(b.gone), Marked: wNum(marked),
   Collections: wText(b.shelves.join('; ')), Language: wText(b.language ?? ''), Publisher: wText(b.publisher ?? ''), ISBN: wText(b.isbn ?? ''), Format: wText(b.format), About: wText((b.about ?? '').slice(0, 6000)), 'How it begins': wText(b.begins ?? ''), Tags: wText(b.tags.join('; ')), Contents: wText(contents(b.chapters)),
   'Open Library': wText(askedLine(b)), 'Kobo file': wText(b.kobo), 'App ID': wText(b.id),
   // These follow from the facts as well: a book is sorted by its tags, and its state is the Kobo's to say.
@@ -90,7 +98,7 @@ export function bookFromPage(page: Page): BookRow | null {
     book: clean({
       id, kobo, title: title(p.Name), author: text(p.Author), series: text(p.Series) || undefined, seriesNo: num(p['No. in series']), publisher: text(p.Publisher) || undefined, language: text(p.Language) || undefined, isbn: text(p.ISBN) || undefined, about: text(p.About) || undefined, begins: text(p['How it begins']) || undefined,
       format: text(p.Format) || 'EPUB', words: num(p.Words), pages: num(p.Words) ? undefined : num(p.Pages), status: percent >= 100 && status !== 'reading' && status !== 'dropped' ? 'finished' as const : percent > 0 || (status === 'reading') ? 'reading' as const : 'unread' as const, percent, chapter: text(p.Chapter) || undefined, chapters: contentsFrom(text(p.Contents)),
-      secsRead: (num(p['Minutes read']) ?? 0) * 60, added: date(p.Added) || date(p['Last read']) || '2000-01-01', started: date(p.Started) || undefined, finished: date(p.Finished) || undefined, lastRead: date(p['Last read']) || undefined, tags: split(text(p.Tags)), shelves: split(text(p.Collections)),
+      secsRead: (num(p['Minutes read']) ?? 0) * 60, added: date(p.Added) || date(p['Last read']) || '2000-01-01', started: date(p.Started) || undefined, finished: date(p.Finished) || undefined, ...lastFrom(p['Last read']), tags: split(text(p.Tags)), shelves: split(text(p.Collections)),
       asked: askedFrom(text(p['Open Library'])), mine, gone: p['On the Kobo']?.checkbox ? null : date(p['Left on']) || '2000-01-01', hasCover: !!cover, said: clean({ type, genres: genres.length ? genres : undefined, period, year }), notionId: page.id,
     }),
   }

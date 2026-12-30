@@ -111,6 +111,7 @@ const keepPast = (b: Book, r: Book): Book => ({
   // Notion has whole minutes, so a little more there is only the rounding. Where it truly has more, another computer counted, and what the Kobo's own clock said then isn't known here.
   ...(r.secsRead > b.secsRead + 60 ? { secsRead: r.secsRead, secsKobo: undefined } : {}),
   added: earliest(b.added, r.added) ?? b.added, started: earliest(b.started, r.started), lastRead: [b.lastRead, r.lastRead].filter(Boolean).sort().at(-1),
+  ...(b.status === 'reading' ? { lastAt: [b.lastAt, r.lastAt].filter(Boolean).sort().at(-1) } : {}),
 })
 /**
  * Books this device met on the Kobo before it met them in Notion, under an id of its own. By the file they are the same

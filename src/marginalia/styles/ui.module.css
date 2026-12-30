@@ -41,6 +41,17 @@
 .caption b { font-family: var(--font-book); font-size: clamp(1.75rem, 4.4vw, 2.75rem); font-weight: 480; font-stretch: normal; line-height: 1.04; letter-spacing: -0.018em; }
 .caption > span:nth-of-type(1):not(:last-child) { font-family: var(--font-read); }
 .caption i { font-style: normal; color: var(--pencil); }
+/* The books you're in the middle of, side by side however many there are, and the one that is open below. */
+:root .among[role='group'] { --gap: clamp(12px, 3vw, 34px); display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 22px var(--gap); width: 100%; margin: 10px 0 44px; }
+.among > button { position: relative; display: grid; align-content: start; justify-items: center; flex: none; width: min(104px, calc((100% - (var(--n) - 1) * var(--gap)) / var(--n) - 0.5px)); padding: 0 0 13px; border: 0; background: none; font: inherit; color: var(--color-muted); cursor: pointer; }
+.among > button > span { width: 100%; opacity: 0.74; transform: scale(0.9); transform-origin: 50% 100%; transition: transform 240ms var(--out), opacity 240ms; }
+.among > button:hover > span { opacity: 1; }
+.among b { margin-top: 12px; font-size: 1rem; font-weight: 640; font-variant-numeric: tabular-nums; }
+.among small { font-size: 0.875rem; line-height: 1.3; }
+.among > button[aria-current] { color: var(--color-ink); }
+.among > button[aria-current] > span { opacity: 1; transform: none; }
+.among > button[aria-current]::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 2px; background: var(--lamp); box-shadow: 0 0 12px 1px var(--lamp); }
+@media (max-width: 600px) { :root .among[role='group'] { --n: var(--on-phone) !important; margin-bottom: 34px; } .among:has(button:nth-child(4)) small { display: none; } }
 .said { width: min(100%, 640px); text-align: left; }
 .said article { grid-template-columns: minmax(0, 1fr); }
 .said article > :global(*) { grid-column: 1; grid-row: auto; }

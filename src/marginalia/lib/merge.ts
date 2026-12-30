@@ -110,7 +110,7 @@ export function mergeReading(lib: Library, found: Found, now: Date): { library: 
       format: k.format, status: wasRead ? 'finished' : k.status, percent: wasRead ? 100 : k.percent, chapter: (k.status === 'reading' && named) || undefined, chapters,
       secsRead: (was?.secsRead ?? 0) + secs, secsKobo: k.secsRead,
       added: was?.added ?? k.added ?? day, started: was?.started ?? k.started ?? (k.status === 'unread' ? undefined : first ? k.lastRead : day),
-      finished: k.finished ?? was?.finished, lastRead: [k.lastRead, was?.lastRead].filter(Boolean).sort().at(-1), tags: c?.tags.length ? c.tags : was?.tags ?? [], editionYear: c?.year ?? was?.editionYear, shelves: k.shelves, gone: null, said: undefined, dropped: undefined,
+      finished: k.finished ?? was?.finished, lastRead: [k.lastRead, was?.lastRead].filter(Boolean).sort().at(-1), lastAt: k.status === 'reading' ? [k.lastAt, was?.lastAt].filter(Boolean).sort().at(-1) : undefined, tags: c?.tags.length ? c.tags : was?.tags ?? [], editionYear: c?.year ?? was?.editionYear, shelves: k.shelves, gone: null, said: undefined, dropped: undefined,
     }
     const own = inLibrary?.(b)
     if (own) b = enrich(b, own)

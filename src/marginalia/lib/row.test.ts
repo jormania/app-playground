@@ -14,6 +14,12 @@ describe('the row on the shelf', () => {
       book('left', { status: 'finished', percent: 100, gone: '2026-12-01' }),
     ])).toEqual(['finished:first', 'finished:last', 'reading:now', 'reading:also', 'pile:piled', 'unread:new', 'unread:old'])
   })
+  it('has the one opened last in the middle, and the others you are reading on both sides', () => {
+    const at = (id: string, lastRead: string, lastAt?: string) => book(id, { status: 'reading', percent: 20, lastRead, lastAt })
+    const row = inARow([at('fourth', '2026-10-01'), at('second', '2026-12-20', '2026-12-20T07:00:00.000Z'), at('last', '2026-12-20', '2026-12-20T19:30:00.000Z'), at('fifth', '2026-03-01'), at('third', '2026-12-02'), book('new'), book('done', { status: 'finished', percent: 100, finished: '2026-12-21' })])
+    expect(row.map((x) => x.book.id)).toEqual(['done', 'fifth', 'third', 'last', 'second', 'fourth', 'new'])
+    expect(row[opensAt(row)].book.id).toBe('last')
+  })
   it('opens at the book read last, or between books at the one finished last', () => {
     const [done, more] = [book('done', { status: 'finished', percent: 100, finished: '2026-10-01' }), book('to come')]
     expect(opensAt(inARow([more, done, book('now', { status: 'reading', percent: 5, lastRead: '2026-12-20' })]))).toBe(1)

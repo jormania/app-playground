@@ -69,16 +69,38 @@ describe('the demo', () => {
     const slider = screen.getByRole('slider')
     const says = () => slider.getAttribute('aria-valuetext')!
     await act(async () => { fireEvent.keyDown(slider, { key: 'ArrowRight' }) })
-    await waitFor(() => expect(says()).not.toMatch(/^Moby-Dick/))
-    await waitFor(() => expect(words(screen.getByRole('region', { name: 'Where you stopped' }))).toContain(says().split(/,|\. /)[0]))
-    expect(words(screen.getByRole('region', { name: 'Where you stopped' }))).not.toContain('Moby-Dick')
+    // It may still be rolling in, past the others: what counts is where it comes to rest.
+    await waitFor(() => expect(says()).toMatch(/^A Room of One’s Own/))
+    await waitFor(() => expect(words(screen.getByRole('region', { name: 'Where you stopped' }).querySelector('article')!)).toContain(says().split(/,|\. /)[0]))
+    expect(words(screen.getByRole('region', { name: 'Where you stopped' }).querySelector('article')!)).not.toContain('Moby-Dick')
     await press('Finished')
     await waitFor(() => expect(says()).toContain('Finished'))
     expect(screen.getByRole('button', { name: 'Finished' }).getAttribute('aria-pressed')).toBe('true')
     // What you are not in the middle of has no place to open at.
     expect(words(screen.getByRole('region', { name: 'Where you stopped' }))).not.toContain('100%')
+    // Back to what you are reading is back to the one you opened last.
+    await press('Reading')
+    await waitFor(() => expect(says()).toMatch(/^Moby-Dick/))
     await press('Not started')
     await waitFor(() => expect(says()).toContain('Not started'))
+  })
+  it('has every book you are in the middle of one press away', async () => {
+    await open()
+    const group = screen.getByRole('group', { name: 'The books you’re reading' })
+    const books = within(group).getAllByRole('button')
+    expect(books).toHaveLength(5)
+    expect(books.map((b) => b.getAttribute('aria-current'))).toEqual(['true', null, null, null, null])
+    const other = books[2].getAttribute('aria-label')!.split(',')[0]
+    await act(async () => { books[2].click() })
+    expect(words(screen.getByRole('region', { name: 'Where you stopped' }).querySelector('article')!)).toContain(other)
+    // The shelf goes there too, and what isn't being read leaves the choice alone.
+    await waitFor(() => expect(screen.getByRole('slider').getAttribute('aria-valuetext')).toContain(other))
+    await press('Not started')
+    await waitFor(() => expect(screen.getByRole('slider').getAttribute('aria-valuetext')).toContain('Not started'))
+    await act(async () => { await new Promise((r) => setTimeout(r, 200)) })
+    expect(books[2].getAttribute('aria-current')).toBe('true')
+    await act(async () => { books[2].click() })
+    await waitFor(() => expect(screen.getByRole('slider').getAttribute('aria-valuetext')).toContain(other))
   })
   it('shows another passage where the first one was', async () => {
     await open()

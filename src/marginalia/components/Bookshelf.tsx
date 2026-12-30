@@ -18,19 +18,22 @@ import styles from '../styles/shelf.module.css'
 
 /** How far a book is still turned when it faces you: enough to see that it has a back. */
 const TURN = 24
+/** The ones you are reading all show their cover, wherever you are on the shelf: you go from one to another. */
+const OUT = 0.86
 const FINISHES = ['bands', 'label', 'ribs', 'foot', 'plain', 'double', 'dot'] as const
-interface Size { w: number; h: number; d: number }
+interface Size { w: number; h: number; d: number; /** It shows its cover also when it isn't in front. */ out?: boolean }
 
 /** How far one is turned out, from 0 (its back to you, as on a shelf) to 1 (its face). */
 const turned = (d: number) => { const o = Math.max(0, 1 - Math.abs(d)); return o * o * (3 - 2 * o) }
 /** Where each book near the front stands. It takes the room it needs as it turns, and its neighbours make way. */
 export function stand(sizes: Size[], pos: number, from: number, to: number): Map<number, string> {
   const it = (i: number) => {
-    const { w, d } = sizes[i]
-    const o = turned(i - pos)
+    const { w, d, out } = sizes[i]
+    const front = turned(i - pos)
+    const o = out ? OUT + (1 - OUT) * front : front
     const angle = 90 - o * (90 - TURN)
     const [cos, sin] = [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)]
-    return { room: w * cos + d * sin + o * w * 0.3 + 1.5, angle, z: -w / 2 + o * (w / 2 + 34) }
+    return { room: w * cos + d * sin + (out ? 0.12 + 0.18 * front : 0.3 * front) * w + 1.5, angle, z: -w / 2 + (o * w) / 2 + front * 34 }
   }
   const mid = Math.max(from, Math.min(to, Math.floor(pos)))
   const at = new Map([[mid, { x: 0, ...it(mid) }]])
@@ -46,6 +49,7 @@ const Volume = memo(function Volume({ book: b, size, near, cloth, ink, shared }:
   return (
     <span className={styles.volume} style={{ ...size, '--spine': cloth, '--on-spine': ink } as CSSProperties} data-status={statusOf(b)}>
       <span className={styles.board} />
+      <i className={styles.ribbon} />
       <span className={styles.face}>{near && <Cover book={b} shared={shared} />}</span>
       <span className={styles.spine} data-finish={FINISHES[pick(`${b.author}${b.title}`, FINISHES.length)]}><i /></span>
     </span>
@@ -65,7 +69,7 @@ export function Standing({ row, sizes, from = 0, at, refs, pressed, still }: Sta
     return (
       <div key={b.id} className={styles.place} ref={refs && ((el) => { if (el) refs.current.set(i, el); else refs.current.delete(i) })} style={{ width: w, height: h, marginLeft: -w / 2, transform: still?.get(i) }}
         data-front={i === at || undefined} title={i === at ? undefined : [b.title, b.author].filter(Boolean).join('\n')} onClick={pressed && (() => pressed(i))}>
-        <Volume book={b} size={{ '--w': `${w}px`, '--h': `${h}px`, '--d': `${d}px` }} near={Math.abs(i - at) <= 2} cloth={colours['--spine']} ink={colours['--on-spine']} />
+        <Volume book={b} size={{ '--w': `${w}px`, '--h': `${h}px`, '--d': `${d}px` }} near={sizes[i].out || Math.abs(i - at) <= 2} cloth={colours['--spine']} ink={colours['--on-spine']} />
       </div>
     )
   })
@@ -91,22 +95,26 @@ function standing(b: Book, of: OnShelf['of'], wpm: number, today: string) {
  * come at the right. Drag it, press a book, or pull the knob under it, and the one in front turns to show its cover.
  * Under it a bar a book, as tall as the book is long and filled as far as you've read. Liner Notes' crate, for books.
  */
-export function Bookshelf({ books, marked, wpm, today, open, seen }: { books: Book[]; /** The ones you marked something in. */ marked: Set<string>; wpm: number; today: string; open: (id: string) => void; /** Which one is in front, once it stands still. */ seen?: (id: string) => void }) {
+export function Bookshelf({ books, marked, wpm, today, open, seen, show }: { /** One picked further down the page: the shelf goes there too, also a second time. */ show?: { id: string }; books: Book[]; /** The ones you marked something in. */ marked: Set<string>; wpm: number; today: string; open: (id: string) => void; /** Which one is in front, once it stands still. */ seen?: (id: string) => void }) {
   const [box, width] = useWidth<HTMLDivElement>(360)
   const row = useMemo(() => inARow(books), [books])
   const ids = useMemo(() => row.map((x) => x.book.id), [row])
-  const [first] = useState(() => { const i = ids.findIndex((x) => x === recall('front')); return i >= 0 ? i : opensAt(row) })
-  const [roll] = useState(() => !recall('front'))
+  // The one you opened last on the Kobo. Where you left the shelf holds only until that is another book.
+  const latest = ids[opensAt(row)]
+  const [left] = useState(() => { const was = recall('front') as { id?: string; latest?: string } | undefined; return was?.latest === latest ? ids.indexOf(was?.id ?? '') : -1 })
+  const [first] = useState(() => (left >= 0 ? left : opensAt(row)))
+  const [roll] = useState(() => left < 0)
   const cards = useRef(new Map<number, HTMLElement>())
   // Asked with the width, not as the address bar comes and goes.
   const tall = useMemo(() => Math.round(Math.max(150, Math.min(width * 0.62, 330, window.innerHeight * (window.innerHeight < 520 ? 0.44 : 0.36)))), [width])
-  const sizes = useMemo(() => row.map((x) => sizeOf(x.book, tall)), [row, tall])
+  const sizes = useMemo(() => row.map((x) => ({ ...sizeOf(x.book, tall), out: x.of === 'reading' })), [row, tall])
   /** From the first to the last that can be seen with this one in front. */
   const seenFrom = (at: number): [number, number] => {
     const far = width / 2 + tall * (settled ? 0.4 : 1.2)
+    const room = (i: number) => (sizes[i].out ? sizes[i].w : sizes[i].d) + 1.5
     let [a, b] = [at, at]
-    for (let x = 0; a > 0 && x < far; a--) x += sizes[a - 1].d + 1.5
-    for (let x = 0; b < sizes.length - 1 && x < far; b++) x += sizes[b + 1].d + 1.5
+    for (let x = 0; a > 0 && x < far; a--) x += room(a - 1)
+    for (let x = 0; b < sizes.length - 1 && x < far; b++) x += room(b + 1)
     return [a, b]
   }
   const place = useCallback((pos: number) => {
@@ -122,9 +130,12 @@ export function Bookshelf({ books, marked, wpm, today, open, seen }: { books: Bo
   useEffect(() => {
     if (!now) return undefined
     // Not every book that goes past.
-    const t = setTimeout(() => { lightBy(now.book); keepFor('front', now.book.id); seen?.(now.book.id) }, 130)
+    const t = setTimeout(() => { lightBy(now.book); keepFor('front', { id: now.book.id, latest }); seen?.(now.book.id) }, 130)
     return () => clearTimeout(t)
-  }, [id, lights]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [id, lights, latest]) // eslint-disable-line react-hooks/exhaustive-deps
+  const known = useRef(latest)
+  useEffect(() => { if (known.current !== latest) { known.current = latest; to(ids.indexOf(latest)) } }, [latest]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const i = show ? ids.indexOf(show.id) : -1; if (i >= 0) to(i) }, [show]) // eslint-disable-line react-hooks/exhaustive-deps
   const bars = useMemo(() => row.map(({ book: b, of }, i): Bar => {
     const l = lightOf(b)
     return { id: b.id, tall: barOf(b), part: of === 'finished' ? 1 : b.percent / 100, colour: `oklch(var(--bar-l) ${l.c.toFixed(3)} ${l.h.toFixed(0)})`, mark: marked.has(b.id) ? 'var(--pencil)' : undefined, gap: i && row[i - 1].of !== of ? 2 : 0 }
@@ -147,7 +158,7 @@ export function Bookshelf({ books, marked, wpm, today, open, seen }: { books: Bo
         <span>{lines.join('. ')}{now.of === 'finished' && b.mine.verdict && <>. <i>{VERDICT_NAME[b.mine.verdict]}</i></>}{'\u00a0'}<ArrowRight size={16} aria-hidden /></span>
       </button>
       <Fader bars={bars} at={at} to={to} open={() => open(b.id)} label="Every book on the Kobo" says={`${[b.title, b.author].filter(Boolean).join(', ')}. ${lines.join('. ')}`} />
-      {jumps.length > 1 && <div className={styles.jumps} role="group" aria-label="Go to">{jumps.map((j) => <button key={j.of} type="button" aria-pressed={now.of === j.of} onClick={() => to(j.of === 'finished' ? lastOf(row, j.of) : row.findIndex((x) => x.of === j.of))}>{j.name}</button>)}</div>}
+      {jumps.length > 1 && <div className={styles.jumps} role="group" aria-label="Go to">{jumps.map((j) => <button key={j.of} type="button" aria-pressed={now.of === j.of} onClick={() => to(j.of === 'finished' ? lastOf(row, j.of) : j.of === 'reading' ? opensAt(row) : row.findIndex((x) => x.of === j.of))}>{j.name}</button>)}</div>}
     </div>
   )
 }

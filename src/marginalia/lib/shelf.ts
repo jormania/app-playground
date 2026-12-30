@@ -60,9 +60,11 @@ export function asFilter(x: unknown): Filter {
   }
 }
 export const lastTouched = (b: Book) => b.lastRead ?? b.added
+/** The one you had open last comes first; on the same day, by the hour. */
+const latest = (a: Book, b: Book) => lastTouched(b).localeCompare(lastTouched(a)) || (b.lastAt ?? '').localeCompare(a.lastAt ?? '')
 const surname = (b: Book) => { const a = b.author.split(', ')[0]; return foldText(a.includes(' ') ? `${a.split(' ').at(-1)} ${a}` : a) || '\uffff' }
 const bySort: Record<Sort, (a: Book, b: Book) => number> = {
-  recent: (a, b) => lastTouched(b).localeCompare(lastTouched(a)),
+  recent: latest,
   added: (a, b) => b.added.localeCompare(a.added),
   title: (a, b) => sortTitle(a.title).localeCompare(sortTitle(b.title)),
   author: (a, b) => surname(a).localeCompare(surname(b)) || (a.series ?? '').localeCompare(b.series ?? '') || (a.seriesNo ?? 0) - (b.seriesNo ?? 0),
@@ -195,4 +197,4 @@ export function passageOf(notes: Note[], day: string): Note | null {
 export const roundTime = (secs: number) => { const step = secs >= 3600 ? 1800 : 600; return Math.max(600, Math.round(secs / step) * step) }
 
 /** What you are in the middle of, the one you last had in hand first. */
-export const underWay = (books: Book[]) => books.filter((b) => !b.gone && statusOf(b) === 'reading').sort((a, b) => lastTouched(b).localeCompare(lastTouched(a)))
+export const underWay = (books: Book[]) => books.filter((b) => !b.gone && statusOf(b) === 'reading').sort(latest)

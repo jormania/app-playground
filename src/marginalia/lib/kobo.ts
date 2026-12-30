@@ -16,6 +16,8 @@ export interface KoboBook {
   /** Kobo's place in the book: a chapter's ContentID, or a path inside the file. */
   bookmark?: string
   added?: string; started?: string; finished?: string; lastRead?: string
+  /** The moment, where the Kobo wrote one. */
+  lastAt?: string
   imageId?: string; shelves: string[]
   chapters: { file: string; title: string; at?: number }[]
 }
@@ -31,6 +33,11 @@ const dayIn = (x: unknown): string | null => {
   if (!day || !/T\d\d:\d\d.*(Z|[+-]\d\d:?\d\d)$/.test(String(x)) || /T00:00:00(\.0+)?Z$/.test(String(x))) return day
   const d = new Date(String(x))
   return Number.isNaN(d.getTime()) ? day : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+const momentIn = (x: unknown): string | undefined => {
+  if (!dayIn(x) || !/T\d\d:\d\d/.test(String(x)) || /T00:00:00(\.0+)?Z$/.test(String(x))) return undefined
+  const d = new Date(String(x))
+  return Number.isNaN(d.getTime()) ? undefined : d.toISOString()
 }
 const some = <T extends string>(x: T): T | undefined => x || undefined
 
@@ -100,7 +107,7 @@ function booksIn(db: Database): KoboBook[] {
       format: formatOf(id, str(r.MimeType)), status, percent: status === 'finished' ? 100 : percent, secsRead: Math.max(0, num(r.TimeSpentReading) ?? 0), bookmark: some(str(r.ChapterIDBookmarked)),
       added: dayIn(r.DateAdded) ?? dayIn(r.DateCreated) ?? dayIn(r.___SyncTime) ?? undefined,
       started: status === 'unread' ? undefined : dayIn(r.LastTimeStartedReading) ?? undefined, finished: status === 'finished' ? dayIn(r.LastTimeFinishedReading) ?? lastRead : undefined,
-      lastRead: status === 'unread' ? undefined : lastRead, imageId: some(str(r.ImageId)), shelves: shelves.get(id) ?? [], chapters: chapters.get(id) ?? [],
+      lastRead: status === 'unread' ? undefined : lastRead, lastAt: status === 'unread' ? undefined : momentIn(r.DateLastRead), imageId: some(str(r.ImageId)), shelves: shelves.get(id) ?? [], chapters: chapters.get(id) ?? [],
     }]
   })
 }
