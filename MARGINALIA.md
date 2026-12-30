@@ -93,8 +93,11 @@ books the same form and genres. The screens say *form*; the column in Notion is 
 
 ## How a screen is built
 
+**The places go in an order** (the owner, 2026-12-30): *Reading* is how things stand and what's new, *Next* is what comes after it, *Books* is everything
+you have, *Notes* is what you wrote in it, *Insights* is what it all says of you over the years.
+
 **Reading, the front page**, goes in Liner Notes' order: the shelf (`lib/row.ts` for the order, `components/Bookshelf.tsx`), one sentence, the search, then one
-matter each: *Where you stopped*, *Since last time* (*What changed* once it's older than today; a book once, with everything that happened to it), *Something you marked*, *The Kobo*. *Where you stopped*
+matter each: *What's new*, *Where you stopped*, *Something you marked*, *The Kobo*. *Where you stopped*
 has every book you're in the middle of side by side, one press from the other (the owner switches between them, 2026-12-30), and
 follows the shelf while the book in front is one of them. On the shelf they all show their cover: the one opened last is in the centre (`around` in `lib/row.ts`), by the
 hour (`lastAt`; *Last read* in Notion carries the hour too), and the shelf goes back to it when a new reading says it's another book. The page says how far along you are and never how many books are left.
@@ -105,11 +108,21 @@ throw everything at the user." So:
 - **Each screen leads with one thing** (the book you're in, three suggestions, the numbers that say most) and shows the first few of the rest.
 - **What most people don't need at first is one press away**: `<More words="…">` for a part, `<FirstFew>` for a list (`src/collection/bits.tsx`).
   The words on the button say what is behind it. Nothing is hidden that the app needs you to act on.
+- **Several of anything are a list with a shape, never a sentence** (the owner, 2026-12-30: "properly sectioned, itemized … don't just enumerate them or put
+  them on a wall of text"). Each kind of thing has its own heading, each book its own row with its cover (`BookRow`), and what there is to say of it stands
+  side by side, each fact with its sign (`Facts`). No titles strung together with commas, and no names hidden in a line of grey text.
 - **A control stands beside what it changes**, and a list has at most one row of choices. The others are behind *Filters*.
 - **Filters are `src/shared/FilterBar.tsx`** on Books, Notes and Next: search, the one choice made most, *Filters*, the order, and what is chosen now
   as a line that can be taken away. What a search found is marked where it was found (`src/shared/Found.tsx`); a match in something that isn't on the
   card is said under it (`foundIn` in `lib/shelf.ts`).
 - **A count is only news when it asks for something.** *Need a look* on Books leaves out books that just aren't sorted: those are offered to Open Library.
+
+**What's new** (`lib/recap.ts`, `components/WhatsNew.tsx`) is what happened since the Kobo was last connected: the hours, each book once with where it was
+and where it is, what was finished and marked, what came and went. All readings of one day count as one, and the time before is the last reading on an
+earlier day, so plugging the Kobo in twice doesn't start over. When the last reading found nothing, the one before it stays, and the page says so.
+*History* (`#/history`) has every reading that found something, kept in `Library.past`: up to sixty, on the device and in the backup, not in Notion.
+A phone never sees the Kobo, so it works out its own: when Notion says that the Kobo was read again, it compares the books with how they were the last time
+(`Library.held`, `toldOfReading` in `store/notion.ts`). Its first sync makes no news.
 
 ## How it talks
 
@@ -130,13 +143,14 @@ The owner, 2026-12-30: "less robotic, more human like, friendly, with good infor
 ## Insights
 
 `lib/insights.ts` works all of it out of the library itself, so it is right after one reading and on a phone. In this order: *at a glance* (`atAGlance`),
-the last twelve months, *Books you've finished* (a year at a time), *Your interests*, *Your taste*, *What you're reading*, *Your pace* (`howYouRead`), what the Kobo last brought.
+*Books you've finished* (twelve months or a year, a pile a month, a month narrowing the covers), *Your interests*, *Your taste*, *What you're reading*, *Your pace* (`howYouRead`).
+What a reading brought is on Reading and in History, not here.
 Each is a section of its own: the owner found taste and the earlier books odd behind a button.
 **Insights looks back, Next looks ahead, and nothing is on both** (the owner, 2026-12-30). What you've read, loved, highlighted and are in the middle of is
 in Insights. What you might read is in Next: suggestions, the pile, genres never tried, more by authors enjoyed, books to find.
 **It is about what you read, never about the shelf** (the owner, 2026-12-30: "I don't care how many are in total and how many I still have to read in this
 screen. This is about my progress"). No totals, no unread books, no genres waiting: that is what *Books* and *Next* are for.
-*What you're reading* is the exception and stays whole: how far you are, the hours left, the day you'd be done ("an integral part of it", same day). A genre here, and a genre or an author in Next, is a twisty (`components/Twisty.tsx`), closed until asked, with its books in it.
+*What you're reading* is the exception and stays whole: how far you are, the hours left, the day you'd be done ("an integral part of it", same day). A genre here and in Next is a row of `src/collection/Levels.tsx`, as *Quality* is in Liner Notes, and an author in Next is a twisty (`components/Twisty.tsx`): closed until asked, with the books in it.
 The months, the comparison with last year and the years need the Kobo's finish dates. *Lately* is the last 180 days: a book's time is spread evenly
 between its first day and its last. The hours left in a book are at the pace of that book, once it has twenty minutes behind it (`paceIn`). Several books under way are taken one after the other, the last one opened first (`oneByOne`), so their dates
 and the time for all of them agree. Nothing is said on too few books, and each threshold is beside its sentence. Finished books without a genre, form or

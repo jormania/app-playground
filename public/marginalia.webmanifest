@@ -31,6 +31,17 @@
   ],
   "shortcuts": [
     {
+      "name": "Next",
+      "url": "/marginalia-react.html#/next",
+      "icons": [
+        {
+          "src": "/coneofcold-icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
       "name": "Books",
       "url": "/marginalia-react.html#/books",
       "icons": [
@@ -55,17 +66,6 @@
     {
       "name": "Insights",
       "url": "/marginalia-react.html#/insights",
-      "icons": [
-        {
-          "src": "/coneofcold-icon-192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    },
-    {
-      "name": "Next",
-      "url": "/marginalia-react.html#/next",
       "icons": [
         {
           "src": "/coneofcold-icon-192.png",

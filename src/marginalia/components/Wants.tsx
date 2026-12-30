@@ -20,9 +20,9 @@ export function ToFind({ open, given, taken }: { open: (id: string) => void; /**
   const [waiting, arrived] = [openWants(lib), foundWants(lib)]
   const copy = async () => { const t = wantsAsText(waiting); toast((await copyRich(t, `<ul>${waiting.map((w) => `<li>${wantsAsText([w]).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</li>`).join('')}</ul>`)) ? 'List copied' : { message: 'Your browser didn’t allow copying.', tone: 'danger' }) }
   return (
-    <Section title="Books to find" icon={ShoppingBag} id="to-find" side={waiting.length > 0 ? <button type="button" className={styles.small} onClick={() => void copy()}><Copy size={15} aria-hidden /> Copy the list</button> : undefined}>
+    <Section title="Books to find" icon={ShoppingBag} id="to-find">
       <p className={styles.quiet}>Books you want but don’t have yet. When one turns up on your Kobo, the app ticks it off.</p>
-      {adding || given ? <Add given={given} close={() => { setAdding(false); taken() }} keep={(w) => { want(w); toast(`${w.title} is on your list`) }} open={open} /> : <p className={styles.actions}><button type="button" className={styles.plain} onClick={() => setAdding(true)}><Plus size={18} aria-hidden /> Add a book</button></p>}
+      {adding || given ? <Add given={given} close={() => { setAdding(false); taken() }} keep={(w) => { want(w); toast(`${w.title} is on your list`) }} open={open} /> : <p className={styles.actions}><button type="button" className={styles.plain} onClick={() => setAdding(true)}><Plus size={18} aria-hidden /> Add a book</button>{waiting.length > 0 && <button type="button" className={styles.plain} onClick={() => void copy()}><Copy size={17} aria-hidden /> Copy the list</button>}</p>}
       {waiting.length > 0 && (
         <ul className={styles.wants}>
           {waiting.map((w) => (
@@ -38,7 +38,7 @@ export function ToFind({ open, given, taken }: { open: (id: string) => void; /**
           ))}
         </ul>
       )}
-      {arrived.length > 0 && <p className={styles.quiet}><button type="button" className={styles.link} aria-expanded={came} onClick={() => setCame(!came)}>{plural(arrived.length, 'book')} found</button>{came && `: ${arrived.map((w) => `${w.title} (${dayWords(w.found!, today)})`).join(', ')}`}</p>}
+      {arrived.length > 0 && <><p className={styles.quiet}><button type="button" className={styles.link} aria-expanded={came} onClick={() => setCame(!came)}>{came ? 'Hide the ones you found' : `${plural(arrived.length, 'book')} found`}</button></p>{came && <ul className={styles.bookLines}>{arrived.map((w) => <li key={w.id}><b>{w.title}</b><small>Found {dayWords(w.found!, today)}</small></li>)}</ul>}</>}
     </Section>
   )
 }

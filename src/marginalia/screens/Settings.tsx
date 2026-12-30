@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import { Field, SegmentedControl, SettingsToggle } from '../../ds'
+import { Basics, EraseAll, SyncNow, WithNotion } from '../../collection/Settings'
+import { Field, SettingsToggle } from '../../ds'
 import { BackupPanel } from '../../shared/BackupPanel'
 import { canRemember } from '../../shared/drive'
 import { FolderButton } from '../../shared/FolderButton'
@@ -38,37 +39,18 @@ export function Settings({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t
               guide="/marginalia-guide.html#notion" test={testNotion}
               onSave={({ token, page }) => { updateSettings({ notionToken: token, notionPage: parseNotionId(page) }); show('mine') }}
               onDisconnect={() => updateSettings({ notionToken: '' })}
-              actions={<button type="button" className={styles.small} disabled={sync.state === 'busy' || showing === 'demo'} onClick={() => void syncNow()}>{sync.state === 'busy' ? (sync.total ? `Sending ${sync.done} of ${sync.total}` : 'Syncing…') : 'Sync now'}</button>}
+              actions={<SyncNow sync={sync} showing={showing} syncNow={syncNow} />}
             >
-              {on && showing === 'demo' && <p>The demo never goes to Notion. <button type="button" className={styles.link} onClick={() => show('mine')}>Show my books</button></p>}
-              {on && sync.state === 'failed' && <p className={styles.warn}>{sync.error}</p>}
-              {on && sync.refused.length > 0 && <p className={styles.warn}>Notion wouldn’t accept {sync.refused.length === 1 ? sync.refused[0].name : `${sync.refused.length} items, including ${sync.refused[0].name}`}: {sync.refused[0].why}</p>}
-              {on && <p><a href={`https://www.notion.so/${settings.notionPage}`} target="_blank" rel="noopener noreferrer">Open the page in Notion</a></p>}
+              {on && <WithNotion sync={sync} showing={showing} show={show} mine="Show my books" page={settings.notionPage} />}
             </NotionPanel>
           </section>
         }
         backup={<section className={styles.panel}><BackupPanel source={source} what="your books, your notes and what you thought of them" intro={on ? 'Notion already has a full copy, so this file is an extra. Restoring an old one also replaces newer verdicts and thoughts in Notion.' : undefined} without="the books themselves, their covers and your Notion token" /></section>}
-        erase={
-          <section className={styles.panel}>
-            <h2>{showing === 'demo' ? 'Start the demo over' : 'Erase everything on this device'}</h2>
-            <p className={styles.quiet}>{showing === 'demo' ? 'Puts the demo back to how it was.' : `Removes your books, notes and covers from this device. Your Kobo${on ? ' and Notion stay as they are' : ' stays as it is'}.`}</p>
-            <button type="button" className={styles.small} onClick={async () => {
-              if (showing === 'mine' && !(await ask({ title: 'Erase everything on this device?', message: on ? 'Your books come back from Notion at the next sync, unless you disconnect it first.' : 'Unless you have a backup, you’ll lose your verdicts, your thoughts and any notes no longer on the Kobo. The rest comes back when you read the Kobo again.', yes: 'Erase everything', danger: true }))) return
-              await erase()
-              toast(showing === 'demo' ? 'The demo is back to how it was' : 'Everything is erased')
-            }}>{showing === 'demo' ? 'Reset the demo' : 'Erase everything'}</button>
-          </section>
-        }
+        erase={<EraseAll showing={showing} ask={ask} erase={erase} toast={toast}
+          says={`Removes your books, notes and covers from this device. Your Kobo${on ? ' and Notion stay as they are' : ' stays as it is'}.`}
+          question={on ? 'Your books come back from Notion at the next sync, unless you disconnect it first.' : 'Unless you have a backup, you’ll lose your verdicts, your thoughts and any notes no longer on the Kobo. The rest comes back when you read the Kobo again.'} />}
       >
-        <section className={styles.panel}>
-          <h2>Showing</h2>
-          <SegmentedControl label="Showing" value={showing} onChange={(v) => show(v as 'demo' | 'mine')} options={[{ value: 'mine', label: 'My books' }, { value: 'demo', label: 'The demo' }]} />
-          <p className={styles.quiet}>The demo is an invented reader with real books. It never mixes with yours.</p>
-        </section>
-        <section className={styles.panel}>
-          <h2>Look</h2>
-          <SegmentedControl label="Look" value={theme} onChange={(v) => setTheme(v as ThemeChoice)} options={[{ value: 'system', label: 'Like my device' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
-        </section>
+        <Basics showing={showing} show={show} mine="My books" demo="The demo is an invented reader with real books." theme={theme} setTheme={setTheme} />
         <section className={styles.panel}>
           <h2>Where your books come from</h2>
           {!phone && canRemember() && <SettingsToggle label="Read the Kobo when it’s connected" hint="Works while the app is open. If the browser asks, choose “Allow on every visit”." checked={settings.autoRead} onChange={(e) => updateSettings({ autoRead: e.target.checked })} />}

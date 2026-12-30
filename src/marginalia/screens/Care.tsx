@@ -1,14 +1,16 @@
 import { Back } from '../../collection/bits'
 import { useMemo, useState } from 'react'
-import { Check } from 'lucide-react'
+import { BookX, Check, Copy, FileType, ImageOff, ListOrdered, Shapes, UserX, type LucideIcon } from 'lucide-react'
 import { plural } from '../../shared/words'
 import { useLibrary } from '../app/state'
 import { FirstFew, Section } from '../components/bits'
 import { Cover } from '../components/Cover'
 import { InCalibre } from '../components/InCalibre'
 import { LookUp } from '../components/LookUp'
-import { howMany, needsALook, TROUBLE } from '../lib/care'
+import { howMany, needsALook, TROUBLE, type Trouble } from '../lib/care'
 import styles from '../styles'
+
+const SIGN: Record<Trouble, LucideIcon> = { file: BookX, cover: ImageOff, title: FileType, author: UserX, series: ListOrdered, twice: Copy, sort: Shapes }
 
 /** What is wrong with the copies on the Kobo, and where to put each right. Nothing is repaired from here. */
 export function Care({ back, open }: { back: () => void; open: (id: string) => void }) {
@@ -23,7 +25,7 @@ export function Care({ back, open }: { back: () => void; open: (id: string) => v
       <h1 className={styles.title}>What needs a look</h1>
       <p className={styles.lead}>{n ? `${plural(n, 'book')} on your Kobo could use a fix, usually a quick one in Calibre. A book drops off this list once the app ${calibre.shelf ? 'sees the change' : 'reads the Kobo again'}.` : 'All good. Every book on your Kobo has what it needs.'}</p>
       {found.map(({ trouble, books }) => (
-        <Section key={trouble} title={TROUBLE[trouble].name} side={<span className={styles.quiet}>{plural(books.length, 'book')}</span>}>
+        <Section key={trouble} title={TROUBLE[trouble].name} icon={SIGN[trouble]} count={books.length}>
           <p className={styles.quiet}>{TROUBLE[trouble].what}</p>
           {trouble === 'sort' && <LookUp />}
           <FirstFew of={books} first={5}>{(some) => <ul className={styles.careList}>

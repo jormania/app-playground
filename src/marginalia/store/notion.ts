@@ -9,9 +9,10 @@
 import { hash } from '../../shared/notionFiles'
 import { describe, discard, findTables, itsOwnFault, late, linkTo, rows, setUpTables, trashRow, writeRow, type Page, type Refused, type TableLink } from '../../shared/notionTables'
 import type { Book, Library, Mine, Note, Want } from '../domain'
-import { clean } from '../lib/merge'
+import { clean, KEEP } from '../lib/merge'
 import { nameKey, nobody } from '../lib/names'
 import { answered } from '../lib/openLibrary'
+import { heldNow, newsBetween, sinceOf } from '../lib/recap'
 import { bookFromPage, factProps, mineProps, noteFromPage, noteProps, TABLES, toldOf, wantFromPage, wantProps, type BookRow, type Which } from './schema'
 
 export type Link = TableLink
@@ -201,7 +202,18 @@ export function absorb(before: Library, { books, notes, wants, at, unsure = new 
   })
   const got = new Set(list.map((w) => w.id))
   const wanted = [...list, ...[...wId.values()].filter((w) => !got.has(w.id)).reverse()]
-  return { ...lib, wants: wanted, books: books_, notes: [...kept, ...more], ...(theirs ? { elsewhere: { at } } : {}) }
+  const next = { ...lib, wants: wanted, books: books_, notes: [...kept, ...more] }
+  return theirs ? toldOfReading(lib, next, at) : next
+}
+/** Another device read the Kobo: what is new since this one last heard of it. The same word a second time says nothing. */
+function toldOfReading(before: Library, next: Library, at: string): Library {
+  const last = before.elsewhere?.at ?? ''
+  if (at <= last) return before.held ? next : { ...next, held: heldNow(next) }
+  const since = sinceOf([before.elsewhere, before.reading].filter((x) => !!x).sort((a, b) => b.at.localeCompare(a.at))[0], at)
+  const first = !before.held && !before.books.length
+  const news = first ? [] : newsBetween(before.held ?? heldNow(before), next)
+  const reading = { at, ...(since ? { since } : {}), ...(first ? { first: true as const } : {}), books: next.books.filter((b) => !b.gone).length, notes: next.notes.length, news }
+  return { ...next, elsewhere: { at, ...(since ? { since } : {}) }, held: heldNow(next), past: first || news.length ? [reading, ...next.past].slice(0, KEEP) : next.past }
 }
 
 /** Another Notion page than the one these were sent to, or other databases on it: nothing is known there yet, so everything is sent, and nothing here is taken for deleted. */

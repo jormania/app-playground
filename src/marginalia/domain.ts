@@ -116,20 +116,25 @@ export interface Note {
 }
 export type Happened = 'added' | 'back' | 'started' | 'moved' | 'finished' | 'again' | 'noted' | 'removed'
 /** One thing that happened between two readings. The title is kept, so the line stays when the book is forgotten. */
-export interface News { what: Happened; book: string; title: string; author: string; said: string; /** Seconds read, for a book that was read. */ secs?: number }
+export interface News { what: Happened; book: string; title: string; author: string; said: string; /** Seconds read, for a book that was read. */ secs?: number; /** Percent before and after, and the chapter you are in now. */ from?: number; to?: number; in?: string; /** How many passages were marked. */ n?: number }
 /** A book you want and don't have. `found`: the day it turned up on the Kobo. */
 export interface Want { id: string; title: string; author: string; why?: string; link?: string; year?: number; on: string; found?: string; notionId?: string; unsent?: true; dropped?: true }
-export interface PastReading { at: string; first?: true; books: number; notes: number; news: News[] }
+/** What a device knew of each book: its state, percent, seconds read, and passages marked. */
+export type Held = Record<string, [state: 'gone' | 'unread' | 'reading' | 'finished', percent: number, secs: number, marks: number]>
+/** `since`: the last reading on an earlier day. */
+export interface PastReading { at: string; since?: string; first?: true; books: number; notes: number; news: News[] }
 export interface Library {
   version: 1
   books: Book[]
   notes: Note[]
   wants: Want[]
   /** The last reading, and what the Kobo calls itself. */
-  reading: { at: string; device: string } | null
+  reading: { at: string; device: string; since?: string } | null
   /** Newest first. */
   past: PastReading[]
   /** What another device last read, by its word in Notion. */
-  elsewhere?: { at: string }
+  elsewhere?: { at: string; since?: string }
+  /** On a device that only has the Kobo's news from Notion: what it knew when that last changed. */
+  held?: Held
 }
 export const EMPTY: Library = { version: 1, books: [], notes: [], wants: [], reading: null, past: [] }

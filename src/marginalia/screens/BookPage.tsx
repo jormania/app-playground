@@ -1,6 +1,6 @@
 import { PageHead } from '../../collection/bits'
 import { useEffect, useRef, useState } from 'react'
-import { AlignLeft, BookOpen, BookmarkPlus, Copy, LibraryBig, Lightbulb, PencilLine } from 'lucide-react'
+import { AlignLeft, BookCheck, Bookmark, BookmarkPlus, BookOpen, BookX, CalendarDays, Copy, LibraryBig, Lightbulb, PencilLine, Unplug } from 'lucide-react'
 import { ChoiceChips, Field, Modal, ModalFooter, SelectField, SettingsToggle } from '../../ds'
 import { Dictated } from '../../shared/Dictated'
 import { copyRich } from '../../shared/share'
@@ -8,6 +8,7 @@ import { dayWords, hours, plural } from '../../shared/words'
 import { useLibrary } from '../app/state'
 import { More, Section, VerdictPicker } from '../components/bits'
 import { Held } from '../components/Bookshelf'
+import { Facts, type Fact } from '../components/BookRow'
 import { Cover } from '../components/Cover'
 import { InCalibre } from '../components/InCalibre'
 import { ForeEdge } from '../components/ForeEdge'
@@ -42,10 +43,11 @@ export function BookPage({ book: b, back, beside, step, open, browse }: { book: 
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   }, [beside, step, editing])
-  const lines = [
-    status === 'reading' && `${b.chapter ? `${b.chapter}, ` : ''}${b.percent}% read${b.lastRead ? `, ${dayWords(b.lastRead, today)}` : ''}`,
-    status === 'finished' && (b.finished ? `Finished ${dayWords(b.finished, today)}` : 'Finished'), status === 'dropped' && `You gave up at ${b.percent}%`, status === 'unread' && 'Not started',
-  ].filter(Boolean)
+  const state: (Fact | false | undefined)[] = [
+    status === 'reading' && [BookOpen, `${b.percent}% read`], status === 'reading' && !!b.chapter && [Bookmark, b.chapter], status === 'reading' && !!b.lastRead && [CalendarDays, `Last opened ${dayWords(b.lastRead, today)}`],
+    status === 'finished' && [BookCheck, b.finished ? `Finished ${dayWords(b.finished, today)}` : 'Finished'], status === 'dropped' && [BookX, `You gave up at ${b.percent}%`], status === 'unread' && [BookOpen, 'Not started'],
+    !!b.gone && [Unplug, `Left the Kobo ${dayWords(b.gone, today)}`],
+  ]
   return (
     <>
       <PageHead back={back} beside={beside} step={step} what="book" />
@@ -60,7 +62,7 @@ export function BookPage({ book: b, back, beside, step, open, browse }: { book: 
             {w && (isSure(w) ? <button type="button" onClick={() => browse({ period: w.period })}>{whenWords(w)}</button> : <span>{w.year ? `This edition is from ${yearWords(w.year)}` : w.period}</span>)}
             <button type="button" data-edit="" onClick={() => setEditing(true)}>Edit details</button>
           </p>
-          <p className={styles.bookState}>{lines.join('. ')}.{b.gone && ` It left the Kobo ${dayWords(b.gone, today)}.`}</p>
+          <div className={styles.bookState}><Facts of={state} /></div>
           {(notes.length > 0 || status === 'reading' || !!b.chapters?.length) && <ForeEdge book={b} notes={notes} to={to} />}
           <div className={styles.bookSay}>
             {status !== 'unread' && <VerdictPicker book={b} />}

@@ -20,6 +20,7 @@ import { BookPage } from './screens/BookPage'
 import { Books, type Layout } from './screens/Books'
 import { Calibre } from './screens/Calibre'
 import { Care } from './screens/Care'
+import { History } from './screens/History'
 import { Insights } from './screens/Insights'
 import { Next } from './screens/Next'
 import { Notes } from './screens/Notes'
@@ -27,16 +28,17 @@ import { Reading } from './screens/Reading'
 import { Settings } from './screens/Settings'
 import styles from './styles'
 
+/** How things stand, what comes next, everything you have, what you wrote in it, and what it says of you over time. */
 const TABS = [
-  { screen: 'reading', label: 'Reading', icon: BookOpen }, { screen: 'books', label: 'Books', icon: Library },
-  { screen: 'notes', label: 'Notes', icon: PenLine }, { screen: 'insights', label: 'Insights', icon: ChartNoAxesColumn }, { screen: 'next', label: 'Next', icon: Sparkle },
+  { screen: 'reading', label: 'Reading', icon: BookOpen }, { screen: 'next', label: 'Next', icon: Sparkle }, { screen: 'books', label: 'Books', icon: Library },
+  { screen: 'notes', label: 'Notes', icon: PenLine }, { screen: 'insights', label: 'Insights', icon: ChartNoAxesColumn },
 ] as const
 const LAYOUT_KEY = 'marginalia:layout'
 /** Which tab a page belongs to. */
-const TAB: Record<Screen, (typeof TABS)[number]['screen'] | 'settings'> = { reading: 'reading', insights: 'insights', books: 'books', book: 'books', notes: 'notes', next: 'next', settings: 'settings', calibre: 'books', care: 'books', again: 'notes' }
+const TAB: Record<Screen, (typeof TABS)[number]['screen'] | 'settings'> = { reading: 'reading', insights: 'insights', books: 'books', book: 'books', notes: 'notes', next: 'next', settings: 'settings', calibre: 'books', care: 'books', again: 'notes', history: 'reading' }
 /** Screens for reading rather than looking. */
-const NARROW = new Set<Screen>(['settings', 'notes', 'book', 'care', 'calibre', 'again'])
-const TITLE: Partial<Record<Screen, string>> = { settings: 'Settings', calibre: 'Calibre', care: 'What needs a look', again: 'Reread a passage' }
+const NARROW = new Set<Screen>(['settings', 'notes', 'book', 'care', 'calibre', 'again', 'history'])
+const TITLE: Partial<Record<Screen, string>> = { settings: 'Settings', calibre: 'Calibre', care: 'What needs a look', again: 'Reread a passage', history: 'History' }
 
 function Screens() {
   const { lib, ready, showing, show, sync, toasts, question } = useLibrary()
@@ -85,6 +87,7 @@ function Screens() {
       connected={<Connected />} demo={showing === 'demo'} showMine={() => show('mine')} sync={sync} ready={ready} toasts={toasts} question={question}
     >
       {screen === 'reading' && <Reading open={open} browse={browse} />}
+      {screen === 'history' && <History back={() => back('#/reading')} open={open} />}
       {screen === 'insights' && <Insights open={open} browse={browse} />}
       {screen === 'books' && <Books filter={filter} setFilter={setFilter} layout={layout} setLayout={setLayout} open={open} />}
       {screen === 'book' && book && <BookPage key={book.id} book={book} back={() => back('#/books')} beside={beside} step={(id) => swap(bookHash(id))} open={open} browse={browse} />}

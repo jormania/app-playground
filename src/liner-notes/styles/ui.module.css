@@ -51,14 +51,6 @@ button.rowMain { cursor: pointer; }
 .counts .sticker { white-space: normal; }
 .oneGo { display: grid; justify-items: center; gap: 10px; margin-top: 30px; text-align: center; }
 
-.tiers { display: grid; gap: 4px; }
-.tiers button { display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; width: 100%; min-height: 54px; align-content: center; padding: 4px 0; border: 0; background: none; font: inherit; font-size: 0.9375rem; color: inherit; text-align: left; cursor: pointer; }
-.tiers .leds { grid-column: 1 / -1; }
-.tiers strong { font-weight: 740; font-variant-numeric: tabular-nums; }
-.tiers [data-tier='top'] > span { opacity: 0.72; }
-.tiers [data-tier='fair'] > span { opacity: 0.45; }
-.tiers [data-tier='low'] > span { background: repeating-linear-gradient(90deg, var(--sticker) 0 6px, transparent 6px 9px); }
-.tiers button:hover > span:first-child { text-decoration: underline; text-underline-offset: 3px; }
 .files li { padding: 8px 0; font-size: 0.875rem; overflow-wrap: anywhere; }
 
 /* ── albums ────────────────────────────────────────────────────────────── */
@@ -222,11 +214,6 @@ button.rowMain { cursor: pointer; }
 .sought { font-size: 0.9375rem; font-weight: 700; }
 
 /* ── history ───────────────────────────────────────────────────────────── */
-.timeline { position: relative; padding-left: 26px; }
-.timeline::before { content: ''; position: absolute; left: 5px; top: 40px; bottom: 0; width: 2px; background: linear-gradient(var(--wash-2), transparent); }
-.timeline > .past { margin-top: 44px; }
-.timeline > .past:first-child { margin-top: 26px; }
-.timeline > .past::after { content: ''; position: absolute; left: -26px; top: 11px; width: 12px; height: 12px; border-radius: 50%; background: var(--lamp); box-shadow: 0 0 12px 1px var(--lamp); }
 .past dl { width: 100%; margin: 0; display: grid; gap: 12px; }
 .past dl > div { display: grid; grid-template-columns: 6.5rem 1fr; gap: 12px; font-size: 0.9375rem; }
 .past dt { font-weight: 660; }

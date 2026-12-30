@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { BookOpen, BookmarkCheck, BookmarkPlus, Compass, Shuffle, X } from 'lucide-react'
+import { Levels } from '../../collection/Levels'
 import { FilterBar } from '../../shared/FilterBar'
 import { plural } from '../../shared/words'
 import { keepFor, recall } from '../app/nav'
@@ -8,7 +9,7 @@ import { FirstFew, Section } from '../components/bits'
 import { ByAuthors } from '../components/ByAuthors'
 import { Cover } from '../components/Cover'
 import { LookInside } from '../components/LookInside'
-import { BookLines, Twisty } from '../components/Twisty'
+import { BookLines } from '../components/Twisty'
 import { ToFind } from '../components/Wants'
 import { GENRES, PERIODS, type Book, type Genre, type Period, type Want } from '../domain'
 import { knowingOf, sizeWords } from '../lib/choose'
@@ -90,13 +91,12 @@ export function Next({ open, given, taken }: { open: (id: string) => void; given
       {fresh.length > 0 && (
         <Section title="Genres you haven’t tried yet" icon={Compass}>
           <p className={styles.quiet}>You have books of these on your Kobo and haven’t started one.</p>
-          <FirstFew of={fresh} first={6}>{(some) => <ul className={styles.twisties}>
-            {some.map((x) => (
-              <Twisty key={x.genre} head={<><span>{genreName(x.genre)}</span><b>{plural(x.books.length, 'book')}</b></>}>
-                <BookLines books={x.books} open={open} say={(b) => [b.author.split(', ')[0], sizeWords(b, knowing.wpm)].filter(Boolean).join(' · ')} />
-              </Twisty>
-            ))}
-          </ul>}</FirstFew>
+          <FirstFew of={fresh} first={8}>{(some) => (
+            <Levels
+              wide most={Math.max(...fresh.map((x) => x.books.length))} of={some.map((x) => ({ id: x.genre, name: genreName(x.genre), n: x.books.length, aloud: plural(x.books.length, 'book') }))}
+              inside={(genre) => <BookLines books={fresh.find((x) => x.genre === genre)!.books} open={open} say={(b) => [b.author.split(', ')[0], sizeWords(b, knowing.wpm)].filter(Boolean).join(' · ')} />}
+            />
+          )}</FirstFew>
         </Section>
       )}
       <ByAuthors open={open} />

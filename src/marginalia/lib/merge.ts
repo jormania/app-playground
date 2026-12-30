@@ -13,6 +13,7 @@ import { chapterName, fileIn, isComic, pathOf, type FromCalibre, type KoboBook, 
 import { plural } from '../../shared/words'
 import { enrich, matcher, type CalibreBook } from './calibre'
 import { nameKey, nobody } from './names'
+import { sinceOf } from './recap'
 import { sameWork } from './openLibrary'
 import { settle } from './wants'
 
@@ -22,7 +23,7 @@ export type Starts = Record<string, [string, number][]>
 export interface Found { device: string; kobo: KoboLibrary; calibre: FromCalibre[]; library?: CalibreBook[]; starts: Starts }
 export const dayOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 /** How many readings are remembered. */
-const KEEP = 60
+export const KEEP = 60
 
 const pathKey = (p: string) => p.normalize('NFC').replace(/\\/g, '/').replace(/^\/+/, '').toLowerCase()
 
@@ -118,7 +119,10 @@ export function mergeReading(lib: Library, found: Found, now: Date): { library: 
     if (was && b.mine.status === 'dropped' && (k.percent > was.percent || secs > 300)) b.mine = { ...b.mine, status: undefined }
     idOf.set(k.id, b.id)
 
-    const say = (what: News['what'], said = '') => news.push({ what, book: b.id, title: b.title, author: b.author, said, ...(secs >= 60 && was && (what === 'moved' || what === 'finished' || what === 'started' || what === 'again') ? { secs } : {}) })
+    const say = (what: News['what'], said = '', n?: number) => {
+      const read = what === 'moved' || what === 'finished' || what === 'started' || what === 'again'
+      news.push({ what, book: b.id, title: b.title, author: b.author, said, ...(secs >= 60 && was && read ? { secs } : {}), ...(read ? { from: what === 'moved' || what === 'finished' ? was?.percent ?? 0 : 0, to: b.percent, ...(b.chapter ? { in: b.chapter } : {}) } : {}), ...(n ? { n } : {}) })
+    }
     const at = b.chapter ? `${b.chapter}, ${b.percent}%` : `${b.percent}%`
     if (!was) { if (!first) { say('added'); if (b.status === 'finished') say('finished'); else if (b.status === 'reading') say('started', `Now at ${at}`) } } else {
       if (was.gone) say('back')
@@ -129,7 +133,7 @@ export function mergeReading(lib: Library, found: Found, now: Date): { library: 
       else if (secs >= 60) say('moved', b.status === 'reading' ? `Still at ${at}` : '')
     }
     const fresh = (marked.get(k.id) ?? []).filter((n) => !had.has(n.id)).length
-    if (fresh && !first) say('noted', plural(fresh, 'new note'))
+    if (fresh && !first) say('noted', plural(fresh, 'new note'), fresh)
     const next = { ...b, unsent: b.unsent }
     if (!was || facts(was) !== facts(next)) next.unsent = { ...next.unsent, facts: true }
     if (was && hash(was.mine) !== hash(next.mine)) next.unsent = { ...next.unsent, mine: true }
@@ -166,9 +170,12 @@ export function mergeReading(lib: Library, found: Found, now: Date): { library: 
   const arrived = new Set(wants.filter((w, i) => w.found && !lib.wants[i].found).map((w) => all.find((b) => !b.gone && sameWork(b, w))?.id))
   for (const n of news) if (n.what === 'added' && arrived.has(n.book)) n.said = 'It was on your list'
 
-  const reading: PastReading = { at: now.toISOString(), ...(first ? { first: true as const } : {}), books: books.length, notes: notes.length, news: inOrder(news) }
+  const at = now.toISOString()
+  const known = [lib.reading, lib.elsewhere].filter((x) => !!x).sort((a, b) => b.at.localeCompare(a.at))[0]
+  const since = sinceOf(known, at)
+  const reading: PastReading = { at, ...(since ? { since } : {}), ...(first ? { first: true as const } : {}), books: books.length, notes: notes.length, news: inOrder(news) }
   return {
-    library: { ...lib, books: all, notes: [...notes, ...lostNotes], wants, reading: { at: reading.at, device: found.device }, past: first || news.length ? [reading, ...lib.past].slice(0, KEEP) : lib.past },
+    library: { ...lib, books: all, notes: [...notes, ...lostNotes], wants, reading: { at, device: found.device, ...(since ? { since } : {}) }, held: undefined, past: first || news.length ? [reading, ...lib.past].slice(0, KEEP) : lib.past },
     reading, missing,
   }
 }

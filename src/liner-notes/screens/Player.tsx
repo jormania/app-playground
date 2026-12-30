@@ -1,5 +1,7 @@
 import { useMemo } from 'react'
 import { SearchFor } from '../../collection/bits'
+import { Levels, type Tone } from '../../collection/Levels'
+import { Start as First } from '../../collection/Start'
 import { Disc3, FolderInput, Gauge, ListMusic, ShoppingBag, Sparkles, TriangleAlert, Usb } from 'lucide-react'
 import { BackupReminder } from '../../shared/BackupReminder'
 import { SyncBanner } from '../../shared/SyncBanner'
@@ -18,7 +20,7 @@ import { lookFor, nameOf, shoppingList } from '../lib/brief'
 import { openTroubles, twiceOver, TROUBLE, type AlbumCheck } from '../lib/checks'
 import { askedFor, type Filter } from '../lib/find'
 import { dayOf } from '../lib/merge'
-import { albumTier, TIER_LABEL, TIERS } from '../lib/quality'
+import { albumTier, TIER_LABEL, TIERS, type Tier } from '../lib/quality'
 import { room } from '../lib/room'
 import { isEvery, unfit } from '../lib/shows'
 import { everyCover, todoFor } from '../lib/suggest'
@@ -28,6 +30,9 @@ import { backupSource } from '../store/backup'
 import { connected, roomOn } from '../store/settings'
 import styles from '../styles'
 import stage from '../styles/stage.module.css'
+
+/** The best copies are lit fully, and those that are too low in the colour that needs you. */
+const TONE: Partial<Record<Tier, Tone>> = { top: 'second', fair: 'third', low: 'needs' }
 
 /** An album of the last reading: its sleeve, what is new about it, and right under that what can be done. */
 function Fresh({ album, says, checks, onOpen, onAdd }: { album: Album; says: string; checks: AlbumCheck[]; onOpen: () => void; onAdd?: () => void }) {
@@ -151,11 +156,7 @@ export function Player({ open, browse }: { open: (id: string) => void; browse: (
           <div className={styles.dials}>
           {!phone && device}
           <Panel title="Quality" icon={Gauge} id="quality">
-            <ul className={styles.tiers}>
-              {tiers.filter((x) => x.of.length).map(({ t, of }) => (
-                <li key={t}><button type="button" onClick={() => browse({ tier: t })}><span>{TIER_LABEL[t]}</span><strong>{of.length}</strong><span className={styles.leds} data-tier={t}><span style={{ clipPath: `inset(0 ${(100 - (of.length / most) * 100).toFixed(1)}% 0 0)` }} /></span></button></li>
-              ))}
-            </ul>
+            <Levels most={most} go={(t) => browse({ tier: t as Tier })} of={tiers.filter((x) => x.of.length).map(({ t, of }) => ({ id: t, name: TIER_LABEL[t], n: of.length, aloud: plural(of.length, 'album'), tone: TONE[t] }))} />
             <p className={styles.quiet}>Each album is judged by its worst track.</p>
           </Panel>
           {here.length > 0 && (looking || unlisted.length > 0) && (
@@ -183,23 +184,17 @@ const EMPTY_CRATE = [['Tessera', 'Fold'], ['Paper Harbour', 'Breakwater'], ['Col
 /** Nothing read yet. */
 function Start({ phone }: { phone: boolean }) {
   const { show, sync, syncNow, settings, online } = useNotes()
-  const linked = connected(settings) || sync.state !== 'off'
-  const fetching = online && linked && (sync.state === 'busy' || sync.state === 'off')
-  const lost = linked && (!online || sync.state === 'failed')
+  const linked = connected(settings)
   const demo = <button type="button" className={styles.plain} onClick={() => show('demo')}><Disc3 size={18} aria-hidden /> Look at the demo first</button>
   return (
-    <section className={styles.start}>
-      <div className={stage.stage} aria-hidden="true" style={{ '--size': '210px' } as React.CSSProperties}><div className={stage.floor}>{EMPTY_CRATE.map(([artist, title], i) => <div key={title} className={stage.card} style={stand(i - 3, 210)}><span className={styles.sleeve}><DrawnSleeve artist={artist} title={title} /></span></div>)}</div></div>
-      {fetching ? <><h1>Getting your albums from Notion…</h1><p role="status">The first time takes a little while.</p></> : phone ? <>
-        <h1>{lost ? 'Notion can’t be reached just now.' : linked ? 'Nothing in Notion yet.' : 'Your player, on your phone.'}</h1>
-        <p>{lost ? 'Your albums show up here as soon as it can.' : linked ? 'Open Liner Notes on the computer and read the player there. What it finds shows up here.' : 'The player is read on your computer. Connect Notion here, and the same albums and to-do list show up on this phone.'}</p>
-        <div className={styles.actions}>{!linked ? <a className={styles.main} href="#/settings">Connect Notion</a> : lost && online && <button type="button" className={styles.main} onClick={() => void syncNow()}>Try again</button>}{demo}</div>
-      </> : <>
+    <First
+      phone={phone} linked={linked} online={online} sync={sync} retry={() => void syncNow()} demo={demo} words={{ app: 'Liner Notes', things: 'albums', device: 'player', same: 'albums and to-do list' }}
+      art={<div className={stage.stage} aria-hidden="true" style={{ '--size': '210px' } as React.CSSProperties}><div className={stage.floor}>{EMPTY_CRATE.map(([artist, title], i) => <div key={title} className={stage.card} style={stand(i - 3, 210)}><span className={styles.sleeve}><DrawnSleeve artist={artist} title={title} /></span></div>)}</div></div>}
+    >
       <h1>Connect the player and let me read it.</h1>
       <p>Plug it in and choose its drive, usually F:. In a few minutes you’ll see every album, how good each copy is, and what’s missing or cut off. Nothing on the player is changed and nothing is uploaded.</p>
       <div className={styles.actions}><ReadButton />{demo}</div>
       <p className={styles.quiet}>This works in Chrome or Edge on the computer the player is plugged into. {!linked && <>On your phone, <a href="#/settings">connect Notion</a> and the same list appears there.</>}</p>
-      </>}
-    </section>
+    </First>
   )
 }

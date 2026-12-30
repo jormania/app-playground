@@ -1,7 +1,7 @@
 import { trail } from '../../shared/trail'
 
 /** Where you are, and how Back behaves (src/shared/trail.ts). A book's cover is carried from a list to its page. */
-export const SCREENS = ['reading', 'books', 'notes', 'next', 'insights', 'settings', 'book', 'calibre', 'care', 'again'] as const
+export const SCREENS = ['reading', 'books', 'notes', 'next', 'insights', 'settings', 'book', 'calibre', 'care', 'again', 'history'] as const
 export type Screen = (typeof SCREENS)[number]
 export const { parse, itemHash: bookHash, recall, keepFor, useRoute, useSettled } = trail<Screen>({
   key: 'marginalia:visit', screens: SCREENS, home: 'reading', item: 'book', list: 'books', itemAttr: 'data-book', pictureAttr: 'data-cover', picture: 'cover',

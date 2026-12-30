@@ -58,11 +58,17 @@ describe('the demo', () => {
     expect(screen.getByRole('slider').getAttribute('aria-valuetext')).toMatch(/^Moby-Dick, Herman Melville\. .*52% in/)
     expect(words(screen.getByRole('region', { name: 'Where you stopped' }))).toMatch(/^Where you stoppedMoby-Dick/)
     await press('Read the Kobo')
-    const news = await screen.findByRole('region', { name: 'Since last time' })
-    expect(words(news)).toMatch(/You read on|Finished|Started/)
+    const news = screen.getByRole('region', { name: 'What’s new' })
+    await waitFor(() => expect(words(news)).toMatch(/In the 4 days since you last connected the Kobo\./))
+    expect(words(news)).toMatch(/of reading/)
     // Once each, however much happened to it.
-    const titles = [...news.querySelectorAll('li span button')].map((b) => b.textContent)
+    const titles = [...news.querySelectorAll('li p button')].map((b) => b.textContent)
+    expect(titles.length).toBeGreaterThan(0)
     expect(new Set(titles).size).toBe(titles.length)
+    // What was new before that is a page of its own.
+    await go('#/history')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('History')
+    expect(screen.getAllByRole('heading', { level: 2 }).length).toBeGreaterThanOrEqual(3)
   })
   it('goes along the shelf, and what is below follows', async () => {
     await open()
@@ -144,9 +150,10 @@ describe('a Kobo of your own', () => {
     await read(await kobo())
     await waitFor(async () => expect((await kept(store)).books.every((b) => b.bytes !== undefined)).toBe(true))
     await read(await kobo((t) => { Object.assign(t.content[0], { ___PercentRead: 85, ChapterIDBookmarked: `${SIDE}Thoreau, Henry David/Walden - Henry David Thoreau.kepub.epub!!OEBPS/c3.xhtml#kobo.1.1`, DateLastRead: '2026-12-27T21:00:00Z' }); t.content = t.content.filter((r) => r.Title !== 'The Odyssey') }))
-    const news = await screen.findByRole('region', { name: 'Since last time' })
-    await waitFor(() => expect(words(news)).toContain('From Reading, 40%, to Spring, 85%'))
-    expect(words(news)).toContain('The OdysseyNo longer on the Kobo')
+    const news = await screen.findByRole('region', { name: 'What’s new' })
+    await waitFor(() => expect(words(news)).toMatch(/Walden40% → to 85%/))
+    expect(words(news)).toContain('Spring')
+    expect(words(news)).toContain('No longer on your KoboThe Odyssey')
     expect((await kept(store)).books.find((b) => b.title === 'The Odyssey')?.gone).toBe('2026-12-28')
   })
   it('says so when it is another drive, and changes nothing', async () => {
@@ -353,7 +360,7 @@ describe('insights', () => {
     // What you're in the middle of keeps how far you are, what is left and when you'd be done.
     const now = screen.getByRole('region', { name: 'What you’re reading' })
     expect(within(now).getAllByRole('group', { name: /^\d+% read/ }).length).toBeGreaterThan(1)
-    expect(now.textContent).toMatch(/52%.*About \d+\sh.* left, done around \d+\s\w+/)
+    expect(now.textContent).toMatch(/52%.*About \d+\sh.* left.*Done around \d+\s\w+/)
     const interests = screen.getByRole('region', { name: 'Your interests' })
     expect(within(interests).getAllByRole('button', { name: /\d+ books?/ }).length).toBeGreaterThan(5)
     expect(page()).not.toMatch(/still to read|unread|books? waiting/)
@@ -361,11 +368,28 @@ describe('insights', () => {
     const row = within(interests).getByRole('button', { name: /^Essays/ })
     await act(async () => { row.click() })
     // As many books under it as it says, and none before you ask.
-    expect(row.parentElement!.querySelectorAll('[data-book]')).toHaveLength(Number(/(\d+) books?/.exec(row.textContent!)![1]))
+    expect(row.parentElement!.querySelectorAll('[data-book]')).toHaveLength(Number(/(\d+) books?/.exec(row.getAttribute('aria-label') ?? row.textContent!)![1]))
     await act(async () => { row.click() })
     expect(row.parentElement!.querySelectorAll('[data-book]')).toHaveLength(0)
     // What looks ahead is in Next, and only there.
     expect(page()).not.toMatch(/came back to|haven’t tried|authors you enjoyed/)
+  })
+})
+
+describe('what you finished', () => {
+  it('shows a month’s books when it is pressed, and all of them again', async () => {
+    await open()
+    await go('#/insights')
+    const part = screen.getByRole('region', { name: 'Books you’ve finished' })
+    const covers = () => part.querySelectorAll('[data-book]').length
+    const all = covers()
+    const month = within(part).getByRole('button', { name: /^February 2026: 3 books/ })
+    await act(async () => { month.click() })
+    expect(covers()).toBe(3)
+    await act(async () => { month.click() })
+    expect(covers()).toBe(all)
+    await press('2025', part)
+    expect(words(part)).toMatch(/You finished \d+ books in 2025\./)
   })
 })
 

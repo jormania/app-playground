@@ -17,24 +17,15 @@
 .columns { column-gap: 56px; }
 @media (min-width: 900px) { .columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .columns > :only-child { grid-column: 1 / -1; } }
 .quiet[data-over] { margin-top: 22px; }
-.settings .quiet { margin: 10px 0; }
+/* Settings stand as they do in Liner Notes. */
+.settings .panel { display: grid; }
 .app button:disabled { opacity: 0.5; cursor: default; }
 .app mark { background: var(--mark-found); }
 
 /* ── reading ───────────────────────────────────────────────────────────── */
 .progress { max-width: 520px; }
-.news { display: grid; gap: 14px; }
-.news li { display: flex; align-items: center; gap: 14px; line-height: 1.4; }
-.news li > span:last-child { min-width: 0; overflow-wrap: anywhere; }
-.news small { display: block; font-size: 0.875rem; color: var(--color-muted); }
-.newsCover { flex: none; display: block; width: 34px; padding: 0; border: 0; background: none; cursor: pointer; }
 .bookLink { position: relative; display: inline; padding: 0; border: 0; background: none; font: inherit; font-family: var(--font-read) !important; font-weight: 600; color: inherit; text-align: left; cursor: pointer; }
-.fresh li > button.newsCover:first-child { display: block; width: 112px; }
-@media (min-width: 900px) { .fresh li { width: 168px; } }
-.fresh li > span { text-wrap: balance; line-height: 1.35; }
-.fresh .bookLink { text-align: center; }
-.quiet + .fresh { margin-top: 24px; }
-.fresh small { display: block; margin-top: 3px; font-size: 0.875rem; color: var(--color-muted); }
+.bookLink::after { content: ''; position: absolute; inset: -9px -6px; }
 .bookLink:hover { text-decoration: underline; text-underline-offset: 3px; }
 .again { max-width: 760px; }
 /* What comes from a book is in a serif here too. */
@@ -99,7 +90,9 @@
 .bookBy span { color: var(--color-muted); }
 .bookKind { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 12px !important; font-size: 0.9375rem; color: var(--color-muted); }
 .bookKind [data-edit] { color: var(--color-ink); font-weight: 600; text-decoration-color: var(--color-border-2); }
-.bookState { margin: 22px 0 14px !important; font-size: 1.0625rem; }
+.bookState { margin: 22px 0 14px; }
+.bookState .known { font-size: 1.0625rem; gap: 6px 22px; }
+.bookState .known svg { margin-top: 5px; }
 .bookSay { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 30px; margin-top: 26px; }
 .app .verdict[role] { display: inline-flex; gap: 0 24px; }
 .app .verdict[role] button[aria-pressed='true'] { color: var(--pencil); }
@@ -159,7 +152,6 @@
   .deal > li { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 22px; }
   .dealCover { width: 168px; }
 }
-.after { margin-top: 56px; }
 /* An author, closed: whose, why, and how much there is inside. */
 .authors { margin-top: 20px !important; }
 .authors button[aria-expanded] { padding: 10px 0; }
@@ -199,50 +191,67 @@
 .piles button[aria-pressed='true'] { border-color: var(--color-ink); box-shadow: 0 1px 0 var(--color-ink); }
 .piles button[aria-pressed='true'] + span { font-weight: 700; color: var(--color-ink); }
 .pileOf { margin-top: 26px; }
-.pileOf h3, .aside h3, .part h3 { margin-bottom: 10px; font-size: 1.1875rem; font-weight: 620; font-stretch: 106%; letter-spacing: -0.015em; line-height: 1.2; }
+.pileOf h3, .aside h3 { margin-bottom: 10px; font-size: 1.1875rem; font-weight: 620; font-stretch: 106%; letter-spacing: -0.015em; line-height: 1.2; }
 .quiet[data-count] { margin: 4px 0 14px; }
 .lead + .part { margin-top: 28px; }
 .part + .part { margin-top: 40px; }
 .panel > .by[role] { flex-wrap: wrap; }
 .way { display: grid; gap: 22px; margin-bottom: 16px !important; }
 @media (min-width: 860px) { .way { grid-template-columns: 1fr 1fr; gap: 26px 56px; } }
-.way li { display: grid; grid-template-columns: 50px minmax(0, 1fr); gap: 16px; align-items: center; }
+/* On the front page and in History, one under the other: from where to where. */
+.way[data-one] { grid-template-columns: minmax(0, 1fr); width: min(100%, 620px); margin-inline: auto !important; margin-bottom: 0 !important; text-align: left; }
+.way[data-one] p > b { flex: none; white-space: nowrap; }
+.way + .part { margin-top: 40px !important; }
+.says + .part { margin-top: 32px; }
+/* What came and what went, beside each other where they fit. */
+.andGone { display: flex; flex-wrap: wrap; gap: 40px 56px; }
+.andGone > div { min-width: 0; max-width: 100%; }
+/* One column, whose headings and rows start on one line. */
+.happened { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; width: min(100%, 620px); margin-inline: auto; text-align: left; }
+.timeline .happened { margin: 26px 0 0; }
+.figures + .happened { margin-top: 44px; }
+.happened h3, .part > h3 { margin-bottom: 16px; font-size: 1.1875rem; font-weight: 620; font-stretch: 106%; letter-spacing: -0.015em; line-height: 1.2; text-align: left; }
+/* A few facts, each with its sign (BookRow.tsx). */
+.known { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 9px !important; font-family: var(--font-sans); font-size: 0.875rem; line-height: 1.45; color: var(--color-muted); }
+.known li { display: flex; align-items: flex-start; gap: 7px; min-width: 0; overflow-wrap: anywhere; }
+.known svg { flex: none; margin-top: 2.5px; }
+.known[data-down] { flex-direction: column; gap: 8px; font-size: 0.9375rem; }
+/* Things worth knowing, one to a line. */
+.says { display: grid; gap: 14px; max-width: 44rem; font-size: 1.1875rem; line-height: 1.45; }
+.after { margin-top: 26px; }
+/* What came since last time. */
+.came { display: flex; flex-wrap: wrap; gap: 24px 20px; }
+.came li { width: 104px; text-align: left; }
+.came button { width: 100%; padding: 0; border: 0; background: none; font: inherit; font-family: var(--font-read); font-size: 0.875rem; line-height: 1.3; color: inherit; text-align: left; overflow-wrap: break-word; cursor: pointer; }
+.came button > span:last-child { display: block; margin-top: 8px; }
+.came button:hover > span:last-child { text-decoration: underline; text-underline-offset: 3px; }
+.came small { display: block; margin-top: 2px; font-size: 0.8125rem; line-height: 1.35; color: var(--color-muted); }
+.bands .figures b { white-space: nowrap; }
+@media (max-width: 600px) { .bands .figures b { font-size: 1.875rem; } }
+.bands .figures { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); width: 100%; max-width: calc(var(--n) * 190px); margin-inline: auto; }
+@media (max-width: 600px) { .bands .figures { grid-template-columns: repeat(min(2, var(--n)), minmax(0, 1fr)); max-width: 340px; } .bands .figures li:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+.way > li { display: grid; grid-template-columns: 50px minmax(0, 1fr); gap: 16px; align-items: center; }
 .wayCover { padding: 0; border: 0; background: none; cursor: pointer; }
 .way p { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 7px; }
 .way p b { font-variant-numeric: tabular-nums; font-weight: 600; }
-.way small { display: block; margin-top: 7px; font-size: 0.875rem; line-height: 1.4; color: var(--color-muted); }
 /* Says how the lines under it are sorted, so it reads like the names in them: by genre, form, period. */
 .app .by[role] { display: flex; align-items: center; gap: 0 18px; margin: 0; color: var(--color-muted); }
 /* A line that opens to the books it counts. */
 .twisty > button { display: grid; align-items: center; gap: 2px 14px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; line-height: 1.25; color: inherit; text-align: left; cursor: pointer; }
 .twisty > button > svg { color: var(--color-muted); transition: transform 180ms ease; }
-.twisty > button[aria-expanded='true'] > svg { transform: rotate(90deg); }
+.twisty > button[aria-expanded='true'] > svg { transform: rotate(180deg); }
 .twisty > button > span { font-weight: 560; }
 .twisty > button:hover > span { text-decoration: underline; text-decoration-color: var(--color-border-2); text-underline-offset: 4px; }
 .twisty > button > b { font-size: 0.9375rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--color-muted); white-space: nowrap; }
 .twisty > div { padding: 6px 0 24px 32px; }
 .bookLines { display: grid; gap: 12px; }
 .bookLines small { display: block; margin-top: 2px; font-size: 0.875rem; color: var(--color-muted); }
-.interests button[aria-expanded] { grid-template-columns: 18px minmax(0, 10em) minmax(20px, 1fr) 4.5em 4.5em; }
-.interests button > i { display: block; height: 8px; }
-.interests button > i > i { display: block; min-width: 3px; height: 100%; border-radius: 2px; background: var(--lamp); }
-.interests button > small { font-size: 0.875rem; color: var(--pencil); }
-@media (max-width: 700px) {
-  .interests button[aria-expanded] { grid-template-columns: 18px minmax(0, 1fr) auto; padding: 9px 0; }
-  .interests button > i { grid-column: 2 / -1; grid-row: 2; }
-  .interests button > small { grid-column: 2 / -1; }
-  .interests button > small:empty { display: none; }
-}
 .twisties { max-width: 44rem; }
 .twisties button[aria-expanded] { grid-template-columns: 18px minmax(0, 1fr) auto; }
 @media (max-width: 700px) { .authors button[aria-expanded] { grid-template-columns: 18px minmax(0, 1fr); } .authors button[aria-expanded] > b { grid-column: 2; } }
 .aside { margin-top: 28px; font-size: 0.9375rem; line-height: 1.55; }
 .aside li { padding: 6px 0; }
 .aside li > span { color: var(--color-muted); }
-.log > li { display: grid; gap: 8px 26px; padding: 14px 0; }
-@media (min-width: 700px) { .log > li { grid-template-columns: 130px minmax(0, 1fr); } }
-.log h3 { font-size: 0.9375rem; font-weight: 600; line-height: 1.5; font-variant-numeric: tabular-nums; }
-.log + button { margin-top: 26px; }
 
 /* ── how it begins, and what is worth knowing ──────────────────────────── */
 .beginning { font-family: var(--font-read); font-size: 1.125rem; line-height: 1.62; text-wrap: pretty; overflow-wrap: anywhere; hyphens: auto; }

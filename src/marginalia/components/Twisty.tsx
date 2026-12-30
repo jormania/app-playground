@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import type { Book } from '../domain'
 import styles from '../styles'
 
@@ -9,7 +9,7 @@ export function Twisty({ head, children }: { head: ReactNode; children: ReactNod
   const id = useId()
   return (
     <li className={styles.twisty}>
-      <button type="button" aria-expanded={shown} aria-controls={id} onClick={() => setShown(!shown)}><ChevronRight size={18} aria-hidden />{head}</button>
+      <button type="button" aria-expanded={shown} aria-controls={id} onClick={() => setShown(!shown)}><ChevronDown size={18} aria-hidden />{head}</button>
       {shown && <div id={id}>{children}</div>}
     </li>
   )

@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import { SegmentedControl, SelectField, SettingsToggle } from '../../ds'
+import { Basics, EraseAll, SyncNow, WithNotion } from '../../collection/Settings'
+import { SelectField, SettingsToggle } from '../../ds'
 import { BackupPanel } from '../../shared/BackupPanel'
 import { NotionPanel } from '../../shared/NotionPanel'
 import { parseNotionId } from '../../shared/notionId'
@@ -38,11 +39,9 @@ export function Settings({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t
               guide="/liner-notes-guide.html#notion" test={testNotion}
               onSave={({ token, page }) => { updateSettings({ notionToken: token, notionPage: parseNotionId(page) }); show('mine') }}
               onDisconnect={() => updateSettings({ notionToken: '' })}
-              actions={<button type="button" className={styles.small} disabled={sync.state === 'busy' || showing === 'demo'} onClick={() => void syncNow()}>{sync.state === 'busy' ? (sync.total ? `Sending ${sync.done} of ${sync.total}` : 'Syncing…') : 'Sync now'}</button>}
+              actions={<SyncNow sync={sync} showing={showing} syncNow={syncNow} />}
             >
-              {on && showing === 'demo' && <p>The demo never goes to Notion. <button type="button" className={styles.link} onClick={() => show('mine')}>Show my player</button></p>}
-              {on && sync.state === 'failed' && <p className={styles.warn}>{sync.error}</p>}
-              {on && <p><a href={`https://www.notion.so/${settings.notionPage}`} target="_blank" rel="noopener noreferrer">Open the page in Notion</a></p>}
+              {on && <WithNotion sync={sync} showing={showing} show={show} mine="Show my player" page={settings.notionPage} />}
             </NotionPanel>
           </section>
         }
@@ -51,27 +50,11 @@ export function Settings({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t
             <BackupPanel source={source} what="what is on your player, your notes and the list" intro={on ? 'Notion already has a full copy. A file of your own is an extra.' : undefined} without="the music, the covers and your Notion token" />
           </section>
         }
-        erase={
-          <section className={styles.panel}>
-            <h2>{showing === 'demo' ? 'Start the demo over' : 'Erase everything on this device'}</h2>
-            <p className={styles.quiet}>{showing === 'demo' ? 'Puts the demo back to how it began.' : `Clears the albums, notes and list from this device. The player${on ? ' and Notion are' : ' is'} not touched.`}</p>
-            <button type="button" className={styles.small} onClick={async () => {
-              if (showing === 'mine' && !(await ask({ title: 'Erase everything on this device?', message: on ? 'What’s in Notion comes back at the next sync, unless you disconnect it first.' : 'Without Notion or a backup, your notes and the list can’t be brought back. The albums can be read again.', yes: 'Erase it', danger: true }))) return
-              await erase()
-              toast(showing === 'demo' ? 'The demo is back to how it began' : 'Cleared')
-            }}>{showing === 'demo' ? 'Reset the demo' : 'Erase it all'}</button>
-          </section>
-        }
+        erase={<EraseAll showing={showing} ask={ask} erase={erase} toast={toast}
+          says={`Removes your albums, notes and list from this device. The player${on ? ' and Notion stay as they are' : ' stays as it is'}.`}
+          question={on ? 'What’s in Notion comes back at the next sync, unless you disconnect it first.' : 'Without Notion or a backup, your notes and the list can’t be brought back. The albums can be read again.'} />}
       >
-        <section className={styles.panel}>
-          <h2>Showing</h2>
-          <SegmentedControl label="Showing" value={showing} onChange={(v) => show(v as 'demo' | 'mine')} options={[{ value: 'mine', label: 'My player' }, { value: 'demo', label: 'The demo' }]} />
-          <p className={styles.quiet}>The demo is a made-up collection to play with. It never mixes with yours.</p>
-        </section>
-        <section className={styles.panel}>
-          <h2>Look</h2>
-          <SegmentedControl label="Look" value={theme} onChange={(v) => setTheme(v as ThemeChoice)} options={[{ value: 'system', label: 'Like my device' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
-        </section>
+        <Basics showing={showing} show={show} mine="My player" demo="The demo is a made-up collection to play with." theme={theme} setTheme={setTheme} />
         <section className={styles.panel}>
           <h2>{desk ? 'The player and your Music folder' : 'The player'}</h2>
           <SelectField label="Memory card" hint="So the app can work out how much room is left." value={settings.cardGb} onChange={(e) => updateSettings({ cardGb: Number(e.target.value) })}>

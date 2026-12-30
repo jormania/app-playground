@@ -58,7 +58,7 @@ describe('the look the two apps share', () => {
   it('is changed here: neither app draws the frame, the menu or a button again', () => {
     for (const app of ['liner-notes', 'marginalia']) {
       const own = read(`${app}/styles/ui.module.css`)
-      expect([...own.matchAll(/^\.(header|brand|tabs|tag|there|title|main|plain|small|icon|link|back|leds|beside|sisters|page)\s*\{/gm)].map((m) => `${app}: .${m[1]}`)).toEqual([])
+      expect([...own.matchAll(/^\.(levels|timeline|header|brand|tabs|tag|there|title|main|plain|small|icon|link|back|leds|beside|sisters|page)\s*\{/gm)].map((m) => `${app}: .${m[1]}`)).toEqual([])
     }
   })
   it('is used by these two and nobody else', () => {

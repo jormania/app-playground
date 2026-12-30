@@ -5,6 +5,7 @@ import { buildDemo, demoFound } from '../data/demo'
 import { EMPTY, type Book, type Library, type Note } from '../domain'
 import { kindOf } from '../lib/kinds'
 import { mergeReading } from '../lib/merge'
+import { latest } from '../lib/recap'
 import { statusOf } from '../lib/shelf'
 import { absorb, behind, countUnsent, elsewhere, markBook, markNote, markWant, pull, push, readSaid, sayRead, setUp, tell, type Pushing } from './notion'
 
@@ -85,6 +86,29 @@ describe('Notion', () => {
     expect(phone.book('Solaris').mine.note).toBe('On second thought')
     expect(phone.lib.notes.some((n) => /I try all things/.test(n.text))).toBe(true)
     expect(countUnsent(phone.lib) + countUnsent(desk.lib)).toBe(0)
+  })
+  it('tells a phone what is new, once, however the rows got there', async () => {
+    const fake = fakeTables()
+    const [desk, phone] = [device(small(), fake), device(EMPTY, fake)]
+    await desk.sync(); await phone.sync()
+    // All of it is new to a phone that has just been connected, so none of it is news.
+    expect(latest(phone.lib)).toBeNull()
+    const [before, gone] = [desk.book('Moby-Dick'), desk.book('Why We Sleep')]
+    const at = new Date(Date.parse(desk.lib.reading!.at) + 3 * 86_400_000).toISOString()
+    const on = (b: Book): Book => (b.id === before.id ? { ...b, percent: 80, secsRead: b.secsRead + 3600, unsent: { facts: true } } : b.id === gone.id ? { ...b, gone: at.slice(0, 10), unsent: { facts: true } } : b)
+    // Half way through the computer's sending: the rows have changed, but it hasn't said that it is done.
+    set(fake, 'Moby-Dick', { 'Read %': { type: 'number', number: 80 } })
+    await phone.sync()
+    expect(latest(phone.lib)).toBeNull()
+    desk.lib = { ...desk.lib, reading: { ...desk.lib.reading!, at }, books: desk.lib.books.map(on) }
+    await desk.sync(); await phone.sync()
+    const { recap } = latest(phone.lib)!
+    expect(recap.read).toMatchObject([{ title: 'Moby-Dick', from: before.percent, to: 80 }])
+    expect(recap.removed.map((n) => n.title)).toEqual(['Why We Sleep'])
+    expect([recap.since?.slice(0, 10), recap.at.slice(0, 10)]).toEqual([phone.lib.past[0].since?.slice(0, 10), at.slice(0, 10)])
+    expect(recap.since).toBeTruthy()
+    await phone.sync(); await phone.sync()
+    expect(phone.lib.past).toHaveLength(2)
   })
   it('takes what you type in Notion itself', async () => {
     const fake = fakeTables()

@@ -1,6 +1,8 @@
+import { CalendarCheck, FileText, Hourglass } from 'lucide-react'
 import type { Book, Note } from '../domain'
 import { hours } from '../../shared/words'
 import { inBookOrder, pagesOf, roundTime, secsFor } from '../lib/shelf'
+import { Facts } from './BookRow'
 import { ForeEdge } from './ForeEdge'
 import { Stroke, Words } from './Passage'
 import styles from '../styles/objects.module.css'
@@ -17,7 +19,10 @@ export function OpenBook({ book: b, notes, open, pace, by, alone }: { /** The on
       <div className={styles.leaf} data-side="left">
         <p className={styles.by}><button type="button" onClick={() => open(b.id)}>{b.title}</button></p>
         <p className={styles.where}>{b.chapter ?? `${b.percent}% in`}</p>
-        <p className={styles.leftTo}>{pages ? `Page ${Math.max(1, Math.round((pages * b.percent) / 100))} of ${pages}` : `${b.percent}% in`}{left !== undefined && `. About ${hours(roundTime(left))} left${pace.yours ? ' at your pace' : ''}`}.{by && (alone ? ` You could finish around ${by}.` : ` If you read only this one, you could finish around ${by}.`)}</p>
+        <Facts down of={[
+          [FileText, pages ? `Page ${Math.max(1, Math.round((pages * b.percent) / 100))} of ${pages}` : `${b.percent}% in`], left !== undefined && [Hourglass, `About ${hours(roundTime(left))} left${pace.yours ? ' at your pace' : ''}`],
+          !!by && [CalendarCheck, `Done around ${by}${alone ? '' : ', if you read only this one'}`],
+        ]} />
       </div>
       <div className={styles.leaf} data-side="right">
         {shown.length ? shown.map((n) => (

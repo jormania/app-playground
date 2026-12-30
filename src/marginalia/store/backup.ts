@@ -24,7 +24,7 @@ const isBook = (b: any): b is Book => b && str(b.id) && str(b.kobo) && str(b.tit
   && (b.chapters === undefined || (Array.isArray(b.chapters) && b.chapters.every((c: any) => c && str(c.title) && Number.isFinite(c.at))))
 const isNote = (n: any): n is Note => n && str(n.id) && str(n.book) && str(n.text) && str(n.said) && str(n.on)
 const isWant = (w: any): w is Want => w && str(w.id) && str(w.title) && str(w.author) && str(w.on)
-const isPast = (r: any): r is PastReading => r && !Number.isNaN(Date.parse(r.at)) && Number.isFinite(r.books) && Array.isArray(r.news) && r.news.every((n: any) => n && str(n.what) && str(n.title) && str(n.said))
+const isPast = (r: any): r is PastReading => r && !Number.isNaN(Date.parse(r.at)) && Number.isFinite(r.books) && (r.since === undefined || !Number.isNaN(Date.parse(r.since))) && Array.isArray(r.news) && r.news.every((n: any) => n && str(n.what) && str(n.title) && str(n.said) && [n.secs, n.from, n.to, n.n].every((x) => x === undefined || Number.isFinite(x)))
 
 export function parseBackup(raw: unknown): { ok: true; value: BackupFile } | { ok: false; error: string } {
   const f = raw as Partial<BackupFile> | null
@@ -40,7 +40,7 @@ const when = (x: any): x is { at: string } => !!x && typeof x === 'object' && st
  * address: a row that is no longer there would say that it was deleted, and take what left the Kobo with it.
  */
 export const restored = ({ library }: BackupFile): Library => ({
-  ...EMPTY, ...library, reading: when(library.reading) && str(library.reading.device) ? library.reading : null, elsewhere: when(library.elsewhere) ? library.elsewhere : undefined, past: Array.isArray(library.past) ? library.past.filter(isPast) : [],
+  ...EMPTY, ...library, reading: when(library.reading) && str(library.reading.device) ? library.reading : null, elsewhere: when(library.elsewhere) ? library.elsewhere : undefined, held: undefined, past: Array.isArray(library.past) ? library.past.filter(isPast) : [],
   books: library.books.map((b) => ({ ...b, notionId: undefined, unsent: { ...b.unsent, facts: true, mine: true } })),
   notes: library.notes.map((n) => ({ ...n, notionId: undefined, unsent: true, edited: true })),
   wants: (Array.isArray(library.wants) ? library.wants.filter(isWant) : []).map((w) => ({ ...w, notionId: undefined, unsent: true })),

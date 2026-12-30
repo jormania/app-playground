@@ -145,6 +145,23 @@ label:is(.main, .plain):has(:focus-visible) { outline: 2px solid var(--color-rin
 /* Rows of small lights: how far, or how many. */
 .leds { position: relative; display: block; width: 100%; height: 6px; border-radius: 3px; background: repeating-linear-gradient(90deg, var(--wash-2) 0 6px, transparent 6px 9px); }
 .leds > span { position: absolute; inset: 0; border-radius: 3px; background: repeating-linear-gradient(90deg, var(--lamp) 0 6px, transparent 6px 9px); transition: clip-path 300ms linear; }
+.leds > span[data-was] { opacity: 0.42; }
+.leds > span[data-mine] { background: repeating-linear-gradient(90deg, var(--pencil, var(--sticker)) 0 6px, transparent 6px 9px); }
+.leds[data-tone='second'] > span { opacity: 0.72; }
+.leds[data-tone='third'] > span { opacity: 0.45; }
+.leds[data-tone='needs'] > span { background: repeating-linear-gradient(90deg, var(--sticker) 0 6px, transparent 6px 9px); }
+/* How many of each (Levels.tsx): a name, a number, and the lights under them. */
+.levels { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; align-items: start; }
+.levels[data-wide] { gap: 10px 64px; }
+@media (min-width: 760px) { .levels[data-wide] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.levels > li > button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 12px; width: 100%; min-height: 54px; align-content: center; padding: 4px 0; border: 0; background: none; font: inherit; font-size: 0.9375rem; color: inherit; text-align: left; cursor: pointer; }
+.levels > li > button > .leds { grid-column: 1 / -1; }
+.levels strong { font-weight: 740; font-variant-numeric: tabular-nums; }
+.levels em { margin-right: 12px; font-size: 0.875rem; font-style: normal; color: var(--pencil, var(--sticker)); }
+.levels svg { margin-left: 6px; vertical-align: -3px; color: var(--color-muted); transition: transform 180ms ease; }
+.levels > li > button[aria-expanded='true'] svg { transform: rotate(180deg); }
+.levels > li > button:hover > span:first-child { text-decoration: underline; text-underline-offset: 3px; }
+.levels > li > div { padding: 12px 0 22px; }
 .progress { flex: 1 1 260px; width: 100%; display: grid; gap: 8px; }
 .progress p { display: flex; gap: 12px; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
 .notice > .leds { flex: 1 1 160px; }
@@ -169,6 +186,13 @@ label:is(.main, .plain):has(:focus-visible) { outline: 2px solid var(--color-rin
 .more > button[aria-expanded='true'] svg { transform: rotate(180deg); }
 .more > div { padding-top: 12px; }
 .few { margin-top: 18px !important; }
+
+/* What each reading found, one under the other on one line (Timeline.tsx). */
+.timeline { position: relative; padding-left: 26px; }
+.timeline::before { content: ''; position: absolute; left: 5px; top: 40px; bottom: 0; width: 2px; background: linear-gradient(var(--wash-2), transparent); }
+.timeline > .past { margin-top: 44px; }
+.timeline > .past:first-child { margin-top: 26px; }
+.timeline > .past::after { content: ''; position: absolute; left: -26px; top: 11px; width: 12px; height: 12px; border-radius: 50%; background: var(--lamp); box-shadow: 0 0 12px 1px var(--lamp); }
 
 /* ── a list, and one thing in it ───────────────────────────────────────── */
 .filters { --fb-line: var(--color-border-2); --fb-mark: var(--lamp); margin-bottom: 16px; }

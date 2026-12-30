@@ -35,9 +35,13 @@ export function FirstFew<T>({ of, first, children, what }: { of: readonly T[]; f
   return <>{children(long && !all ? of.slice(0, first) : of)}{long && <p className={styles.few}><button type="button" className={styles.link} aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${of.length}${what ? ` ${what}` : ''}`}</button></p>}</>
 }
 
-/** A row of lights that fills up as something is done. */
-export function Leds({ part }: { part: number }) {
-  return <span className={useLook().leds}><span style={{ clipPath: `inset(0 ${(100 - part * 100).toFixed(1)}% 0 0)` }} /></span>
+/**
+ * A row of lights: how far something is, or how many there are. `from`: how far it was before, turned down, so what was
+ * gained stands out. `mine`: the first of them are your own hand's, in its colour. `tone` as in Levels.tsx.
+ */
+export function Leds({ part, from = 0, mine = 0, tone }: { part: number; from?: number; mine?: number; tone?: 'second' | 'third' | 'needs' }) {
+  const lit = (a: number, b: number) => ({ clipPath: `inset(0 ${(100 - Math.min(1, b) * 100).toFixed(1)}% 0 ${(a * 100).toFixed(1)}%)` })
+  return <span className={useLook().leds} data-tone={tone}>{from > 0 && <span data-was="" style={lit(0, from)} />}<span style={lit(from, part)} />{mine > 0 && <span data-mine="" style={lit(0, mine)} />}</span>
 }
 
 export function Back({ onClick }: { onClick: () => void }) {
