@@ -52,7 +52,7 @@ function Items({ rows, onOpen }) {
         <li key={r.entry.id}>
           <button type="button" onClick={() => onOpen(r.entry)}>
             <span className="sp-items__when">{r.when}</span>
-            <span className="sp-items__name ct-name">{r.entry.name || 'Untitled'}</span>
+            <span className="sp-items__name ct-name" title={r.entry.name || undefined}>{r.entry.name || 'Untitled'}</span>
             {r.state && <span className={`sp-items__state${r.tone ? ` sp-items__state--${r.tone}` : ''}`}>{r.state}</span>}
           </button>
         </li>
@@ -90,7 +90,7 @@ function Bars({ label, rows, of = 'count', figure = (r) => r.count, sub, onPick,
       {label && <h3 className="ct-label">{label}</h3>}
       <ul>
         {shown.map(r => {
-          const name = <>{glyph && categoryGlyph(r.name)}<span className="sp-bars__name">{r.name}</span></>
+          const name = <>{glyph && categoryGlyph(r.name)}<span className="sp-bars__name" title={r.name}>{r.name}</span></>
           return (
             <li key={r.key ?? r.name}>
               {onPick ? <button type="button" onClick={() => onPick(r.name)}>{name}</button> : <span className="sp-bars__label">{name}</span>}
@@ -151,7 +151,7 @@ export default function StatsPage({ entries, today, radar = [], marquee = [], on
         )}
         {o.late > 0 && (
           <p className="wl-note">
-            {o.late === 1 ? '1 thing is' : `${o.late} things are`} past its day and still open.{' '}
+            {o.late === 1 ? '1 open thing is past its date.' : `${o.late} open things are past their date.`}{' '}
             <button type="button" className="linklike" onClick={() => onTab('todo')}>See the backlog</button>
           </p>
         )}

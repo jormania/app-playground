@@ -229,10 +229,15 @@ export default function CalendarView({ entries, money = entries, today, startOn 
           context={context}
         />
         {agenda.length === 0 ? (
-          <p className="wl-note">
-            Nothing on this day.
-            {nextDay && <> <button type="button" className="linklike" onClick={() => pick({ key: nextDay.key, inMonth: nextDay.key.startsWith(monthKey) })}>Next: {short(nextDay.key)}, {nextDay.name}</button></>}
-          </p>
+          <div className="cal-empty">
+            <p className="wl-note">Nothing on this day.</p>
+            {nextDay && (
+              <button type="button" className="cal-next" title={nextDay.name} onClick={() => pick({ key: nextDay.key, inMonth: nextDay.key.startsWith(monthKey) })}>
+                <span className="cal-next__when">Next: {short(nextDay.key)}</span>
+                <span className="cal-next__name">{nextDay.name}</span>
+              </button>
+            )}
+          </div>
         ) : (
           <ul className="cal-rows">
             {agenda.map(({ entry, planned, expiring }) => {

@@ -70,3 +70,12 @@ test('where shows the five busiest venues, by name, and the rest under one line'
   expect(where.querySelectorAll('li')).toHaveLength(9)
   expect(within(where).getByRole('button', { name: /Fewer/ }).getAttribute('aria-expanded')).toBe('true')
 })
+
+test('what is past its date is counted in plain words, singular and plural', () => {
+  const past = (n) => Array.from({ length: n }, (_, i) => ({ id: `l${i}`, name: `Late ${i}`, plannedDate: '2020-01-01', tags: [] }))
+  page({ entries: past(1) })
+  expect(screen.getByText(/^1 open thing is past its date\./)).toBeTruthy()
+  cleanup()
+  page({ entries: past(11) })
+  expect(screen.getByText(/^11 open things are past their date\./)).toBeTruthy()
+})

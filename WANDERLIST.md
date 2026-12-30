@@ -262,7 +262,7 @@ back to it. The headings, rows and hairlines are the calendar's and an item's pa
 `.wl-lead`, `.wl-note`).
 
 1. **This week** (`computeOverview`): what you are going to and have planned in the next seven days, by day,
-   going first; then what ends in them that you haven't planned; a note on what is past its day and still open;
+   going first; then what ends in them that you haven't planned; a note on what is still open past its date;
    and what **Marquee and Radar-B** hold for the same days that you haven't kept (from their ledgers), each a
    link there. Every row opens the item.
 2. **Your list:** four figures (open, going, ideas, with tickets; the first three open their tab), then **by
