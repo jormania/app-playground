@@ -139,6 +139,6 @@ export function demoArrivals(): Arrival[] {
     make('Choirboys FLAC', choir, same(choir, choir[0])),
     make('Hollis Ferriter - Meridian', ['Album/Hollis Ferriter/2023 - Meridian', 'Ambient', '320', 7, { cut: 5 }], { originalYear: '2021' }),
     make('ordinary thunder', thunder, same(thunder, thunder[0])),
-    make('Hollis Ferriter - Low Lamps', ['Album/Hollis Ferriter/2024 - Low Lamps', 'Ambient', '320', 8]),
+    make('Hollis Ferriter - Low Lamps', ['Album/Hollis Ferriter/2024 - Low Lamps', 'Ambient', '320', 8, { missing: [6] }]),
   ]
 }

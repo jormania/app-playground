@@ -7,6 +7,7 @@ import { useWeighed } from '../app/weighed'
 import { Checklist, EveryFile, FolderButton, Panel, setWide } from '../components/bits'
 import { DrawnSleeve } from '../components/drawn'
 import { Groove } from '../components/Groove'
+import { TrackList } from '../components/TrackList'
 import { Sleeve } from '../components/Sleeve'
 import { CATEGORIES, type Category } from '../domain'
 import { fits, isNamed, undecided, VERDICT, type Weighed } from '../lib/arrivals'
@@ -134,6 +135,7 @@ function Release({ x, free, heard }: { x: Weighed; free: number; heard: (id: str
         </div>
       </header>
       <Groove album={a} tall={44} />
+      <TrackList tracks={a.tracks} gaps={absent(a)} />
       <Checklist checks={c.checks} />
       {a.files.length > 0 && <SoundTest test={sound.state} go={() => void sound.run(a.tracks, (t) => a.files.find((f) => f.path === (a.source ? `${a.source}/${t.file}` : t.file)))} />}
       {!asks && !c.onPlayer && act}
