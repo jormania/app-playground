@@ -27,7 +27,7 @@ export interface Track {
 }
 
 /** What a check can find wrong with an album (lib/checks.ts). */
-export const TROUBLES = ['low', 'missing', 'unread', 'cut', 'short', 'mixed', 'tags', 'cover', 'twice'] as const
+export const TROUBLES = ['low', 'missing', 'unread', 'cut', 'short', 'mixed', 'tags', 'cover', 'picture', 'twice'] as const
 export type Trouble = (typeof TROUBLES)[number]
 
 /** What changed here and Notion hasn't been told. Facts come from a reading; the note and what is marked fine, from you. */
@@ -61,6 +61,10 @@ export interface Album {
   /** What the tags say that would make a player show it wrong; empty when they agree. */
   tagTrouble: string[]
   hasCover: boolean
+  /** Why the player shows its default picture in place of the cover. Not set when it shows, or when that can't be told. */
+  picture?: string
+  /** Tags the player's own firmware trips over, in FLAC files only. Told with `tagTrouble`. */
+  spills?: string[]
   /** Everything in its folder, covers and booklets included. */
   bytes: number
   /** Day it was first seen on the player, and the last reading that found it. */

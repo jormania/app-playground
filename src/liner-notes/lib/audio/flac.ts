@@ -1,11 +1,15 @@
 import { Bytes, ascii, u24, u32, u32le } from './bytes'
 import { CUT_SECS, type Sound } from './mp3'
-import type { TagRead, Tags } from './tags'
+import { pictureFacts } from './picture'
+import { OVER, type TagRead, type Tags } from './tags'
 
 const COMMENT: Record<string, keyof Tags> = {
   title: 'title', artist: 'artist', albumartist: 'albumArtist', 'album artist': 'albumArtist', album: 'album', tracknumber: 'track', discnumber: 'disc',
   date: 'date', year: 'date', originaldate: 'originalDate', originalyear: 'originalDate', genre: 'genre', composer: 'composer', conductor: 'conductor', work: 'work', compilation: 'compilation',
 }
+
+/** The player keeps room for 127 characters, and for two in a track number: "1/12" runs into the year. A plain 104 can't be written shorter. */
+const tooLong = (key: keyof Tags, value: string) => (key === 'track' ? value.length > 2 && /\D/.test(value) : value.length > 127)
 
 const crc8 = (b: Uint8Array, from: number, to: number) => {
   let c = 0
@@ -47,6 +51,8 @@ export async function readFlac(src: Bytes, start = 0): Promise<{ sound: Sound; r
   if (ascii(await src.at(start, 4), 0, 4) !== 'fLaC') return null
   const tags: Tags = {}
   let cover: TagRead['cover']
+  let pic: TagRead['pic']
+  const over = new Set<keyof Tags>()
   let info: { hz: number; bits: number; samples: number; block: number } | null = null
   let total: string | undefined
   let at = start + 4
@@ -78,17 +84,23 @@ export async function readFlac(src: Bytes, start = 0): Promise<{ sound: Sound; r
         if (eq < 1 || !value) continue
         if (name === 'tracktotal' || name === 'totaltracks') total = value
         const key = COMMENT[name]
+        if (key && tooLong(key, value)) over.add(key)
         if (key) (tags as Record<string, string>)[key] = tags[key] ? `${tags[key]}; ${value}` : value
       }
     } else if (kind === 6 && n > 100) {
       tags.picture = true
-      cover ??= async () => {
-        const b = await src.at(body, n)
+      if (!cover) {
+        /** The kind of picture, and where its length and then its bytes are. */
+        const lay = (b: Uint8Array) => { const typeLen = u32(b, 4); const i = 8 + typeLen; return { type: ascii(b, 8, typeLen), data: i + 4 + u32(b, i) + 16 } }
+        cover = async () => {
+          const b = await src.at(body, n)
+          const { type, data } = lay(b)
+          return { type: type || 'image/jpeg', bytes: b.slice(data + 4, data + 4 + u32(b, data)) }
+        }
+        const b = (await src.at(body, Math.min(n, 1024))).slice()
         const typeLen = u32(b, 4)
-        const type = ascii(b, 8, typeLen)
-        const i = 8 + typeLen
-        const data = i + 4 + u32(b, i) + 16
-        return { type: type || 'image/jpeg', bytes: b.slice(data + 4, data + 4 + u32(b, data)) }
+        const data = typeLen < 256 ? lay(b).data : n
+        if (data + 4 < b.length) pic = await pictureFacts((i, k) => src.at(body + data + 4 + i, Math.min(k, n - data - 4 - i)), u32(b, data)) ?? undefined
       }
     }
     at = body + n
@@ -101,5 +113,5 @@ export async function readFlac(src: Bytes, start = 0): Promise<{ sound: Sound; r
   const cut = end !== null && promised - (end + block) / hz > CUT_SECS
   const secs = cut ? (end + block) / hz : promised
   const sound: Sound = { secs, hz, bits, vbr: true, kbps: secs ? Math.round(((src.size - at) * 8) / secs / 1000) : 0, ...(cut ? { cutFrom: promised } : {}) }
-  return { sound, read: { tags, end: at, cover } }
+  return { sound, read: { tags, end: at, cover, pic, ...(over.size ? { over: OVER.filter((k) => over.has(k)) } : {}) } }
 }

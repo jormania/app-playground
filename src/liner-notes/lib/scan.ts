@@ -1,14 +1,15 @@
 import type { Album, Category, Track } from '../domain'
-import { isAudio, numberOf, readAudio, yearOf, type Picture, type Sound, type Tags } from './audio'
+import { isAudio, numberOf, readAudio, yearOf, type Over, type Picture, type PictureFacts, type Sound, type Tags } from './audio'
 import { broken, DISC, fromFolder, hidesFile, numberFromFile, sameKey, titleFromFile } from './names'
+import { pictureTrouble, spillsOf } from './shows'
 import type { SourceFile } from './source'
 
 /** What one file said, kept so that the next reading only opens files that changed. */
-export interface Heard { bytes: number; mtime: number; codec: 'mp3' | 'flac'; sound: Sound; tags: Tags; /** Which `HEARING` measured it. */ by?: number }
+export interface Heard { bytes: number; mtime: number; codec: 'mp3' | 'flac'; sound: Sound; tags: Tags; /** Its cover, and the tags too long for the player. */ pic?: PictureFacts; over?: Over[]; /** Which `HEARING` measured it. */ by?: number }
 export type HeardBefore = Record<string, Heard>
 
-/** Raise it when files are measured better. 2: a variable MP3 without a header is listened to in several places. 3: LAME's setting is read. */
-const HEARING = 3
+/** Raise it when files are measured better. 2: a variable MP3 without a header is listened to in several places. 3: LAME's setting is read. 4: how large the cover is and how it was saved, and FLAC tags the player has no room for. */
+const HEARING = 4
 
 /** An album as a reading finds it: everything but what only you or time can say. */
 export type FoundAlbum = Omit<Album, 'id' | 'firstSeen' | 'lastSeen' | 'gone' | 'note' | 'fine' | 'published' | 'notionId' | 'unsent'>
@@ -53,14 +54,14 @@ export async function hearAll(files: SourceFile[], before: HeardBefore, { onProg
         const file = await f.open()
         const at = { bytes: file.size, mtime: file.lastModified }
         const again = () => readAudio(file, f.path)
-        // What was measured as well as it would be now: FLAC always, a constant MP3 since 2.
-        const sure = old && (old.by === HEARING || old.codec === 'flac' || (old.by === 2 && !old.sound.vbr))
+        // What was measured as well as it would be now: an MP3 without a picture since 3, a constant one since 2.
+        const sure = old && (old.by === HEARING || (old.codec === 'mp3' && !old.tags.picture && (old.by === 3 || (old.by === 2 && !old.sound.vbr))))
         if (sure && old.bytes === at.bytes && old.mtime === at.mtime) {
           heard[f.path] = old
           if (old.tags.picture) covers.set(f.path, async () => (await again()).cover?.() ?? null)
         } else {
-          const { codec, sound, tags, cover } = await again()
-          heard[f.path] = { ...at, codec, sound, tags, by: HEARING }
+          const { codec, sound, tags, cover, pic, over } = await again()
+          heard[f.path] = { ...at, codec, sound, tags, ...(pic ? { pic } : {}), ...(over ? { over } : {}), by: HEARING }
           if (cover) covers.set(f.path, cover)
           if (++fresh % KEEP_EVERY === 0) await keep?.({ ...heard })
         }
@@ -203,6 +204,7 @@ export async function scanPlayer(files: SourceFile[], before: HeardBefore, how: 
     else if (file) albumCovers.set(folder, async () => { const b = await file.open(); return { type: b.type || 'image/jpeg', bytes: new Uint8Array(await b.arrayBuffer()) } })
     const owner = distinct(tags.map((t) => t.albumArtist))
     const singers = distinct(tags.map((t) => t.artist))
+    const [picture, spills] = [pictureTrouble(paths, heard), spillsOf(paths, heard)]
     albums.push({
       folder,
       category: said.category ?? 'Album',
@@ -211,7 +213,7 @@ export async function scanPlayer(files: SourceFile[], before: HeardBefore, how: 
       year: said.year || distinct(tags.map((t) => yearOf(t.date)))[0] || '',
       genre: distinct(tags.flatMap((t) => t.genre?.split('; ') ?? [])).slice(0, 3).join('; '),
       tracks, missing, tagTrouble: tagTrouble(paths, heard), unread: dumb.map((p) => p.slice(folder.length + 1)), ...(from ? { filesFrom: from } : {}),
-      hasCover: !!inside || !!file || tags.some((t) => t.picture),
+      hasCover: !!inside || !!file || tags.some((t) => t.picture), ...(picture ? { picture } : {}), ...(spills.length ? { spills } : {}),
       bytes: paths.reduce((s, p) => s + heard[p].bytes, 0) + beside.reduce((s, f) => s + (weigh.get(f.path) ?? 0), 0),
     })
   }

@@ -68,7 +68,10 @@ button.rowMain { cursor: pointer; }
 .find b { font-size: 1.0625rem; line-height: 1.25; }
 .find span { font-size: 0.875rem; color: var(--color-muted); }
 
-.counts { display: flex; flex-wrap: wrap; justify-content: center; gap: 38px 32px; }
+.counts { display: flex; flex-wrap: wrap; justify-content: center; gap: 38px 32px; margin-inline: auto; }
+/* Seven stand as four and three: none is left alone in a row of its own. */
+.counts:has(li:nth-child(7)) { max-width: 710px; }
+.counts:has(li:nth-child(9)) { max-width: 890px; }
 .counts li { width: 150px; }
 @media (max-width: 460px) { .counts { gap: 30px 18px; } .counts li { width: calc(50% - 9px); } }
 .counts button { display: grid; justify-items: center; align-content: start; gap: 7px; width: 100%; height: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: center; cursor: pointer; }
@@ -76,6 +79,7 @@ button.rowMain { cursor: pointer; }
 .counts strong { transition: color 160ms ease; font-size: 3rem; font-weight: 560; font-stretch: 108%; line-height: 0.95; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .counts small { font-size: 0.875rem; line-height: 1.4; color: var(--color-muted); }
 .counts .sticker { white-space: normal; }
+.oneGo { display: grid; justify-items: center; gap: 10px; margin-top: 30px; text-align: center; }
 
 .tiers { display: grid; gap: 4px; }
 .tiers button { display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; width: 100%; min-height: 54px; align-content: center; padding: 4px 0; border: 0; background: none; font: inherit; font-size: 0.9375rem; color: inherit; text-align: left; cursor: pointer; }

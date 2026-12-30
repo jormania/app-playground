@@ -24,7 +24,7 @@ export const COLUMNS: Record<Which, Record<string, Column>> = {
     Name: 'title', Artist: 'rich_text', Year: 'number', Category: { select: [...CATEGORIES] },
     Quality: { select: Object.values(TIER_LABEL) }, Format: 'rich_text', 'Lowest kbps': 'number', 'Average kbps': 'number',
     Tracks: 'number', Minutes: 'number', 'Size MB': 'number', 'Needs a look': { multi_select: TROUBLE_NAMES }, 'Marked fine': { multi_select: TROUBLE_NAMES },
-    'Missing tracks': 'rich_text', 'Tag trouble': 'rich_text', 'Unreadable files': 'rich_text', 'On the player': 'checkbox', 'First seen': 'date', 'Files from': 'date', 'Last read': 'date', 'Left on': 'date',
+    'Missing tracks': 'rich_text', 'Tag trouble': 'rich_text', 'Cover trouble': 'rich_text', 'Unreadable files': 'rich_text', 'On the player': 'checkbox', 'First seen': 'date', 'Files from': 'date', 'Last read': 'date', 'Left on': 'date',
     Genre: 'rich_text', Note: 'rich_text', Cover: 'files', Folder: 'rich_text', 'Track list': 'rich_text', 'Published list': 'rich_text', 'App ID': 'rich_text',
   },
   todos: {
@@ -43,7 +43,7 @@ export const factProps = (a: Album, open: Trouble[]): Props => ({
   Name: wTitle(a.title), Artist: wText(a.artist), Year: wNum(year(a.year)), Category: wSel(a.category),
   Quality: wSel(TIER_LABEL[albumTier(a)]), Format: wText(formatOf(a.tracks)), 'Lowest kbps': wNum(lowestKbps(a.tracks)), 'Average kbps': wNum(meanKbps(a.tracks)),
   Tracks: wNum(a.tracks.length), Minutes: wNum(Math.round(a.tracks.reduce((s, t) => s + t.secs, 0) / 60)), 'Size MB': wNum(Math.round(a.bytes / 1048576)),
-  'Needs a look': wMulti(filters(open)), 'Missing tracks': wText(a.missing.join(', ')), 'Tag trouble': wText(a.tagTrouble.join('. ')), 'Unreadable files': wText((a.unread ?? []).join('\n')),
+  'Needs a look': wMulti(filters(open)), 'Missing tracks': wText(a.missing.join(', ')), 'Tag trouble': wText([...a.tagTrouble, ...(a.spills ?? [])].join('. ')), 'Cover trouble': wText(a.picture ?? ''), 'Unreadable files': wText((a.unread ?? []).join('\n')),
   'On the player': { checkbox: !a.gone }, 'First seen': wDate(a.firstSeen), 'Files from': wDate(a.filesFrom ?? null), 'Last read': wDate(a.lastSeen), 'Left on': wDate(a.gone),
   Genre: wText(a.genre), Folder: wText(a.folder), 'Track list': wText(linesOf(a.tracks)), 'Published list': wText(publishedLines(a.published, a.tracks)), 'App ID': wText(a.id),
 })
@@ -66,7 +66,7 @@ export function albumFromPage(page: Page): { album: Album; coverUrl: string } | 
   if (!folder) return null
   const [open, fine] = [troubles(p['Needs a look']), troubles(p['Marked fine'])]
   const seen = date(p['Last read'])
-  const [from, unread, published] = [date(p['Files from']), text(p['Unreadable files']).split('\n').filter(Boolean), publishedFrom(text(p['Published list']))]
+  const [picture, from, unread, published] = [text(p['Cover trouble']), date(p['Files from']), text(p['Unreadable files']).split('\n').filter(Boolean), publishedFrom(text(p['Published list']))]
   return {
     coverUrl: fileUrl(p.Cover),
     album: {
@@ -75,7 +75,7 @@ export function albumFromPage(page: Page): { album: Album; coverUrl: string } | 
       tagTrouble: text(p['Tag trouble']).split('. ').filter(Boolean), hasCover: !open.includes('cover') && !fine.includes('cover'),
       bytes: (p['Size MB']?.number ?? 0) * 1048576, firstSeen: date(p['First seen']) || seen, lastSeen: seen, gone: p['On the player']?.checkbox ? null : date(p['Left on']) || seen,
       note: text(p.Note), fine, notionId: page.id,
-      ...(from ? { filesFrom: from } : {}), ...(unread.length ? { unread } : {}), ...(published ? { published } : {}),
+      ...(picture ? { picture } : {}), ...(from ? { filesFrom: from } : {}), ...(unread.length ? { unread } : {}), ...(published ? { published } : {}),
     },
   }
 }

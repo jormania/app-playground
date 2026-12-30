@@ -13,12 +13,12 @@ const KIND: Record<Kind, Pick<Track, 'codec' | 'kbps' | 'vbr' | 'hz' | 'bits'>> 
   320: { codec: 'mp3', kbps: 320, vbr: false, hz: 44100, bits: null }, v0: { codec: 'mp3', kbps: 246, vbr: true, hz: 44100, bits: null },
   192: { codec: 'mp3', kbps: 192, vbr: false, hz: 44100, bits: null }, 128: { codec: 'mp3', kbps: 128, vbr: false, hz: 44100, bits: null },
 }
-interface Twist { missing?: number[]; cut?: number; short?: number; mixed?: Kind; tags?: string[]; noCover?: true }
+interface Twist { missing?: number[]; cut?: number; short?: number; mixed?: Kind; tags?: string[]; noCover?: true; picture?: string }
 type Row = [folder: string, genre: string, kind: Kind, tracks: number, twist?: Twist]
 
 const ROWS: Row[] = [
   ['Album/Cold Orchard/1994 - Frost Dates', 'Dream pop', '320', 11],
-  ['Album/Cold Orchard/1996 - Windfall', 'Dream pop', 'f16', 10],
+  ['Album/Cold Orchard/1996 - Windfall', 'Dream pop', 'f16', 10, { picture: 'The cover is 1400 × 1400 pixels, and the player stops at 600 × 600' }],
   ['Album/Cold Orchard/1999 - The Long Row', 'Dream pop', '128', 12],
   ['Album/Hollis Ferriter/2011 - Slow Lamps', 'Ambient', 'f24', 7],
   ['Album/Hollis Ferriter/2014 - Eight Rooms', 'Ambient', 'f24', 8, { short: 3 }],
@@ -46,7 +46,7 @@ const ROWS: Row[] = [
   ['Album/Vera Lund/1990 - Attic Songs', 'Singer-songwriter', '320', 12],
   ['Album/Vera Lund/1994 - Under the Stairs', 'Singer-songwriter', '320', 12],
   ['Album/Vera Lund/1998 - Choirboys', 'Singer-songwriter', '128', 12],
-  ['OST/Saturn Diner/1998 - First Course', 'Soundtrack', '320', 17],
+  ['OST/Saturn Diner/1998 - First Course', 'Soundtrack', '320', 17, { picture: 'The cover is a progressive JPEG, and the player only opens the ordinary kind' }],
   ['OST/Saturn Diner/1999 - Refills', 'Soundtrack', '320', 18],
   ['OST/Saturn Diner/1999 - Closing Time', 'Soundtrack', '192', 15, { missing: [15] }],
   ['OST/1982 - Rain on Sector Nine', 'Soundtrack', 'f16', 12],
@@ -80,7 +80,7 @@ function made([folder, genre, kind, n, x = {}]: Row): FoundAlbum {
   const tracks = tracksOf(folder, kind, n, x)
   return {
     folder, category: category as Category, artist: rest.length > 1 ? rest[0] : folder.includes('Sector') ? 'Emil Vantor' : 'Rosa Lindqvist', title, year, genre, tracks,
-    missing: (x.missing ?? []).map(String), tagTrouble: x.tags ?? [], hasCover: !x.noCover, bytes: tracks.reduce((s, t) => s + t.bytes, 400_000),
+    missing: (x.missing ?? []).map(String), tagTrouble: x.tags ?? [], hasCover: !x.noCover, ...(x.picture ? { picture: x.picture } : {}), bytes: tracks.reduce((s, t) => s + t.bytes, 400_000),
   }
 }
 const found = (rows: Row[]): Found => { const albums = rows.map(made); return { albums, unreadable: [], bytes: albums.reduce((s, a) => s + a.bytes, 0), heard: {}, covers: new Map() } }

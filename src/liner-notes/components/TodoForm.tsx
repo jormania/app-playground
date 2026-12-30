@@ -7,6 +7,7 @@ import { KIND } from '../lib/brief'
 import { albumFor } from '../lib/merge'
 import { sameKey } from '../lib/names'
 import { formatOf } from '../lib/quality'
+import { isEvery } from '../lib/shows'
 import { firstState, needsFiles, type NewTodo } from '../lib/suggest'
 import styles from '../styles'
 
@@ -17,6 +18,8 @@ export function TodoForm({ start, onClose }: { start: NewTodo | Todo; onClose: (
   const [leaving, setLeaving] = useState(false)
   const old = 'id' in start
   const about = !!start.folder
+  // One job for the whole player: there is no album to name and nothing to choose.
+  const every = isEvery(start)
   const said = old ? (start as Todo).said : undefined
   // What is wrong was written in for the first choice. Under another it would mislead.
   const prefilled = !old && !!start.detail
@@ -47,11 +50,11 @@ export function TodoForm({ start, onClose }: { start: NewTodo | Todo; onClose: (
       <form className={styles.form} onSubmit={(e) => { e.preventDefault(); save() }}>
         {about ? <p className={styles.quiet}>{[t.artist, old && t.title].filter(Boolean).join(', ')}{t.year && ` (${t.year})`}. {back ? 'It was' : 'Now'} {t.was.replace(/ \([^)]*\)$/, '')}.</p> : null}
         {said && said.how !== 'done' && <p className={styles.warn}>The skill couldn’t do it: {said.text || 'it didn’t say why.'} <span className={styles.quiet}>Change something here and it can try again.</span></p>}
-        {back ? <p>{KIND.add.label}, where it was before.</p> : <ChoiceGroup heading="What should happen to it?">
+        {every ? <p>{start.title}. The skill puts them right in one go. The music isn’t touched.</p> : back ? <p>{KIND.add.label}, where it was before.</p> : <ChoiceGroup heading="What should happen to it?">
           <ChoiceChips mode="one" label="What should happen" value={t.kind} onChange={(k: Kind) => set({ kind: k, state: firstState(k), ...(prefilled && (t.detail === start.detail || !t.detail) ? { detail: k === start.kind ? start.detail : '' } : {}) })}
             options={KINDS.filter((k) => (about ? k !== 'add' : k === 'add' || k === 'ask' || k === t.kind)).map((k) => ({ value: k, label: KIND[k].label, hint: KIND[k].about }))} />
         </ChoiceGroup>}
-        {!about && t.kind !== 'ask' && (
+        {!about && !every && t.kind !== 'ask' && (
           <>
             <Field label="Artist, or the film or show" value={t.artist} autoComplete="off" onChange={(e) => set({ artist: e.target.value })} />
             <div className={styles.pair}>
@@ -71,12 +74,12 @@ export function TodoForm({ start, onClose }: { start: NewTodo | Todo; onClose: (
           </ChoiceGroup>
         )}
         {files && t.state === 'ready' && <Field label="Their folder" hint="Inside the Music folder. Leave it empty and the skill will look for them." value={t.source} autoComplete="off" onChange={(e) => set({ source: e.target.value })} />}
-        <div className={styles.labelled}>
+        {!every && <div className={styles.labelled}>
         <label htmlFor="todo-detail">{t.kind === 'ask' ? 'Your question' : 'Anything to add'}</label>
         <Dictated value={t.detail} onChange={(detail) => set({ detail })} label="Speak it">
           <textarea id="todo-detail" className={styles.note} rows={3} value={t.detail} onChange={(e) => set({ detail: e.target.value })} placeholder={t.kind === 'ask' ? 'Which albums have I never had in FLAC?' : 'An edition, the tracks, where to look'} />
         </Dictated>
-        </div>
+        </div>}
         {!old && t.kind !== 'ask' && <p className={styles.quiet}>Nothing changes on the player yet. It goes on your to-do list until you pass that to the skill.</p>}
         <ModalFooter onCancel={leave} onSave={save} saveLabel={old ? 'Save' : 'Add to the to-do list'} onDelete={old ? () => { dropTodo(start as Todo); onClose() } : undefined} deleteLabel="Delete this job" />
       </form>

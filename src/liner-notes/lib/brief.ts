@@ -1,4 +1,5 @@
 import type { Kind, Todo } from '../domain'
+import { isEvery } from './shows'
 
 export const KIND: Record<Kind, { label: string; verb: string; about: string }> = {
   add: { label: 'Add to the player', verb: 'Add', about: 'Music that isn’t on it yet.' },
@@ -21,6 +22,7 @@ export function lookFor(t: Pick<Todo, 'kind' | 'was'>): string {
 const flat = (s: string) => s.trim().replace(/\s*\n\s*/g, (gap, at: number, all: string) => (/[.,;:!?]/.test(all[at - 1] ?? '') || /\p{Ll}/u.test(all[at + gap.length] ?? '') ? ' ' : '. '))
 
 const line = (x: Todo): string => {
+  if (isEvery(x)) return `Fit the covers and track numbers of every album on the player\n   ref: ${x.id}`
   const t = { ...x, detail: flat(x.detail) }
   const out = [`${KIND[t.kind].verb}${t.kind === 'ask' ? ':' : ''} ${nameOf(t)}${t.year ? ` (${t.year})` : ''}`]
   if (t.kind === 'add') {

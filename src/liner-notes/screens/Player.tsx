@@ -19,7 +19,8 @@ import { askedFor, type Filter } from '../lib/find'
 import { dayOf } from '../lib/merge'
 import { albumTier, TIER_LABEL, TIERS } from '../lib/quality'
 import { room } from '../lib/room'
-import { todoFor } from '../lib/suggest'
+import { isEvery, unfit } from '../lib/shows'
+import { everyCover, todoFor } from '../lib/suggest'
 import { dayWords, gb, hours, list, plural } from '../lib/words'
 import { totalSecs } from '../lib/scan'
 import { backupSource } from '../store/backup'
@@ -73,6 +74,9 @@ export function Player({ open, browse }: { open: (id: string) => void; browse: (
   const news = r && fresh.length > 0 && fresh.length < here.length
   const put = (xs: typeof waiting) => addTodos(xs.map((x) => todoFor(x.a, x.checks)))
   const toFind = lib.todos.filter((t) => t.state === 'looking')
+  // One job for all of them: a hundred covers are not a hundred decisions.
+  const misfits = here.filter((a) => unfit(a) && open_.get(a.id)!.some((c) => c.id === 'picture' || c.id === 'tags')).length
+  const fitting = lib.todos.some((t) => t.state !== 'done' && !t.dropped && isEvery(t))
   const calm = fresh.filter((x) => !waiting.includes(x))
 
   const device = (
@@ -135,6 +139,11 @@ export function Player({ open, browse }: { open: (id: string) => void; browse: (
                   <li key={id}><button type="button" onClick={() => browse({ trouble: id as Trouble })}><strong>{c}</strong><Sticker id={id} /><small>{TROUBLE[id].what}</small></button></li>
                 ))}
               </ul>
+              {fitting ? <p className={styles.quiet}>Making the covers fit is <a className={styles.reach} href="#/todo">on your to-do list</a>.</p>
+                : misfits > 1 && <div className={styles.oneGo}>
+                  <button type="button" className={styles.small} onClick={() => addTodos([everyCover(misfits)])}>Make all {misfits} fit the player</button>
+                  <p className={styles.quiet}>One job for the skill: smaller covers and plain track numbers. The music isn’t touched.</p>
+                </div>}
             </Panel>
           )}
           {!news && !counts.length && here.length > 0 && <Panel title="All in order" icon={Sparkles}><p className={styles.quiet}>No low bitrates, nothing missing, nothing cut off.</p></Panel>}

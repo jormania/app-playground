@@ -21,9 +21,9 @@ const isAlbum = (a: any): a is Album => a && str(a.id) && str(a.folder) && str(a
 const words = (x: unknown): x is string[] => Array.isArray(x) && x.every(str)
 /** What came later than the first backups, and what an album does without when it is damaged. */
 const trimmed = (a: Album): Album => {
-  const { published: p, unread, filesFrom, ...rest } = a
+  const { published: p, unread, filesFrom, picture, spills, ...rest } = a
   const list = p && str(p.on) && str(p.id) && Array.isArray(p.tracks) && p.tracks.every((t) => t && str(t.title) && Number.isFinite(t.no) && Number.isFinite(t.disc) && (t.secs === null || Number.isFinite(t.secs)))
-  return { ...rest, ...(list ? { published: p } : {}), ...(words(unread) ? { unread } : {}), ...(str(filesFrom) ? { filesFrom } : {}) }
+  return { ...rest, ...(list ? { published: p } : {}), ...(words(unread) ? { unread } : {}), ...(str(filesFrom) ? { filesFrom } : {}), ...(str(picture) ? { picture } : {}), ...(words(spills) ? { spills } : {}) }
 }
 const isPast = (r: any): r is PastReading => r && !Number.isNaN(Date.parse(r.at)) && Number.isFinite(r.albums) && Number.isFinite(r.bytes) && words(r.added) && words(r.gone) && words(r.done) && Array.isArray(r.changed) && r.changed.every((c: any) => c && str(c.name) && str(c.what))
 /** Why the skill left a job. Damaged, the job does without it. */

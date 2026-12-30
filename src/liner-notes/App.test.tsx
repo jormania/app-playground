@@ -43,7 +43,7 @@ const player = (o = {}) => [...album(HARBOUR, 'Ann Lee', 'Harbour', '1999', 4, o
 describe('the demo', () => {
   it('goes the whole round: read, ticked off, followed up', async () => {
     await open()
-    expect(words(screen.getByRole('heading', { level: 1 }))).toContain('34 albums by 13 artists. 8 need a look.')
+    expect(words(screen.getByRole('heading', { level: 1 }))).toContain('34 albums by 13 artists. 10 need a look.')
     press('Read the player')
     const news = (await screen.findByText(/^Ticked off your list:/)).closest('section')!
     await waitFor(() => expect(words(news)).toMatch(/Afterimage/))
@@ -209,7 +209,7 @@ describe('several at once', () => {
     fireEvent.change(screen.getByLabelText('Needs a look'), { target: { value: 'any' } })
     press('Choose several')
     const bar = await screen.findByRole('region', { name: 'Chosen albums' })
-    expect(words(bar)).toContain('8 chosen')
+    expect(words(bar)).toContain('10 chosen')
     press('Continue', bar)
     press('Add to the to-do list', screen.getByRole('dialog'))
     const said = await screen.findByText(/added to your to-do list$/)

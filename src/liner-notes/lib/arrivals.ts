@@ -134,7 +134,7 @@ const hurtTrack = (p: Album) => { const short = new Set(shortOnes(p).flatMap((x)
 export function compare(a: Arrival, albums: Album[], about?: Album): Comparison {
   const here = albums.filter((x) => !x.gone)
   const p = about ?? albumFor({ folder: '', artist: a.artist, title: a.title, year: a.originalYear || a.year, category: a.category }, here) ?? here.find((x) => sameKey(x.title) === sameKey(a.title) && x.tracks.some((t) => a.tracks.some((n) => sameTrack(t, n)))) ?? null
-  const checks: Check[] = checklist(a).filter((c) => c.id !== 'twice')
+  const checks: Check[] = checklist(a).filter((c) => c.id !== 'twice' && c.id !== 'picture')
   // About an album that is there, its names are known. Only a new one has to bring them.
   if (p) { /* nothing to ask */ } else if (!a.title || !a.artist || !a.year) {
     const no = [!a.artist && 'artist', !a.title && 'title', !a.year && 'year'].filter(Boolean).join(', ')

@@ -49,7 +49,7 @@ Category select takes the new option on the first row that carries it.
 | Unreadable | the file is there and can't be opened |
 | Cut off | the length in the file's own header (Xing/Info/VBRI, FLAC STREAMINFO) is longer than what is there |
 | Very short | under 20 seconds. A question, never a fault: its to-do is *Check the published track lengths*, not *Better copy*. With a published list it is answered: quiet if meant to be so, *Better copy* if less than half is there |
-| Mixed quality, Tags, No cover, Twice | questions, never "wrong" |
+| Mixed quality, Tags, No cover, Cover won't show, Twice | questions, never "wrong" |
 | The sound test | decodes three tracks of middling length and looks for the pitch where the treble ends (`lib/audio/ceiling.ts`). A wall under 18.5 kHz is an encoder's; a slope is quiet or old music and says nothing |
 
 192 is the owner's floor, and it is the skill's too: change it in both. An album is as good as its worst track.
@@ -80,6 +80,20 @@ A missing track stands in the album's track list by name (`absent`), and a job n
 folder is chosen each time, and a phone shows what Notion has); a browser can't ask for free space, so it is the card's size less the files;
 an MP3 with no header can't be known to be cut off; a mono 128 keeps its treble, so the sound test passes it (the bitrate check doesn't).
 MP3 and FLAC only.
+
+### What the player can show
+
+The player is a Hidizs AP30. Its limits are in `lib/shows.ts`, from [an independent reading of its firmware](https://github.com/ensui-dev/hidizs-ap30-docs):
+unofficial, mostly from code, and not tried on the owner's own player. The skill has the same numbers; change them in both.
+
+- **A cover** shows up to 600 × 600 pixels, up to 256 KB and as an ordinary (baseline) JPEG. Anything else is the default picture, and
+  the player doesn't say why. The app reads only a picture's first markers (`lib/audio/picture.ts`), and claims nothing when they don't tell.
+- **In a FLAC**, a track number like "1/12" runs into the year, and a title, artist, album, genre or album artist over 127 characters
+  into the tag after it. MP3 is not affected. A plain 104 can't be written shorter and is left alone.
+- **One job, not a hundred.** Most of a collection can have this at once, so *Make all N fit the player* puts a single job on the list (`EVERY`,
+  known by its title), which a reading ticks off when no album is left with it. An album's own job works too.
+- **It isn't news.** The first reading that looks for it changes a hundred verdicts and no file, so the albums aren't listed as changed (`renew`).
+- **New music isn't warned about it**: the skill makes covers fit on the way to the player, and the laptop keeps the full size.
 
 ## Data
 
@@ -137,6 +151,8 @@ whole list at once: `music.py jobs <file>` previews, `go` carries out and picks 
 - An *Add* carries `artist:` and `album:` on lines of their own, since the files' tags may say something else and the name can't be taken apart again. A note is one line, however it was typed.
 - **The script judges by the app's rules**, ported to Python: `quality.ts`, `checks.ts`, `sameKey` in `names.ts`, the readers and the sound test in `lib/audio/`,
   and `published.ts`. Change a rule in both, or the two will disagree about the same album.
+- *Fit the covers and track numbers of every album on the player* is the one line that names no album. The script rewrites only what stands
+  before the music, in the room that is there, and keeps the old tags on the laptop for `undo`. It needs Pillow, a free Python package.
 - Asked to "do what's in Liner Notes" with no list, the skill reads "Liner Notes — To do", Status "Ready for the skill". It answers
   questions about the player from "Liner Notes — Albums", so renaming a column there is a change to the skill too.
 - For missing tracks it reads `Tracks 4 “Title” (3:28), 9 “Title” (4:01) not there` in the note (`wanted`) and finds the files by name and length. That wording is `missingWords` in `checks.ts`.

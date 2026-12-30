@@ -30,6 +30,7 @@ export const TROUBLE: Record<Trouble, { label: string; wrong: string; state: 'ba
   mixed: { label: 'Same quality all the way through', wrong: 'The quality isn’t the same throughout', state: 'look', filter: 'Mixed quality', what: 'Some tracks are better copies than others' },
   tags: { label: 'The tags are in order', wrong: 'The tags need fixing', state: 'look', filter: 'Tags', what: 'The player may show a wrong name, or split the album up' },
   cover: { label: 'Has a cover', wrong: 'No cover', state: 'look', filter: 'No cover', what: 'The player has no picture to show' },
+  picture: { label: 'The cover fits the player', wrong: 'The player can’t show the cover', state: 'look', filter: 'Cover won’t show', what: 'Too large for the player, so you see its default picture' },
   twice: { label: 'Only there once', wrong: 'It’s there twice', state: 'look', filter: 'Twice', what: 'The same album, in two folders' },
 }
 
@@ -37,7 +38,7 @@ const some = (tracks: Track[], say: (t: Track) => string) => `${tracks.slice(0, 
 const called = (t: Track) => (t.no ? `Track ${t.no}, ${t.title},` : t.title)
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
-type Checked = Pick<Album, 'tracks' | 'missing' | 'tagTrouble' | 'hasCover' | 'unread' | 'published'>
+type Checked = Pick<Album, 'tracks' | 'missing' | 'tagTrouble' | 'hasCover' | 'picture' | 'spills' | 'unread' | 'published'>
 
 /**
  * What isn't there. The published list knows better than the numbers do: it sees a missing last track, and an
@@ -77,8 +78,10 @@ export function troublesOf(a: Checked, twice = false): Partial<Record<Trouble, {
     const usual = kinds[0].name
     out.mixed = { detail: kinds.map((k, i) => `${i ? k.n : count(k.n, 'track')} in ${k.name}`).join(', '), files: a.tracks.filter((t) => encodingOf(t) !== usual && kinds.some((k) => k.name === encodingOf(t))).map((t) => t.file) }
   }
-  if (a.tagTrouble.length) out.tags = { detail: a.tagTrouble.join('. ') }
+  const tags = [...a.tagTrouble, ...(a.spills ?? [])]
+  if (tags.length) out.tags = { detail: tags.join('. ') }
   if (!a.hasCover) out.cover = { detail: 'There’s no picture in the files, or next to them' }
+  if (a.picture) out.picture = { detail: a.picture }
   if (twice) out.twice = { detail: 'There’s another copy in a different folder' }
   return out
 }
@@ -103,6 +106,7 @@ const PASSED: Record<Trouble, (a: Checked) => string> = {
   mixed: (a) => formatOf(a.tracks),
   tags: () => 'Titles, numbers and names all match',
   cover: () => 'Yes',
+  picture: (a) => (a.hasCover ? 'No problem found' : 'There’s none to show'),
   twice: () => 'Yes',
 }
 

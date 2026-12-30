@@ -1,10 +1,11 @@
 import type { Album, Category, Kind, Todo, TodoState, Trouble } from '../domain'
 import { LENGTHS, missingWords, shortOnes, type AlbumCheck } from './checks'
 import { wasOf } from './merge'
+import { EVERY } from './shows'
 
 export type NewTodo = Omit<Todo, 'id' | 'added' | 'doneOn' | 'result'>
 /** What puts each trouble right. */
-export const REMEDY: Record<Trouble, Kind> = { low: 'replace', missing: 'fill', unread: 'replace', cut: 'replace', short: 'ask', mixed: 'replace', tags: 'tags', cover: 'tags', twice: 'remove' }
+export const REMEDY: Record<Trouble, Kind> = { low: 'replace', missing: 'fill', unread: 'replace', cut: 'replace', short: 'ask', mixed: 'replace', tags: 'tags', cover: 'tags', picture: 'tags', twice: 'remove' }
 /** Taking off and fixing tags need no new files, so nothing is waited for. */
 export const needsFiles = (k: Kind) => k === 'add' || k === 'replace' || k === 'fill'
 export const firstState = (k: Kind): TodoState => (needsFiles(k) ? 'looking' : 'ready')
@@ -21,4 +22,6 @@ export function todoFor(a: Album, open: AlbumCheck[]): NewTodo {
   const kind = open.some((c) => c.id === 'low' || c.id === 'cut' || c.id === 'unread') || (proven && worst.id === 'short') ? 'replace' : REMEDY[worst.id]
   return todoAbout(a, kind, open.filter((c) => REMEDY[c.id] === kind || c.state === 'bad' || c.id === 'short').map((c) => (c.id === 'short' && !proven ? `${LENGTHS}: ${c.detail}` : c.id === 'missing' ? missingWords(a) : c.detail)).join('. '))
 }
+/** Every album whose cover or track numbers the player trips over, as one job and not a hundred. */
+export const everyCover = (n: number): NewTodo => ({ ...blank(''), kind: 'tags', state: 'ready', title: EVERY, detail: `${n} ${n === 1 ? 'album' : 'albums'}` })
 export const blank = (category: Category | '' = 'Album'): NewTodo => ({ kind: 'add', state: 'looking', artist: '', title: '', year: '', category, folder: '', source: '', detail: '', was: '' })

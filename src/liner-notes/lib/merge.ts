@@ -3,6 +3,7 @@ import { absent, LENGTHS, missingWords, NAMED, openTroubles, shortOnes, twiceOve
 import { hash } from '../../shared/notionFiles'
 import { linesOf } from './lines'
 import { stillFits } from './published'
+import { isEvery, unfit } from './shows'
 import { sameKey } from './names'
 import { albumTier, better, encodings, fingerprint, formatOf, lowestKbps, sources, TIERS, type Tier } from './quality'
 import type { Found, FoundAlbum } from './scan'
@@ -29,7 +30,7 @@ export function sameMusic(a: { tracks: Track[] }, b: { tracks: Track[] }): boole
 /** Without LAME's setting: an older reading didn't know it, and knowing it is no change to the album. */
 const lines = (a: { tracks: Track[] }) => linesOf(a.tracks.map(({ v: _v, ...t }) => t))
 /** What Notion would say of it. An album that came from there has no file names or exact sizes, and is still the same album. */
-const facts = (a: FoundAlbum | Album) => hash([a.folder, a.category, a.artist, a.title, a.year, a.genre, lines(a), a.missing, a.tagTrouble, a.hasCover, Math.round(a.bytes / 1048576), ...(a.unread?.length ? [a.unread.length] : [])])
+const facts = (a: FoundAlbum | Album) => hash([a.folder, a.category, a.artist, a.title, a.year, a.genre, lines(a), a.missing, [...a.tagTrouble, ...(a.spills ?? [])], a.hasCover, ...(a.picture ? [a.picture] : []), Math.round(a.bytes / 1048576), ...(a.unread?.length ? [a.unread.length] : [])])
 /** What a reading knows now and didn't use to: told to Notion, and not news to the person. */
 const more = (a: FoundAlbum | Album) => hash([a.filesFrom ?? '', a.tracks.map((t) => t.v ?? '')])
 const music = (a: FoundAlbum | Album) => hash([lines(a), a.missing])
@@ -51,19 +52,21 @@ function difference(was: Album, now: FoundAlbum): string {
   return 'tags or cover changed'
 }
 
-/** Raise it when a check changes its mind: the albums it may concern are then sent to Notion again, where the old verdict stands. 2: good variable MP3 isn't mixed. */
-const RULES = 2
+/** Raise it when a check changes its mind: the albums it may concern are then sent to Notion again, where the old verdict stands. 2: good variable MP3 isn't mixed. 3: a cover or a tag the player can't show. */
+const RULES = 3
 /** How many earlier readings are remembered. */
 const PAST = 60
 
 /** One album read again, or for the first time: what it was with what was found now. */
 function renew(old: Album, f: FoundAlbum, day: string, rules: number | undefined): { album: Album; same: boolean } {
-  const same = facts(old) === facts(f) && !old.gone
-  const rejudged = (rules !== RULES && encodings(f.tracks).length > 1) || more(old) !== more(f)
+  // What the player can't show was there all along when an earlier reading didn't look for it: told to Notion, and not news.
+  const [seen, sees] = rules === RULES ? [old, f] : [old, f].map((a) => ({ ...a, picture: undefined, spills: undefined }))
+  const same = facts(seen) === facts(sees) && !old.gone
+  const rejudged = (rules !== RULES && encodings(f.tracks).length > 1) || more(old) !== more(f) || facts(old) !== facts(f)
   // What was marked fine was this copy's trouble, not the next one's.
   const sameMusic = music(old) === music(f)
   // An unchanged album isn't sent again only for the date: Notion's page says when the player was read.
-  return { same, album: { ...old, ...f, filesFrom: f.filesFrom ?? old.filesFrom, published: sameMusic || stillFits(old.published, old.tracks, f.tracks) ? old.published : undefined, lastSeen: day, gone: null, dropped: undefined, fine: sameMusic ? old.fine : [], unsent: same ? (rejudged ? { ...old.unsent, facts: true } : old.unsent) : { ...old.unsent, facts: true, ...(sameMusic || !old.fine.length ? {} : { note: true as const }), ...(f.hasCover ? { cover: true as const } : {}) } } }
+  return { same, album: { ...old, picture: undefined, spills: undefined, ...f, filesFrom: f.filesFrom ?? old.filesFrom, published: sameMusic || stillFits(old.published, old.tracks, f.tracks) ? old.published : undefined, lastSeen: day, gone: null, dropped: undefined, fine: sameMusic ? old.fine : [], unsent: same ? (rejudged ? { ...old.unsent, facts: true } : old.unsent) : { ...old.unsent, facts: true, ...(sameMusic || !old.fine.length ? {} : { note: true as const }), ...(f.hasCover ? { cover: true as const } : {}) } } }
 }
 const made = (f: FoundAlbum, id: string, day: string): Album => ({ ...f, id, firstSeen: day, lastSeen: day, gone: null, note: '', fine: [], unsent: { facts: true, ...(f.hasCover ? { cover: true as const } : {}) } })
 /** Put a reading into the library: what is new, changed or gone, with your notes and dates kept. */
@@ -202,7 +205,7 @@ const tierIn = (was: string): { tier: Tier; kbps: number; hurt: boolean } | null
 }
 
 const NONE = new Set<string>()
-const untidy = (a: Album) => openTroubles(a, NONE).some((c) => c.id === 'tags' || c.id === 'cover')
+const untidy = (a: Album) => openTroubles(a, NONE).some((c) => c.id === 'tags' || c.id === 'cover' || c.id === 'picture')
 /** Names or a cover put right: a trouble that is gone, another name, or files written since it was asked for. What nobody can see is yours to tick off. */
 const corrected = (t: Todo, was: Album | undefined, a: Album) => !untidy(a) && !!was
   && (untidy(was) || names(was) !== names(a) || was.year !== a.year || lines(was) !== lines(a) || (!!a.filesFrom && a.filesFrom !== was.filesFrom && a.filesFrom >= t.added))
@@ -211,6 +214,8 @@ export function settle(todos: Todo[], albums: Album[], day: string, before: Albu
   const done = (t: Todo, result: string): Todo => ({ ...t, state: 'done', doneOn: day, result, said: undefined, unsent: true })
   const seen = todos.map((t): Todo => {
     if (t.state === 'done' || t.dropped) return t
+    // Only a reading of the whole player can say that of every album.
+    if (isEvery(t)) return at && albums.length && !albums.some((x) => !x.gone && !x.dropped && unfit(x)) ? done(t, 'The player can show them all now') : t
     const a = albumFor(t, albums)
     // Of the questions, only this one answers itself: the skill marks the album fine once it has looked the lengths up.
     if (t.kind === 'ask') return a && !a.gone && t.folder && t.detail.startsWith(LENGTHS) && (a.fine.includes('short') || !shortOnes(a).length) ? done(t, 'They’re the right length') : t
@@ -237,6 +242,8 @@ export function settle(todos: Todo[], albums: Album[], day: string, before: Albu
   // The skill said it was done, and the player has been read since: what no check can see is taken from its word, and what isn't so is open again.
   return seen.map((t) => {
     if (t.state === 'done' || t.dropped || t.said?.how !== 'done' || at <= t.said.at) return t
+    // Those that are left had a reason, and the skill told it.
+    if (isEvery(t)) return done(t, t.said.text || 'Done by the skill')
     const a = albumFor(t, albums)
     return t.kind !== 'remove' && a && !a.gone ? done(t, t.said.text || 'Done by the skill') : { ...t, said: undefined, unsent: true }
   })

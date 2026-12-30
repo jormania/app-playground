@@ -1,4 +1,5 @@
 import { Bytes, ascii, syncsafe, u24, u32 } from './bytes'
+import { pictureFacts } from './picture'
 import type { Picture, TagRead, Tags } from './tags'
 
 /** The frames we read, by version: ID3v2.2 names are three letters. */
@@ -42,7 +43,8 @@ const unsync = (b: Uint8Array) => {
   return out.subarray(0, n)
 }
 
-function picture(b: Uint8Array, v2: boolean): Picture | null {
+/** Where the picture itself starts in its frame, and what it says it is. */
+function pictureAt(b: Uint8Array, v2: boolean): { type: string; at: number } | null {
   const wide = b[0] === 1 || b[0] === 2
   let i: number
   let type: string
@@ -55,8 +57,9 @@ function picture(b: Uint8Array, v2: boolean): Picture | null {
   }
   i += 1 // what it is a picture of
   if (wide) { while (i + 1 < b.length && (b[i] || b[i + 1])) i += 2; i += 2 } else { while (i < b.length && b[i]) i++; i += 1 }
-  return i < b.length ? { type, bytes: b.slice(i) } : null
+  return i < b.length ? { type, at: i } : null
 }
+const picture = (b: Uint8Array, v2: boolean): Picture | null => { const p = pictureAt(b, v2); return p && { type: p.type, bytes: b.slice(p.at) } }
 
 /** The ID3v2 tag at the head of a file, read frame by frame and stepping over the pictures. Null when there is none. */
 export async function readId3(src: Bytes): Promise<TagRead | null> {
@@ -68,6 +71,7 @@ export async function readId3(src: Bytes): Promise<TagRead | null> {
   const end = 10 + size + (version === 4 && flags & 0x10 ? 10 : 0)
   const tags: Tags = {}
   let cover: TagRead['cover']
+  let pic: TagRead['pic']
   // Unsynchronised as a whole (2.2, 2.3): the frame sizes only make sense once it is undone.
   const whole = version < 4 && flags & 0x80 ? unsync((await src.at(10, size)).slice()) : null
   const limit = whole ? whole.length : size
@@ -105,11 +109,17 @@ export async function readId3(src: Bytes): Promise<TagRead | null> {
       if (text && tags[key] === undefined) (tags as Record<string, string>)[key] = key === 'genre' ? text.split('; ').map(genreName).filter(Boolean).join('; ') : text
     } else if ((id === 'APIC' || id === 'PIC') && n > 100) {
       tags.picture = true
-      cover ??= async () => picture(await body(), short)
+      if (!cover) {
+        cover = async () => picture(await body(), short)
+        // Only its head is read, unless the bytes have to be undone first.
+        const b = version === 4 && f2 & 0x02 ? await body() : null
+        const p = pictureAt(b ?? (await get(start + extra, Math.min(n - extra, 1024))).slice(), short)
+        if (p) pic = await pictureFacts(async (i, k) => (b ? b.subarray(p.at + i, p.at + i + k) : get(start + extra + p.at + i, Math.min(k, n - extra - p.at - i))), (b?.length ?? n - extra) - p.at) ?? undefined
+      }
     }
     at = start + n
   }
-  return { tags, end, cover }
+  return { tags, end, cover, pic }
 }
 
 /** ID3v1: 128 bytes at the very end, for files that have nothing better. */
