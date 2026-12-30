@@ -61,7 +61,7 @@ describe('calendar day labels', () => {
     await waitFor(() => expect(document.activeElement?.dataset.day).toBe('2026-12-12'))
     fireEvent.keyDown(document.activeElement, { key: 'PageDown' })
     await waitFor(() => expect(document.activeElement?.dataset.day).toBe('2027-01-12'))
-    expect(screen.getByRole('heading', { name: /January 2027/ })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'January 2027' })).toBeTruthy()
     // Home/End stay within the Monday-first week.
     fireEvent.keyDown(document.activeElement, { key: 'Home' })
     await waitFor(() => expect(document.activeElement?.dataset.day).toBe('2027-01-11'))

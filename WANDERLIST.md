@@ -69,7 +69,7 @@ cycle button — brought over per request "as close to the original as possible"
 - UI: `App.jsx` shell → `MenuBar` (List/Calendar switcher · search · To-do/Attended/All
   filter · sort · Add, left-packed and right-packed respectively around a spacer · ⋯ for
   Stats/theme/guide/settings) → `ListView` / `CalendarView` / `EntryView` / `EntryEditor`
-  / `SettingsModal` / `StatsModal`. `ChipInput` (Category single, Tags multi), `PlaceInput`
+  / `SettingsModal` / `StatsPage`. `ChipInput` (Category single, Tags multi), `PlaceInput`
   (Google autocomplete — sticks on re-edit, never re-searches an already-resolved saved
   value), `MetaChips` (Category/Place/Tags chips, tap to filter, Category carries a small
   type icon via `categoryIcons.js`), `share.js` (OS share sheet / clipboard fallback,
@@ -232,54 +232,56 @@ it), bypasses the `enabled` toggle, and **actually sends** rather than dry-runni
 nothing is genuinely expiring tomorrow it emails one placeholder item instead, so the
 button always produces a real message to check end-to-end.
 
-## Calendar (M2, shipped)
+## Calendar (M2, shipped; redesigned 2026-12-30)
 
-`CalendarView.jsx` — a Monday-start month grid. Each day box shows up to **three markers**:
-a **Planned** dot (map blue, from `plannedDate` — **hollow** when undecided, **filled solid**
-once `Going` is checked on at least one of that day's entries), an **Expiring** dot (coral,
-from `dateExpiring`, drawn as a **diamond**), and a **Tickets** dot (grey, a small
-**ticket-stub rectangle**, an entry with ticket/registration
-files on it — rides whichever date the entry itself lands on, planned first then expiring,
-since the files have no date of their own). Selecting a day opens an **agenda panel** beneath
-the grid listing that day's entries — both Planned-Date and Date-Expiring matches, each
-labelled planned or going, with a Tickets
-button when files are on it, and/or its deadline — tap one to open the
-full entry. The List⇄Calendar toggle lives in the menu
-bar; the calendar respects the status segment + search (so markers reflect Backlog/Attended
-and any filter) but not the list sort. **Attended items only ever light up a dot on a day
-already past** — even with the status set to "All", a done thing's planned/expiring date
-no longer means anything going forward, so it's suppressed from today/future days (a day
-already past keeps the dot, as a quiet record of what happened). Grid/marker/agenda
-helpers are pure in `dates.js` (`monthGrid`, `stepMonth`, `entriesOnDay`, `rolesOn`) and
-unit-tested; the attended-suppression rule itself lives inline in `CalendarView.jsx`'s
-marker `useMemo` (component-level, not a `dates.js` helper, since it needs `today`).
+`CalendarView.jsx` — a Monday-start month grid, laid out so **where you are reads first**: today is the one
+**filled** day, its week a **band** across the grid (carried into the next month's first row), days gone are faint,
+the chosen day is ringed. Under the month's name one quiet line says what it holds — "2 going · 1 planned · 7 ending"
+— then its money, if any (below). **Two marks at most**, told apart by shape as well as colour: a **filled stop**
+(something you're going to), an **open stop** (planned, undecided; drawn only when nothing that day is going), a
+**rose dash** (a last day, from `dateExpiring`). Tickets and kinds are not marked on the grid (they were, until
+2026-12-30, and it was noise): they are read in the day's rows. Days outside the month carry no marks. The legend
+names only the marks the month shows. Each day's `aria-label` (`dayLabel`) still says everything in words,
+tickets included.
 
-## Stats (shipped)
+Under the grid, the **chosen day, headed as the list heads a day** (`DayHead` from `src/city/`): with what Radar-B
+and Marquee have on it, each a link landing on the same day. Its rows are the list's: the **time** (or "any time",
+or "last day" in rose) and the state on the left, the **name** and **place** on the right, then Link and Tickets.
+A day with nothing says so and offers **the next day that has something**. The calendar respects the status
+segment and search but not the sort. **Attended items only ever mark a day already past**; a skipped one marks
+none. Grid helpers are pure in `dates.js` (`monthGrid`, `stepMonth`, `entriesOnDay`, `rolesOn`); the marker rules
+live in the component's `marks` memo since they need `today`. Arrow keys, Home/End and PageUp/PageDown walk the
+grid (one day in the Tab order).
 
-`StatsModal.jsx` (off the ⋯ menu, `stats.js` for the pure computation) — a
-**forward-looking-only** snapshot: attended items carry no weight anywhere on this screen,
-same as everywhere else. Six count cards (fill two complete 3-column grid rows, so no span
-card interrupts them and leaves a dangling empty cell): total active, expiring within 7
-days, past due and still open, planned within 7 days, no deadline yet, with tickets on file —
-then a full-width "next up" card (soonest still-open deadline), then two heat-chip cards:
-Category + Tags merged onto one (same pairing `MetaChips` uses on an entry), and Place
-("where") on its own. Every chip taps straight into a filtered search, same gesture as a
-chip on an entry itself, and closes the modal.
+## Stats (redesigned 2026-12-30)
 
-Under it since 2026-12-23, and counted apart (`computeBeen`): **where you've been**. Times, lei by month and by
-category, and places gone to more than once. The sum is what is in `Paid`, never `Cost`, so the screen always says
-how many attended items have nothing noted and leads to them. A visit belongs to the month of its planned day; without one it is in no month.
-Places go by the venue's name, folded, since one venue's address is written several ways.
+`StatsPage.jsx` (off the ⋯ menu; `stats.js` for the sums) is **a page like an item's**, not a dialog: Back at
+the top, then parts under their headings in the order they are read. On a phone it covers the list and Back (or
+the system back) returns to it; from 1080 px it is the right half beside the list. An item opened from it comes
+back to it. The headings, rows and hairlines are the calendar's and an item's page's (`.ct-day`, `.ct-name`,
+`.wl-lead`, `.wl-note`).
+
+1. **This week** (`computeOverview`): what you are going to and have planned in the next seven days, by day,
+   going first; then what ends in them that you haven't planned; a note on what is past its day and still open;
+   and what **Marquee and Radar-B** hold for the same days that you haven't kept (from their ledgers), each a
+   link there. Every row opens the item.
+2. **Your list:** four figures (open, going, ideas, with tickets; the first three open their tab), then **by
+   kind**, **where** (by the venue's name alone, folded, since one venue's address is written several ways) and
+   **tags**, each the busiest few with the rest under one "All N" line, every row filtering the list.
+3. **Where you've been** (`computeBeen`), only once something is attended: how many, by month, by kind, and the
+   places gone back to.
+4. **What you paid**, last and **folded shut**: its summary line says this month and the whole. Inside: this
+   month (spent, and booked for the rest of it), by month, **one outing, on average** by kind (`perOuting`: what
+   you went to with an amount noted, free ones at 0, kinds gone to at least twice), **already paid for, ahead**
+   by the month it is planned in (`computeAhead`), what went on things skipped, and what you went to with no
+   amount, with **Go through them**.
+
+The sum is always `Paid`, never `Cost`. A visit belongs to the month of its planned day; without one it is in no month.
 
 **The money, kept to the side (2026-12-30).** The app is about going, not spending, so money is never in the list,
-the week or the masthead. Three quiet places, all from `Paid` (`stats.js`):
-- **Beside the calendar's month**, under its name in the faint colour: "420 lei spent · 180 lei booked"
-  (`moneyForMonth`). Spent is what was closed in that month, as `computeBeen` counts it; booked is what is already
-  paid for something still open planned in it. It reads the whole list, whatever kinds are chosen, and says
-  nothing for a month with no money.
-- **In Stats, under Where you've been:** this month in one line; **one outing, on average** by category
-  (`perOuting`: what you went to with an amount noted, free ones at 0, kinds gone to at least twice); and
-  **already paid for, ahead**, by the month it is planned in (`computeAhead`; one with no day yet is counted under it).
+the week or the masthead. Two quiet places, both from `Paid`: the calendar's month line ("380 lei spent · 240 lei
+booked", `moneyForMonth`: spent is what was closed in that month, booked what is already paid for something still
+open planned in it; the whole list, whatever kinds, nothing for a month with no money), and Stats' folded last part.
 
 ## Sharing (shipped)
 

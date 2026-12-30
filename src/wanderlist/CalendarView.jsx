@@ -1,9 +1,9 @@
 import { isClosed } from '../shared/findings.js'
-import { priceWords } from './Paid.jsx'
 import { useState, useMemo, useRef, useEffect } from 'react'
-import { todayKey, monthGrid, stepMonth, monthLabel, keyToDate, formatHuman, formatTime, entriesOnDay, expiryLabel, daysUntil } from './dates.js'
-import { BackIcon, ExternalIcon, HourglassIcon, CalendarIcon, CheckCircleIcon, TicketIcon } from './icons.jsx'
-import { PlaceLine, Facts } from './MetaChips.jsx'
+import { todayKey, monthGrid, stepMonth, monthLabel, keyToDate, formatHuman, formatTime, entriesOnDay } from './dates.js'
+import { BackIcon, ExternalIcon, TicketIcon } from './icons.jsx'
+import { PlaceLine } from './MetaChips.jsx'
+import { DayHead } from '../city/DayHead.jsx'
 import TicketsModal from './TicketsModal.jsx'
 import { moneyForMonth } from './stats.js'
 import { openTickets, safeHref } from './links.js'
@@ -24,12 +24,16 @@ export function dayLabel(key, m, { today = false } = {}) {
   return parts.length ? `${head} — ${parts.join(', ')}` : head
 }
 
-// Month calendar (M2). Each day box carries up to three markers — a Planned dot, an
-// Expiring dot, and a Tickets dot (something with ticket files on it lands that day) — and
-// selecting a day opens an agenda beneath the grid listing that day's entries (Planned-
-// Date and Date-Expiring matches, labelled; Tickets is a per-entry chip in that agenda, not
-// a day-matching role of its own).
-export default function CalendarView({ entries, money = entries, today, startOn = null, onOpen, onChip }) {
+// The month (redesigned 2026-12-30, with Stats; the same headings, rows and hairlines as the list and an
+// item's page). Where you are is read first: today is the one filled day, its week a band across the
+// grid, the days gone are faint, and the month's line under its name says what it holds. A day carries
+// at most two marks, by shape: a filled stop for going, an open one for planned, a rose dash for a last
+// day. Tickets and kinds are left to the day's rows, where they can be read.
+//
+// Under the grid is the chosen day, headed as a day is in the list (DayHead): with what Radar-B and
+// Marquee have that day, each leading there. Its rows are the time, the name and the place. A day with
+// nothing on it says so, and offers the next day that has something.
+export default function CalendarView({ entries, money = entries, today, startOn = null, onOpen, onChip, elsewhere = {}, context }) {
   const initial = keyToDate(startOn || today) || new Date()
   const [month, setMonth] = useState({ year: initial.getFullYear(), month: initial.getMonth() })
   const [selected, setSelected] = useState(startOn || today)
@@ -119,43 +123,73 @@ export default function CalendarView({ entries, money = entries, today, startOn 
     setSelected(today)
   }
 
-  // The month's money, in a quiet clause beside its name (2026-12-30): the app is about going, not spending,
-  // so nothing is said when nothing was paid. `money` is the whole list, whatever kinds are chosen.
+  // The month's line: what it holds, then its money in a quiet clause (2026-12-30): the app is about going,
+  // not spending, so nothing is said of money when nothing was paid. `money` is the whole list, whatever kinds.
   const monthKey = `${month.year}-${String(month.month + 1).padStart(2, '0')}`
   const { spent, booked } = useMemo(() => moneyForMonth(money, monthKey, today), [money, monthKey, today])
   const lei = (n) => `${Math.round(n).toLocaleString('en-GB')} lei`
   const moneyLine = [spent > 0 && `${lei(spent)} spent`, booked > 0 && `${lei(booked)} booked`].filter(Boolean).join(' · ')
+  const held = useMemo(() => {
+    const t = { going: 0, planned: 0, ending: 0 }
+    for (const [key, m] of marks) {
+      if (!key.startsWith(monthKey)) continue
+      t.going += m.going; t.planned += m.planned - m.going; t.ending += m.expiring
+    }
+    return [t.going && `${t.going} going`, t.planned && `${t.planned} planned`, t.ending && `${t.ending} ending`].filter(Boolean)
+  }, [marks, monthKey])
 
   const onThisMonth = month.year === (keyToDate(today)?.getFullYear()) && month.month === (keyToDate(today)?.getMonth())
+  const thisWeek = weeks.findIndex(w => w.some(c => c.key === today))
+  const shapes = { going: false, planned: false, ending: false }
+  for (const [key, m] of marks) {
+    if (!key.startsWith(monthKey)) continue
+    if (m.going) shapes.going = true
+    if (m.planned > m.going) shapes.planned = true
+    if (m.expiring) shapes.ending = true
+  }
+  // The next day after the chosen one that has something on it, for a day that has nothing.
+  const nextDay = useMemo(() => {
+    if (agenda.length) return null
+    const key = [...marks.keys()].filter(k => k > selected && k >= today).sort()[0]
+    const first = key && entriesOnDay(entries, key)[0]?.entry
+    return key && first ? { key, name: first.name || 'Untitled' } : null
+  }, [agenda.length, marks, selected, today, entries])
+  const short = (key) => { const d = keyToDate(key); return d ? d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : key }
 
   return (
     <div className="calendar">
       <div className="cal-head">
-        <h2 className="ct-day">{monthLabel(month.year, month.month)}{moneyLine && <small className="cal-money">{moneyLine}</small>}</h2>
+        <h2 className="ct-day cal-month">{monthLabel(month.year, month.month)}</h2>
         <div className="cal-nav">
-          <button className="ct-chip" onClick={goToday} disabled={onThisMonth && selected === today}>Today</button>
+          {!(onThisMonth && selected === today) && <button className="ct-chip" onClick={goToday}>Today</button>}
           <button className="icon-btn" aria-label="Previous month" onClick={() => setMonth(m => stepMonth(m, -1))}><BackIcon /></button>
           <button className="icon-btn" aria-label="Next month" onClick={() => setMonth(m => stepMonth(m, 1))}><BackIcon style={{ transform: 'scaleX(-1)' }} /></button>
         </div>
       </div>
+      {(held.length > 0 || moneyLine) && (
+        <p className="wl-lead cal-lead">
+          {(held.length ? held : ['nothing planned']).map((h, i) => <span key={h}>{i > 0 && ' · '}{h}</span>)}
+          {moneyLine && <span className="cal-money"> · {moneyLine}</span>}
+        </p>
+      )}
 
-      <div className="cal-grid cal-dow-row">
+      <div className="cal-grid cal-dow-row" aria-hidden="true">
         {WEEKDAYS.map(d => <div key={d} className="cal-dow">{d}</div>)}
       </div>
       <div className="cal-grid" ref={gridRef} onKeyDown={onGridKey}>
-        {weeks.flat().map(cell => {
-          const m = marks.get(cell.key)
-          const planned = m?.planned > 0
+        {weeks.flatMap((week, w) => week.map(cell => {
+          const m = cell.inMonth ? marks.get(cell.key) : null
           const going = m?.going > 0
-          const expiring = m?.expiring > 0
-          const hasTickets = m?.tickets > 0
+          const planned = m?.planned > (m?.going || 0)
+          const ending = m?.expiring > 0
           const cls = [
             'cal-cell',
             cell.inMonth ? 'in' : 'out',
             cell.key < today ? 'past' : '',
+            w === thisWeek ? 'week' : '',
             cell.key === today ? 'today' : '',
             cell.key === selected ? 'selected' : '',
-          ].join(' ')
+          ].filter(Boolean).join(' ')
           return (
             <button
               key={cell.key}
@@ -163,83 +197,85 @@ export default function CalendarView({ entries, money = entries, today, startOn 
               data-day={cell.key}
               className={cls}
               onClick={() => pick(cell)}
-              aria-label={dayLabel(cell.key, m, { today: cell.key === today })}
+              aria-label={dayLabel(cell.key, marks.get(cell.key), { today: cell.key === today })}
               aria-current={cell.key === today ? 'date' : undefined}
               aria-pressed={cell.key === selected}
               tabIndex={cell.key === tabDay ? 0 : -1}
             >
               <span className="cal-day">{cell.day}</span>
-              {(planned || expiring || hasTickets) && (
-                <span className="cal-dots">
-                  {planned && <span className={`cal-dot planned${going ? ' going' : ''}`} title={going ? 'Something you’re going to' : 'Something planned, undecided'} />}
-                  {expiring && <span className="cal-dot expires" title="Something expires" />}
-                  {hasTickets && <span className="cal-dot tickets" title="Something with tickets on file" />}
-                </span>
-              )}
+              <span className="cal-marks" aria-hidden="true">
+                {going && <i className="cal-mark going" />}
+                {planned && !going && <i className="cal-mark planned" />}
+                {ending && <i className="cal-mark ending" />}
+              </span>
             </button>
           )
-        })}
+        }))}
       </div>
 
-      <div className="cal-legend">
-        <span><span className="cal-dot planned" /> planned</span>
-        <span><span className="cal-dot planned going" /> going</span>
-        <span><span className="cal-dot expires" /> expires</span>
-        <span><span className="cal-dot tickets" /> tickets</span>
-      </div>
+      {(shapes.going || shapes.planned || shapes.ending) && (
+        <p className="cal-legend" aria-hidden="true">
+          {shapes.going && <span><i className="cal-mark going" /> going</span>}
+          {shapes.planned && <span><i className="cal-mark planned" /> planned</span>}
+          {shapes.ending && <span><i className="cal-mark ending" /> last day</span>}
+        </p>
+      )}
 
-      <div className="cal-agenda">
-        <div className="cal-agenda-head ct-day" aria-live="polite">{formatHuman(selected)}{selected === today ? ' · today' : ''}</div>
+      <section className="cal-agenda" aria-live="polite">
+        <DayHead
+          title={`${formatHuman(selected)}${selected === today ? ' · today' : ''}`}
+          date={selected}
+          counts={{ radar: elsewhere.radar?.get(selected), marquee: elsewhere.marquee?.get(selected) }}
+          context={context}
+        />
         {agenda.length === 0 ? (
-          <p className="cal-agenda-empty">Nothing planned or expiring on this day.</p>
+          <p className="wl-note">
+            Nothing on this day.
+            {nextDay && <> <button type="button" className="linklike" onClick={() => pick({ key: nextDay.key, inMonth: nextDay.key.startsWith(monthKey) })}>Next: {short(nextDay.key)}, {nextDay.name}</button></>}
+          </p>
         ) : (
-          agenda.map(({ entry, planned, expiring }) => {
-            const n = expiring ? daysUntil(entry.dateExpiring, today) : null
-            const urgency = n == null ? '' : n < 0 ? 'expired' : n <= 3 ? 'soon' : n <= 14 ? 'near' : 'far'
-            return (
-              // Same structure as a list row (ListView.jsx): the name is the card's one
-              // open-button, stretched over the card; the link, tickets and chips are
-              // their own controls above it.
-              <div key={entry.id} className={`agenda-card${isClosed(entry) ? ' attended' : ''}`}>
-                <div className="row-badges ct-when">
-                  {entry.attended && <span className="attended-pill"><CheckCircleIcon /> attended</span>}
-                  {entry.skipped && <span className="attended-pill">skipped</span>}
-                  {planned && !isClosed(entry) && (
-                    <span className={`planned-pill${entry.going ? ' going' : ''}`}>
-                      <CalendarIcon /> {entry.going ? 'going' : 'planned'}{entry.plannedTime ? ` · ${formatTime(entry.plannedTime)}` : ''}
-                    </span>
-                  )}
-                  {expiring && !isClosed(entry) && <span className={`expiry-pill ${urgency}`}><HourglassIcon /> {expiryLabel(entry.dateExpiring, today)}</span>}
-                </div>
-                <button type="button" className="agenda-open" onClick={() => onOpen(entry)}>
-                  <span className="agenda-name ct-name">{entry.name || 'Untitled'}</span>
-                </button>
-                <PlaceLine place={entry.place} placeUrl={entry.placeUrl} onChip={onChip} />
-                <Facts category={entry.category} tags={entry.tags} price={priceWords(entry)} onChip={onChip} />
-                {(safeHref(entry.link) || entry.tickets?.length > 0) && (
-                  <div className="row-tools">
-                    {safeHref(entry.link) && (
-                      <a className="row-tool" href={safeHref(entry.link)} target="_blank" rel="noopener" title="Open link" onClick={ev => ev.stopPropagation()}><ExternalIcon /> Link</a>
-                    )}
-                    {entry.tickets?.length > 0 && (
-                      <button
-                        type="button"
-                        className="row-tool"
-                        title={`${entry.tickets.length} ticket${entry.tickets.length === 1 ? '' : 's'} on file — tap to open`}
-                        onClick={ev => {
-                          ev.stopPropagation()
-                          if (entry.tickets.length > 1) setTicketsFor(entry)
-                          else openTickets(entry, onOpen)
-                        }}
-                      ><TicketIcon /> tickets</button>
+          <ul className="cal-rows">
+            {agenda.map(({ entry, planned, expiring }) => {
+              const closed = isClosed(entry)
+              const when = planned ? (entry.plannedTime ? formatTime(entry.plannedTime) : 'any time') : 'last day'
+              const state = entry.attended ? 'went' : entry.skipped ? 'skipped' : planned ? (entry.going ? 'going' : 'planned') : (expiring ? 'ends' : '')
+              const tone = closed ? 'closed' : planned ? (entry.going ? 'going' : 'planned') : 'ending'
+              return (
+                // Same structure as a list row (ListView.jsx): the name is the card's one open-button,
+                // stretched over the card; the link and tickets are their own controls above it.
+                <li key={entry.id} className={`agenda-card agenda-card--${tone}`}>
+                  <p className="agenda-when"><b>{when}</b><span>{state}</span></p>
+                  <div className="agenda-body">
+                    <button type="button" className="agenda-open" onClick={() => onOpen(entry)}>
+                      <span className="agenda-name ct-name">{entry.name || 'Untitled'}</span>
+                    </button>
+                    <PlaceLine place={entry.place} placeUrl={entry.placeUrl} onChip={onChip} />
+                    {(safeHref(entry.link) || entry.tickets?.length > 0) && (
+                      <div className="row-tools">
+                        {safeHref(entry.link) && (
+                          <a className="row-tool" href={safeHref(entry.link)} target="_blank" rel="noopener" title="Open link" onClick={ev => ev.stopPropagation()}><ExternalIcon /> Link</a>
+                        )}
+                        {entry.tickets?.length > 0 && (
+                          <button
+                            type="button"
+                            className="row-tool"
+                            title={`${entry.tickets.length} ticket${entry.tickets.length === 1 ? '' : 's'} on file — tap to open`}
+                            onClick={ev => {
+                              ev.stopPropagation()
+                              if (entry.tickets.length > 1) setTicketsFor(entry)
+                              else openTickets(entry, onOpen)
+                            }}
+                          ><TicketIcon /> tickets</button>
+                        )}
+                      </div>
                     )}
                   </div>
-                )}
-              </div>
-            )
-          })
+                </li>
+              )
+            })}
+          </ul>
         )}
-      </div>
+      </section>
       {ticketsFor && <TicketsModal entry={ticketsFor} onClose={() => setTicketsFor(null)} />}
     </div>
   )

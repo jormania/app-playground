@@ -23,6 +23,21 @@ function rankCounts(entries, getValues) {
     .map(([name, count]) => ({ name, count }))
 }
 
+// Places by the venue's name alone, folded, as Where you've been counts them: one venue's address is written
+// several ways, and a name with its whole address made the Stats card a wall of text (2026-12-30).
+function rankPlaces(entries) {
+  const counts = new Map()
+  for (const e of entries) {
+    if (!e.place) continue
+    const p = splitPlace(e.place)
+    const name = p?.name || p?.address || e.place
+    const key = foldText(name)
+    const g = counts.get(key) ?? { name, count: 0 }
+    counts.set(key, { ...g, count: g.count + 1 })
+  }
+  return [...counts.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+}
+
 const inNextDays = (dateKey, today, days) => {
   if (!dateKey) return false
   const n = daysUntil(dateKey, today)
@@ -184,6 +199,48 @@ export function computeStats(entries, today = todayKey()) {
     nextUp,
     topCategories: rankCounts(active, e => (e.category ? [e.category] : [])),
     topTags: rankCounts(active, e => e.tags || []),
-    topPlaces: rankCounts(active, e => (e.place ? [e.place] : [])),
+    topPlaces: rankPlaces(active),
+  }
+}
+
+const WEEK = 7
+
+/**
+ * The Stats page (2026-12-30), in the order it is read: the week first, then the list you keep, then where you
+ * have been, then the money. This is the first two; `computeBeen`, `moneyForMonth`, `computeAhead` and
+ * `perOuting` are the rest.
+ *
+ * - `week`: what is planned in the next seven days, today included, going first within a day, then by hour.
+ * - `closing`: what is still open and ends in those seven days without being planned for one of them.
+ * - `late`: open things whose planned day or last day is already behind them, to clear up.
+ * - `elsewhere`: what Radar-B and Marquee hold for the same seven days and you have not kept (their ledgers);
+ *   `good` is Radar-B's recommended. Empty when the other two have not been opened on this device.
+ * - `list`: the backlog's shape; `kinds`, `places` and `tags` rank what is open.
+ */
+export function computeOverview(entries, today = todayKey(), { radar = [], marquee = [] } = {}) {
+  const active = (entries || []).filter(e => e && !isClosed(e))
+  const inWeek = (key) => { const n = key ? daysUntil(key, today) : null; return n != null && n >= 0 && n < WEEK }
+  const week = active.filter(e => inWeek(e.plannedDate))
+    .sort((a, b) => a.plannedDate.localeCompare(b.plannedDate) || Number(Boolean(b.going)) - Number(Boolean(a.going))
+      || (a.plannedTime || '99').localeCompare(b.plannedTime || '99') || (a.name || '').localeCompare(b.name || ''))
+  const closing = active.filter(e => inWeek(e.dateExpiring) && !inWeek(e.plannedDate))
+    .sort((a, b) => a.dateExpiring.localeCompare(b.dateExpiring) || (a.name || '').localeCompare(b.name || ''))
+  const late = active.filter(e => isPastExpired(e, today) || (e.plannedDate && daysUntil(e.plannedDate, today) < 0)).length
+  const ahead = (items) => items.filter(i => !i.kept && (i.dates || []).some(inWeek))
+  const onRadar = ahead(radar)
+  return {
+    week,
+    closing,
+    late,
+    elsewhere: { radar: { count: onRadar.length, good: onRadar.filter(i => i.good).length }, marquee: { count: ahead(marquee).length } },
+    list: {
+      open: active.length,
+      going: active.filter(e => e.going).length,
+      ideas: active.filter(e => !e.plannedDate && !e.dateExpiring).length,
+      tickets: active.filter(e => e.tickets?.length > 0).length,
+    },
+    kinds: rankCounts(active, e => (e.category ? [e.category] : [])),
+    places: rankPlaces(active),
+    tags: rankCounts(active, e => e.tags || []),
   }
 }

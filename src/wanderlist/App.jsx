@@ -15,7 +15,7 @@ import CalendarView from './CalendarView.jsx'
 import EntryView from './EntryView.jsx'
 import EntryEditor from './EntryEditor.jsx'
 import SettingsModal from './SettingsModal.jsx'
-import StatsModal from './StatsModal.jsx'
+import StatsPage from './StatsPage.jsx'
 import MapModal from './MapModal.jsx'
 import PlanSheet from './PlanSheet.jsx'
 import SyncBanner from './SyncBanner.jsx'
@@ -76,7 +76,6 @@ export default function App() {
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
   const [showSettings, setShowSettings] = useState(false)
-  const [showStats, setShowStats] = useState(false)
   const [showMap, setShowMap] = useState(false)
   const [live, setLive] = useState(isLive())
   const [offline, setOffline] = useState(false)
@@ -147,7 +146,8 @@ export default function App() {
   const listScrollRef = useRef(0)
   // With room for both, an open item stands beside the list; otherwise it, and always the editor, covers it.
   const wide = useWide()
-  const beside = wide && focus?.kind === 'view'
+  // Stats is a page like an item's (StatsPage.jsx): beside the list when there is room, over it when not.
+  const beside = wide && (focus?.kind === 'view' || focus?.kind === 'stats')
   const covered = Boolean(focus) && !beside
   const hadFocusRef = useRef(false)
   // Read at the tap that opens something, before React renders the short detail — after
@@ -536,7 +536,7 @@ export default function App() {
   // first and the item after (layer 2) — src/shared/useBackToClose.
   useBackToClose(Boolean(focus), () => {
     if (focus?.kind === 'edit' && !focus.initial.id) return leaveEditor()
-    setFocus(null)
+    setFocus(focus?.from === 'stats' ? { kind: 'stats' } : null)
   })
   useBackToClose(focus?.kind === 'edit' && Boolean(focus.initial.id), leaveEditor)
 
@@ -589,10 +589,22 @@ export default function App() {
     showToast({ text: now ? 'Notion settings saved — loading your list' : 'Disconnected — showing the demo list' })
   }
 
-  const itemPage = focus?.kind === 'view' && (
+  const itemPage = focus?.kind === 'stats' ? (
+    <StatsPage
+      entries={entries}
+      today={today}
+      radar={radar}
+      marquee={marquee}
+      onBack={() => setFocus(null)}
+      onOpen={(e) => { setViewOrder([]); setFocus({ kind: 'view', entry: e, from: 'stats' }) }}
+      onChip={(what, value, part = 'todo') => filterByChip(what, value, part)}
+      onTab={(part) => { setStatus(part); setView('list'); setFocus(null) }}
+      onReview={() => { setFocus(null); setReviewing(true) }}
+    />
+  ) : focus?.kind === 'view' && (
     <EntryView
               entry={focus.entry}
-              onBack={() => setFocus(null)}
+              onBack={() => setFocus(focus.from === 'stats' ? { kind: 'stats' } : null)}
               onEdit={(e) => { setSaveError(''); openFocus({ kind: 'edit', initial: e }) }}
               onPlan={setPlanFor}
               onChip={filterByChip}
@@ -610,7 +622,7 @@ export default function App() {
               position={pager?.position}
               count={pager?.count}
               onGo={(e) => setFocus({ kind: 'view', entry: e })}
-              paging={!planFor && !paidFor && !reviewing && !showMap && !showStats && !showSettings}
+              paging={!planFor && !paidFor && !reviewing && !showMap && !showSettings}
             />
   )
 
@@ -640,7 +652,7 @@ export default function App() {
         }}
         onAdd={openAdd}
         onMap={() => setShowMap(true)}
-        onStats={() => setShowStats(true)}
+        onStats={() => openFocus({ kind: 'stats' })}
         onSettings={() => setShowSettings(true)}
         dark={modeOf(preset) === 'dark'}
         onTheme={() => setSharedHere('theme', modeOf(preset) === 'dark' ? 'light' : 'dark')}
@@ -720,6 +732,8 @@ export default function App() {
               today={today}
               onOpen={(e) => openView(e, calendarOrder)}
               onChip={filterByChip}
+              elsewhere={counts}
+              context={{ kind: context.kind }}
             />
           ) : (
             <ListView
@@ -734,7 +748,7 @@ export default function App() {
               swipeEnabled={swipe}
               compact={compact}
               others={pictured}
-              openId={beside ? focus.entry.id : null}
+              openId={beside && focus.kind === 'view' ? focus.entry.id : null}
               today={today}
               sort={sort}
               emptyMessage={emptyMessage(filtering, status, entries.length)}
@@ -772,7 +786,6 @@ export default function App() {
           )}
         </div>
       )}
-      {showStats && <StatsModal entries={entries} onClose={() => setShowStats(false)} onChip={(what, value, part = 'all') => filterByChip(what, value, part)} onReview={() => setReviewing(true)} />}
       {showFilter && (
         <FilterSheet kinds={kindRow} value={kinds} onKinds={setKinds} flags={flags} flagCounts={flagCounts}
           onFlags={(on) => { setTicketsOnly(on.includes('ticketsOnly')) }}
