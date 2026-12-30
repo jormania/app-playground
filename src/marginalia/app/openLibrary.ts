@@ -1,0 +1,151 @@
+/**
+ * Asking Open Library about many things, so that it can be interrupted anywhere: by a closed tab, a lost connection, a
+ * book it chokes on, or Stop. Every answer is kept the moment it comes, and what has one is never asked about again.
+ *
+ * Books: what is left to ask is worked out from the library itself (`toAsk`), so there is no list to lose. A run that was
+ * cut short is remembered on this device and goes on by itself; one you stopped waits for you.
+ * Authors (what else they wrote): only when pressed for, and it goes on while you look at another screen.
+ */
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
+import type { KeyValueStore } from '../../shared/kvStore'
+import { oneTab } from '../../shared/oneTab'
+import { plural } from '../../shared/words'
+import type { ToastInput } from '../../ds'
+import type { Book, Library } from '../domain'
+import type { Enjoyed } from '../lib/authors'
+import { knowingOf } from '../lib/choose'
+import { dayOf } from '../lib/merge'
+import { askAbout, askEach, moreBy, Unreachable, type Asking, type Idea } from '../lib/openLibrary'
+import type { Settings } from '../store/settings'
+
+/** Set while a run isn't finished. */
+const LEFT = 'look:unfinished'
+const HAD = 'ideas'
+const FIRST = 1500
+/** When it didn't answer, it is left alone this long. */
+export const LATER = 5 * 60_000
+
+export interface Looking { done: number; total: number; name: string; /** It was asked to wait. */ busy?: boolean }
+/** What Open Library said of an author, and when. */
+export interface AskedOf { on: string; of: Idea[] }
+/** Books it can be asked about, and those it hasn't been. */
+export const askable = (l: Library) => l.books.filter((b) => !b.gone && !!b.author)
+export const toAsk = (l: Library) => askable(l).filter((b) => !b.asked)
+/** What was kept, whatever an older version of the app kept there. */
+const asKept = (x: unknown): Record<string, AskedOf> => Object.fromEntries(Object.entries(x && typeof x === 'object' ? x : {}).filter(([, v]) => v && typeof v === 'object' && Array.isArray((v as AskedOf).of)))
+const message = (e: unknown) => (e instanceof Error && e.message ? e.message : 'Something went wrong.')
+
+interface With {
+  store: KeyValueStore; asking?: Asking; online: boolean
+  /** Your own library is open, and nothing else is using it. */
+  free: boolean
+  mine: boolean
+  settings: Settings
+  libRef: RefObject<Library>; showingRef: RefObject<'demo' | 'mine'>; nowRef: RefObject<() => Date>
+  change: (fn: (l: Library) => Library, where?: 'demo' | 'mine') => Promise<boolean>
+  toast: (t: ToastInput | string) => void
+  updateSettings: (p: Partial<Settings>) => void
+}
+
+export function useOpenLibrary({ store, asking, online, free, mine, settings, libRef, showingRef, nowRef, change, toast, updateSettings }: With) {
+  const [looking, setLooking] = useState<Looking | null>(null)
+  /** 'down' when it didn't answer, 'cut' when the run ended some other way. */
+  const [left, setLeft] = useState<'' | 'down' | 'cut'>('')
+  const run = useRef<AbortController | null>(null)
+  const lookUp = useCallback(async (some: Book[] | 'rest', quiet = false) => {
+    if (run.current) return
+    const rest = some === 'rest'
+    const where = showingRef.current
+    const books = rest ? toAsk(libRef.current) : some
+    if (!books.length) { if (rest) { setLeft(''); await store.del(LEFT).catch(() => {}) } return }
+    const stop = new AbortController()
+    run.current = stop
+    const day = dayOf(nowRef.current())
+    let [done, found, full] = [0, 0, false]
+    const count = () => (rest ? { done: askable(libRef.current).length - toAsk(libRef.current).length, total: askable(libRef.current).length } : { done, total: books.length })
+    const go = async () => {
+      stop.signal.throwIfAborted()
+      setLooking({ ...count(), name: books[0].title })
+      const skipped = await askEach(books, async (b, how) => {
+        const now = showingRef.current === where ? libRef.current.books.find((x) => x.id === b.id) : b
+        // Another tab or device has asked meanwhile, or the book is gone.
+        if (!now || (rest && now.asked)) return false
+        const say = (busy: boolean) => setLooking({ ...count(), name: now.title, busy })
+        say(false)
+        const asked = where === 'demo' ? { on: day, key: '/works/demo', ...now.asked } : await askAbout(now, day, { ...how, onBusy: () => say(true) })
+        stop.signal.throwIfAborted()
+        // Not kept, not done: with the disk full, going on would ask for nothing.
+        if (!(await change((l) => ({ ...l, books: l.books.map((x) => (x.id === b.id ? { ...x, asked, unsent: { ...x.unsent, facts: true as const } } : x)) }), where))) { full = true; stop.abort(); return true }
+        done += 1
+        if (asked.key) found += 1
+        return true
+      }, { ...asking, signal: stop.signal })
+      return skipped.length
+    }
+    let skipped = 0
+    try {
+      if (rest && where === 'mine') { await store.set(LEFT, true).catch(() => {}); setLeft('cut') }
+      await oneTab('marginalia:open-library', async () => { skipped = await go() })
+      if (rest) { setLeft(''); await store.del(LEFT).catch(() => {}) }
+      if (!quiet && where === showingRef.current && (done || skipped)) toast(!rest && books.length === 1 ? (found ? 'Found it in Open Library.' : done ? 'Open Library doesn’t know this one. You can add the details yourself.' : 'Open Library couldn’t look this one up. You can add the details yourself.')
+        : `Open Library knew ${found} of the ${plural(done, 'book')}.${skipped ? ` ${plural(skipped, 'book')} got no answer. You can try again later.` : ''}`)
+    } catch (e) {
+      // Tried again on another day: what is asked can't be kept now.
+      if (full) setLeft('')
+      else if (!stop.signal.aborted) {
+        // Whatever it was, it isn't tried again at once.
+        if (rest) setLeft('down')
+        // How far it got, and that it goes on, is said where the button was.
+        if (!quiet && !(rest && e instanceof Unreachable)) toast({ message: message(e), tone: 'danger' })
+      }
+    } finally { run.current = null; setLooking(null) }
+  }, [asking, change, libRef, nowRef, showingRef, store, toast])
+
+  /** Everything not asked about yet. Pressed once, it is wanted for the books that come later as well. */
+  const lookUpRest = useCallback(async (quiet = false) => {
+    if (!quiet && showingRef.current === 'mine' && toAsk(libRef.current).length > 1) updateSettings({ askLibrary: true })
+    await lookUp('rest', quiet)
+  }, [libRef, lookUp, showingRef, updateSettings])
+  /** By hand: it doesn't go on by itself after this. */
+  const stopLooking = useCallback(() => { run.current?.abort(); setLeft(''); void store.del(LEFT).catch(() => {}) }, [store])
+
+  useEffect(() => { if (mine) void store.get(LEFT).then((x) => { if (x && !run.current) setLeft((l) => l || 'cut') }).catch(() => {}) }, [mine, store])
+  // Back online, it needn't wait out the pause.
+  useEffect(() => { if (!online) setLeft((l) => l && 'cut') }, [online])
+  useEffect(() => {
+    if (!mine || !free || !online || !left || looking || !settings.askLibrary) return undefined
+    const t = setTimeout(() => void lookUp('rest', true), left === 'down' ? LATER : FIRST)
+    return () => clearTimeout(t)
+  }, [mine, free, online, left, looking, settings.askLibrary, lookUp])
+
+  /* ── what else an author wrote ───────────────────────────────────────── */
+  const [ideas, setIdeas] = useState<Record<string, AskedOf>>({})
+  const [author, setAuthor] = useState<Looking | null>(null)
+  const authors = useRef<AbortController | null>(null)
+  useEffect(() => { if (mine) void store.get(HAD).then((x) => setIdeas(asKept(x))).catch(() => {}) }, [store, mine])
+  const lookAuthors = useCallback(async (some: Enjoyed[]) => {
+    if (authors.current || !some.length) return
+    const stop = new AbortController()
+    authors.current = stop
+    const [on, lang] = [dayOf(nowRef.current()), knowingOf(libRef.current, dayOf(nowRef.current())).language]
+    let done = 0
+    try {
+      const skipped = await askEach(some, async (a, how) => {
+        const say = (busy: boolean) => setAuthor({ done, total: some.length, name: a.name, busy })
+        say(false)
+        const of = await moreBy(a.name, a.books.map((b) => ({ title: b.title, key: b.asked?.key })), lang, { ...how, onBusy: () => say(true) })
+        stop.signal.throwIfAborted()
+        setIdeas(await store.update<Record<string, AskedOf>>(HAD, (x) => ({ ...asKept(x), [a.name]: { on, of: of.slice(0, 12) } })))
+        done += 1
+        return true
+      }, { ...asking, signal: stop.signal })
+      if (skipped.length) toast(`Open Library had no answer about ${skipped.length === 1 ? skipped[0].name : plural(skipped.length, 'author')}. You can try again later.`)
+    } catch (e) { if (!stop.signal.aborted) toast({ message: message(e), tone: 'danger' }) } finally { authors.current = null; setAuthor(null) }
+  }, [asking, libRef, nowRef, store, toast])
+  const stopAuthors = useCallback(() => authors.current?.abort(), [])
+
+  /** Another library is opened, or this one is erased: nothing may be written into it any more. */
+  const halt = useCallback((erased = false) => { run.current?.abort(); authors.current?.abort(); if (erased) { setLeft(''); setIdeas({}) } }, [])
+  useEffect(() => () => halt(), [halt])
+  return { looking, left, lookUp, lookUpRest, stopLooking, ideas, author, lookAuthors, stopAuthors, halt }
+}

@@ -20,7 +20,9 @@ import { apart, inCalibre, matcher, type Apart } from '../lib/calibre'
 import type { Trouble } from '../lib/care'
 import { fileOf } from '../lib/kobo'
 import { applyCalibre, applyFile, clean, dayOf, looksWrong, mergeReading, type Starts } from '../lib/merge'
-import { askAbout, BETWEEN, type Asking } from '../lib/openLibrary'
+import type { Asking } from '../lib/openLibrary'
+import type { Enjoyed } from '../lib/authors'
+import { useOpenLibrary, type AskedOf, type Looking } from './openLibrary'
 import { CHANNEL, DB, LIBRARY } from '../store/backup'
 import { absorb, adopted, behind, countUnsent, discard, elsewhere, linkTo, markBook, markNote, markWant, pull, push, readSaid, sayRead, setUp, tell, type Ids, type Link, type Refused } from '../store/notion'
 import { connected, loadSettings, saveSettings, SHOWING_KEY, type Settings } from '../store/settings'
@@ -63,10 +65,18 @@ interface Marginalia {
   askThere: () => Promise<There | null>
   reading: Progress | null
   stopReading: () => void
-  /** Ask Open Library about these. */
+  /** Ask Open Library about these again, or about all it hasn't been asked about. */
   lookUp: (books: Book[]) => Promise<void>
-  looking: { done: number; total: number; name: string } | null
+  lookUpRest: () => Promise<void>
+  looking: Looking | null
+  /** The last run isn't finished, and goes on by itself. */
+  left: '' | 'down' | 'cut'
   stopLooking: () => void
+  /** What else authors wrote, as far as it was asked. */
+  ideas: Record<string, AskedOf>
+  author: Looking | null
+  lookAuthors: (some: Enjoyed[]) => Promise<void>
+  stopAuthors: () => void
   /** What you say of a book. */
   say: (id: string, patch: Partial<Mine>) => void
   changeNote: (id: string, patch: Partial<Pick<Note, 'star' | 'later'>>) => void
@@ -129,7 +139,6 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
   const libRef = useRef(lib)
   const [ready, setReady] = useState(false)
   const [reading, setReading] = useState<Progress | null>(null)
-  const [looking, setLooking] = useState<Marginalia['looking']>(null)
   const [sync, setSync] = useState<SyncState>({ state: 'off', refused: [] })
   const [ask, question] = useConfirm()
   const online = useOnline()
@@ -142,10 +151,9 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
   const settingsRef = useRef(settings)
   settingsRef.current = settings
   const abort = useRef<AbortController | null>(null)
-  const lookAbort = useRef<AbortController | null>(null)
+  const haltRef = useRef<(erased?: boolean) => void>(() => {})
   const { there, ask: askThere } = useDrive(store, DRIVE, isThere, ready && showing === 'mine', !!reading)
   const urls = useRef(new Map<string, string>())
-  useBusy(!!reading || !!looking)
 
   /* ── the library ─────────────────────────────────────────────────────── */
   const channel = useRef<BroadcastChannel | null>(null)
@@ -196,8 +204,12 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
     c.onmessage = () => { if (showingRef.current === 'mine') void catchUp().catch(() => {}); else void load(showingRef.current) }
     return () => { channel.current = null; c.close() }
   }, [load, catchUp])
-  const show = useCallback((s: Showing) => { writeJson(SHOWING_KEY, s); lookAbort.current?.abort(); abort.current?.abort(); void load(s) }, [load])
+  const show = useCallback((s: Showing) => { writeJson(SHOWING_KEY, s); haltRef.current(); abort.current?.abort(); void load(s) }, [load])
   const updateSettings = useCallback((patch: Partial<Settings>) => { setSettings((s) => { const next = { ...s, ...patch }; saveSettings(next); return next }) }, [])
+  const { halt, ...library } = useOpenLibrary({ store, asking, online, free: ready && !reading, mine: ready && showing === 'mine', settings, libRef, showingRef, nowRef, change, toast, updateSettings })
+  haltRef.current = halt
+  const { looking, lookUpRest } = library
+  useBusy(!!reading || !!looking || !!library.author)
 
   /* ── Notion ──────────────────────────────────────────────────────────── */
   const linked = connected(settings) || !!givenLink
@@ -267,37 +279,6 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
     const t = setTimeout(() => void syncNow(), SYNC_AFTER)
     return () => clearTimeout(t)
   }, [ready, linked, online, showing, unsent, stuck, lib, looking, reading, syncNow])
-
-  /* ── Open Library ────────────────────────────────────────────────────── */
-  const lookUp = useCallback(async (books: Book[], quiet = false) => {
-    if (lookAbort.current || !books.length) return
-    const stop = new AbortController()
-    lookAbort.current = stop
-    const where = showingRef.current
-    const day = dayOf(nowRef.current())
-    let [done, found] = [0, 0]
-    try {
-      for (const b of books) {
-        setLooking({ done, total: books.length, name: b.title })
-        const asked = where === 'demo' ? { on: day, key: '/works/demo', ...b.asked } : await askAbout(b, day, { ...asking, signal: stop.signal })
-        stop.signal.throwIfAborted()
-        done += 1
-        if (asked.key) found += 1
-        await change((l) => ({ ...l, books: l.books.map((x) => (x.id === b.id ? { ...x, asked, unsent: { ...x.unsent, facts: true as const } } : x)) }), where)
-        if (done < books.length) await (asking?.wait ?? ((ms: number) => new Promise((r) => setTimeout(r, ms))))(BETWEEN)
-      }
-    } catch (e) { if (!stop.signal.aborted && !quiet) toast({ message: message(e), tone: 'danger' }) } finally {
-      lookAbort.current = null
-      setLooking(null)
-      if (done && !quiet && where === showingRef.current) toast(books.length === 1 ? (found ? 'Found it in Open Library.' : 'Open Library doesn’t know this one. You can add the details yourself.') : `Open Library knew ${found} of the ${plural(done, 'book')}.`)
-    }
-  }, [asking, change, toast])
-  const lookUpAsked = useCallback(async (books: Book[]) => {
-    // Pressed once, it is wanted for the books that come later as well.
-    if (showingRef.current === 'mine' && books.length > 1 && !settingsRef.current.askLibrary) updateSettings({ askLibrary: true })
-    await lookUp(books)
-  }, [lookUp, updateSettings])
-  const stopLooking = useCallback(() => lookAbort.current?.abort(), [])
 
   /* ── Calibre ─────────────────────────────────────────────────────────── */
   const example = useMemo(() => (showing === 'demo' && ready ? demoCalibre(nowRef.current()) : null), [showing, ready])
@@ -404,13 +385,13 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
       await calibreRef.current.sentIs(from.calibre)
       if (!d.whole) { if (!quiet) toast('Everything is here except covers, lengths and subjects. Those need the whole drive.'); return }
       await openBooks(d, from, starts, stop.signal)
-      if (settingsRef.current.askLibrary) void lookUp(libRef.current.books.filter((b) => !b.gone && !b.asked && b.author), true)
+      if (settingsRef.current.askLibrary) void lookUpRest(true)
     } catch (e) {
       if (stop.signal.aborted) { if (showingRef.current === where) toast('Stopped. What’s here so far is saved, and next time it picks up from this point.') }
       else if (e instanceof Unplugged) toast({ message: 'The Kobo came unplugged. What’s here so far is saved. Connect it again to finish.', tone: 'danger' })
       else if (!quiet) toast({ message: e instanceof NotAKobo ? e.message : `The Kobo couldn’t be read: ${message(e)}`, tone: 'danger' })
     } finally { abort.current = null; setReading(null) }
-  }, [change, given, lookUp, openBooks, store, takeIn, toast])
+  }, [change, given, lookUpRest, openBooks, store, takeIn, toast])
 
   const pickIt = useCallback(() => read(pickKobo), [read])
   const readIt = useCallback(async (files?: FileList) => {
@@ -490,7 +471,7 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
 
   const reload = useCallback(() => { setSettings(loadSettings()); return load(showingRef.current) }, [load])
   const erase = useCallback(async () => {
-    abort.current?.abort(); lookAbort.current?.abort()
+    abort.current?.abort(); haltRef.current(true)
     const keys = await store.keys()
     await store.replace(showingRef.current === 'demo' ? [DEMO] : keys.filter((k) => k !== DEMO), [])
     if (showingRef.current === 'mine') { known.current = null; calibreRef.current.reset(); urls.current.forEach((u) => URL.revokeObjectURL(u)); urls.current.clear() }
@@ -508,7 +489,7 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
   const onlyThere = useCallback((b: { title: string; author: string }) => !!aside?.(b), [aside])
   const value: Marginalia = {
     calibre, apart: setApart, calibreLink, onlyThere, fine,
-    lib: shown, ready, today, showing, show, settings, updateSettings, readIt, pickIt, there, askThere, reading, stopReading, lookUp: lookUpAsked, looking, stopLooking, say, changeNote, forget, forgetNotes, want, changeWant, unwant,
+    lib: shown, ready, today, showing, show, settings, updateSettings, readIt, pickIt, there, askThere, reading, stopReading, ...library, say, changeNote, forget, forgetNotes, want, changeWant, unwant,
     coverOf, coverNow, sync, syncNow, unsent: linked && showing === 'mine' ? unsent : 0, online, toast, toasts, ask, question, store, asking, reload, erase,
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

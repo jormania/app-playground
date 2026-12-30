@@ -14,19 +14,79 @@ import type { Asked, Book } from '../domain'
 const SEARCH = 'https://openlibrary.org/search.json'
 /** One at a time, with a breath between: it is a library, run on donations. */
 export const BETWEEN = 400
+/** A question that is left hanging is as good as none. */
+const PATIENCE = 20_000
+const PAUSES = [1500, 4000]
+/** It isn't answering anybody just now: later it may. */
 export class Unreachable extends Error { constructor() { super('Can’t reach Open Library right now. What it found so far is saved.'); this.name = 'Unreachable' } }
-export interface Asking { fetch?: typeof fetch; wait?: (ms: number) => Promise<void>; signal?: AbortSignal }
+/** It answers, but not this question: asking it again changes nothing. */
+export class Refused extends Error { constructor() { super('Open Library couldn’t look this one up.'); this.name = 'Refused' } }
+export interface Asking { fetch?: typeof fetch; wait?: (ms: number) => Promise<void>; signal?: AbortSignal; /** It is slow, or asks us to wait: we do, and ask again. */ onBusy?: () => void }
+
+/** A pause that Stop ends at once. */
+async function pause(ms: number, { wait = (n) => new Promise((r) => setTimeout(r, n)), signal }: Asking) {
+  signal?.throwIfAborted()
+  let end = () => {}
+  await Promise.race([wait(ms), new Promise<void>((r) => { end = r; signal?.addEventListener('abort', end, { once: true }) })])
+  signal?.removeEventListener('abort', end)
+  signal?.throwIfAborted()
+}
+/**
+ * One after the other, each kept by `ask` as it comes. One that gets no answer waits for a second round, so a single book
+ * can't hold up the rest. Three in a row, and the library itself is down. Gives back those that got no answer at all.
+ * `ask` says false when it didn't have to ask.
+ */
+export async function askEach<T>(of: T[], ask: (x: T, how: Asking) => Promise<boolean>, how: Asking): Promise<T[]> {
+  const skipped: T[] = []
+  let [answered, row] = [0, 0]
+  const round = async (some: T[], late: T[]) => {
+    for (const [i, x] of some.entries()) {
+      how.signal?.throwIfAborted()
+      let sent = true
+      try { sent = await ask(x, how); if (sent) { answered += 1; row = 0 } } catch (e) {
+        how.signal?.throwIfAborted()
+        if (e instanceof Refused) { skipped.push(x); row = 0 } else if (e instanceof Unreachable && ++row < 3 && of.length > 1) late.push(x)
+        else throw e
+      }
+      if (sent && i < some.length - 1) await pause(BETWEEN, how)
+    }
+  }
+  const late: T[] = []
+  await round(of, late)
+  if (late.length) {
+    if (!answered && !skipped.length) throw new Unreachable()
+    await pause(BETWEEN, how)
+    row = 0
+    await round(late, skipped)
+  }
+  return skipped
+}
 
 interface Doc { key?: string; title?: string; author_name?: string[]; author_alternative_name?: string[]; editions?: { docs?: { title?: string; language?: string[] }[] }; first_publish_year?: number; subject?: string[]; number_of_pages_median?: number; edition_count?: number; cover_i?: number; language?: string[]; ratings_average?: number; ratings_count?: number }
 
-async function search(params: Record<string, string>, { fetch: f = fetch, wait = (ms) => new Promise((r) => setTimeout(r, ms)), signal }: Asking): Promise<Doc[]> {
+async function search(params: Record<string, string>, how: Asking): Promise<Doc[]> {
+  const { fetch: f = fetch, signal, onBusy } = how
   for (let n = 0; ; n++) {
     signal?.throwIfAborted()
-    let res: Response | null = null
-    try { res = await f(`${SEARCH}?${new URLSearchParams(params)}`, { signal }) } catch (e) { if (signal?.aborted) throw e }
-    if (res?.ok) { const d = await res.json().catch(() => null) as { docs?: Doc[] } | null; return Array.isArray(d?.docs) ? d.docs : [] }
-    if (n === 2 || (res && res.status !== 429 && res.status < 500)) throw new Unreachable()
-    await wait(1500 * (n + 1))
+    const one = new AbortController()
+    const give = () => one.abort()
+    signal?.addEventListener('abort', give, { once: true })
+    const slow = setTimeout(give, PATIENCE)
+    let status = 0
+    let ask = 0
+    try {
+      const res = await f(`${SEARCH}?${new URLSearchParams(params)}`, { signal: one.signal })
+      status = res.status
+      ask = Number(res.headers.get('Retry-After')) || 0
+      // An answer cut off halfway, or an error page sent as an answer, says nothing about the book.
+      if (res.ok) { const d = await res.json() as { docs?: Doc[] } | null; if (Array.isArray(d?.docs)) return d.docs }
+    } catch { /* no line, too slow, or half an answer: asked again */ } finally { clearTimeout(slow); signal?.removeEventListener('abort', give) }
+    signal?.throwIfAborted()
+    if ([400, 404, 413, 414, 422].includes(status)) throw new Refused()
+    // Told to stay away, asking again is rude.
+    if (n === PAUSES.length || (status >= 400 && status < 500 && status !== 429 && status !== 408)) throw new Unreachable()
+    onBusy?.()
+    await pause(Math.max(PAUSES[n], Math.min(ask, 60) * 1000), how)
   }
 }
 /** The title without what a shop adds to it: a subtitle, "(Penguin Classics)", "Book 2 of…". */

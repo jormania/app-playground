@@ -137,6 +137,18 @@ and the time for all of them agree. Nothing is said on too few books, and each t
 period are counted aloud (`unknownOf`) with a way to them, because on the owner's Kobo most had no genre and the bars alone would mislead.
 *Put down* means given up, or untouched for sixty days before 90%. `lib/choose.ts` uses the same figures for *Good to know*.
 
+## Asking Open Library
+
+`app/openLibrary.ts` (the runs), `lib/openLibrary.ts` (the questions). A run can be cut short anywhere, and nothing answered is asked again:
+
+- Every answer is saved as it comes, in the book itself (`Book.asked`). What is left to ask is worked out from the library (`toAsk`), so there is no list to lose.
+- A run that isn't finished is remembered on the device (`look:unfinished`) and goes on by itself: when the app is opened again, when the connection is back,
+  or five minutes after Open Library stopped answering. *Stop* ends that. The count is of all books, so it doesn't start over either.
+- A book that gets no answer goes to a second round, as in Liner Notes. Three in a row, and the site is down. A question it won't take (`Refused`) is passed over.
+- No answer, half an answer or an error page is never kept as "doesn't know it".
+- `Retry-After` is respected up to a minute, and a question left hanging is dropped after 20 seconds.
+- What else authors wrote is kept author by author, and goes on while you're on another screen.
+
 ## Next
 
 One menu (*I'd like …*) and *Filters*; three books side by side, each with two reasons. It was nine moods with a line under each and three more menus,

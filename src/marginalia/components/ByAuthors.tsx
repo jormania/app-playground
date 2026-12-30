@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Check, Plus, Search } from 'lucide-react'
 import { dayWords, plural } from '../../shared/words'
+import type { AskedOf } from '../app/openLibrary'
 import { useLibrary } from '../app/state'
 import { DEMO_IDEAS } from '../data/demo'
 import type { Book } from '../domain'
 import { enjoyed, type Enjoyed } from '../lib/authors'
-import { knowingOf } from '../lib/choose'
 import { yearWords } from '../lib/kinds'
-import { BETWEEN, ideaCover, moreBy, type Idea } from '../lib/openLibrary'
+import { ideaCover, type Idea } from '../lib/openLibrary'
 import { everRead, statusOf } from '../lib/shelf'
 import { haveIt, wantIt } from '../lib/wants'
 import { FirstFew, Section } from './bits'
@@ -16,50 +16,27 @@ import { Twisty } from './Twisty'
 import objects from '../styles/objects.module.css'
 import styles from '../styles'
 
-/** What Open Library said of an author, and when. */
-export interface Asked { on: string; of: Idea[] }
 /** How many authors at a time. */
 const SOME = 5
-const HAD = 'ideas'
-/** What was kept, whatever an older version of the app kept there. */
-const asKept = (x: unknown): Record<string, Asked> => Object.fromEntries(Object.entries(x && typeof x === 'object' ? x : {}).filter(([, v]) => v && typeof v === 'object' && Array.isArray((v as Asked).of)))
 
 /** Beyond the Kobo: what else the authors you enjoyed wrote, to look for. Open Library is asked only when you press for it. */
 export function ByAuthors({ open }: { open: (id: string) => void }) {
-  const { lib, today, showing, store, asking, toast, online } = useLibrary()
+  const { lib, today, showing, online, ideas: kept, author, lookAuthors, stopAuthors } = useLibrary()
   const demo = showing === 'demo'
-  const [kept, setKept] = useState<Record<string, Asked>>({})
   const [most, setMost] = useState(SOME)
-  const [busy, setBusy] = useState('')
-  const stop = useRef<AbortController | null>(null)
-  useEffect(() => () => stop.current?.abort(), [])
-  useEffect(() => { if (!demo) void store.get(HAD).then((x) => setKept(asKept(x))).catch(() => {}) }, [store, demo])
   const ideas = demo ? DEMO_IDEAS : kept
   const all = useMemo(() => enjoyed(lib).filter((a) => !demo || DEMO_IDEAS[a.name]), [lib, demo])
   if (!all.length) return null
   const shown = all.slice(0, most)
   const todo = shown.filter((a) => !ideas[a.name])
   const oldest = shown.map((a) => ideas[a.name]?.on).filter(Boolean).sort()[0]
-  const look = async (authors: Enjoyed[]) => {
-    const s = (stop.current = new AbortController())
-    let now = kept
-    try {
-      for (const [i, a] of authors.entries()) {
-        setBusy(a.name)
-        const of = await moreBy(a.name, a.books.map((b) => ({ title: b.title, key: b.asked?.key })), knowingOf(lib, today).language, { ...asking, signal: s.signal })
-        s.signal.throwIfAborted()
-        now = { ...now, [a.name]: { on: today, of: of.slice(0, 12) } }
-        setKept(now)
-        await store.set(HAD, now)
-        if (i < authors.length - 1) await (asking?.wait ?? ((ms: number) => new Promise((r) => setTimeout(r, ms))))(BETWEEN)
-      }
-    } catch (e) { if (!s.signal.aborted) toast({ message: (e as Error).message, tone: 'danger' }) } finally { if (!s.signal.aborted) setBusy('') }
-  }
+  // Asked again, those that were answered today can wait for the others.
+  const old = shown.filter((a) => ideas[a.name]?.on !== today)
   return (
     <Section title="More by authors you enjoyed">
       <p className={styles.quiet}>Open an author to see what else of theirs you have, and what there is to look for.</p>
-      {!demo && todo.length > 0 && (
-        <p className={styles.actions}><button type="button" className={styles.plain} disabled={!!busy || !online} onClick={() => void look(todo)}><Search size={18} aria-hidden /> {busy ? `Looking up ${busy}…` : todo.length === shown.length ? 'Look them up on Open Library' : `Look up ${plural(todo.length, 'more author')}`}</button></p>
+      {author ? <p className={styles.notice} role="status">{author.busy ? 'Open Library is slow just now. Asking again about' : `${author.done} of ${plural(author.total, 'author')} looked up. Now`} {author.name}. <button type="button" className={styles.link} onClick={stopAuthors}>Stop</button></p> : !demo && todo.length > 0 && (
+        <p className={styles.actions}><button type="button" className={styles.plain} disabled={!online} onClick={() => void lookAuthors(todo)}><Search size={18} aria-hidden /> {todo.length === shown.length ? 'Look them up on Open Library' : `Look up ${todo.length === 1 ? todo[0].name : `the other ${plural(todo.length, 'author')}`}`}</button></p>
       )}
       <ul className={`${styles.twisties} ${styles.authors}`}>
         {shown.map((a) => <Author key={a.name} a={a} asked={ideas[a.name]} open={open} />)}
@@ -67,14 +44,14 @@ export function ByAuthors({ open }: { open: (id: string) => void }) {
       {(all.length > most || (oldest && !demo && !todo.length)) && (
         <p className={styles.authorsEnd}>
           {all.length > most && <button type="button" className={styles.link} onClick={() => setMost(most + SOME)}>Show {Math.min(SOME, all.length - most)} more {all.length - most === 1 ? 'author' : 'authors'}</button>}
-          {oldest && !demo && !todo.length && <span>From Open Library, {dayWords(oldest, today)}. <button type="button" className={styles.link} disabled={!!busy || !online} onClick={() => void look(shown)}>{busy ? 'Looking…' : 'Look again'}</button></span>}
+          {oldest && !demo && !todo.length && <span>From Open Library, {dayWords(oldest, today)}. <button type="button" className={styles.link} disabled={!!author || !online} onClick={() => void lookAuthors(old.length ? old : shown)}>Look again</button></span>}
         </p>
       )}
     </Section>
   )
 }
 
-function Author({ a, asked, open }: { a: Enjoyed; asked?: Asked; open: (id: string) => void }) {
+function Author({ a, asked, open }: { a: Enjoyed; asked?: AskedOf; open: (id: string) => void }) {
   const { lib, onlyThere } = useLibrary()
   // Neither what you have by now, nor what stands in Calibre and was never meant for the Kobo.
   const ideas = asked?.of.filter((i) => !haveIt(lib, i) && !onlyThere(i))

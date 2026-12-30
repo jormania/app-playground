@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { askAbout, bareTitle, moreBy, sameName, Unreachable, type Asking } from './openLibrary'
+import { askAbout, bareTitle, moreBy, Refused, sameName, Unreachable, type Asking } from './openLibrary'
 
 const asking = (...answers: unknown[]): Asking & { urls: URL[] } => {
   const urls: URL[] = []
@@ -37,6 +37,22 @@ describe('Open Library', () => {
     expect((await askAbout(b, 'd', asking(429, 503, { docs: [walden] }))).year).toBe(1854)
     await expect(askAbout(b, 'd', asking(500, 500, 500))).rejects.toThrow(Unreachable)
     await expect(askAbout(b, 'd', asking(403))).rejects.toThrow(Unreachable)
+  })
+  it('tells a question it won’t take from a library that is down, and never takes half an answer for "unknown"', async () => {
+    await expect(askAbout(b, 'd', asking(422))).rejects.toThrow(Refused)
+    await expect(askAbout(b, 'd', asking({}, { error: 'x' }, {}))).rejects.toThrow(Unreachable)
+  })
+  it('waits as long as it is asked to, within reason', async () => {
+    const waited: number[] = []
+    const answers = [new Response('', { status: 429, headers: { 'Retry-After': '9' } }), new Response('', { status: 429, headers: { 'Retry-After': '9999' } }), new Response(JSON.stringify({ docs: [walden] }))]
+    await askAbout(b, 'd', { fetch: (async () => answers.shift()!) as typeof fetch, wait: async (ms) => { waited.push(ms) } })
+    expect(waited).toEqual([9000, 60000])
+  })
+  it('stops at once, even in the middle of a wait', async () => {
+    const stop = new AbortController()
+    const run = askAbout(b, 'd', { ...asking(503), wait: () => new Promise(() => {}), signal: stop.signal })
+    setTimeout(() => stop.abort(), 5)
+    await expect(run).rejects.toThrow()
   })
   it('offers what you haven’t got by an author', async () => {
     const d = (title: string, n = 1) => ({ key: `/works/${title}`, title, author_name: ['Stanisław Lem'], first_publish_year: 1960 + n })
