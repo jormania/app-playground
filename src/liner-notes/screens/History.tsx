@@ -24,7 +24,7 @@ export function History({ back }: { back: () => void }) {
 const SOME = 12
 function One({ r, today }: { r: PastReading; today: string }) {
   const [all, setAll] = useState(false)
-  const groups: [string, string[]][] = [['Done', r.done], ['New', r.added], ['Changed', r.changed.map((c) => `${c.name}: ${c.what}`)], ['Gone', r.gone]]
+  const groups: [string, string[]][] = [['Done', r.done], ['New', r.added], ['Changed', r.changed.map((c) => `${c.name}: ${c.what}`)]]
   const long = groups.some(([, xs]) => xs.length > SOME)
   return (
     <Panel title={dayWords(dayOf(new Date(r.at)), today).replace(/^./, (c) => c.toUpperCase())} className={styles.past}>

@@ -70,7 +70,7 @@ export function Player({ open, browse }: { open: (id: string) => void; browse: (
   const waiting = fresh.filter((x) => x.checks.length && !askedFor(x.a, lib.todos).length)
   const settled = r ? lib.todos.filter((t) => t.state === 'done' && t.doneOn === dayOf(new Date(r.at)) && t.result) : []
   // A first reading makes everything new: that is a beginning, not news.
-  const news = r && fresh.length + r.gone.length > 0 && fresh.length < here.length
+  const news = r && fresh.length > 0 && fresh.length < here.length
   const put = (xs: typeof waiting) => addTodos(xs.map((x) => todoFor(x.a, x.checks)))
   const toFind = lib.todos.filter((t) => t.state === 'looking')
   const calm = fresh.filter((x) => !waiting.includes(x))
@@ -120,7 +120,6 @@ export function Player({ open, browse }: { open: (id: string) => void; browse: (
                 </ul>
               )}
               {calm.length > 6 && <button type="button" className={styles.link} onClick={() => browse({ sort: 'new' })}>And {calm.length - 6} more</button>}
-              {r.gone.length > 0 && <p className={styles.quiet}>No longer there: {list(r.gone.slice(0, 6).map((f) => by.get(f)?.title ?? f))}{r.gone.length > 6 && `, and ${r.gone.length - 6} more`}. <button type="button" className={styles.link} onClick={() => browse({ left: true })}>See them</button></p>}
             </Panel>
           )}
           {!!r?.unreadable.length && (

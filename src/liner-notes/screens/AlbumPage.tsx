@@ -19,7 +19,7 @@ import { catalogueOf, fit, pageOf } from '../lib/published'
 import { formatOf, lowestKbps, meanKbps } from '../lib/quality'
 import { totalSecs } from '../lib/scan'
 import { canRemember, type SourceFile } from '../lib/source'
-import { todoAbout, todoBack, todoFor, type NewTodo } from '../lib/suggest'
+import { todoAbout, todoFor, type NewTodo } from '../lib/suggest'
 import { dayWords, gb, hours, plural } from '../lib/words'
 import type { Track } from '../domain'
 import styles from '../styles/ui.module.css'
@@ -48,7 +48,7 @@ export function SoundTest({ test, go }: { test: ReturnType<typeof useSoundTest>[
 }
 
 export function AlbumPage({ album: a, back, beside, step }: { album: Album; back: () => void; beside: { at: number; of: number; before?: string; after?: string }; step: (id: string) => void }) {
-  const { lib, today, addTodos, setNote, setFine, forget, filesOf, settings, showing, readPlayer, reading, recheck, rechecking, lookUp, looking, stopLooking } = useNotes()
+  const { lib, today, setNote, setFine, filesOf, settings, showing, readPlayer, reading, recheck, rechecking, lookUp, looking, stopLooking } = useNotes()
   const [said, setSaid] = useState<Partial<Record<Trouble, string>>>({})
   const [large, setLarge] = useState(false)
   const [form, setForm] = useState<NewTodo | Todo | null>(null)
@@ -83,8 +83,8 @@ export function AlbumPage({ album: a, back, beside, step }: { album: Album; back
   useEffect(() => { light(lightOf(a)) }, [a.id, a.artist, a.title, a.hasCover, lights]) // eslint-disable-line react-hooks/exhaustive-deps
   const pick = (file: string | null) => setChosen((c) => (c === file ? null : file))
   const older = a.filesFrom && a.filesFrom < a.firstSeen && a.firstSeen === firstDayOf(lib.albums)
-  const toName = gaps.length > 0 && !list && !a.gone
-  const other = twice.has(a.id) ? lib.albums.filter((x) => x.id !== a.id && !x.gone && x.title === a.title && x.artist === a.artist).map((x) => x.folder) : []
+  const toName = gaps.length > 0 && !list
+  const other = twice.has(a.id) ? lib.albums.filter((x) => x.id !== a.id && x.title === a.title && x.artist === a.artist).map((x) => x.folder) : []
   return (
     <article className={styles.album}>
       <div className={styles.shelf}>
@@ -104,24 +104,15 @@ export function AlbumPage({ album: a, back, beside, step }: { album: Album; back
           <h1 style={setWide(a.title)}>{a.title}</h1>
           <p className={styles.by}>{[a.artist, a.year].filter(Boolean).join(', ')}</p>
           <p className={styles.format}>{formatOf(a.tracks)}</p>
-          {!a.gone && open.length > 0 && <p className={styles.stickers}>{open.map((c) => <Sticker key={c.id} id={c.id} />)}</p>}
+          {open.length > 0 && <p className={styles.stickers}>{open.map((c) => <Sticker key={c.id} id={c.id} />)}</p>}
           <p className={styles.quiet}>{plural(a.tracks.length, 'track')}, {hours(totalSecs(a))}, {gb(a.bytes)}{a.genre && `. ${a.genre}`}</p>
-          <p className={styles.quiet}>{a.gone ? `Left the player ${dayWords(a.gone, today)}.` : older ? `It was there the first time, ${dayWords(a.firstSeen, today)}. The files are from ${dayWords(a.filesFrom!, today)}.` : `On the player since ${dayWords(a.firstSeen, today)}.`}</p>
+          <p className={styles.quiet}>{older ? `It was there the first time, ${dayWords(a.firstSeen, today)}. The files are from ${dayWords(a.filesFrom!, today)}.` : `On the player since ${dayWords(a.firstSeen, today)}.`}</p>
         </div>
       </header>
 
-      {a.gone && (
-        <Panel title="No longer on the player">
-          <p className={styles.quiet}>It’s remembered here, with your note. If the skill removed it, the files are on your laptop in “Music - removed from player”.</p>
-          {asked.length > 0
-            ? <ul className={styles.asked}>{asked.map((t) => <li key={t.id}><span><b>{KIND[t.kind].label}</b> is on your to-do list.</span> <button type="button" className={styles.link} onClick={() => setForm(t)}>Change</button></li>)}</ul>
-            : <div className={styles.actions}><button type="button" className={styles.plain} onClick={() => addTodos([todoBack(a)])}>Put it back on the player</button></div>}
-        </Panel>
-      )}
       <div className={styles.columns}>
       <div>
 
-      {!a.gone && (
         <Panel title={open.length ? 'What needs a look' : 'All in order'} icon={open.length ? TriangleAlert : Check} tone={open.length ? 'needs' : undefined}>
           <Checklist checks={checks.map((c) => ({ ...c, after: c.state === 'ok' || c.fine ? undefined : said[c.id] }))} action={(c) => {
             if (c.state === 'ok') return null
@@ -150,7 +141,6 @@ export function AlbumPage({ album: a, back, beside, step }: { album: Album; back
               ? <button type="button" className={styles.main} onClick={() => setForm(todoFor(a, open))}>Choose how to fix it</button>
               : <button type="button" className={styles.plain} onClick={() => setForm(todoAbout(a, 'replace'))}>Replace, remove or correct it</button>}</div>}
         </Panel>
-      )}
       <Panel title={<label htmlFor="note">Your note</label>} icon={PenLine}>
         <Note key={a.id} a={a} save={(t) => setNote(a.id, t)} />
       </Panel>
@@ -161,7 +151,7 @@ export function AlbumPage({ album: a, back, beside, step }: { album: Album; back
         <TrackList tracks={a.tracks} gaps={gaps} chosen={chosen} pick={pick} flagged={flagged} short={a.fine.includes('short') ? undefined : short} />
         {toName && !looking && <button type="button" className={styles.small} onClick={() => void lookUp([a])}>{gaps.length === 1 ? 'Find its name' : 'Find their names'}</button>}
         {!!a.unread?.length && <p className={styles.warn}>These won’t open: {a.unread.join(', ')}.</p>}
-        {gaps.length > 0 && !a.gone && showing === 'mine' && canRemember() && !reading && <EveryFile onFiles={(f) => void readPlayer(f)} />}
+        {gaps.length > 0 && showing === 'mine' && canRemember() && !reading && <EveryFile onFiles={(f) => void readPlayer(f)} />}
         <p className={styles.quiet}>{a.tracks.every((t) => t.codec === 'flac') ? 'The numbers are bits and kHz.' : `The numbers are kbps${a.tracks.some((t) => t.vbr && t.codec === 'mp3') ? ', with ~ for an average' : ''}. Lowest ${lowestKbps(a.tracks)}, average ${meanKbps(a.tracks)}.`}</p>
       </Panel>
       </div>
@@ -170,7 +160,6 @@ export function AlbumPage({ album: a, back, beside, step }: { album: Album; back
       <footer className={styles.colophon}>
         <p>{a.folder}</p>
         {a.notionId && settings.notionToken && <p><a href={`https://www.notion.so/${a.notionId.replace(/-/g, '')}`} target="_blank" rel="noopener noreferrer">Its page in Notion <ExternalLink size={13} aria-hidden /></a></p>}
-        {a.gone && <p><button type="button" className={styles.link} onClick={() => { forget(a); back() }}>Forget this album</button></p>}
       </footer>
       <Modal open={large} onClose={() => setLarge(false)} title={a.title} className={styles.poster}><Sleeve album={a} /></Modal>
       {form && <TodoForm start={form} onClose={() => setForm(null)} />}

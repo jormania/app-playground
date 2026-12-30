@@ -69,12 +69,13 @@ const made = (f: FoundAlbum, id: string, day: string): Album => ({ ...f, id, fir
 /** Put a reading into the library: what is new, changed or gone, with your notes and dates kept. */
 export function mergeReading(lib: Library, found: Found, at: Date): { library: Library; reading: Reading } {
   const day = dayOf(at)
-  const byFolder = new Map(lib.albums.map((a) => [folderKey(a.folder), a]))
+  // An album already let go (waiting only to leave Notion) is never taken up again: its music, back, is a new album.
+  const byFolder = new Map(lib.albums.filter((a) => !a.dropped).map((a) => [folderKey(a.folder), a]))
   const claimed = new Set<string>()
   const here = new Set(found.albums.map((a) => folderKey(a.folder)))
   const damaged = new Set(found.damaged?.map(folderKey))
   // A folder that was moved or renamed is the same album: found by name, or by its music, among those whose folder is no longer there.
-  const homeless = lib.albums.filter((a) => !here.has(folderKey(a.folder)) && !damaged.has(folderKey(a.folder))).sort((a, b) => Number(!!a.gone) - Number(!!b.gone))
+  const homeless = lib.albums.filter((a) => !a.dropped && !here.has(folderKey(a.folder)) && !damaged.has(folderKey(a.folder)))
   const owner = new Map<string, Album>()
   const claim = (f: FoundAlbum, a: Album | undefined) => { if (a && !claimed.has(a.id)) { claimed.add(a.id); owner.set(f.folder, a) } }
   for (const f of found.albums) claim(f, byFolder.get(folderKey(f.folder)))
@@ -93,16 +94,17 @@ export function mergeReading(lib: Library, found: Found, at: Date): { library: L
       return made(f, id, day)
     }
     const { album, same } = renew(old, f, day, lib.rules)
-    if (old.gone) reading.added.push(f.folder)
-    else if (!same) reading.changed.push({ folder: f.folder, what: difference(old, f) })
+    if (!same) reading.changed.push({ folder: f.folder, what: difference(old, f) })
     return album
   })
   for (const a of lib.albums) {
     if (claimed.has(a.id)) continue
     // Its folder is there and nothing in it can be read. That is not the same as gone.
     if (damaged.has(folderKey(a.folder))) { const unread = a.tracks.map((t) => t.file); next.push({ ...a, gone: null, unread, unsent: a.unread?.length === unread.length ? a.unsent : { ...a.unsent, facts: true } }); continue }
-    if (!a.gone) reading.gone.push(a.folder)
-    next.push(a.gone ? a : { ...a, gone: day, unsent: { ...a.unsent, facts: true } })
+    // Not on the player any more: let go, not kept as "gone" (29 December 2026, the owner's word). A Notion row goes too.
+    if (a.dropped) { next.push(a); continue }
+    reading.gone.push(a.folder)
+    if (a.notionId) next.push({ ...a, dropped: true })
   }
   const todos = settle(reworded(followed(lib.todos, lib.albums, next), lib.albums, next), next, day, lib.albums, reading.at)
   return { library: { ...lib, albums: next, todos, reading, rules: RULES, past: remember(lib, { albums: next, todos }, reading) }, reading }
@@ -114,13 +116,13 @@ function remember(before: Library, now: Pick<Library, 'albums' | 'todos'>, r: Re
   const name = (f: string) => called.get(f) ?? f
   const entry = (x: Reading, albums: number, done: string[], first: boolean): PastReading => ({
     at: x.at, albums, bytes: x.bytes, ...(first ? { first: true as const } : {}),
-    added: first ? [] : x.added.map(name), changed: x.changed.map((c) => ({ name: name(c.folder), what: c.what })), gone: x.gone.map(name), done,
+    added: first ? [] : x.added.map(name), changed: x.changed.map((c) => ({ name: name(c.folder), what: c.what })), gone: [], done,
   })
   // The one made before there was a history starts it.
   const past = before.past ?? (before.reading ? [entry(before.reading, before.albums.filter((a) => !a.gone).length, [], before.reading.added.length >= before.albums.length)] : [])
   const waiting = new Set(before.todos.filter((t) => t.state !== 'done').map((t) => t.id))
   const done = now.todos.filter((t) => t.state === 'done' && waiting.has(t.id)).map((t) => names(t) || t.detail)
-  if (!(r.added.length || r.changed.length || r.gone.length || done.length)) return past
+  if (!(r.added.length || r.changed.length || done.length)) return past
   return [entry(r, now.albums.filter((a) => !a.gone).length, done, !before.albums.length), ...past].slice(0, PAST)
 }
 
@@ -254,3 +256,12 @@ const tracksIn = (was: string): number | null => { const m = /, (\d+) tracks?\b/
 /** The day where the person is. */
 export const dayOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 export { names as albumName }
+
+/**
+ * Albums an earlier version kept as "no longer on the player": let go now, as a reading does (29 December 2026). One with
+ * a Notion row is marked to leave it; the rest simply go. Run after `reunite`, which still pairs a moved album first.
+ */
+export function forgetLeft(lib: Library): Library {
+  if (!lib.albums.some((a) => a.gone && !a.dropped)) return lib
+  return { ...lib, albums: lib.albums.flatMap((a): Album[] => (!a.gone || a.dropped ? [a] : a.notionId ? [{ ...a, gone: null, dropped: true }] : [])) }
+}

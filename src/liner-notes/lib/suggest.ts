@@ -13,7 +13,6 @@ export function todoAbout(a: Album, kind: Kind, detail = ''): NewTodo {
   return { kind, state: firstState(kind), artist: a.artist, title: a.title, year: a.year, category: a.category, folder: a.folder, source: '', detail, was: wasOf(a) }
 }
 /** An album that has left goes back where it was. Its files are on the laptop, so nothing is looked for. */
-export const todoBack = (a: Album): NewTodo => ({ ...todoAbout(a, 'add'), state: 'ready' })
 /** One to-do that answers what is wrong: the worst of it says what kind, all of it is written down. */
 export function todoFor(a: Album, open: AlbumCheck[]): NewTodo {
   const worst = open.find((c) => c.state === 'bad') ?? open.find((c) => c.id !== 'short') ?? open[0]

@@ -13,7 +13,7 @@ import { EMPTY, type Album, type Library, type Reading, type Todo, type Trouble 
 import { newsWords, takeAnswers, type FromSkill, type Work } from '../lib/answers'
 import { alreadyFiled, jobFor, joined, readArrivals, seriesToVA, takeUp, weigh, type Acted, type Arrival, type Weighed } from '../lib/arrivals'
 import { absent, checklist, twiceOver, TROUBLE } from '../lib/checks'
-import { albumKey, dayOf, looksWrong, mergeAlbum, mergePublished, mergeReading, reunite, settle, sortedOut } from '../lib/merge'
+import { albumKey, dayOf, forgetLeft, looksWrong, mergeAlbum, mergePublished, mergeReading, reunite, settle, sortedOut } from '../lib/merge'
 import { useConnected } from './connected'
 import { lightUp } from './lights'
 import { MUSIC, useMusicFolder, type Folder, type Taken } from './musicFolder'
@@ -94,8 +94,6 @@ interface Notes {
   stopLooking: () => void
   setNote: (id: string, note: string) => void
   setFine: (id: string, trouble: Trouble, fine: boolean) => void
-  /** Forget an album that has left the player, here and in Notion. */
-  forget: (a: Album) => void
   saveTodo: (t: Todo) => void
   addTodo: (t: Omit<Todo, 'id' | 'added' | 'doneOn' | 'result'>) => Todo
   dropTodo: (t: Todo | Todo[]) => void
@@ -190,6 +188,7 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
     setShowing(s)
     setSawAll(s === 'demo' || !canRemember() || !!(await store.get<boolean>(SAW_ALL)))
     if (s === 'mine' && reunite(libRef.current) !== libRef.current) await change(reunite, s)
+    if (forgetLeft(libRef.current) !== libRef.current) await change(forgetLeft, s)
     if (s === 'mine' && seriesToVA(libRef.current) !== libRef.current) await change(seriesToVA, s)
     setReady(true)
   }, [store, change])
@@ -243,7 +242,7 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
         await discard(link, got.twins)
         const said = readSaid(known.current.said)
         // Two devices can each have seen one half of an album that moved.
-        await mine((l) => ({ ...reunite(absorb(l, got)), ...(said && (!l.reading || said.at > l.reading.at) ? { elsewhere: said } : {}) }))
+        await mine((l) => ({ ...forgetLeft(reunite(absorb(l, got))), ...(said && (!l.reading || said.at > l.reading.at) ? { elsewhere: said } : {}) }))
         for (const { album, coverUrl } of got.albums) if (coverUrl) coverAt.current.set(album.notionId!, coverUrl)
         // Another library may have been opened meanwhile: what is sent is read from where it is kept.
         const kept = async () => (showingRef.current === 'mine' ? libRef.current : (await store.get<Library>(LIBRARY)) ?? EMPTY)
@@ -306,14 +305,14 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
     const wrong = looksWrong(r, known_.albums.filter((a) => !a.gone).length)
     if (wrong && quiet) { toast(`${r.gone.length} albums aren’t on the card that is connected, so nothing was changed. Press Read the player to take a look.`); return false }
     if (wrong && !(await ask({
-      title: `${r.gone.length} albums aren’t there`, message: 'Is this the right card, with everything on it? If it is, they’ll be listed as no longer on the player. If not, nothing changes.', yes: 'They’re gone', no: 'Leave it as it was',
+      title: `${r.gone.length} albums aren’t there`, message: 'Is this the right card, with everything on it? If it is, they’ll be taken off the list. If not, nothing changes.', yes: 'Take them off', no: 'Leave it as it was',
     }))) return false
     // Pictures first: the rows go to Notion as soon as the library changes.
     if (where === 'mine') await keepCovers(found, library, r)
     await change((l) => mergeReading(l, found, new Date(r.at)).library, where)
     const n = found.albums.length
-    const news = r.added.length + r.changed.length + r.gone.length
-    if (news || !quiet) toast(news ? `${plural(n, 'album')} read. ${[r.added.length && `${r.added.length} new`, r.changed.length && `${r.changed.length} changed`, r.gone.length && `${r.gone.length} gone`].filter(Boolean).join(', ')}.` : `${plural(n, 'album')} read. Nothing new.`)
+    const news = r.added.length + r.changed.length
+    if (news || !quiet) toast(news ? `${plural(n, 'album')} read. ${[r.added.length && `${r.added.length} new`, r.changed.length && `${r.changed.length} changed`].filter(Boolean).join(', ')}.` : `${plural(n, 'album')} read. Nothing new.`)
     return true
   }, [ask, change, keepCovers, toast])
 
@@ -628,10 +627,6 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
   const album = useCallback((id: string, fn: (a: Album) => Album) => void change((l) => ({ ...l, albums: l.albums.map((a) => (a.id === id ? fn(a) : a)) })), [change])
   const setNote = useCallback((id: string, note: string) => album(id, (a) => (a.note === note ? a : { ...a, note, unsent: { ...a.unsent, note: true } })), [album])
   const setFine = useCallback((id: string, t: Trouble, fine: boolean) => album(id, (a) => ({ ...a, fine: fine ? [...a.fine.filter((x) => x !== t), t] : a.fine.filter((x) => x !== t), unsent: { ...a.unsent, note: true } })), [album])
-  const forget = useCallback((a: Album) => {
-    void change((l) => ({ ...l, albums: l.albums.map((x) => (x.id === a.id ? { ...x, dropped: true } : x)) }))
-    toast({ message: `${a.title} forgotten`, actionLabel: 'Undo', onAction: () => void change((l) => ({ ...l, albums: [...l.albums.filter((x) => x.id !== a.id), { ...a, notionId: undefined, unsent: { facts: true, note: true, ...(a.hasCover ? { cover: true as const } : {}) } }] })) })
-  }, [change, toast])
   const saveTodo = useCallback((t: Todo) => void change((l) => ({ ...l, todos: l.todos.some((x) => x.id === t.id) ? l.todos.map((x) => (x.id === t.id ? { ...t, notionId: x.notionId, unsent: true } : x)) : [...l.todos, { ...t, unsent: true }] })), [change])
   const addTodo = useCallback((t: NewTodo) => {
     const made = newJob(t)
@@ -696,7 +691,7 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
   const shown = useMemo<Library>(() => ({ ...lib, albums: lib.albums.filter((a) => !a.dropped), todos: lib.todos.filter((t) => !t.dropped) }), [lib])
   const value: Notes = {
     lib: shown, ready, today, showing, show, settings, updateSettings, readPlayer, pickPlayer, there, askThere, sawAll, reading, stopReading, filesOf, newFiles, checkNew, clearNew, folder, askFolder, work, putOn, editNew, recheck, rechecking, lookUp, looking, stopLooking,
-    setNote, setFine, forget, saveTodo, addTodo, addTodos, dropTodo, coverOf, coverNow, sync, syncNow, unsent: linked && showing === 'mine' ? unsent : 0, online, toast, toasts, ask, question, store, reload, erase,
+    setNote, setFine, saveTodo, addTodo, addTodos, dropTodo, coverOf, coverNow, sync, syncNow, unsent: linked && showing === 'mine' ? unsent : 0, online, toast, toasts, ask, question, store, reload, erase,
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

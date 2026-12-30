@@ -49,9 +49,8 @@ export function Albums({ filter, setFilter, layout, setLayout, open }: { filter:
   // Only what is on the screen's list is ever acted on.
   const picked = useMemo(() => (chosen ? shown.filter((a) => chosen.has(a.id)) : []), [chosen, shown])
 
-  const left = lib.albums.filter((a) => a.gone).length
-  const narrowed = !!(filter.query || filter.category || filter.tier || filter.trouble || filter.left)
-  const has = new Set(lib.albums.filter((a) => !a.gone).map((a) => a.category))
+  const narrowed = !!(filter.query || filter.category || filter.tier || filter.trouble)
+  const has = new Set(lib.albums.map((a) => a.category))
   const copyList = async () => {
     const text = shown.map((a) => `${a.artist}, ${a.title}${a.year ? ` (${a.year})` : ''}: ${fingerprint(a.tracks)}${openTroubles(a, twice).map((c) => `. ${c.detail}`).join('')}`).join('\n')
     toast(await copyText(text) ? `${plural(shown.length, 'album')} copied as text` : { message: 'The browser wouldn’t copy it.', tone: 'danger' })
@@ -78,13 +77,12 @@ export function Albums({ filter, setFilter, layout, setLayout, open }: { filter:
         <select aria-label="Order" value={filter.sort} onChange={(e) => set({ sort: e.target.value as Sort })}>
           {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
-        {(left > 0 || filter.left) && <button type="button" aria-pressed={filter.left} onClick={() => set({ left: !filter.left })}>No longer on the player ({left})</button>}
       </div>
       </div>
       <div className={styles.found}>
         <p role="status">{plural(shown.length, 'album')}, {gb(shown.reduce((s, a) => s + a.bytes, 0))}{narrowed && <> <button type="button" className={styles.link} onClick={() => { setFilter({ ...NO_FILTER, sort: filter.sort }); setMany(STRETCH) }}>Show all</button></>}</p>
         <span>
-          {shown.length > 0 && !filter.left && <button type="button" className={styles.icon} aria-label="Choose several" title="Choose several" aria-pressed={choosing} onClick={() => setChosen(chosen ? null : new Set(filter.trouble ? shown.map((a) => a.id) : []))}><ListChecks size={18} aria-hidden /></button>}
+          {shown.length > 0 && <button type="button" className={styles.icon} aria-label="Choose several" title="Choose several" aria-pressed={choosing} onClick={() => setChosen(chosen ? null : new Set(filter.trouble ? shown.map((a) => a.id) : []))}><ListChecks size={18} aria-hidden /></button>}
           {shown.length > 0 && <button type="button" className={styles.icon} aria-label="Copy this list as text" title="Copy this list as text" onClick={() => void copyList()}><Copy size={18} aria-hidden /></button>}
           <button type="button" className={styles.icon} aria-label="As sleeves" title="As sleeves" aria-pressed={layout === 'sleeves'} onClick={() => setLayout('sleeves')}><LayoutGrid size={18} aria-hidden /></button>
           <button type="button" className={styles.icon} aria-label="As a list" title="As a list" aria-pressed={layout === 'lines'} onClick={() => setLayout('lines')}><ListIcon size={18} aria-hidden /></button>
@@ -111,7 +109,7 @@ export function Albums({ filter, setFilter, layout, setLayout, open }: { filter:
 const Card = memo(function Card({ a, troubles, song, press, chosen }: { a: Album; troubles: AlbumCheck[]; song: string | null; press: (id: string) => void; chosen?: boolean }) {
   return (
     <li data-album={a.id}>
-      <button type="button" onClick={() => press(a.id)} data-gone={a.gone || undefined} aria-pressed={chosen}>
+      <button type="button" onClick={() => press(a.id)} aria-pressed={chosen}>
         <span className={styles.cover}><Sleeve album={a} />{chosen !== undefined && <i aria-hidden>{chosen && <Check size={18} strokeWidth={3} />}</i>}</span>
         <span className={styles.cardText}>
           <b>{a.title}</b>

@@ -222,19 +222,16 @@ describe('several at once', () => {
 })
 
 describe('your own player', () => {
-  it('that was removed can be put back, from its own page', async () => {
+  it('lets an album that left the player go, without a word of it', async () => {
     await open()
     press('Use my own')
     await choose(await screen.findByLabelText(/Read the player/) && /Read the player/, await picked('F', player()))
     await waitFor(() => expect(words(document.body)).toContain('2 albums'))
     await choose(/Read the player/, await picked('F', player().filter((f) => f.path.startsWith('Album/'))))
-    await waitFor(() => expect(words(document.body)).toContain('No longer there: Night Train'), { timeout: 4000 })
-    press('See them')
-    fireEvent.click(await screen.findByRole('button', { name: /Night Train/ }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Put it back on the player' }))
-    expect(words(document.body)).toContain('Add to the player is on your to-do list')
-    press('Change')
-    expect(within(screen.getByRole('dialog')).queryByRole('radio')).toBeNull()
+    await waitFor(() => expect(words(screen.getByRole('heading', { level: 1 }))).toContain('1 album'), { timeout: 4000 })
+    expect(words(document.body)).not.toMatch(/No longer|Night Train/)
+    await go('#/albums')
+    expect(screen.queryByRole('button', { name: /Night Train|No longer on the player/ })).toBeNull()
   })
   it('is read, flagged, put on the list, and ticked off by the next reading', async () => {
     await open()
@@ -326,18 +323,19 @@ describe('with Notion', () => {
       expect(N.calls.filter((c) => c === 'POST pages')).toHaveLength(1)
     } finally { Reflect.deleteProperty(navigator, 'locks') }
   })
-  it('an album that moved between two devices’ readings is one album after a sync', async () => {
+  it('an album an earlier version kept as no longer on the player leaves the list and Notion', async () => {
     const N = notion()
-    const read = async (folder: string) => mergeReading(EMPTY, await scanPlayer(album(folder, 'Vera Lund', 'Glass City', '2003', 5), {}), now()).library
-    const [old, moved] = [await read('OST/Glass City'), await read('OST/Glass City Collection/2003 - Glass City')]
-    render(<App store={memoryStore({ library: { ...old, albums: old.albums.map((a) => ({ ...a, gone: '2026-12-28', note: 'From the attic' })) } })} now={now} link={N.link} />)
+    const one = mergeReading(EMPTY, await scanPlayer(album('OST/Glass City', 'Vera Lund', 'Glass City', '2003', 5), {}), now()).library
+    const store = memoryStore({ library: one })
+    render(<App store={store} now={now} link={N.link} />)
     await waitFor(() => expect(N.rows(/Albums/)).toHaveLength(1), { timeout: 5000 })
     cleanup()
-    const store = memoryStore({ library: moved })
-    render(<App store={store} now={now} link={N.link} />)
+    const kept = (await store.get<Library>('library'))!
+    const again = memoryStore({ library: { ...kept, albums: kept.albums.map((a) => ({ ...a, gone: '2026-12-28' })) } })
+    render(<App store={again} now={now} link={N.link} />)
     await waitFor(async () => {
-      expect(N.rows(/Albums/).map((r) => JSON.stringify(r.properties.Folder))).toEqual([expect.stringContaining('Glass City Collection')])
-      expect((await store.get<Library>('library'))!.albums).toMatchObject([{ gone: null, note: 'From the attic' }])
+      expect(N.rows(/Albums/)).toHaveLength(0)
+      expect((await again.get<Library>('library'))!.albums).toHaveLength(0)
     }, { timeout: 5000 })
   })
   it('a reading here is the library on another device, and moves whole to another page', async () => {

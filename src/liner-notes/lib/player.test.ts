@@ -5,7 +5,7 @@ import { album, fileAt, mp3 } from './audio/fixtures/make'
 import { compare, readArrivals, seriesToVA, suggest, undecided, weigh } from './arrivals'
 import { brief, shoppingList } from './brief'
 import { openTroubles, twiceOver } from './checks'
-import { looksWrong, mergeReading, settle, sortedOut, wasOf } from './merge'
+import { forgetLeft, looksWrong, mergeReading, settle, sortedOut, wasOf } from './merge'
 import { todoFor } from './suggest'
 import { broken, fromFolder, hidesFile, sameKey } from './names'
 import { formatOf } from './quality'
@@ -163,7 +163,25 @@ describe('the next reading', () => {
     const two = await read([...album(HARBOUR, 'Ann Lee', 'Harbour', '1999', 3), ...album('Album/Cy/2020 - Fresh', 'Cy', 'Fresh', '2020', 3)], lib, '2027-01-05')
     expect(two.reading).toMatchObject({ added: ['Album/Cy/2020 - Fresh'], changed: [{ folder: HARBOUR, what: 'MP3 128 is now MP3 320' }], gone: ['OST/2004 - Night Train'] })
     expect(at(two.library, HARBOUR)).toMatchObject({ note: 'From the attic', fine: [], firstSeen: '2026-12-28', lastSeen: '2027-01-05', unsent: { facts: true, note: true, cover: true } })
-    expect(at(two.library, 'OST/2004 - Night Train').gone).toBe('2027-01-05')
+    // Not on the player any more: simply off the list, with no row in Notion to take out.
+    expect(two.library.albums.map((a) => a.folder)).not.toContain('OST/2004 - Night Train')
+    expect(two.library.past?.[0].gone).toEqual([])
+  })
+  it('lets an album off the player go, marked to leave Notion when it has a row there', async () => {
+    const one = await read(album(HARBOUR, 'Ann Lee', 'Harbour', '1999', 3))
+    const lib = { ...one.library, albums: one.library.albums.map((a) => ({ ...a, notionId: 'n1' })) }
+    const two = await read(album('OST/2004 - Night Train', 'Bo', 'Night Train', '2004', 2), lib, '2027-01-05')
+    expect(two.library.albums.find((a) => a.notionId === 'n1')).toMatchObject({ dropped: true, gone: null })
+    // Back on the player, it is a new album: the one let go is never taken up again.
+    const three = await read(album(HARBOUR, 'Ann Lee', 'Harbour', '1999', 3), two.library, '2027-01-06')
+    expect(three.library.albums.filter((a) => a.folder === HARBOUR && !a.dropped)).toHaveLength(1)
+  })
+  it('lets go what an earlier version kept as no longer on the player', () => {
+    const base = { id: 'x', gone: '2026-12-01' } as Album
+    const lib = { albums: [base, { ...base, id: 'y', notionId: 'n' }, { ...base, id: 'z', gone: null }] } as Library
+    expect(forgetLeft(lib).albums.map((a) => [a.id, !!a.dropped])).toEqual([['y', true], ['z', false]])
+    const once = forgetLeft(lib)
+    expect(forgetLeft(once)).toBe(once)
   })
   it('sends nothing for an album that hasn’t changed', async () => {
     const files = album(HARBOUR, 'Ann Lee', 'Harbour', '1999', 3)

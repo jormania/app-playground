@@ -61,7 +61,7 @@ function Shell() {
     if (!album) return null
     const twice = twiceOver(lib.albums)
     let of = find(lib.albums, filter, twice)
-    if (!of.includes(album)) of = find(lib.albums, { ...NO_FILTER, left: !!album.gone }, twice)
+    if (!of.includes(album)) of = find(lib.albums, NO_FILTER, twice)
     const i = of.indexOf(album)
     return { at: i + 1, of: of.length, before: of[i - 1]?.id, after: of[i + 1]?.id }
   }, [album, lib.albums, filter])
