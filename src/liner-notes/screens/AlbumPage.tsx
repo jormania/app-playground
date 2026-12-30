@@ -4,18 +4,19 @@ import { Modal } from '../../ds'
 import { Dictated } from '../../shared/Dictated'
 import { useNotes } from '../app/state'
 import { Checklist, EveryFile, Panel, setWide, Sticker } from '../components/bits'
-import { Groove, level } from '../components/Groove'
+import { Groove } from '../components/Groove'
+import { TrackList } from '../components/TrackList'
 import { Record } from '../components/Record'
 import { Sleeve } from '../components/Sleeve'
 import { light, lightOf, useLights } from '../app/lights'
 import { TodoForm } from '../components/TodoForm'
 import type { Album, Todo, Trouble } from '../domain'
 import { listen, sample, say, type Ceiling } from '../lib/audio/ceiling'
-import { absent, checklist, clock, openTroubles, shortOnes, twiceOver } from '../lib/checks'
+import { absent, checklist, openTroubles, shortOnes, twiceOver } from '../lib/checks'
 import { KIND } from '../lib/brief'
 import { askedFor, firstDayOf } from '../lib/find'
 import { catalogueOf, fit, pageOf } from '../lib/published'
-import { formatOf, lowestKbps, meanKbps, tierOf } from '../lib/quality'
+import { formatOf, lowestKbps, meanKbps } from '../lib/quality'
 import { totalSecs } from '../lib/scan'
 import { canRemember, type SourceFile } from '../lib/source'
 import { todoAbout, todoBack, todoFor, type NewTodo } from '../lib/suggest'
@@ -82,9 +83,6 @@ export function AlbumPage({ album: a, back, beside, step }: { album: Album; back
   useEffect(() => { light(lightOf(a)) }, [a.id, a.artist, a.title, a.hasCover, lights]) // eslint-disable-line react-hooks/exhaustive-deps
   const pick = (file: string | null) => setChosen((c) => (c === file ? null : file))
   const older = a.filesFrom && a.filesFrom < a.firstSeen && a.firstSeen === firstDayOf(lib.albums)
-  const discs = new Set([...a.tracks, ...gaps].map((t) => t.disc)).size > 1
-  // What isn't there stands where it would be, by name once a published list is known.
-  const rows = !gaps.length ? a.tracks : [...a.tracks, ...gaps].sort((x, y) => x.disc - y.disc || (x.no ?? 999) - (y.no ?? 999))
   const toName = gaps.length > 0 && !list && !a.gone
   const other = twice.has(a.id) ? lib.albums.filter((x) => x.id !== a.id && !x.gone && x.title === a.title && x.artist === a.artist).map((x) => x.folder) : []
   return (
@@ -160,23 +158,7 @@ export function AlbumPage({ album: a, back, beside, step }: { album: Album; back
       <div>
       <Panel title="Tracks" icon={ListMusic} count={a.tracks.length}>
         <Groove album={{ ...a, missing: gaps.map((g) => g.key) }} tall={48} chosen={chosen} choose={setChosen} />
-        <ol className={styles.tracks}>
-          {rows.map((t) => ('key' in t ? (
-            <li key={`gap ${t.key}`} data-absent>
-              <span>{discs && `${t.disc}-`}{t.no}</span>
-              <span>{t.title ?? 'Name unknown'}</span>
-              <span>{t.secs ? clock(t.secs) : ''}</span>
-              <span>missing</span>
-            </li>
-          ) : (
-            <li key={t.file} data-chosen={chosen === t.file || undefined} data-flag={flagged.has(t.file) || undefined}>
-              <span>{discs && `${t.disc}-`}{t.no ?? '–'}</span>
-              <span><button type="button" aria-pressed={chosen === t.file} title="Show it on the record" onClick={() => pick(t.file)}>{t.title}</button>{t.cutFrom && <em>Cut off, should run {clock(t.cutFrom)}</em>}{short.has(t.file) && !a.fine.includes('short') && <em>{short.get(t.file) ? `Should run ${clock(short.get(t.file)!)}` : 'Very short'}</em>}</span>
-              <span>{clock(t.secs)}</span>
-              <span data-low={tierOf(t) === 'low' || undefined}>{t.codec === 'flac' ? `${t.bits}/${Math.round(t.hz / 100) / 10}` : `${t.vbr ? '~' : ''}${t.kbps}`}<i style={{ width: `${level(t.kbps) * 100}%` }} /></span>
-            </li>
-          )))}
-        </ol>
+        <TrackList tracks={a.tracks} gaps={gaps} chosen={chosen} pick={pick} flagged={flagged} short={a.fine.includes('short') ? undefined : short} />
         {toName && !looking && <button type="button" className={styles.small} onClick={() => void lookUp([a])}>{gaps.length === 1 ? 'Find its name' : 'Find their names'}</button>}
         {!!a.unread?.length && <p className={styles.warn}>These won’t open: {a.unread.join(', ')}.</p>}
         {gaps.length > 0 && !a.gone && showing === 'mine' && canRemember() && !reading && <EveryFile onFiles={(f) => void readPlayer(f)} />}
