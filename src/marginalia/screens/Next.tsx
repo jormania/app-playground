@@ -4,20 +4,24 @@ import { FilterBar } from '../../shared/FilterBar'
 import { plural } from '../../shared/words'
 import { keepFor, recall } from '../app/nav'
 import { useLibrary } from '../app/state'
-import { Section } from '../components/bits'
+import { FirstFew, Section } from '../components/bits'
 import { ByAuthors } from '../components/ByAuthors'
 import { Cover } from '../components/Cover'
 import { LookInside } from '../components/LookInside'
+import { BookLines, Twisty } from '../components/Twisty'
 import { ToFind } from '../components/Wants'
 import { GENRES, PERIODS, type Book, type Genre, type Period, type Want } from '../domain'
 import { knowingOf, sizeWords } from '../lib/choose'
 import { kindOf, periodFor, whenOf, whenWords } from '../lib/kinds'
 import { genreName } from '../lib/insights'
-import { deal, MOODS, NO_WISH, TIMES, weighAll, type Mood, type Time, type Wish } from '../lib/next'
+import { deal, MOODS, NO_WISH, TIMES, untried, weighAll, type Mood, type Time, type Wish } from '../lib/next'
 import { statusOf } from '../lib/shelf'
 import styles from '../styles'
 
-/** What to read next, from what is on the Kobo already. */
+/**
+ * What to read next: from what is on the Kobo already, then from beyond it. Everything that looks ahead is here, and
+ * everything that looks back is in Insights. Neither says what the other does (the owner, 2026-12-30).
+ */
 export function Next({ open, given, taken }: { open: (id: string) => void; given: Pick<Want, 'title' | 'author' | 'link'> | null; taken: () => void }) {
   const [inside, setInside] = useState<string | null>(null)
   const { lib, today, say, toast } = useLibrary()
@@ -41,6 +45,7 @@ export function Next({ open, given, taken }: { open: (id: string) => void; given
   const pile = waiting.filter((b) => b.mine.next)
   const [genres, periods] = [GENRES.filter((g) => waiting.some((b) => kindOf(b).genres.includes(g))), PERIODS.map((p) => p.name).filter((p) => waiting.some((b) => periodFor(b) === p))]
   const knowing = useMemo(() => knowingOf(lib, today), [lib, today])
+  const fresh = useMemo(() => untried(lib), [lib])
   const put = (b: Book) => { say(b.id, { next: b.mine.next ? undefined : true }); if (!b.mine.next) toast(`${b.title} is on your pile`) }
   return (
     <>
@@ -82,6 +87,18 @@ export function Next({ open, given, taken }: { open: (id: string) => void; given
         )}
         {!given && <ToFind open={open} given={null} taken={taken} />}
       </div>
+      {fresh.length > 0 && (
+        <Section title="Genres you haven’t tried yet">
+          <p className={styles.quiet}>You have books of these on your Kobo and haven’t started one.</p>
+          <FirstFew of={fresh} first={6}>{(some) => <ul className={styles.twisties}>
+            {some.map((x) => (
+              <Twisty key={x.genre} head={<><span>{genreName(x.genre)}</span><b>{plural(x.books.length, 'book')}</b></>}>
+                <BookLines books={x.books} open={open} say={(b) => [b.author.split(', ')[0], sizeWords(b, knowing.wpm)].filter(Boolean).join(' · ')} />
+              </Twisty>
+            ))}
+          </ul>}</FirstFew>
+        </Section>
+      )}
       <ByAuthors open={open} />
       {looked && <LookInside book={looked} why={three.find((p) => p.book.id === looked.id)?.why ?? []} close={() => setInside(null)} open={open} />}
     </>

@@ -48,7 +48,7 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
         {others.length > 0 && <Section title="You’re also reading"><div className={styles.also}>{others.slice(0, 3).map((b) => <BookCard key={b.id} book={b} open={open} extra={`${b.percent}%, ${dayWords(lastTouched(b), today)}`} />)}</div>{others.length > 3 && <button type="button" className={styles.link} onClick={() => browse({ status: 'reading' })}>See all {others.length + 1} you’ve started</button>}</Section>}
       </div>
       <LookUp only="progress" />
-      {passage && <Section title="A passage you marked"><div className={styles.again}><Passage note={passage} book={lib.books.find((b) => b.id === passage.book)} open={open} quiet /><p><a href="#/again" className={styles.go}>Revisit more old passages</a></p></div></Section>}
+      {passage && <Section title="A passage you marked"><div className={styles.again}><Passage note={passage} book={lib.books.find((b) => b.id === passage.book)} open={open} quiet /><p><a href="#/again" className={styles.go}>Reread more, one at a time</a></p></div></Section>}
       {showing === 'mine' && !connected(settings) && lib.notes.length > 0 && <p className={styles.quiet}>Your library is only on this device. <a href="#/settings">Connect Notion</a> to see it on your phone too.</p>}
     </>
   )

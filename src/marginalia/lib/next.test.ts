@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildDemo } from '../data/demo'
 import { EMPTY, type Book, type Library } from '../domain'
-import { deal, MOODS, NO_WISH, weighAll, type Mood } from './next'
+import { deal, MOODS, NO_WISH, weighAll, type Mood, untried } from './next'
 import { asFilter, countUp, find, findNotes, NO_FILTER, noteChoices, paceIn, paceOf, passageOf, secsFor, statusOf } from './shelf'
 import { kindOf, whenOf } from './kinds'
 
@@ -114,4 +114,13 @@ describe('finding and counting', () => {
     expect(paceIn({ ...slow, secsRead: 600 }, 200)).toBe(200)
     expect(paceIn({ ...slow, secsRead: 100 * 3600 }, 200)).toBe(200)
   })
+})
+
+describe('genres you haven’t tried', () => {
+  const read = Array.from({ length: 5 }, (_, i) => b(`R${i}`, { status: 'finished', tags: ['History'] }))
+  it('are those with something unread and nothing begun', () => {
+    const l = lib(...read, b('P', { tags: ['Philosophy'] }), b('H', { tags: ['History'] }), b('T', { tags: ['Travel'] }), b('T2', { tags: ['Travel'], status: 'reading', percent: 10 }), b('G', { tags: ['Humour'], gone: '2026-01-01' }))
+    expect(untried(l).map((x) => [x.genre, x.books.map((y) => y.title)])).toEqual([['Philosophy', ['P']]])
+  })
+  it('say nothing before a few books are finished', () => { expect(untried(lib(...read.slice(1), b('P', { tags: ['Philosophy'] })))).toEqual([]) })
 })

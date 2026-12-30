@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { hours, list, plural } from '../../shared/words'
+import { dayWords, hours, list, plural } from '../../shared/words'
 import { lightOf, useLights } from '../app/lights'
 import { useLibrary } from '../app/state'
 import { FirstFew, NewsList, Section } from '../components/bits'
@@ -7,10 +7,11 @@ import { Cover } from '../components/Cover'
 import { ForeEdge } from '../components/ForeEdge'
 import { LookUp } from '../components/LookUp'
 import { dress } from '../components/Shelf'
-import type { Book, Genre, Period, Type } from '../domain'
-import { atAGlance, finishedOf, fullest, genreName, howYouRead, interestsOf, lasting, monthsOf, oneByOne, putDown, rateOf, returnedTo, standsOut, unknownOf, untried, type By, type Figure } from '../lib/insights'
+import type { Book } from '../domain'
+import { atAGlance, finishedOf, fullest, genreName, howYouRead, interestsOf, lasting, monthsOf, oneByOne, putDown, rateOf, standsOut, unknownOf, type By, type Figure } from '../lib/insights'
 import { dayOf } from '../lib/merge'
 import { lastTouched, paceOf, pagesOf, roundTime, secsFor, statusOf, type Filter } from '../lib/shelf'
+import { BookLines, Twisty } from '../components/Twisty'
 import styles from '../styles'
 
 interface Going { open: (id: string) => void; browse: (f: Partial<Filter>) => void }
@@ -25,8 +26,8 @@ export function Insights({ open, browse }: Going) {
       <Figures of={atAGlance(lib, today)} main />
       <TheYear open={open} />
       <Finished open={open} />
-      <Interests browse={browse} />
-      <Taste browse={browse} open={open} />
+      <Interests open={open} browse={browse} />
+      <Taste open={open} />
       <UnderWay open={open} browse={browse} />
       {(how.figures.length > 0 || how.ends) && <Section title="Your pace"><Figures of={how.figures} />{how.ends && <p className={styles.lead}>{how.ends}</p>}</Section>}
       <Readings open={open} />
@@ -106,35 +107,30 @@ function UnderWay({ open, browse }: Going) {
 const dayAhead = (day: string, today: string) => new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', ...(day.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }) })
 
 const BYS: Record<By, string> = { genre: 'genre', type: 'form', period: 'period' }
-/** Per genre, type or period: what you have, what of it you read, what you loved and what you marked. */
-function Interests({ browse }: Pick<Going, 'browse'>) {
-  const { lib } = useLibrary()
+/** What you finished, by genre, form or period. A press shows which books they were, right there. */
+function Interests({ open, browse }: Going) {
+  const { lib, today } = useLibrary()
   const [by, setBy] = useState<By>('genre')
   const xs = useMemo(() => interestsOf(lib, by), [lib, by])
-  const { most: says } = useMemo(() => standsOut(lib), [lib])
   const [read, unknown] = [finishedOf(lib).length, unknownOf(lib, by)]
-  const most = Math.max(1, ...xs.map((x) => x.have))
-  const pick = (name: string) => browse(by === 'genre' ? { genre: name as Genre } : by === 'type' ? { type: name as Type } : { period: name as Period })
+  if (!read) return null
+  const most = Math.max(1, ...xs.map((x) => x.books.length))
   return (
     <Section title="Your interests">
-      {says && <p className={styles.lead}>{says}</p>}
-      <div className={styles.sorted}>
-        <p className={styles.by} role="group" aria-label="Your interests by">By {(Object.keys(BYS) as By[]).map((x) => <button key={x} type="button" aria-pressed={by === x} onClick={() => setBy(x)}>{BYS[x]}</button>)}</p>
-        <p className={styles.key} aria-hidden="true"><i data-read="" /> read <i /> still to read</p>
-      </div>
+      <p className={styles.by} role="group" aria-label="Books you’ve finished, by">By {(Object.keys(BYS) as By[]).map((x) => <button key={x} type="button" aria-pressed={by === x} onClick={() => setBy(x)}>{BYS[x]}</button>)}</p>
       <FirstFew key={by} of={xs} first={by === 'period' ? 20 : 6}>{(some) => <ul className={styles.interests}>
         {some.map((x) => (
-          <li key={x.name}>
-            <button type="button" onClick={() => pick(x.name)} aria-label={`${x.name}: ${x.read} of ${x.have} read${x.loved ? `, ${x.loved} loved` : ''}${x.marks ? `, ${plural(x.marks, 'mark')}` : ''}`}>
-              <span>{by === 'genre' ? genreName(x.name) : x.name}</span>
-              <i style={{ width: `${(x.have / most) * 100}%` }}><i style={{ width: `${(x.read / x.have) * 100}%` }} /></i>
-              <b>{x.read} of {x.have}</b>
-              <small>{x.loved ? `${x.loved} loved` : ''}</small>
-            </button>
-          </li>
+          <Twisty key={x.name} head={<>
+            <span>{by === 'genre' ? genreName(x.name) : x.name}</span>
+            <i aria-hidden="true"><i style={{ width: `${(x.books.length / most) * 100}%` }} /></i>
+            <b>{plural(x.books.length, 'book')}</b>
+            <small>{x.loved ? `${x.loved} loved` : ''}</small>
+          </>}>
+            <BookLines books={x.books} open={open} say={(b) => { const on = b.finished && `finished ${dayWords(b.finished, today)}`; return [b.author.split(', ')[0], on].filter(Boolean).join(', ') }} />
+          </Twisty>
         ))}
       </ul>}</FirstFew>
-      {unknown > 0 && read >= 5 && (
+      {unknown > 0 && (read >= 5 || !xs.length) && (
         <>
           <p className={styles.quiet} data-over="">{unknown} of your {read} finished books {unknown > 1 ? 'aren’t' : 'isn’t'} counted here, because the app doesn’t know {unknown > 1 ? 'their' : 'its'} {BYS[by]} yet. <button type="button" className={styles.link} onClick={() => browse(by === 'period' ? { only: 'undated', status: 'finished' } : { only: 'unsorted', status: 'finished' })}>See which</button></p>
           <LookUp />
@@ -144,22 +140,16 @@ function Interests({ browse }: Pick<Going, 'browse'>) {
   )
 }
 
-/** What you loved, whom you came back to, and what you haven't tried. */
-function Taste({ browse, open }: Going) {
+/** What you loved. */
+function Taste({ open }: Pick<Going, 'open'>) {
   const { lib } = useLibrary()
-  const [{ taste }, back, fresh] = useMemo(() => [standsOut(lib), returnedTo(lib), untried(lib)], [lib])
+  const taste = useMemo(() => standsOut(lib), [lib])
   const loved = lib.books.filter((b) => b.mine.verdict === 'loved' && !b.dropped).sort((a, b) => (b.finished ?? '').localeCompare(a.finished ?? ''))
-  if (!taste.length && !loved.length && !back.length && !fresh.length) return null
+  if (!taste.length && !loved.length) return null
   return (
     <Section title="Your taste">
       {taste.length > 0 && <p className={styles.lead}>{taste.join(' ')}</p>}
       {loved.length > 0 && <div className={styles.part}><h3>Books you loved</h3><Covers of={loved} open={open} /></div>}
-      {(back.length > 0 || fresh.length > 0) && (
-        <div className={styles.columns}>
-          {back.length > 0 && <div className={styles.aside}><h3>Authors you came back to</h3><ul>{back.slice(0, 6).map(({ author, books }) => <li key={author}><b>{author.split(', ')[0]}</b> <span>{books.slice(0, 3).map((b, i) => <span key={b.id}>{i > 0 && ', '}<button type="button" className={styles.bookLink} onClick={() => open(b.id)}>{b.title}</button></span>)}{books.length > 3 && ` and ${books.length - 3} more`}</span></li>)}</ul></div>}
-          {fresh.length > 0 && <div className={styles.aside}><h3>Genres you haven’t tried yet</h3><ul>{fresh.slice(0, 6).map((x) => <li key={x.name}><button type="button" className={styles.link} onClick={() => browse({ genre: x.name })}>{genreName(x.name)}</button> <span>{plural(x.n, 'book')} waiting</span></li>)}</ul></div>}
-        </div>
-      )}
     </Section>
   )
 }

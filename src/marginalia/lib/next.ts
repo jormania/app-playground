@@ -127,3 +127,12 @@ export function deal(picks: Pick[], seen: ReadonlySet<string>, round = 0, n = 3)
   for (const { p } of ranked) { if (out.length === n) break; if (!out.includes(p)) out.push(p) }
   return out
 }
+
+/** Genres that wait on the Kobo and that you've never begun a book of, with what waits. Nothing before you've finished a few. */
+export function untried(lib: Library): { genre: Genre; books: Book[] }[] {
+  if (lib.books.filter(everRead).length < 5) return []
+  const begun = new Set(lib.books.filter((b) => everRead(b) || statusOf(b) !== 'unread').flatMap((b) => kindOf(b).genres))
+  const by = new Map<Genre, Book[]>()
+  for (const b of lib.books) if (!b.gone && statusOf(b) === 'unread' && !b.finished) for (const g of kindOf(b).genres) if (!begun.has(g)) by.set(g, [...(by.get(g) ?? []), b])
+  return [...by].map(([genre, books]) => ({ genre, books })).sort((a, b) => b.books.length - a.books.length || a.genre.localeCompare(b.genre))
+}

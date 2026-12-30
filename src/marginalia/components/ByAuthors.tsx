@@ -3,13 +3,16 @@ import { Check, Plus, Search } from 'lucide-react'
 import { dayWords, plural } from '../../shared/words'
 import { useLibrary } from '../app/state'
 import { DEMO_IDEAS } from '../data/demo'
+import type { Book } from '../domain'
 import { enjoyed, type Enjoyed } from '../lib/authors'
 import { knowingOf } from '../lib/choose'
 import { yearWords } from '../lib/kinds'
 import { BETWEEN, ideaCover, moreBy, type Idea } from '../lib/openLibrary'
+import { everRead, statusOf } from '../lib/shelf'
 import { haveIt, wantIt } from '../lib/wants'
 import { FirstFew, Section } from './bits'
 import { Jacket } from './Cover'
+import { Twisty } from './Twisty'
 import objects from '../styles/objects.module.css'
 import styles from '../styles'
 
@@ -54,11 +57,11 @@ export function ByAuthors({ open }: { open: (id: string) => void }) {
   }
   return (
     <Section title="More by authors you enjoyed">
-      <p className={styles.quiet}>Books of theirs that you don’t have, best known first. Add one, and it goes to your list of books to find.</p>
+      <p className={styles.quiet}>Open an author to see what else of theirs you have, and what there is to look for.</p>
       {!demo && todo.length > 0 && (
         <p className={styles.actions}><button type="button" className={styles.plain} disabled={!!busy || !online} onClick={() => void look(todo)}><Search size={18} aria-hidden /> {busy ? `Looking up ${busy}…` : todo.length === shown.length ? 'Look them up on Open Library' : `Look up ${plural(todo.length, 'more author')}`}</button></p>
       )}
-      <ul className={styles.authors} aria-live="polite">
+      <ul className={`${styles.twisties} ${styles.authors}`}>
         {shown.map((a) => <Author key={a.name} a={a} asked={ideas[a.name]} open={open} />)}
       </ul>
       {(all.length > most || (oldest && !demo && !todo.length)) && (
@@ -75,17 +78,19 @@ function Author({ a, asked, open }: { a: Enjoyed; asked?: Asked; open: (id: stri
   const { lib, onlyThere } = useLibrary()
   // Neither what you have by now, nor what stands in Calibre and was never meant for the Kobo.
   const ideas = asked?.of.filter((i) => !haveIt(lib, i) && !onlyThere(i))
+  const read = a.books.filter((b) => everRead(b) && statusOf(b) !== 'dropped')
+  const there = [a.waiting.length > 0 && `${a.waiting.length} on your Kobo`, !!ideas?.length && `${ideas.length} to look for`].filter(Boolean).join(', ')
   return (
-    <li>
-      <div>
-        <h3>{a.name}</h3>
-        <p>{a.why}</p>
-        {a.waiting.length > 0 && <p>Waiting on your Kobo: {a.waiting.slice(0, 3).map((b, i) => <span key={b.id}>{i > 0 && ', '}<button type="button" className={styles.bookLink} onClick={() => open(b.id)}>{b.title}</button></span>)}{a.waiting.length > 3 && ` and ${a.waiting.length - 3} more`}</p>}
-      </div>
-      {ideas && (ideas.length ? <div><FirstFew of={ideas} first={6}>{(some) => <ul className={styles.ideas}>{some.map((i) => <OneIdea key={i.key || i.title} i={i} />)}</ul>}</FirstFew></div> : <p>Open Library knows nothing else by them that you don’t have.</p>)}
-    </li>
+    <Twisty head={<><span><strong>{a.name}</strong> <small>{a.why}</small></span>{there && <b>{there}</b>}</>}>
+      {a.waiting.length > 0 && <Books title="On your Kobo, not started" of={a.waiting} open={open} />}
+      {ideas && (ideas.length ? <><h4>To look for</h4><FirstFew of={ideas} first={6}>{(some) => <ul className={styles.ideas}>{some.map((i) => <OneIdea key={i.key || i.title} i={i} />)}</ul>}</FirstFew></> : <p>Open Library knows nothing else by them that you don’t have.</p>)}
+      <Books title="You’ve read" of={read} open={open} />
+    </Twisty>
   )
 }
+const Books = ({ title, of, open }: { title: string; of: Book[]; open: (id: string) => void }) => (
+  <><h4>{title}</h4><ul className={styles.bookLines}>{of.map((b) => <li key={b.id}><button type="button" className={styles.bookLink} data-book={b.id} onClick={() => open(b.id)}>{b.title}</button></li>)}</ul></>
+)
 function OneIdea({ i }: { i: Idea }) {
   const { lib, want, toast } = useLibrary()
   const [bare, setBare] = useState(false)

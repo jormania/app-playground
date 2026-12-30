@@ -19,7 +19,7 @@ export function Stroke({ seed, long }: { seed: string; /** How much it runs besi
 /** Words worth marking, long or short, set to be read. */
 export const Words = ({ text }: { text: string }) => <>{text.split('\n').map((l, i) => <p key={i}><Found>{l}</Found></p>)}</>
 
-export function Passage({ note: n, book, open, quiet, narrow }: { note: Note; /** Said under it, where the page isn't the book's own. */ book?: Book; open?: (id: string) => void; /** Without its buttons. */ quiet?: boolean; /** One of two side by side: your words go under it. */ narrow?: boolean }) {
+export function Passage({ note: n, book, open, quiet }: { note: Note; /** Said under it, where the page isn't the book's own. */ book?: Book; open?: (id: string) => void; /** Without its buttons. */ quiet?: boolean }) {
   const { lib, changeNote, toast, today } = useLibrary()
   const [writing, setWriting] = useState<string | null>(null)
   const id = useId()
@@ -31,7 +31,7 @@ export function Passage({ note: n, book, open, quiet, narrow }: { note: Note; /*
   const silva = toSilva(n, lib.books.find((b) => b.id === n.book))
   const mine = n.said || n.later || writing !== null
   return (
-    <article className={styles.passage} data-mine={mine ? '' : undefined} data-narrow={narrow ? '' : undefined} data-gone={n.gone ? '' : undefined} id={`note-${n.id}`}>
+    <article className={styles.passage} data-mine={mine ? '' : undefined} data-gone={n.gone ? '' : undefined} id={`note-${n.id}`}>
       {n.text && <blockquote className={styles.text}><Stroke seed={n.id} long={n.text.length} /><Words text={n.text} /></blockquote>}
       {mine && (
         <div className={styles.beside}>

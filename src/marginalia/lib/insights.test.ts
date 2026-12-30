@@ -51,18 +51,19 @@ describe('how fast you go', () => {
 })
 describe('what interests you', () => {
   const books = [done('2026-01-01', { tags: ['History'], mine: { verdict: 'loved' } }), done('2026-02-01', { tags: ['History'] }), b({ tags: ['History'] }), b({ tags: ['Poetry', 'Nature'] }), b({ tags: ['History'], gone: '2026-01-01' })]
-  it('counts what you have and what you read of it, but not what left unread', () => {
-    expect(interestsOf(lib(...books), 'genre')[0]).toMatchObject({ name: 'History', have: 3, read: 2, loved: 1 })
+  it('counts what you finished, the last first, and never what is still to be read', () => {
+    const xs = interestsOf(lib(...books, done('2026-03-01', { tags: ['History'], gone: '2026-04-01' })), 'genre')
+    expect(xs.map((x) => [x.name, x.books.map((y) => y.finished), x.loved])).toEqual([['History', ['2026-03-01', '2026-02-01', '2026-01-01'], 1]])
   })
-  it('keeps quiet on a handful of books', () => { expect(standsOut(lib(...books))).toEqual({ taste: [] }) })
+  it('keeps quiet on a handful of books', () => { expect(standsOut(lib(...books))).toEqual([]) })
   it('has something to say of the example, all of it whole sentences', () => {
     const demo = buildDemo(new Date('2026-12-29T12:00:00'))
     const how = howYouRead(demo, today)
-    const all = [standsOut(demo).most!, ...standsOut(demo).taste, how.ends!, fullest(monthsOf(demo, today))!]
+    const all = [...standsOut(demo), how.ends!, fullest(monthsOf(demo, today))!]
     expect(all.length).toBeGreaterThanOrEqual(3)
     for (const x of all) expect(x).toMatch(/^[A-Z].*\.$/)
     const figures = [...atAGlance(demo, today), ...how.figures]
-    expect(figures.length).toBeGreaterThan(5)
+    expect(figures.length).toBeGreaterThan(4)
     expect([...all, ...figures.flatMap((f) => [f.n, f.of, f.more])].join(' ')).not.toMatch(/NaN|undefined|Infinity/)
   })
 })
@@ -80,13 +81,19 @@ describe('whether you finish what you start', () => {
   })
   it('keeps quiet on a handful', () => { expect(ends(...many(4, () => done('2026-01-01', short)))).toBeUndefined() })
 })
-describe('what you finished most of', () => {
+describe('what you love', () => {
   const read = (k: number, tag: string) => Array.from({ length: k }, () => done('2026-01-01', { author: `Nobody ${n}`, tags: [tag] }))
-  it('names those that share the lead, and none where many do', () => {
-    expect(standsOut(lib(...read(4, 'History'), ...read(3, 'Poetry'))).most).toBe('You’ve finished more history than anything else: 4 books.')
+  it('says where you highlight most in words anybody knows, and only when one genre leads', () => {
+    const books = [...read(4, 'History'), ...read(3, 'Philosophy')]
+    const noted = (...of: Book[]) => ({ ...lib(...books), notes: of.map((x, i) => ({ id: `n${i}`, book: x.id, text: 'x', said: '', on: today })) })
+    const [h, p] = [books[0], books[5]]
+    expect(standsOut(noted(h, h, h, h, h, p))).toEqual(['You highlight most when you read history: 5 passages so far.'])
+    expect(standsOut(noted(h, h, h, h, h, p, p, p, p, p))).toEqual([])
+  })
+  it('is said on its own, and what you read most is left to the bars', () => {
+    expect(standsOut(lib(...read(4, 'History'), ...read(3, 'Poetry')))).toEqual([])
     const fond = read(4, 'History').map((x, n) => (n < 2 ? { ...x, mine: { ...x.mine, verdict: 'loved' as const } } : x))
-    expect(standsOut(lib(...fond, ...read(3, 'Poetry'))).most).toBe('You’ve finished more history than anything else, and you loved 2 of those 4 books.')
-    expect(standsOut(lib(...read(3, 'History'), ...read(3, 'Philosophy'))).most).toMatch(/^You’ve finished more (history and philosophy|philosophy and history) than anything else: 3 books each\.$/)
+    expect(standsOut(lib(...fond, ...read(3, 'Poetry')))).toEqual(['Your favourites are most often history: you loved 2 of the 4 you read.'])
   })
 })
 describe('what is worth knowing before you start', () => {

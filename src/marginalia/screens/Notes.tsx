@@ -46,7 +46,7 @@ export function Notes({ open }: { open: (id: string) => void }) {
         fields={menus.map((m) => ({ key: m.key, label: m.label, value: look[m.key], any: m.key === 'when' ? 'Any time' : undefined, set: (v: string) => setLook({ [m.key]: v }), options: m.key === 'genre' ? m.options.map((o) => ({ ...o, label: genreName(o.value) })) : m.options }))}
         sort={{ label: 'Order', value: look.by, set: (by) => setLook({ by: by as Look['by'] }), options: [{ value: 'book', label: 'Book' }, { value: 'day', label: 'Newest first' }] }}
         found={plural(found.length, 'note')}
-        tools={found.length === lib.notes.length && <a href="#/again">Revisit old passages</a>}
+        tools={found.length === lib.notes.length && <a href="#/again">Reread a passage</a>}
         clear={() => setLook({ ...START, by: look.by })}
       />
       <Finding query={look.query}>

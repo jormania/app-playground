@@ -36,7 +36,7 @@ const LAYOUT_KEY = 'marginalia:layout'
 const TAB: Record<Screen, (typeof TABS)[number]['screen'] | 'settings'> = { reading: 'reading', insights: 'insights', books: 'books', book: 'books', notes: 'notes', next: 'next', settings: 'settings', calibre: 'books', care: 'books', again: 'notes' }
 /** Screens for reading rather than looking. */
 const NARROW = new Set<Screen>(['settings', 'notes', 'book', 'care', 'calibre', 'again'])
-const TITLE: Partial<Record<Screen, string>> = { settings: 'Settings', calibre: 'Calibre', care: 'What needs a look', again: 'Revisit old passages' }
+const TITLE: Partial<Record<Screen, string>> = { settings: 'Settings', calibre: 'Calibre', care: 'What needs a look', again: 'Reread a passage' }
 
 function Screens() {
   const { lib, ready, showing, show, sync, toasts, question } = useLibrary()

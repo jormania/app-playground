@@ -48,8 +48,10 @@ describe('how Marginalia talks', () => {
     expect(having(/[a-z]'[a-z]|\.\.\./i)).toEqual([])
   })
   it('keeps to one name for each thing', () => {
-    // On the left what it was once called too: form, your pile, books to find, Edit details, Next, revisit.
-    expect(having(/\bnext pile\b|\bset it right\b|\bwhat next\b|\bwhen written\b|\bcome across again\b|\bcome back to these\b|\bto find list\b|\btypes? and genres?\b/i)).toEqual([])
+    // On the left what it was once called too: form, your pile, books to find, Edit details, Next, reread.
+    expect(having(/\bnext pile\b|\bset it right\b|\bwhat next\b|\bwhen written\b|\bcome across again\b|\bcome back to these\b|\bto find list\b|\btypes? and genres?\b|\brevisit\b/i)).toEqual([])
+    // The red pencil is how the design is thought of. On the screen it's a passage, a highlight or a note (the owner, 2026-12-30: "what's the pencil?").
+    expect(having(/\bpencils?\b|\bmarks\b/i)).toEqual([])
     expect(app.filter((x) => /^(screens|components)/.test(x.where) && /^types?$/i.test(x.words)).map((x) => x.where)).toEqual([])
   })
   it('keeps a sentence short enough to say in one breath', () => {

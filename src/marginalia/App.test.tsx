@@ -224,20 +224,29 @@ describe('what needs a look', () => {
   })
 })
 
-describe('coming across again', () => {
-  it('brings one passage, another, and two books that say the same', async () => {
+describe('reading a passage again', () => {
+  it('brings one at a time and nothing else', async () => {
     await open()
     await go('#/again')
-    const first = words(screen.getByRole('region', { name: 'For today' }))
-    await press('Another')
-    expect(words(screen.getByRole('region', { name: 'For today' }))).not.toBe(first)
-    const met = await screen.findByRole('region', { name: 'Echoes between books' })
-    expect(words(met)).toMatch(/Middlemarch/)
-    expect(words(met)).toMatch(/Walden/)
+    const one = () => { const all = document.querySelectorAll('blockquote'); expect(all).toHaveLength(1); return all[0].textContent }
+    const first = one()
+    await press('Show another')
+    expect(one()).not.toBe(first)
   })
 })
 
 describe('choosing', () => {
+  it('has the genres never tried and the authors enjoyed, each closed until asked', async () => {
+    await open()
+    await go('#/next')
+    for (const name of ['Genres you haven’t tried yet', 'More by authors you enjoyed']) {
+      const part = screen.getByRole('region', { name })
+      expect(part.querySelectorAll('[data-book], img')).toHaveLength(0)
+      const row = within(part).getAllByRole('button', { expanded: false })[0]
+      await act(async () => { row.click() })
+      expect(row.parentElement!.querySelectorAll('[data-book]').length).toBeGreaterThan(0)
+    }
+  })
   it('shows how a book begins and what is worth knowing, and puts it on the pile', async () => {
     await open()
     await go('#/next')
@@ -285,16 +294,26 @@ describe('choosing', () => {
 })
 
 describe('insights', () => {
-  it('says what was read, month by month, and what of each genre', async () => {
+  it('says what was read, month by month and by genre, and nothing of what is still to be read', async () => {
     await open()
     await go('#/insights')
     expect(page()).toMatch(/\d+ books? finished in 2026/)
+    // What you're in the middle of keeps how far you are, what is left and when you'd be done.
+    const now = screen.getByRole('region', { name: 'What you’re reading' })
+    expect(within(now).getAllByRole('group', { name: /^\d+% read/ }).length).toBeGreaterThan(1)
+    expect(now.textContent).toMatch(/52%.*About \d+\sh.* left, done around \d+\s\w+/)
     const interests = screen.getByRole('region', { name: 'Your interests' })
-    expect(within(interests).getAllByRole('button', { name: /of \d+ read/ }).length).toBeGreaterThan(5)
+    expect(within(interests).getAllByRole('button', { name: /\d+ books?/ }).length).toBeGreaterThan(5)
+    expect(page()).not.toMatch(/still to read|unread|books? waiting/)
     await press('form', interests)
-    await press(/^Essays: /, interests)
-    expect(location.hash).toBe('#/books')
-    expect(await screen.findByRole('button', { name: 'Remove the filter Form: Essays' })).toBeTruthy()
+    const row = within(interests).getByRole('button', { name: /^Essays/ })
+    await act(async () => { row.click() })
+    // As many books under it as it says, and none before you ask.
+    expect(row.parentElement!.querySelectorAll('[data-book]')).toHaveLength(Number(/(\d+) books?/.exec(row.textContent!)![1]))
+    await act(async () => { row.click() })
+    expect(row.parentElement!.querySelectorAll('[data-book]')).toHaveLength(0)
+    // What looks ahead is in Next, and only there.
+    expect(page()).not.toMatch(/came back to|haven’t tried|authors you enjoyed/)
   })
 })
 

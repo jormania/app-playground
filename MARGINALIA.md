@@ -78,11 +78,11 @@ The library as last read, and that list, stay on the device under keys of their 
 twice, not sorted. Each says how it is put right, which is always in Calibre. Nothing is ticked off by hand: a finding goes when it is no longer true.
 *It's fine* (`Book.fine`) silences one, on this device and in its backup, which is why the list is linked only where the Kobo is read.
 
-## Revisit old passages
+## Reread a passage
 
-`lib/again.ts`: a passage for the day (the one on the front page) and others after it, this month in other years, and pairs from two books.
-The pairs come from the Journal's connections engine, now `src/shared/connections.js`: words both passages have and you seldom marked elsewhere.
-The words are shown, the bar is high (`ALIKE`), and no pair is better than a chance one.
+`lib/again.ts`, `screens/Again.tsx`: one old passage at a time, the day's first, and all of them before one comes back. That is all it does. It had also shown
+this month in other years (Notes filters by date) and pairs of books that share rare words (mostly chance), and the owner found it disjointed (2026-12-30).
+It is on trial: if it isn't used, it goes.
 
 ## Sorting
 
@@ -126,6 +126,11 @@ The owner, 2026-12-30: "less robotic, more human like, friendly, with good infor
 `lib/insights.ts` works all of it out of the library itself, so it is right after one reading and on a phone. In this order: *at a glance* (`atAGlance`),
 the last twelve months, *Books you've finished* (a year at a time), *Your interests*, *Your taste*, *What you're reading*, *Your pace* (`howYouRead`), what the Kobo last brought.
 Each is a section of its own: the owner found taste and the earlier books odd behind a button.
+**Insights looks back, Next looks ahead, and nothing is on both** (the owner, 2026-12-30). What you've read, loved, highlighted and are in the middle of is
+in Insights. What you might read is in Next: suggestions, the pile, genres never tried, more by authors enjoyed, books to find.
+**It is about what you read, never about the shelf** (the owner, 2026-12-30: "I don't care how many are in total and how many I still have to read in this
+screen. This is about my progress"). No totals, no unread books, no genres waiting: that is what *Books* and *Next* are for.
+*What you're reading* is the exception and stays whole: how far you are, the hours left, the day you'd be done ("an integral part of it", same day). A genre here, and a genre or an author in Next, is a twisty (`components/Twisty.tsx`), closed until asked, with its books in it.
 The months, the comparison with last year and the years need the Kobo's finish dates. *Lately* is the last 180 days: a book's time is spread evenly
 between its first day and its last. The hours left in a book are at the pace of that book, once it has twenty minutes behind it (`paceIn`). Several books under way are taken one after the other, the last one opened first (`oneByOne`), so their dates
 and the time for all of them agree. Nothing is said on too few books, and each threshold is beside its sentence. Finished books without a genre, form or
