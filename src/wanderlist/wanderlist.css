@@ -396,6 +396,7 @@ main .entry-view { padding-left: 0; padding-right: 0; }
 /* ── Calendar ── */
 .calendar { max-width: 640px; margin: 0 auto; }
 .cal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.cal-head .cal-money { display: block; margin: 2px 0 0; } /* the month's money, under its name, in the quiet colour */
 .cal-nav { display: flex; align-items: center; margin-right: -10px; }
 .cal-nav .ct-chip { margin-right: 4px; }
 .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); }

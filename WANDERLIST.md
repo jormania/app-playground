@@ -271,6 +271,16 @@ category, and places gone to more than once. The sum is what is in `Paid`, never
 how many attended items have nothing noted and leads to them. A visit belongs to the month of its planned day; without one it is in no month.
 Places go by the venue's name, folded, since one venue's address is written several ways.
 
+**The money, kept to the side (2026-12-30).** The app is about going, not spending, so money is never in the list,
+the week or the masthead. Three quiet places, all from `Paid` (`stats.js`):
+- **Beside the calendar's month**, under its name in the faint colour: "420 lei spent · 180 lei booked"
+  (`moneyForMonth`). Spent is what was closed in that month, as `computeBeen` counts it; booked is what is already
+  paid for something still open planned in it. It reads the whole list, whatever kinds are chosen, and says
+  nothing for a month with no money.
+- **In Stats, under Where you've been:** this month in one line; **one outing, on average** by category
+  (`perOuting`: what you went to with an amount noted, free ones at 0, kinds gone to at least twice); and
+  **already paid for, ahead**, by the month it is planned in (`computeAhead`; one with no day yet is counted under it).
+
 ## Sharing (shipped)
 
 `share.js` + a single **Share…** button in `EntryView`, on the same row as Open link /

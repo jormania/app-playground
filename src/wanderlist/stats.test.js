@@ -1,5 +1,5 @@
 import { test, expect, describe } from 'vitest'
-import { computeBeen, computeStats, toReview } from './stats.js'
+import { computeAhead, computeBeen, computeStats, moneyForMonth, perOuting, toReview } from './stats.js'
 
 const today = '2026-07-08'
 
@@ -86,5 +86,40 @@ describe('computeBeen', () => {
   test('to go through: attended, nothing noted; the ones with a price first; free ones only from before Skipped existed', () => {
     const more = [been({ name: 'no price', plannedDate: '2026-12-20' }), been({ name: 'old', cost: 10, plannedDate: '2026-01-01' }), been({ name: 'new', cost: 10, plannedDate: '2026-11-01' }), been({ name: 'free then', tags: ['free'], plannedDate: '2026-12-23' }), been({ name: 'free now', tags: ['free'], plannedDate: '2026-12-24' }), { name: 'open', cost: 10 }]
     expect(toReview(more).map((e) => e.name)).toEqual(['new', 'old', 'free then', 'no price'])
+  })
+})
+
+describe('the money beside the month, ahead, and per outing (2026-12-30)', () => {
+  const list = [
+    { category: 'play', attended: true, plannedDate: '2026-12-05', paid: 120 },
+    { category: 'play', attended: true, plannedDate: '2026-12-12', paid: 80 },
+    { category: 'play', attended: true, plannedDate: '2026-11-20' },
+    { category: 'movie', attended: true, plannedDate: '2026-12-14', paid: 30 },
+    { category: 'movie', attended: true, plannedDate: '2026-12-15', tags: ['free'] },
+    { category: 'concert', skipped: true, plannedDate: '2026-12-20', paid: 60 },
+    { category: 'concert', going: true, plannedDate: '2026-12-31', paid: 150 },
+    { category: 'play', going: true, plannedDate: '2027-01-09', paid: 90 },
+    { category: 'play', going: true, plannedDate: '2027-01-17', paid: 70 },
+    { category: 'art', going: true, plannedDate: '2026-12-02', paid: 40 },
+    { category: 'art', paid: 25 },
+  ]
+  const today = '2026-12-30'
+
+  test('a month: spent on what was closed in it, booked for what is still open in it', () => {
+    expect(moneyForMonth(list, '2026-12', today)).toEqual({ spent: 290, booked: 190 })
+    expect(moneyForMonth(list, '2027-01', today)).toEqual({ spent: 0, booked: 160 })
+    expect(moneyForMonth(list, '2026-10', today)).toEqual({ spent: 0, booked: 0 })
+  })
+  test('ahead: open and paid for, by month from this one; a day already past counts in this month', () => {
+    expect(computeAhead(list, today)).toEqual({
+      months: [{ key: '2026-12', count: 2, spent: 190 }, { key: '2027-01', count: 2, spent: 160 }],
+      undated: 1,
+    })
+  })
+  test('per outing: free counts at 0, unnoted is left out, one-offs say nothing', () => {
+    expect(perOuting(list)).toEqual([
+      { key: 'play', name: 'play', count: 2, spent: 200, average: 100 },
+      { key: 'movie', name: 'movie', count: 2, spent: 30, average: 15 },
+    ])
   })
 })

@@ -5,6 +5,7 @@ import { todayKey, monthGrid, stepMonth, monthLabel, keyToDate, formatHuman, for
 import { BackIcon, ExternalIcon, HourglassIcon, CalendarIcon, CheckCircleIcon, TicketIcon } from './icons.jsx'
 import { PlaceLine, Facts } from './MetaChips.jsx'
 import TicketsModal from './TicketsModal.jsx'
+import { moneyForMonth } from './stats.js'
 import { openTickets, safeHref } from './links.js'
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -28,7 +29,7 @@ export function dayLabel(key, m, { today = false } = {}) {
 // selecting a day opens an agenda beneath the grid listing that day's entries (Planned-
 // Date and Date-Expiring matches, labelled; Tickets is a per-entry chip in that agenda, not
 // a day-matching role of its own).
-export default function CalendarView({ entries, today, startOn = null, onOpen, onChip }) {
+export default function CalendarView({ entries, money = entries, today, startOn = null, onOpen, onChip }) {
   const initial = keyToDate(startOn || today) || new Date()
   const [month, setMonth] = useState({ year: initial.getFullYear(), month: initial.getMonth() })
   const [selected, setSelected] = useState(startOn || today)
@@ -118,12 +119,19 @@ export default function CalendarView({ entries, today, startOn = null, onOpen, o
     setSelected(today)
   }
 
+  // The month's money, in a quiet clause beside its name (2026-12-30): the app is about going, not spending,
+  // so nothing is said when nothing was paid. `money` is the whole list, whatever kinds are chosen.
+  const monthKey = `${month.year}-${String(month.month + 1).padStart(2, '0')}`
+  const { spent, booked } = useMemo(() => moneyForMonth(money, monthKey, today), [money, monthKey, today])
+  const lei = (n) => `${Math.round(n).toLocaleString('en-GB')} lei`
+  const moneyLine = [spent > 0 && `${lei(spent)} spent`, booked > 0 && `${lei(booked)} booked`].filter(Boolean).join(' · ')
+
   const onThisMonth = month.year === (keyToDate(today)?.getFullYear()) && month.month === (keyToDate(today)?.getMonth())
 
   return (
     <div className="calendar">
       <div className="cal-head">
-        <h2 className="ct-day">{monthLabel(month.year, month.month)}</h2>
+        <h2 className="ct-day">{monthLabel(month.year, month.month)}{moneyLine && <small className="cal-money">{moneyLine}</small>}</h2>
         <div className="cal-nav">
           <button className="ct-chip" onClick={goToday} disabled={onThisMonth && selected === today}>Today</button>
           <button className="icon-btn" aria-label="Previous month" onClick={() => setMonth(m => stepMonth(m, -1))}><BackIcon /></button>

@@ -716,6 +716,7 @@ export default function App() {
           ) : view === 'calendar' ? (
             <CalendarView
               entries={calendarEntries}
+              money={entries}
               today={today}
               onOpen={(e) => openView(e, calendarOrder)}
               onChip={filterByChip}

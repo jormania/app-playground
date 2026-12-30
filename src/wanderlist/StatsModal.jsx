@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import { computeBeen, computeStats } from './stats.js'
+import { computeAhead, computeBeen, computeStats, moneyForMonth, perOuting } from './stats.js'
+import { todayKey } from './dates.js'
 import Modal from './Modal.jsx'
 import { categoryGlyph } from './categoryIcons.js'
 
@@ -73,11 +74,13 @@ function HeatCard({ groups, label, onChip }) {
 }
 
 const lei = (n) => `${Math.round(n).toLocaleString('en-GB')} lei`
+const monthLong = (key) => { const [y, m] = key.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString('en-GB', { month: 'long' }) }
 const monthName = (key) => { const [y, m] = key.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' }) }
 
-/** One line a month or a kind: its name, a bar for what was spent, and both figures in words. */
-function Spent({ label, rows, onPick }) {
-  const max = Math.max(...rows.map(r => r.spent), 1)
+/** One line a month or a kind: its name, a bar for what was spent, and both figures in words. `of` is what the
+ *  bar and the figure show (`spent`, or `average` for what one outing costs); `unit` names what is counted. */
+function Spent({ label, rows, onPick, of = 'spent', unit = ['time', 'times'], note }) {
+  const max = Math.max(...rows.map(r => r[of]), 1)
   return (
     <div className="stat-card span">
       <div className="stat-label bare">{label}</div>
@@ -85,17 +88,18 @@ function Spent({ label, rows, onPick }) {
         {rows.map(r => (
           <li key={r.key}>
             {onPick ? <button type="button" onClick={() => onPick(r.name)}>{r.name}</button> : <span>{r.name}</span>}
-            <i aria-hidden="true"><b style={{ width: `${(r.spent / max) * 100}%` }} /></i>
-            <span className="spent__sum">{r.spent ? lei(r.spent) : '–'}</span>
-            <small>{r.count ? `${r.count} ${r.count === 1 ? 'time' : 'times'}` : 'none'}</small>
+            <i aria-hidden="true"><b style={{ width: `${(r[of] / max) * 100}%` }} /></i>
+            <span className="spent__sum">{r[of] ? lei(r[of]) : '–'}</span>
+            <small>{r.count ? `${r.count} ${r.count === 1 ? unit[0] : unit[1]}` : 'none'}</small>
           </li>
         ))}
       </ul>
+      {note && <p className="stat-note">{note}</p>}
     </div>
   )
 }
 
-function Been({ b, onChip, onReview }) {
+function Been({ b, now, ahead, outing, onChip, onReview }) {
   const apart = [
     b.missed.count > 0 && `${lei(b.missed.lei)} of it went on ${b.missed.count === 1 ? 'something' : `${b.missed.count} things`} you skipped.`,
     b.ahead.count > 0 && `Not in it: ${lei(b.ahead.lei)} already paid for ${b.ahead.count === 1 ? 'something' : `${b.ahead.count} things`} still open.`,
@@ -113,10 +117,20 @@ function Been({ b, onChip, onReview }) {
             <button type="button" className="linklike" onClick={onReview}>Go through {b.unnoted === 1 ? 'it' : 'them'}</button>
           </p>
         )}
+        {(now.spent > 0 || now.booked > 0) && (
+          <p className="stat-note">
+            {monthLong(now.key)}: {[now.spent > 0 && `${lei(now.spent)} spent`, now.booked > 0 && `${lei(now.booked)} booked for the rest of it`].filter(Boolean).join(', ')}.
+          </p>
+        )}
         {b.months.length > 0 && <Spent label="by month" rows={b.months.map(m => ({ ...m, name: monthName(m.key) }))} />}
         {b.months.length > 0 && b.undated > 0 && <p className="stat-note">{b.undated === 1 ? '1 has no planned day, so it is in no month.' : `${b.undated} have no planned day, so they are in no month.`}</p>}
         {b.kinds.length > 0 && <Spent label="by category" rows={b.kinds} onPick={(name) => onChip('category', name)} />}
+        {outing.length > 0 && <Spent label="one outing, on average" rows={outing} of="average" onPick={(name) => onChip('category', name)} note="What you paid, whoever it was for; free ones count at 0." />}
         <HeatCard label="more than once" onChip={onChip} groups={[{ items: b.places, kind: 'place', scope: 'place' }]} />
+        {ahead.months.length > 0 && (
+          <Spent label="already paid for, ahead" rows={ahead.months.map(m => ({ ...m, name: monthName(m.key) }))} unit={['thing', 'things']}
+            note={ahead.undated > 0 ? `${ahead.undated === 1 ? '1 more has' : `${ahead.undated} more have`} no planned day yet.` : undefined} />
+        )}
       </div>
     </>
   )
@@ -125,6 +139,10 @@ function Been({ b, onChip, onReview }) {
 export default function StatsModal({ entries, onClose, onChip, onReview }) {
   const s = useMemo(() => computeStats(entries), [entries])
   const b = useMemo(() => computeBeen(entries), [entries])
+  const today = todayKey()
+  const now = useMemo(() => ({ key: today.slice(0, 7), ...moneyForMonth(entries, today.slice(0, 7), today) }), [entries, today])
+  const ahead = useMemo(() => computeAhead(entries, today), [entries, today])
+  const outing = useMemo(() => perOuting(entries), [entries])
 
   const been = b.count > 0 || b.spent > 0 || b.ahead.count > 0
 
@@ -156,7 +174,7 @@ export default function StatsModal({ entries, onClose, onChip, onReview }) {
           <HeatCard label="where" onChip={chip} groups={[{ items: s.topPlaces, kind: 'place', scope: 'place' }]} />
         </div>
       )}
-      {been && <Been b={b} onChip={beenChip} onReview={() => { onClose(); onReview() }} />}
+      {been && <Been b={b} now={now} ahead={ahead} outing={outing} onChip={beenChip} onReview={() => { onClose(); onReview() }} />}
     </Modal>
   )
 }
