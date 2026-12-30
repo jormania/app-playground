@@ -1,0 +1,70 @@
+import { useId, useState, type ReactNode } from 'react'
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react'
+import { ConfirmModal } from '../ds'
+import type { OpenQuestion } from '../shared/useConfirm'
+import { useLook } from './look'
+
+/**
+ * One matter, one section: never a box, held together by the air round it and the size of its name. `tone`: `needs` where
+ * something waits for you, `main` for the one that is the point of the page.
+ */
+export function Panel({ title, icon: Icon, count, side, tone, id, children, className }: { title: ReactNode; icon?: LucideIcon; count?: number; side?: ReactNode; tone?: 'needs' | 'main'; id?: string; children?: ReactNode; className?: string }) {
+  const styles = useLook()
+  const own = useId()
+  const label = id ?? own
+  return (
+    <section className={[styles.panel, className].filter(Boolean).join(' ')} data-tone={tone} aria-labelledby={label}>
+      <header>{Icon && <i><Icon size={18} strokeWidth={2} aria-hidden /></i>}<h2 id={label}>{title}</h2>{!!count && <span className={styles.count}>{count}</span>}{side}</header>
+      {children}
+    </section>
+  )
+}
+
+/** What most people don't need at first, one press away. It says what it holds. */
+export function More({ words, less = 'Show less', children }: { words: string; less?: string; children: ReactNode }) {
+  const styles = useLook()
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  return <div className={styles.more}><button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}><ChevronDown size={18} aria-hidden /> {open ? less : words}</button>{open && <div id={id}>{children}</div>}</div>
+}
+/** A list that starts with its first few. Two more than that aren't worth a press. */
+export function FirstFew<T>({ of, first, children, what }: { of: readonly T[]; first: number; children: (some: readonly T[]) => ReactNode; what?: string }) {
+  const styles = useLook()
+  const [all, setAll] = useState(false)
+  const long = of.length > first + 2
+  return <>{children(long && !all ? of.slice(0, first) : of)}{long && <p className={styles.few}><button type="button" className={styles.link} aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${of.length}${what ? ` ${what}` : ''}`}</button></p>}</>
+}
+
+/** A row of lights that fills up as something is done. */
+export function Leds({ part }: { part: number }) {
+  return <span className={useLook().leds}><span style={{ clipPath: `inset(0 ${(100 - part * 100).toFixed(1)}% 0 0)` }} /></span>
+}
+
+export function Back({ onClick }: { onClick: () => void }) {
+  return <button type="button" className={useLook().back} onClick={onClick}><ArrowLeft size={18} aria-hidden /> Back</button>
+}
+export interface Beside { at: number; of: number; before?: string; after?: string }
+/** On the page of one thing: the way back, and its neighbours in the list you came from. `what` is "album", "book". */
+export function PageHead({ back, beside, step, what }: { back: () => void; beside: Beside | null; step: (id: string) => void; what: string }) {
+  const styles = useLook()
+  return (
+    <div className={styles.beside}>
+      <Back onClick={back} />
+      {beside && beside.of > 1 && (
+        <nav aria-label={`${what[0].toUpperCase()}${what.slice(1)}s beside this one`}>
+          <button type="button" className={styles.icon} aria-label={`The ${what} before`} title={`The ${what} before`} disabled={!beside.before} onClick={() => step(beside.before!)}><ChevronLeft size={22} aria-hidden /></button>
+          <span>{beside.at} of {beside.of}</span>
+          <button type="button" className={styles.icon} aria-label={`The next ${what}`} title={`The next ${what}`} disabled={!beside.after} onClick={() => step(beside.after!)}><ChevronRight size={22} aria-hidden /></button>
+        </nav>
+      )}
+    </div>
+  )
+}
+
+/** How a list is shown, as pictures at the end of the line that says what was found. */
+export function ShowAs<T extends string>({ ways, value, set }: { ways: readonly { id: T; name: string; icon: LucideIcon }[]; value: T; set: (v: T) => void }) {
+  const styles = useLook()
+  return <>{ways.map(({ id, name, icon: Icon }) => <button key={id} type="button" className={styles.icon} aria-label={name} title={name} aria-pressed={value === id} onClick={() => set(id)}><Icon size={18} aria-hidden /></button>)}</>
+}
+
+export const Ask = ({ question: q }: { question: OpenQuestion | null }) => <ConfirmModal isOpen={!!q} title={q?.title ?? ''} message={q?.message ?? ''} confirmText={q?.yes} cancelText={q?.no ?? 'Cancel'} variant={q?.danger ? 'danger' : 'primary'} onConfirm={() => q?.answer(true)} onCancel={() => q?.answer(false)} />

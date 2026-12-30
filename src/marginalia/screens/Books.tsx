@@ -1,3 +1,4 @@
+import { ShowAs } from '../../collection/bits'
 import { useMemo } from 'react'
 import { BookMarked, LayoutGrid, List } from 'lucide-react'
 import { FilterBar } from '../../shared/FilterBar'
@@ -12,7 +13,7 @@ import { GENRES, PERIODS, TYPES, type Book, type Status } from '../domain'
 import { genreName } from '../lib/insights'
 import { kindOf, periodFor, whenOf, whenWords } from '../lib/kinds'
 import { find, foundIn, isFiltered, NO_FILTER, pagesOf, SORTS, STATUS_NAME, statusOf, twiceOver, type Filter, type Sort } from '../lib/shelf'
-import styles from '../styles/ui.module.css'
+import styles from '../styles'
 
 export type Layout = 'covers' | 'spines' | 'lines'
 const LAYOUTS = [{ id: 'covers', name: 'Covers', icon: LayoutGrid }, { id: 'spines', name: 'Spines', icon: BookMarked }, { id: 'lines', name: 'List', icon: List }] as const
@@ -57,8 +58,8 @@ export function Books({ filter, setFilter, layout, setLayout, open }: { filter: 
           ...only.map((o) => ({ key: o, label: ONLY[o], on: filter.only === o, set: (on: boolean) => set({ only: on ? o : '' }) })),
           ...(left > 0 || filter.left ? [{ key: 'left', label: 'No longer on the Kobo', on: filter.left, set: (on: boolean) => set({ left: on, status: '' }) }] : []),
         ]}
-        sort={{ value: filter.sort, set: (sort) => set({ sort: sort as Sort }), options: Object.entries(SORTS).map(([value, label]) => ({ value, label })) }}
-        side={<div className={styles.layouts} role="group" aria-label="Show as">{LAYOUTS.map(({ id, name, icon: Icon }) => <button key={id} type="button" className={styles.icon} aria-pressed={layout === id} aria-label={name} title={name} onClick={() => setLayout(id)}><Icon size={19} aria-hidden /></button>)}</div>}
+        sort={{ label: 'Order', value: filter.sort, set: (sort) => set({ sort: sort as Sort }), options: Object.entries(SORTS).map(([value, label]) => ({ value, label })) }}
+        side={<ShowAs ways={LAYOUTS} value={layout} set={setLayout} />}
         found={plural(books.length, 'book')}
         tools={lib.reading && !isFiltered(filter) && <>{looks.length > 0 && <a href="#/care">{care > 0 ? `${care} ${care === 1 ? 'needs' : 'need'} a look` : 'What needs a look'}</a>}<a href="#/calibre">What’s in Calibre</a></>}
         clear={() => setFilter({ ...NO_FILTER, sort: filter.sort })}

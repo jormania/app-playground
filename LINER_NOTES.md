@@ -114,11 +114,13 @@ Live page: Dev → App Databases → Liner Notes. A new column goes in the Start
 
 ## Look
 
+The frame, the menu, sections, buttons and the light are in [`src/collection/`](src/collection/CLAUDE.md), taken from this app and shared with Marginalia: change them there.
+
 A listening room lit by the record in front (the owner, 2026-12-28: "more spectacular and inviting … music oriented", and no notes or staves). The header of
-`styles/palette.css` rules it and `palette.test.ts` holds the contrast for every hue a cover can give. `lib/light.ts` finds the colour, `app/lights.ts` keeps it and lights the page.
+`styles/palette.css` rules it and `palette.test.ts` keeps the orange to itself; `src/collection/collection.test.ts` holds the contrast for every hue a cover can give. `lib/light.ts` finds the colour, `app/lights.ts` keeps it and lights the page.
 The things in the room (`styles/stage.module.css`): the crate and its fader (`Crate.tsx`), the record with a groove a track and its arm (`Record.tsx`), the groove (`Groove.tsx`), the level meter for the card (`Meter.tsx`).
 Orange means "this needs you" and nothing else. From 1180px the pages stand in the top bar, below that in a dock at the bottom (low and in one line on a phone held sideways). A message shows above an open form, never over it.
-**Nothing is put in a box** (the owner, 2026-12-28: "fluid … lighter … more peaceful"). A section is set apart by space, a large heading and light; a button is a wash of ink, a field is a line. `palette.test.ts` fails on a framed panel.
+**Nothing is put in a box** (the owner, 2026-12-28: "fluid … lighter … more peaceful"). A section is set apart by space, a large heading and light; a button is a wash of ink, a field is a line. The tests fail on a framed panel.
 **Nothing is stranded** (same day). The *Player* page hangs from its middle, as the crate does, so one finding or nine sit alike; what can be done with an album stands right under its words, never across the page; lists, *New music* and *Settings* take two columns where there is room.
 
 **It talks like a person** (same day, about "Numbers skipped, or fewer than were published": "make it sound like a human talking to a human"). Say what it means for the music, not what the program found: "A song stops before it's over". Two kinds of wording stay as they are, because something reads them:

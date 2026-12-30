@@ -11,7 +11,7 @@ import { haveIt, wantIt } from '../lib/wants'
 import { FirstFew, Section } from './bits'
 import { Jacket } from './Cover'
 import objects from '../styles/objects.module.css'
-import styles from '../styles/ui.module.css'
+import styles from '../styles'
 
 /** What Open Library said of an author, and when. */
 export interface Asked { on: string; of: Idea[] }

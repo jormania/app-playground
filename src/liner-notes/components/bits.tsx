@@ -1,12 +1,10 @@
-import { useId, type CSSProperties, type ReactNode } from 'react'
-import { Check, ChevronDown, HelpCircle, Minus, TriangleAlert, type LucideIcon } from 'lucide-react'
-import { ConfirmModal } from '../../ds'
+import type { CSSProperties, ReactNode } from 'react'
+import { Check, ChevronDown, HelpCircle, Minus, TriangleAlert } from 'lucide-react'
 import { FolderButton } from '../../shared/FolderButton'
 import type { Trouble } from '../domain'
 import type { Check as OneCheck, State } from '../lib/checks'
 import { TROUBLE } from '../lib/checks'
-import { useNotes } from '../app/state'
-import styles from '../styles/ui.module.css'
+import styles from '../styles'
 
 /** The orange sticker: filled where something is wrong, outlined where only you can say. */
 export const Sticker = ({ id, children }: { id: Trouble; children?: ReactNode }) => <span className={styles.sticker} data-state={TROUBLE[id].state}>{children ?? TROUBLE[id].filter}</span>
@@ -43,19 +41,7 @@ export function Checklist({ checks, action }: { checks: Row[]; action?: (c: Row)
   )
 }
 
-/**
- * One matter, one panel. `tone`: `needs` where something waits for you, `main` for the one that is the point of the page.
- */
-export function Panel({ title, icon: Icon, count, side, tone, id, children, className }: { title: ReactNode; icon?: LucideIcon; count?: number; side?: ReactNode; tone?: 'needs' | 'main'; id?: string; children?: ReactNode; className?: string }) {
-  const own = useId()
-  const label = id ?? own
-  return (
-    <section className={[styles.panel, className].filter(Boolean).join(' ')} data-tone={tone} aria-labelledby={label}>
-      <header>{Icon && <i><Icon size={18} strokeWidth={2} aria-hidden /></i>}<h2 id={label}>{title}</h2>{!!count && <span className={styles.count}>{count}</span>}{side}</header>
-      {children}
-    </section>
-  )
-}
+export { Panel } from '../../collection/bits'
 /** A short title is set wide and a long one narrow, so that each fills its line and no word is broken. */
 export function setWide(title: string): CSSProperties {
   const word = Math.max(0, ...title.split(/\s+/).map((w) => w.length))
@@ -70,8 +56,4 @@ export function EveryFile({ onFiles, children }: { onFiles: (f: FileList) => voi
   return <p className={styles.every}>{children ?? 'Sure a track is on there? Chrome hides files with odd characters in their names.'} <FolderButton className={styles.link} onFiles={onFiles}>Read every file</FolderButton></p>
 }
 
-export function Ask() {
-  const { question: q } = useNotes()
-  return <ConfirmModal isOpen={!!q} title={q?.title ?? ''} message={q?.message ?? ''} confirmText={q?.yes} cancelText={q?.no ?? 'Cancel'} variant={q?.danger ? 'danger' : 'primary'} onConfirm={() => q?.answer(true)} onCancel={() => q?.answer(false)} />
-}
 export { copyText } from '../../shared/share'

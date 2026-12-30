@@ -12,7 +12,7 @@ import type { Note } from '../domain'
 import { manyNotes } from '../lib/copy'
 import { genreName } from '../lib/insights'
 import { findNotes, inBookOrder, NO_NOTE_FILTER, noteChoices, type NoteBy, type NoteFilter } from '../lib/shelf'
-import styles from '../styles/ui.module.css'
+import styles from '../styles'
 
 type Only = NoteFilter['only']
 interface Look extends NoteFilter { by: 'book' | 'day' }
@@ -44,7 +44,7 @@ export function Notes({ open }: { open: (id: string) => void }) {
         search={{ value: look.query, set: (query) => setLook({ query }), label: 'Find a note', placeholder: 'A word, a book, an author' }}
         quick={{ label: 'Which notes', value: look.only, set: (only) => setLook({ only: only as Only }), options: ONLY.filter(([o]) => !o || look.only === o || findNotes(lib, { only: o }).length).map(([value, label]) => ({ value, label })) }}
         fields={menus.map((m) => ({ key: m.key, label: m.label, value: look[m.key], any: m.key === 'when' ? 'Any time' : undefined, set: (v: string) => setLook({ [m.key]: v }), options: m.key === 'genre' ? m.options.map((o) => ({ ...o, label: genreName(o.value) })) : m.options }))}
-        sort={{ value: look.by, set: (by) => setLook({ by: by as Look['by'] }), options: [{ value: 'book', label: 'Book' }, { value: 'day', label: 'Newest first' }] }}
+        sort={{ label: 'Order', value: look.by, set: (by) => setLook({ by: by as Look['by'] }), options: [{ value: 'book', label: 'Book' }, { value: 'day', label: 'Newest first' }] }}
         found={plural(found.length, 'note')}
         tools={found.length === lib.notes.length && <a href="#/again">Revisit old passages</a>}
         clear={() => setLook({ ...START, by: look.by })}

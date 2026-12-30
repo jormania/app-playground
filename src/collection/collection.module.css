@@ -1,0 +1,218 @@
+/* What Liner Notes and Marginalia have in common, taken from Liner Notes: the frame round every screen, the words, the
+   sections, the buttons, the line under a title. The rules are in CLAUDE.md here. An app adds to a class by giving its own
+   module one of the same name (styled.ts): both are then on the element, the app's last. */
+
+/* ── shell ─────────────────────────────────────────────────────────────── */
+/* The room at either side: a phone's screen curves away at its edge. */
+.app { --gutter: 20px; position: relative; min-height: 100vh; min-height: 100dvh; font-size: 1rem; line-height: 1.5; overflow-x: clip; }
+@media (min-width: 700px) { .app { --gutter: 32px; } }
+.app button, .app select, .app input, .app textarea { font-family: inherit; }
+.app :where(button, a, select, input, textarea, summary, [role='slider']):focus-visible { outline: 2px solid var(--color-ring); outline-offset: 3px; }
+.app a { color: inherit; }
+.app :where(h1, h2, p, ul, ol) { margin: 0; }
+.app :where(ul, ol) { padding: 0; list-style: none; }
+
+.header { position: sticky; top: 0; z-index: 5; padding: env(safe-area-inset-top) var(--gutter) 0; }
+/* Glass only once something is under it. */
+.header::before { content: ''; position: absolute; inset: 0 0 -18px; background: linear-gradient(var(--color-bg) 30%, transparent); pointer-events: none; }
+@supports (animation-timeline: scroll()) { .header::before { opacity: 0; animation: arrive linear both; animation-timeline: scroll(); animation-range: 0 90px; } }
+@keyframes arrive { to { opacity: 1; } }
+.header > div { position: relative; max-width: 1240px; margin: 0 auto; min-height: 64px; display: flex; align-items: center; gap: 6px; }
+.header .icon:last-child { margin-right: -12px; }
+.brand { display: inline-flex; align-items: center; gap: 11px; min-height: 44px; margin-right: auto; font-size: 1.0625rem; font-weight: 760; font-stretch: 112%; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; }
+.tag, .there { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; margin-right: 8px; padding: 0; border: 0; background: none; font: inherit; font-size: 0.875rem; font-variant-numeric: tabular-nums; color: var(--color-muted) !important; text-decoration: none; white-space: nowrap; }
+.tag:hover { color: var(--color-ink) !important; }
+.tag[data-state='failed'] { color: var(--color-warning) !important; font-weight: 600; }
+.wide { display: contents; }
+@media (max-width: 560px), (min-width: 1180px) and (max-width: 1299px) { .wide { display: none; } }
+@media (max-width: 460px) { .brand:not(:has(~ .icon:first-of-type)) span { display: inline; } .header:has(.there) .brand span { display: none; } }
+.icon { position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--color-muted) !important; cursor: pointer; transition: background 160ms ease; }
+.icon:hover { color: var(--color-ink) !important; background: var(--wash); }
+.icon[aria-pressed='true'], .icon[aria-current] { color: var(--color-ink) !important; }
+.icon[aria-pressed='true']::after, .icon[aria-current]::after { content: ''; position: absolute; bottom: 5px; width: 14px; height: 2px; border-radius: 1px; background: var(--lamp); }
+
+/* Filled when it is there, hollow when it isn't known. Orange is kept for the music. */
+button.there { cursor: pointer; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.there::before { content: ''; width: 8px; height: 8px; border-radius: 50%; }
+.there[data-there='here']::before { background: var(--plug-in); }
+.there[data-there='away']::before { background: var(--plug-out); }
+.there[data-there='unsure']::before { box-shadow: inset 0 0 0 1.5px var(--color-border-2); }
+
+.page { max-width: 1160px; margin: 0 auto; padding: 8px var(--gutter) calc(140px + env(safe-area-inset-bottom)); }
+/* Reading is done in a narrower measure than looking. */
+.page[data-narrow] { max-width: 1040px; }
+/* It takes the focus when a page opens, which is for the keyboard to go on from and nothing to see. */
+.page:focus, .page:focus-visible { outline: none; }
+.demo { position: relative; z-index: 1; font-size: 0.875rem; color: var(--color-muted); margin-bottom: 8px !important; text-align: center; }
+
+/* The four places: under the thumb on a phone, in the top bar on a computer. No tray and no pill: the page fades out
+   under the words, and a short light lies under the one you are on. */
+.tabs { position: fixed; z-index: 6; inset: auto 0 0; padding: 0 14px calc(6px + env(safe-area-inset-bottom)); pointer-events: none; }
+.tabs::before { content: ''; position: absolute; inset: -54px 0 0; background: linear-gradient(transparent, color-mix(in srgb, var(--color-bg) 80%, transparent) 30px, var(--color-bg) 54px); }
+.tabs > div { view-transition-name: dock; position: relative; pointer-events: auto; width: min(100%, 440px); margin: 0 auto; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+.tabs > div::before { content: ''; position: absolute; bottom: 3px; left: calc((100% / var(--n) - 26px) / 2); width: 26px; height: 3px; border-radius: 2px; background: var(--lamp); box-shadow: 0 0 16px 3px var(--lamp); transform: translateX(calc(var(--i) * var(--step))); transition: transform 420ms var(--out); }
+.tabs > div { --step: calc((min(100vw - 28px, 440px)) / var(--n)); }
+.tabs > div[data-none]::before { opacity: 0; }
+.tabs a { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 58px; padding: 0 4px; font-size: 0.78125rem; font-weight: 560; text-decoration: none; color: var(--color-muted); white-space: nowrap; transition: color 200ms ease; }
+.tabs a:hover, .tabs a[aria-current] { color: var(--color-ink); }
+.tabs a[aria-current] { font-weight: 680; }
+.tabs svg { flex: none; }
+.tabs b { position: absolute; top: 5px; left: calc(50% + 14px); font-size: 0.8125rem; font-weight: 700; line-height: 16px; font-variant-numeric: tabular-nums; color: var(--color-ink); }
+/* A phone on its side has little height to give away. */
+@media (max-height: 520px) and (max-width: 1179px) {
+  .tabs a { flex-direction: row; gap: 8px; min-height: 44px; }
+  .tabs a svg { width: 17px; height: 17px; }
+  .tabs b { position: static; }
+  .tabs::before { inset: -26px 0 0; background: linear-gradient(transparent, var(--color-bg) 26px); }
+  .tabs > div { --step: calc((min(100vw - 28px, 560px)) / var(--n)); width: min(100%, 560px); }
+}
+/* Up there once the four fit between the name and what the bar says at its other end. */
+@media (min-width: 1180px) {
+  .tabs { inset: calc(9px + env(safe-area-inset-top)) 0 auto; padding: 0; }
+  .tabs::before { display: none; }
+  .tabs > div { --step: 128px; width: max-content; grid-template-columns: repeat(var(--n), 128px); }
+  .tabs > div::before { bottom: 0; left: 51px; }
+  .tabs a { flex-direction: row; gap: 8px; min-height: 46px; font-size: 0.9375rem; }
+  .tabs a svg { width: 17px; height: 17px; }
+  .tabs b { position: static; font-size: 0.875rem; }
+  .page { padding-bottom: 96px; }
+}
+
+/* ── words ─────────────────────────────────────────────────────────────── */
+.title { font-size: clamp(2.5rem, 8vw, 4rem); font-weight: 660; font-stretch: 112%; line-height: 1; letter-spacing: -0.035em; margin: 22px 0 28px !important; }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; margin-bottom: 26px; }
+.head .title { margin-bottom: 18px !important; }
+@media (min-width: 700px) { .head { justify-content: flex-start; gap: 0 32px; } }
+.lead { max-width: 58ch; color: var(--color-muted); }
+.quiet { font-size: 0.9375rem; color: var(--color-muted); max-width: 64ch; }
+.empty { padding: 36px 0; color: var(--color-muted); }
+.warn { font-size: 0.9375rem; color: var(--color-warning); font-weight: 600; }
+.done { font-size: 0.9375rem; }
+.big { font-size: 1.5rem; font-weight: 620; font-stretch: 108%; line-height: 1.15; letter-spacing: -0.015em; }
+.big a { text-decoration: none; }
+.big a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.link { appearance: none; position: relative; padding: 0; border: 0; background: none; font: inherit; color: var(--color-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
+.link::after { content: ''; position: absolute; inset: -11px -6px; }
+.link:hover { text-decoration-thickness: 2px; }
+.path { font-size: 0.8125rem; color: var(--color-faint); overflow-wrap: anywhere; }
+
+/* ── a section: one matter ─────────────────────────────────────────────── */
+/* Never a box. What holds it together is the air around it and the size of its name; what weighs more has light behind it. */
+.panel { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; justify-items: start; margin-top: 60px; scroll-margin-top: 84px; }
+@media (min-width: 900px) { .panel { margin-top: 76px; gap: 18px; } }
+.panel > * { max-width: 100%; }
+.panel > :is(ul, ol, header, details) { width: 100%; }
+.panel > header { display: flex; align-items: baseline; gap: 10px; min-height: 34px; }
+.panel > header > i:first-child:not(.led) { flex: none; align-self: center; display: grid; color: var(--lamp); }
+.panel h2 { font-size: 1.625rem; font-weight: 620; font-stretch: 106%; line-height: 1.15; letter-spacing: -0.02em; min-width: 0; overflow-wrap: anywhere; }
+.panel .count + * { margin-left: 14px; }
+.count { flex: none; font-size: 1.0625rem; font-weight: 560; font-variant-numeric: tabular-nums; color: var(--color-muted); }
+.panel[data-tone='needs'] > header > i:first-child { color: var(--sticker); }
+.panel[data-tone='main']::before { content: ''; position: absolute; z-index: -1; inset: -48px -60px; background: radial-gradient(closest-side, color-mix(in srgb, var(--lamp-soft) 46%, transparent), transparent); pointer-events: none; }
+.columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 88px; align-items: start; }
+@media (min-width: 900px) { .columns { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); } }
+
+.notice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 22px !important; font-size: 0.9375rem; }
+.notice > svg { flex: none; }
+.notice > span:not(.leds) { flex: 0 1 auto; min-width: 0; }
+@media (max-width: 560px) { .notice > span:not(.leds) { flex: 1 1 calc(100% - 40px); } .notice > a { margin-left: 28px; } }
+.notice > a { font-weight: 640; text-underline-offset: 3px; }
+.notice[data-tone='needs'] { color: var(--color-warning); font-weight: 600; }
+
+/* ── buttons ───────────────────────────────────────────────────────────── */
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.main, .plain { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px; padding: 0 24px; border: 0; border-radius: 25px; font: inherit; font-weight: 660; text-decoration: none; white-space: nowrap; cursor: pointer; transition: transform 160ms var(--out), box-shadow 200ms ease, background 160ms ease; }
+.main { background: var(--color-ink); color: var(--color-bg); box-shadow: 0 12px 30px -10px var(--lamp); }
+.main:hover:not(:disabled) { background: var(--color-accent-hover); box-shadow: 0 14px 38px -8px var(--lamp); transform: translateY(-1px); }
+.plain { background: var(--wash); color: var(--color-ink); }
+.plain:hover:not(:disabled) { background: var(--wash-2); }
+:is(.main, .plain, .small):active:not(:disabled) { transform: scale(0.975); }
+.main:disabled, .plain:disabled, .small:disabled { opacity: 0.45; cursor: default; }
+.small { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 0 16px; flex: none; border: 0; border-radius: 19px; background: var(--wash); color: var(--color-ink); font: inherit; font-size: 0.875rem; font-weight: 640; white-space: nowrap; cursor: pointer; transition: background 160ms ease, transform 160ms var(--out); }
+.small::after { content: ''; position: absolute; inset: -4px; }
+.small:hover:not(:disabled) { background: var(--wash-2); }
+.go { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 640; text-underline-offset: 3px; white-space: nowrap; }
+label:is(.main, .plain):has(:focus-visible) { outline: 2px solid var(--color-ring); outline-offset: 3px; }
+.back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 4px 0 0; padding: 0; border: 0; background: none; color: var(--color-muted); font: inherit; font-size: 0.9375rem; cursor: pointer; }
+.back:hover { color: var(--color-ink); }
+/* Side by side where the words fit, one under the other where they don't; never past the edge. */
+@media (max-width: 480px) { .actions { width: 100%; } .actions > :is(.main, .plain) { flex: 1 1 auto; max-width: 100%; padding: 8px 18px; white-space: normal; } }
+
+/* Rows of small lights: how far, or how many. */
+.leds { position: relative; display: block; width: 100%; height: 6px; border-radius: 3px; background: repeating-linear-gradient(90deg, var(--wash-2) 0 6px, transparent 6px 9px); }
+.leds > span { position: absolute; inset: 0; border-radius: 3px; background: repeating-linear-gradient(90deg, var(--lamp) 0 6px, transparent 6px 9px); transition: clip-path 300ms linear; }
+.progress { flex: 1 1 260px; width: 100%; display: grid; gap: 8px; }
+.progress p { display: flex; gap: 12px; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.notice > .leds { flex: 1 1 160px; }
+.led { flex: none; width: 12px; height: 12px; margin-right: 4px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--color-border-2); }
+.led[data-on='on'], .led[data-on='busy'] { background: var(--lamp); box-shadow: 0 0 14px 3px var(--lamp); }
+.led[data-on='busy'] { animation: blink 900ms ease-in-out infinite alternate; }
+@keyframes blink { to { opacity: 0.25; } }
+
+.reach { position: relative; }
+.reach::after { content: ''; position: absolute; inset: -14px -8px; }
+.icon:disabled { opacity: 0.3; cursor: default; }
+
+/* A reason beside the button it is the reason for, never text that wraps around it. */
+.offer { display: grid; grid-template-columns: auto minmax(0, 54ch); align-items: center; gap: 10px 20px; margin: 30px 0; font-size: 0.9375rem; line-height: 1.5; color: var(--color-muted); }
+.offer p { text-wrap: pretty; }
+@media (max-width: 620px) { .offer { grid-template-columns: minmax(0, 1fr); justify-items: start; } }
+/* What waits behind a press: the words say what, the arrow says it opens here. */
+.more { margin-top: 26px; }
+.more > button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px 0 0; border: 0; background: none; font: inherit; font-weight: 640; color: var(--color-ink); cursor: pointer; }
+.more > button:hover { text-decoration: underline; text-decoration-color: var(--color-border-2); text-underline-offset: 4px; }
+.more > button svg { color: var(--color-muted); transition: transform 180ms ease; }
+.more > button[aria-expanded='true'] svg { transform: rotate(180deg); }
+.more > div { padding-top: 12px; }
+.few { margin-top: 18px !important; }
+
+/* ── a list, and one thing in it ───────────────────────────────────────── */
+.filters { --fb-line: var(--color-border-2); --fb-mark: var(--lamp); margin-bottom: 16px; }
+.app mark { padding: 0 1px; border-radius: 2px; background: color-mix(in srgb, var(--lamp) 34%, transparent); color: inherit; }
+/* On the page of one thing: back at the left, its neighbours in the list at the right. */
+.beside { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.beside .back { margin: 0; }
+.beside nav { display: flex; align-items: center; margin-right: -11px; font-size: 0.9375rem; font-variant-numeric: tabular-nums; color: var(--color-muted); }
+
+/* ── settings ──────────────────────────────────────────────────────────── */
+/* Two columns where there is room, each section whole. */
+@media (min-width: 900px) { .settings { columns: 2; column-gap: 88px; } .settings > h1 { column-span: all; margin-bottom: 48px !important; } .settings > .panel { break-inside: avoid; margin: 0 0 64px; } }
+.settings .panel > * { width: 100%; }
+.settings .panel > :is(.small, .main, .plain) { width: auto; }
+.settings :where(.panel) :is(h2, h3) { font-size: 1.625rem !important; font-weight: 620 !important; font-stretch: 106% !important; line-height: 1.15; letter-spacing: -0.015em; }
+
+.settings p > a { position: relative; }
+.settings p > a::after { content: ''; position: absolute; inset: -13px -4px; }
+
+/* ── the light behind the page ─────────────────────────────────────────── */
+/* It comes from the cover in front. How light it is is each theme's (collection.css); only its hue is the cover's. */
+.backlight { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; view-transition-name: backlight; }
+.backlight i {
+  position: absolute; inset: 0; opacity: 0; transition: opacity 1100ms ease;
+  background:
+    radial-gradient(90% 70% at 18% -8%, var(--glow-1), transparent 72%),
+    radial-gradient(80% 64% at 96% 8%, var(--glow-2), transparent 70%),
+    radial-gradient(90% 60% at 60% 112%, var(--glow-1), transparent 74%);
+}
+/* The shades are worked out on the page; a layer that keeps an older light needs its own. */
+.backlight i { --glow-1: oklch(var(--glow-l1) calc(var(--c) * var(--glow-c1)) var(--h)); --glow-2: oklch(var(--glow-l2) calc(var(--c2) * var(--glow-c2)) var(--h2)); }
+.backlight i[data-on] { opacity: 1; }
+
+/* ── the other app ─────────────────────────────────────────────────────── */
+/* At the end of every page, the two names: the one you are in, and the way to its sister. */
+.sisters { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 30px; margin-top: 96px; }
+.sisters > * { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; font-size: 0.9375rem; font-weight: 600; color: var(--color-muted); text-decoration: none; }
+.sisters > a:hover { color: var(--color-ink); text-decoration: underline; text-underline-offset: 4px; }
+.sisters > [aria-current] { color: var(--color-ink); }
+
+/* ── arriving, and going from page to page ─────────────────────────────── */
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+.page .panel { animation: rise 520ms var(--out) backwards; }
+.columns > div:last-child .panel, .page > .panel + .panel { animation-delay: 70ms; }
+.columns .panel + .panel { animation-delay: 110ms; }
+:global(::view-transition-old(root)), :global(::view-transition-new(root)) { animation-duration: 240ms; }
+@media (prefers-reduced-motion: reduce) {
+  .app *, .app *::before, .app *::after { animation: none !important; transition: none !important; }
+  .header::before { opacity: 1; }
+}

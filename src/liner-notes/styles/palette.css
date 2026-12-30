@@ -64,17 +64,8 @@
   --sticker:    #ff5a1f;
   --on-sticker: #141414;
 
-  /* The player's dot: connected, and not. */
-  --plug-in:  #15803a;
-  --plug-out: #d11f2f;
-
-  /* The lamp's light, on things: meters, lights, bars. And how light a bar in another record's colour is. */
-  --lamp:      oklch(0.52 calc(var(--c) * 1.05) var(--h));
-  --lamp-soft: oklch(0.80 calc(var(--c) * 0.8) var(--h));
+  /* How light a bar in another record's colour is. */
   --bar-l: 0.56;
-  /* Behind the page: where the lamp is strongest. */
-  --glow-1: oklch(0.85 calc(var(--c) * 0.75) var(--h));
-  --glow-2: oklch(0.87 calc(var(--c2) * 0.65) var(--h2));
 
   /* The ink, thinned: under a button, and under a pointer. */
   --wash:   rgba(16, 16, 20, 0.07);
@@ -82,19 +73,8 @@
   --sleeve-shade: 0 2px 5px rgba(16, 16, 20, 0.16), 0 18px 34px -16px rgba(16, 16, 20, 0.45);
   --reflect: 0.16;
 
-  --radius-sm: 6px;
-  --radius-md: 12px;
-  --radius-lg: 22px;
   --shadow-lg: 0 30px 80px -20px rgba(16, 16, 20, 0.45);
-
-  --segment-on-bg: var(--color-ink);
-  --segment-on-ink: var(--color-surface);
-
-  --out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --toast-offset: calc(92px + env(safe-area-inset-bottom));
 }
-@media (max-height: 520px) and (max-width: 1179px) { :root { --toast-offset: calc(52px + env(safe-area-inset-bottom)); } }
-@media (min-width: 1180px) { :root { --toast-offset: 24px; } }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -122,14 +102,7 @@
   --sticker:    #ff6a33;
   --on-sticker: #121212;
 
-  --plug-in:  #3ecf6b;
-  --plug-out: #ff5a64;
-
-  --lamp:      oklch(0.80 calc(var(--c) * 1.05) var(--h));
-  --lamp-soft: oklch(0.40 calc(var(--c) * 0.85) var(--h));
   --bar-l: 0.76;
-  --glow-1: oklch(0.34 calc(var(--c) * 0.75) var(--h));
-  --glow-2: oklch(0.29 calc(var(--c2) * 0.62) var(--h2));
 
   --wash:   rgba(255, 255, 255, 0.10);
   --wash-2: rgba(255, 255, 255, 0.17);
@@ -137,41 +110,3 @@
   --reflect: 0.22;
   --shadow-lg: 0 30px 90px -20px rgba(0, 0, 0, 0.9);
 }
-
-html { background: var(--color-bg); }
-body {
-  background: transparent;
-  color: var(--color-ink);
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-  -webkit-tap-highlight-color: transparent;
-}
-::selection { background: color-mix(in srgb, var(--lamp) 35%, transparent); }
-
-/* ── the shared controls, drawn as the rest is ─────────────────────────── */
-/* A field is a line to write on. */
-:root :is(input:not([type='checkbox'], [type='range'], [type='search'], [type='file']), select) {
-  padding-inline: 0; border: 0; border-bottom: 1px solid var(--color-border-2); border-radius: 0; background: none; transition: border-color 160ms ease, box-shadow 160ms ease;
-}
-:root :is(input:not([type='checkbox'], [type='range'], [type='search'], [type='file']), select, textarea):focus-visible { outline: none; border-color: var(--color-ink); box-shadow: 0 1px 0 var(--color-ink); }
-:root select option { background: var(--color-surface); color: var(--color-ink); }
-/* A choice is a row of words, and the one chosen has the light under it: as in the menu. */
-:root :is([role='radiogroup'], [role='group']):has(> button) { padding: 0; gap: 4px 26px; flex-wrap: wrap; background: none; overflow: visible; }
-:root :is([role='radiogroup'], [role='group']) > button:is([aria-checked], [aria-pressed]) {
-  position: relative; flex: none; min-height: 44px; padding: 0; border: 0; border-radius: 4px; background: none; box-shadow: none; font-size: 1rem; font-weight: 500; color: var(--color-muted);
-}
-:root :is([role='radiogroup'], [role='group']) > button:is([aria-checked='true'], [aria-pressed='true']) { font-weight: 660; color: var(--color-ink); }
-:root :is([role='radiogroup'], [role='group']) > button:is([aria-checked='true'], [aria-pressed='true'])::before { content: ''; position: absolute; left: 0; right: 0; bottom: 5px; height: 3px; border-radius: 2px; background: var(--lamp); box-shadow: 0 0 12px 1px var(--lamp); }
-:root :is([role='radiogroup'], [role='group']) > button:is([aria-checked], [aria-pressed]):hover { color: var(--color-ink); }
-/* Many to choose from on a phone: one a line, not wherever the line happens to break. */
-@media (max-width: 480px) { :root [role='dialog'] :is([role='radiogroup'], [role='group']):has(> button:nth-child(4)) { flex-direction: column; align-items: flex-start; gap: 0; } }
-:root [class*='_hint_'] { font-size: 0.875rem; line-height: 1.5; }
-/* The shared panels' own names for things (src/shared/panels.module.css). */
-:root [class*='_button_'][class*='_main_'] { border-color: transparent; border-radius: 22px; background: var(--wash); }
-:root [class*='_rows_'] > div { border-top: 0; }
-:root [class*='_page_'] [class*='_notice_'] { padding: 0; border: 0; }
-/* While a form is open it is said above it, not over its fields and buttons. */
-:root:has([role='dialog']) [role='status']:has(> [class*='_toast_']) { bottom: auto; top: calc(8px + env(safe-area-inset-top)); }
-/* What has just happened, and a question: they float, so it is a shade that lifts them, not a frame. */
-:root [role='status'] > [class*='_toast_'], :root [role='dialog'] { border-color: transparent; }
-:root [role='status'] > [class*='_toast_'] { border-radius: 22px; background: color-mix(in srgb, var(--color-surface-2) 90%, transparent); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: var(--shadow-lg); }

@@ -1,7 +1,7 @@
 import type { Album, Track } from '../domain'
 import { tierOf } from '../lib/quality'
 import { useWidth } from './useWidth'
-import styles from '../styles/ui.module.css'
+import styles from '../styles'
 
 export type Bar = { key: string; track?: Track; secs: number }
 /** Tracks in order, with a gap where a number isn't there. */

@@ -1,6 +1,5 @@
-import { useId, useState, type ReactNode } from 'react'
-import { BookOpen, ChevronDown } from 'lucide-react'
-import { ConfirmModal } from '../../ds'
+import { BookOpen } from 'lucide-react'
+import { FirstFew, Leds, More, Panel } from '../../collection/bits'
 import { canRemember } from '../../shared/drive'
 import { Connected as Sign, DriveButton } from '../../shared/DriveStatus'
 import { useLibrary } from '../app/state'
@@ -8,36 +7,15 @@ import { VERDICTS, type Book, type News, type Verdict } from '../domain'
 import { VERDICT_NAME } from '../store/schema'
 import { hours, list, plural } from '../../shared/words'
 import { Cover } from './Cover'
-import styles from '../styles/ui.module.css'
+import styles from '../styles'
 
-export function Section({ title, side, id, children, className }: { title: ReactNode; side?: ReactNode; id?: string; children?: ReactNode; className?: string }) {
-  const own = useId()
-  return <section className={[styles.section, className].filter(Boolean).join(' ')} aria-labelledby={id ?? own}><header><h2 id={id ?? own}>{title}</h2>{side}</header>{children}</section>
-}
-
-/** What most people don't need at first, one press away. It says what it holds. */
-export function More({ words, less = 'Show less', children }: { words: string; less?: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false)
-  const id = useId()
-  return <div className={styles.more}><button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}><ChevronDown size={18} aria-hidden /> {open ? less : words}</button>{open && <div id={id}>{children}</div>}</div>
-}
-/** A list that starts with its first few. Two more than that aren't worth a press. */
-export function FirstFew<T>({ of, first, children, what }: { of: readonly T[]; first: number; children: (some: readonly T[]) => ReactNode; what?: string }) {
-  const [all, setAll] = useState(false)
-  const long = of.length > first + 2
-  return <>{children(long && !all ? of.slice(0, first) : of)}{long && <p className={styles.few}><button type="button" className={styles.link} aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${of.length}${what ? ` ${what}` : ''}`}</button></p>}</>
-}
-
-export function Ask() {
-  const { question: q } = useLibrary()
-  return <ConfirmModal isOpen={!!q} title={q?.title ?? ''} message={q?.message ?? ''} confirmText={q?.yes} cancelText={q?.no ?? 'Cancel'} variant={q?.danger ? 'danger' : 'primary'} onConfirm={() => q?.answer(true)} onCancel={() => q?.answer(false)} />
-}
+export { FirstFew, More, Panel as Section }
 
 /** The button that reads the Kobo, and what it shows while it does. */
 export function ReadButton({ main = true }: { main?: boolean }) {
   const { reading, stopReading, readIt, showing } = useLibrary()
   return (
-    <DriveButton part={reading && (reading.total ? reading.done / reading.total : 0)} meter={(part) => <span><i style={{ width: `${(part * 100).toFixed(1)}%` }} /></span>} stop={stopReading} styles={styles}
+    <DriveButton part={reading && (reading.total ? reading.done / reading.total : 0)} meter={(part) => <Leds part={part} />} stop={stopReading} styles={styles}
       says={reading?.what === 'books' ? <>Opening each book for the first time: {reading.done} of {reading.total}. <em>{reading.name}</em></> : 'Reading your Kobo…'}
       className={main ? styles.main : styles.plain} onFiles={(f) => void readIt(f)} onPick={showing === 'mine' && !canRemember() ? undefined : () => void readIt()}>
       <BookOpen size={18} aria-hidden /> Read the Kobo

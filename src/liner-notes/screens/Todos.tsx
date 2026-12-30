@@ -15,7 +15,7 @@ import { brief, KIND, lookFor, nameOf, shoppingList, toHandOver } from '../lib/b
 import { albumFor } from '../lib/merge'
 import { blank, needsFiles, type NewTodo } from '../lib/suggest'
 import { dayWords, plural } from '../lib/words'
-import styles from '../styles/ui.module.css'
+import styles from '../styles'
 
 export function Todos() {
   const { lib, today, saveTodo, dropTodo, toast, there, folder, work } = useNotes()

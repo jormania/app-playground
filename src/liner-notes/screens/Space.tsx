@@ -1,5 +1,6 @@
+import { Back } from '../../collection/bits'
 import { useMemo } from 'react'
-import { ArrowLeft, Copy, Gem, Weight } from 'lucide-react'
+import { Copy, Gem, Weight } from 'lucide-react'
 import { useNotes } from '../app/state'
 import { Panel } from '../components/bits'
 import { Meter } from '../components/Meter'
@@ -11,7 +12,7 @@ import { hiRes, largest, room, spares } from '../lib/room'
 import { todoAbout } from '../lib/suggest'
 import { gb, plural } from '../lib/words'
 import { roomOn } from '../store/settings'
-import styles from '../styles/ui.module.css'
+import styles from '../styles'
 
 /** Where the room on the card went, and what could give some back. Nothing here decides: it puts things on the list. */
 export function Space({ back, open, browse }: { back: () => void; open: (id: string) => void; browse: (f: Partial<Filter>) => void }) {
@@ -31,7 +32,7 @@ export function Space({ back, open, browse }: { back: () => void; open: (id: str
   }
   return (
     <>
-      <button type="button" className={styles.back} onClick={back}><ArrowLeft size={18} aria-hidden /> Back</button>
+      <Back onClick={back} />
       <h1 className={styles.title}>Space</h1>
       <div className={styles.gauge}>
         <Meter used={used} size={roomOn(settings.cardGb)} />

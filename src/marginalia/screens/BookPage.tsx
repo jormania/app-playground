@@ -1,5 +1,6 @@
+import { PageHead } from '../../collection/bits'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, BookmarkPlus, ChevronLeft, ChevronRight, Copy } from 'lucide-react'
+import { BookmarkPlus, Copy } from 'lucide-react'
 import { ChoiceChips, Field, Modal, ModalFooter, SelectField, SettingsToggle } from '../../ds'
 import { Dictated } from '../../shared/Dictated'
 import { copyRich } from '../../shared/share'
@@ -17,7 +18,7 @@ import { knowingOf, languageName, ratingWords, worthKnowing } from '../lib/choos
 import { genreName } from '../lib/insights'
 import { manyNotes } from '../lib/copy'
 import { inBookOrder, pagesOf, paceOf, roundTime, secsFor, statusOf, type Filter } from '../lib/shelf'
-import styles from '../styles/ui.module.css'
+import styles from '../styles'
 
 export function BookPage({ book: b, back, beside, step, open, browse }: { book: Book; back: () => void; beside: { at: number; of: number; before?: string; after?: string } | null; step: (id: string) => void; open: (id: string) => void; browse: (f: Partial<Filter>) => void }) {
   const { lib, today, say, forget, forgetNotes, ask, toast, lookUp, looking, showing } = useLibrary()
@@ -46,10 +47,7 @@ export function BookPage({ book: b, back, beside, step, open, browse }: { book: 
   ].filter(Boolean)
   return (
     <>
-      <div className={styles.stepper}>
-        <button type="button" className={styles.back} onClick={back}><ArrowLeft size={18} aria-hidden /> Back</button>
-        {beside && beside.of > 1 && <span><button type="button" className={styles.icon} disabled={!beside.before} aria-label="The book before" onClick={() => beside.before && step(beside.before)}><ChevronLeft size={20} aria-hidden /></button>{beside.at} of {beside.of}<button type="button" className={styles.icon} disabled={!beside.after} aria-label="The next book" onClick={() => beside.after && step(beside.after)}><ChevronRight size={20} aria-hidden /></button></span>}
-      </div>
+      <PageHead back={back} beside={beside} step={step} what="book" />
       <article className={styles.book}>
         <div className={styles.bookSide}><Cover book={b} shared /></div>
         <div className={styles.bookMain}>
@@ -71,7 +69,7 @@ export function BookPage({ book: b, back, beside, step, open, browse }: { book: 
         </div>
       </article>
       {notes.length > 0 && (
-        <Section title={plural(notes.length, 'note')} side={<button type="button" className={styles.small} onClick={async () => { const { plain, html } = manyNotes(lib, notes); toast((await copyRich(plain, html)) ? 'All notes copied' : { message: 'Your browser didn’t allow copying.', tone: 'danger' }) }}><Copy size={15} aria-hidden /> Copy all</button>}>
+        <Section title={plural(notes.length, 'note')} side={<button type="button" className={styles.small} onClick={async () => { const { plain, html } = manyNotes(lib, notes); toast((await copyRich(plain, html)) ? `${plural(notes.length, 'note')} copied` : { message: 'Your browser didn’t allow copying.', tone: 'danger' }) }}><Copy size={15} aria-hidden /> {notes.length === 1 ? 'Copy it' : `Copy these ${notes.length}`}</button>}>
           {lost.length > 0 && <p className={styles.notice}>{lost.length === notes.length ? 'These notes are' : `${plural(lost.length, 'note')} ${lost.length === 1 ? 'is' : 'are'}`} no longer on the Kobo. That can happen when you send a book to it again, so the app keeps them for you. <button type="button" className={styles.link} onClick={async () => { if (lost.length < 4 || await ask({ title: `Forget ${plural(lost.length, 'note')}?`, message: 'This is the only copy: they’re no longer on the Kobo.', yes: 'Forget them', danger: true })) forgetNotes(lost) }}>Forget {lost.length === 1 ? 'it' : 'them'}</button></p>}
           <div className={styles.passages}>{notes.map((n) => <Passage key={n.id} note={n} />)}</div>
         </Section>

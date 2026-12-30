@@ -2,7 +2,7 @@ import type { Track } from '../domain'
 import { clock, type Gap } from '../lib/checks'
 import { tierOf } from '../lib/quality'
 import { level } from './Groove'
-import styles from '../styles/ui.module.css'
+import styles from '../styles'
 
 /**
  * An album's tracks in order, with what isn't there standing where it would be, in the warning colour and by name

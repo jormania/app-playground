@@ -1,11 +1,11 @@
+import { Back } from '../../collection/bits'
 import { useState } from 'react'
-import { ArrowLeft } from 'lucide-react'
 import { useNotes } from '../app/state'
 import { Panel } from '../components/bits'
 import type { PastReading } from '../domain'
 import { dayOf } from '../lib/merge'
 import { dayWords, gb, plural } from '../lib/words'
-import styles from '../styles/ui.module.css'
+import styles from '../styles'
 
 /** What each reading found different: what came, what went, what got better. */
 export function History({ back }: { back: () => void }) {
@@ -13,7 +13,7 @@ export function History({ back }: { back: () => void }) {
   const past = lib.past ?? []
   return (
     <>
-      <button type="button" className={styles.back} onClick={back}><ArrowLeft size={18} aria-hidden /> Back</button>
+      <Back onClick={back} />
       <h1 className={styles.title}>History</h1>
       <p className={styles.lead}>What changed each time the player was read, newest first. It’s kept on this device and in your backup.</p>
       {!past.length && <p className={styles.empty}>Nothing yet. The next time something changes, it shows up here.</p>}

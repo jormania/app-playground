@@ -4,7 +4,7 @@ import type { Book } from '../domain'
 import { useLibrary } from '../app/state'
 import { knowingOf, worthKnowing, type Worth } from '../lib/choose'
 import { Cover } from './Cover'
-import styles from '../styles/ui.module.css'
+import styles from '../styles'
 
 /** How a book begins, set as its first page would be. */
 export const Beginning = ({ text }: { text: string }) => <div className={styles.beginning}>{text.split('\n').map((p, i) => <p key={i}>{p}</p>)}</div>

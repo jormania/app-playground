@@ -2,7 +2,7 @@
 
 What is on the owner's Kobo, how far each book has been read, and every passage marked in it. App: `src/marginalia/`,
 page `marginalia-react.html`, guide `public/marginalia-guide.html`. Built 2026-12-29 beside Liner Notes, with which it
-shares its plumbing and not its look.
+shares its plumbing and its design (`src/collection/`).
 
 ## The bargain
 
@@ -97,7 +97,7 @@ The owner, 2026-12-30: "nice and beautiful and simple in its concept but complex
 throw everything at the user." So:
 
 - **Each screen leads with one thing** (the book you're in, three suggestions, the numbers that say most) and shows the first few of the rest.
-- **What most people don't need at first is one press away**: `<More words="…">` for a part, `<FirstFew>` for a list (`components/bits.tsx`).
+- **What most people don't need at first is one press away**: `<More words="…">` for a part, `<FirstFew>` for a list (`src/collection/bits.tsx`).
   The words on the button say what is behind it. Nothing is hidden that the app needs you to act on.
 - **A control stands beside what it changes**, and a list has at most one row of choices. The others are behind *Filters*.
 - **Filters are `src/shared/FilterBar.tsx`** on Books, Notes and Next: search, the one choice made most, *Filters*, the order, and what is chosen now
@@ -124,9 +124,10 @@ The owner, 2026-12-30: "less robotic, more human like, friendly, with good infor
 ## Insights
 
 `lib/insights.ts` works all of it out of the library itself, so it is right after one reading and on a phone. In this order: *at a glance* (`atAGlance`),
-the last twelve months, *Your interests*, *What you're reading*, *Your pace* (`howYouRead`), each with a plain sentence first and the detail folded.
+the last twelve months, *Books you've finished* (a year at a time), *Your interests*, *Your taste*, *What you're reading*, *Your pace* (`howYouRead`), what the Kobo last brought.
+Each is a section of its own: the owner found taste and the earlier books odd behind a button.
 The months, the comparison with last year and the years need the Kobo's finish dates. *Lately* is the last 180 days: a book's time is spread evenly
-between its first day and its last. Several books under way are taken one after the other, the last one opened first (`oneByOne`), so their dates
+between its first day and its last. The hours left in a book are at the pace of that book, once it has twenty minutes behind it (`paceIn`). Several books under way are taken one after the other, the last one opened first (`oneByOne`), so their dates
 and the time for all of them agree. Nothing is said on too few books, and each threshold is beside its sentence. Finished books without a genre, form or
 period are counted aloud (`unknownOf`) with a way to them, because on the owner's Kobo most had no genre and the bars alone would mislead.
 *Put down* means given up, or untouched for sixty days before 90%. `lib/choose.ts` uses the same figures for *Good to know*.
@@ -136,7 +137,10 @@ period are counted aloud (`unknownOf`) with a way to them, because on the owner'
 One menu (*I'd like …*) and *Filters*; three books side by side, each with two reasons. It was nine moods with a line under each and three more menus,
 which the owner found "complicated in an unnecessary way". Each unread book is weighed against the mood, the time, and what finished, loved and
 abandoned books say of authors and genres. Every point has a reason that can be said in words. Later volumes of a series wait for the earlier ones.
-The three stay while one is added to the pile; a new choice or *Show three others* changes them. *More by authors you like* asks Open Library, when pressed.
+The three stay while one is added to the pile; a new choice or *Show three others* changes them. 
+
+*More by authors you enjoyed* (`lib/authors.ts`, `components/ByAuthors.tsx`): the authors of what you loved, liked or finished, and what else they wrote. It asks Open Library only when
+pressed, drops what you have, want, or have only in Calibre, and strays by another person of a like name. The owner wants it to grow.
 
 To choose with open eyes, *Look inside*: all the reasons, the opening, what it is about, and what is good to know: the hours at your pace and rate, a
 volume you skipped, a length or a genre you tend to put down, readers' rating. Reasons are for a book; *Good to know* may speak against it.
@@ -155,7 +159,7 @@ Each opens the other app (INTEGRATION_ROADMAP.md, 3). Silva gets a draft; Loom a
 
 ## Copying notes
 
-Reading and pasting the notes elsewhere is a main use (the owner, 2026-12-29). `lib/copy.ts` makes one note, a book's or everything found,
+Reading and pasting the notes elsewhere is a main use (the owner, 2026-12-29). `lib/copy.ts` makes one note, or a book's (*Copy all* and *Save as a file* went on 2026-12-30: no use to the owner),
 always with what was typed beside the passage, named *My note*, and with its source. It goes on the clipboard formatted and plain (`copyRich`).
 The saved file is Markdown.
 
@@ -190,13 +194,14 @@ Live page: Dev → App Databases → [Marginalia](https://app.notion.com/p/445d3
 
 ## Look
 
-A page: ink on paper by **day**, the same page with the lights down by **night**. The measure is Liner Notes: the app has no colour of its own,
-nothing is in a box, and a section is held together by air and the size of its name.
+Liner Notes is the parent (the owner, 2026-12-30: "look more like liner notes … clearly have the same vein as Radar B, Wanderlist and Marquee"). The
+frame, the menu, the sections, the filters, the buttons and the light behind the page are one design, in [`src/collection/`](src/collection/CLAUDE.md),
+and are changed there. What makes this one the app for books is in the header of `styles/palette.css`: warm paper by **day** and warm near-black by
+**night**; Archivo for what the app says and a serif only for what comes from a book (EB Garamond where large, Literata where small); red for *your hand*
+(a mark, a note, a verdict) and nothing else. The light comes from the cover in front, and a red cover lights in rose or amber, so it is never taken for the pencil.
 **Books are hinted at and never staged.** The owner asked for character (2026-12-29), got a reading room with a lamp, oak shelves, cloth and
 catalogue cards, and said the same day: "you're overdoing it with the graphics, only hint at books, take cue from Liner Notes in UI design and
-themes, don't go overboard". The hints there are, and no others: a serif, the fold between the book you are reading and what you marked in it,
+themes, don't go overboard". The hints there are, and no others: the serif, the fold between the book you are reading and what you marked in it,
 its fore-edge as the measure of progress, and spines on a line, as wide as the book is long, creased when read, with a ribbon while it is being read.
-Colour comes from the books, and a faint tint at the head of the page from the one in front (`app/tint.ts`). Red means *your hand* (a mark, a
-note, a verdict) and nothing else. The header of `styles/palette.css` rules it, and `palette.test.ts` holds the contrast and keeps the props out.
-EB Garamond for titles, Literata for what was written, Instrument Sans for what the app says. A book without a cover gets a drawn jacket
+`styles/palette.test.ts` keeps the props out, and `src/collection/collection.test.ts` holds the contrast under any cover. A book without a cover gets a drawn jacket
 (`components/jacket.ts`), always the same one.

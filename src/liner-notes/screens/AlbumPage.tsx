@@ -1,5 +1,6 @@
+import { PageHead } from '../../collection/bits'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, AudioLines, Check, ChevronLeft, ChevronRight, ExternalLink, ListMusic, PenLine, RotateCw, TriangleAlert } from 'lucide-react'
+import { AudioLines, Check, ExternalLink, ListMusic, PenLine, RotateCw, TriangleAlert } from 'lucide-react'
 import { Modal } from '../../ds'
 import { Dictated } from '../../shared/Dictated'
 import { useNotes } from '../app/state'
@@ -22,7 +23,7 @@ import { canRemember, type SourceFile } from '../lib/source'
 import { todoAbout, todoFor, type NewTodo } from '../lib/suggest'
 import { dayWords, gb, hours, plural } from '../lib/words'
 import type { Track } from '../domain'
-import styles from '../styles/ui.module.css'
+import styles from '../styles'
 
 /** Decode three tracks here and see where their treble ends. */
 export function useSoundTest() {
@@ -87,14 +88,7 @@ export function AlbumPage({ album: a, back, beside, step }: { album: Album; back
   const other = twice.has(a.id) ? lib.albums.filter((x) => x.id !== a.id && x.title === a.title && x.artist === a.artist).map((x) => x.folder) : []
   return (
     <article className={styles.album}>
-      <div className={styles.shelf}>
-        <button type="button" className={styles.back} onClick={back}><ArrowLeft size={18} aria-hidden /> Back</button>
-        <nav aria-label="Albums beside this one">
-          <button type="button" className={styles.icon} aria-label="The album before" title="The album before" disabled={!beside.before} onClick={() => step(beside.before!)}><ChevronLeft size={22} aria-hidden /></button>
-          <span>{beside.at} of {beside.of}</span>
-          <button type="button" className={styles.icon} aria-label="The next album" title="The next album" disabled={!beside.after} onClick={() => step(beside.after!)}><ChevronRight size={22} aria-hidden /></button>
-        </nav>
-      </div>
+      <PageHead back={back} beside={beside} step={step} what="album" />
       <header>
         <div className={styles.deck}>
           <Record album={{ ...a, missing: gaps.map((g) => g.key) }} label={<Sleeve album={a} />} chosen={chosen} choose={setChosen} />

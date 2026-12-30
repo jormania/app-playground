@@ -7,7 +7,7 @@ import type { Want } from '../domain'
 import { yearWords } from '../lib/kinds'
 import { foundWants, haveIt, openWants, wantIt, wantsAsText } from '../lib/wants'
 import { Section } from './bits'
-import styles from '../styles/ui.module.css'
+import styles from '../styles'
 
 /** Loom takes `?add=`; a # or an @ in a title would be read there as a list or a day. */
 export const toLoom = (w: Pick<Want, 'title' | 'author'>) => `/loom-react.html?add=${encodeURIComponent(`Get the book: ${w.title}${w.author ? `, ${w.author}` : ''}`.replace(/[#@]/g, ''))}`

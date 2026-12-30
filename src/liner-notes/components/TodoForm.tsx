@@ -8,7 +8,7 @@ import { albumFor } from '../lib/merge'
 import { sameKey } from '../lib/names'
 import { formatOf } from '../lib/quality'
 import { firstState, needsFiles, type NewTodo } from '../lib/suggest'
-import styles from '../styles/ui.module.css'
+import styles from '../styles'
 
 /** Something to be done to the player, new or already on the list. */
 export function TodoForm({ start, onClose }: { start: NewTodo | Todo; onClose: () => void }) {

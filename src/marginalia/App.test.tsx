@@ -50,7 +50,7 @@ async function kobo(change: (t: Record<string, Row[]>) => void = () => {}, more:
 const read = async (files: File[]) => { const input = (await screen.findAllByLabelText(/Read the Kobo/))[0]; await act(async () => { fireEvent.change(input, { target: { files } }) }) }
 const kept = async (store: KeyValueStore) => (await store.get<Library>(LIBRARY))!
 
-describe('the example', () => {
+describe('the demo', () => {
   it('opens on the book being read, and a reading says what is new', async () => {
     await open()
     expect(words(screen.getByRole('heading', { level: 1 }))).toBe('Moby-Dick')
@@ -58,9 +58,9 @@ describe('the example', () => {
     const news = await screen.findByRole('region', { name: 'Since last time' })
     expect(words(news)).toMatch(/You (read on in|finished|started)/)
   })
-  it('never asks Open Library, and says it is an example', async () => {
+  it('never asks Open Library, and says it is a demo', async () => {
     await open()
-    expect(page()).toContain('This is an example, not your own library')
+    expect(page()).toContain('You’re looking at a demo')
     expect(screen.queryByRole('button', { name: /^Look up/ })).toBeNull()
   })
 })
@@ -278,7 +278,7 @@ describe('choosing', () => {
     expect(screen.getByLabelText('Author')).toHaveProperty('value', 'Susanna Clarke')
     expect(location.search).toBe('')
     // It goes on your own list, and not in the example.
-    await waitFor(() => expect(page()).not.toContain('This is an example, not your own library'))
+    await waitFor(() => expect(page()).not.toContain('You’re looking at a demo'))
     await press('Save')
     await waitFor(() => expect(words(screen.getByRole('region', { name: 'Books to find' }))).toContain('Susanna Clarke'))
   })

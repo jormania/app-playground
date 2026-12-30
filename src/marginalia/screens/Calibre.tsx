@@ -1,5 +1,6 @@
+import { Back } from '../../collection/bits'
 import { useState, type ReactNode } from 'react'
-import { ArrowLeft, FolderOpen } from 'lucide-react'
+import { FolderOpen } from 'lucide-react'
 import { canRemember } from '../../shared/drive'
 import { FolderButton } from '../../shared/FolderButton'
 import { usePhone } from '../../shared/usePhone'
@@ -8,7 +9,7 @@ import { useLibrary } from '../app/state'
 import { Section } from '../components/bits'
 import { InCalibre } from '../components/InCalibre'
 import { dayOf } from '../lib/merge'
-import styles from '../styles/ui.module.css'
+import styles from '../styles'
 
 /** How many of a list are drawn before you ask for more. */
 const SOME = 30
@@ -22,7 +23,7 @@ export function Calibre({ back, open }: { back: () => void; open: (id: string) =
   const { shelf } = calibre
   return (
     <>
-      <button type="button" className={styles.back} onClick={back}><ArrowLeft size={18} aria-hidden /> Back</button>
+      <Back onClick={back} />
       <h1 className={styles.title}>Calibre</h1>
       <Library />
       {shelf && !lib.books.length && <p className={styles.notice}>Read your Kobo too, and you’ll see here which books are only in one place.</p>}
@@ -57,7 +58,7 @@ function Library() {
   const phone = usePhone()
   const { state, shelf } = calibre
   const read = shelf && `${shelf.name || 'Your library'} has ${plural(shelf.books.length, 'book')}. Last checked ${dayWords(dayOf(new Date(shelf.at)), today)}.`
-  if (showing === 'demo') return <p className={styles.lead}>This example has {plural(shelf?.books.length ?? 0, 'book')} in Calibre. You can connect your own library once you switch to your own books.</p>
+  if (showing === 'demo') return <p className={styles.lead}>The demo has {plural(shelf?.books.length ?? 0, 'book')} in Calibre. You can connect your own library once you switch to your own books.</p>
   if (phone) return <p className={styles.lead}>Connect Calibre on the computer where you use it. A phone can’t read its library.</p>
   const choose = (words: string, main: boolean) => <FolderButton files className={main ? styles.main : styles.link} onFiles={(f) => void calibre.choose(f)} onPick={canRemember() ? () => void calibre.choose() : undefined}>{main && <FolderOpen size={18} aria-hidden />} {words}</FolderButton>
   if (!shelf) return (

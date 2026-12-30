@@ -93,7 +93,7 @@ export const APPS = [
     ],
     file: "marginalia-react.html",
     src: "marginalia",
-    joins: { data: ["notion", "device"], theme: true, claude: false, reminders: false, guide: ["App.tsx", "/marginalia-guide.html"] },
+    joins: { data: ["notion", "device"], theme: true, claude: false, reminders: false, guide: ["../collection/apps.tsx", "/marginalia-guide.html"] },
   },
   {
     emoji: "💿",
@@ -121,7 +121,7 @@ export const APPS = [
     ],
     file: "liner-notes-react.html",
     src: "liner-notes",
-    joins: { data: ["notion", "device"], theme: true, claude: false, reminders: false, guide: ["App.tsx", "/liner-notes-guide.html"] },
+    joins: { data: ["notion", "device"], theme: true, claude: false, reminders: false, guide: ["../collection/apps.tsx", "/liner-notes-guide.html"] },
   },
   {
     emoji: "🌊",

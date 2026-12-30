@@ -1,46 +1,43 @@
 /* ─────────────────────────────────────────────────────────────────────────
    Marginalia — the app's own palette.
 
-   The look: a page. Ink on paper by day; by night the same page with the
-   lights down, warm dark and cream. Books are hinted at, never staged (the
-   owner, 2026-12-29: "you're overdoing it with the graphics, only hint at
-   books, take cue from Liner Notes"). An earlier version had a desk, a lamp,
-   wooden shelves and catalogue cards. Don't bring them back.
+   The look is Liner Notes', which is its parent (the owner, 2026-12-30: "clearly
+   the same vein", as Radar-B, Marquee and Wanderlist are). The frame, the words,
+   the sections, the buttons, the filters and the light behind the page come from
+   src/collection/ and are changed there. What is said here is what makes this one
+   the app for books:
 
-   - The app itself has no colour. What colour there is comes from the books:
-     their covers, their spines, and a faint tint at the head of the page from the
-     book in front (--h, --c, set by app/tint.ts). How light or dark a thing
-     is stays with this file, so words keep their contrast whatever the cover.
+   - The ground is paper: warm white by day, warm near-black by night, where Liner
+     Notes is cool. The light comes from the cover of the book in front.
+   - Everything the app says is in Archivo, as in Liner Notes. What comes from a
+     book is in a serif: its title and its author in EB Garamond where they are
+     large, and in Literata where they are small, as are the words in it and yours
+     beside them. So the typeface tells you who is talking.
    - One colour is the app's: the red pencil, and it means your hand. A passage
      you marked, a note you wrote, what you think of a book. It is never a
      button, a link, a warning or a decoration.
-   - The hints of a book, and there are no others: the serif the titles are set in,
-     the fold down the middle of the book you are reading, its fore-edge as the
-     measure of how far you are, and spines on a line.
-   - The page flows, as in Liner Notes. Nothing is put in a box: no panels, no
-     frames, no rules between rows. A section is held together by the air round
-     it and the size of its name. A field is a line to write on; only what is
-     pressed has a shape.
+   - Books are hinted at, never staged (the owner, 2026-12-29: "only hint at
+     books, take cue from Liner Notes"): the serif, the fold down the middle of the
+     book you are reading, its fore-edge as the measure of how far you are, and
+     spines on a line. No desk, lamp, shelves or catalogue cards.
    - No textures, and no materials: no wood, cloth, leather, brass or paper grain.
-   - Titles are set in EB Garamond. What an author wrote is in Literata, and so is
-     what you wrote, in italic. Buttons and figures are in Instrument Sans.
-   - Things move when you touch them, or arrive once. Under reduced motion
-     nothing moves.
+   - Nothing is put in a box, and things move when you touch them or arrive once.
 
-   What keeps it apart from Liner Notes: a warm page where that is a cool room,
-   serif where that is sans, a tint where that is a lamp.
    Unlayered on purpose, so it states over src/ds/tokens.css's layered defaults.
-   Held by palette.test.ts.
+   Held by palette.test.ts, and with Liner Notes' by src/collection/collection.test.ts.
    ───────────────────────────────────────────────────────────────────────── */
 
 :root {
   color-scheme: light;
-  --font-display: 'EB Garamond Variable', Georgia, serif;
-  --font-sans:    'Instrument Sans Variable', system-ui, sans-serif;
+  --font-display: 'Archivo Variable', system-ui, sans-serif;
+  --font-sans:    'Archivo Variable', system-ui, sans-serif;
+  --font-book:    'EB Garamond Variable', Georgia, serif;
   --font-read:    'Literata Variable', Georgia, serif;
 
-  /* The tint, until there is a book in front. */
-  --h: 82; --c: 0.16;
+  /* The lamp, until there is a book in front: the colour of the paper. */
+  --h: 78; --c: 0.035; --h2: 60; --c2: 0.03;
+  /* On paper the light is fainter than in Liner Notes' room, so that the pencil can still be read in it. */
+  --glow-l1: 0.905; --glow-c1: 0.5; --glow-l2: 0.915; --glow-c2: 0.45;
 
   --color-bg:        #f7f5f0;
   --color-bg-sunken: #edeae3;
@@ -68,29 +65,19 @@
   --pencil-soft: rgba(176, 28, 58, 0.11);
   --mark-found: #f3dc8f;
 
-  /* The tint at the head of the page, and the fold of the book. */
-  --tint: oklch(0.935 calc(var(--c) * 0.13) var(--h));
+  /* The fold of the book. */
   --fold: rgba(60, 48, 28, 0.12);
 
   --wash:   rgba(27, 25, 22, 0.06);
   --wash-2: rgba(27, 25, 22, 0.12);
   --object: 0 1px 3px rgba(40, 32, 20, 0.2), 0 14px 26px -14px rgba(40, 32, 20, 0.45);
 
-  --radius-sm: 6px;
-  --radius-md: 12px;
-  --radius-lg: 22px;
   --shadow-lg: 0 30px 80px -24px rgba(40, 32, 20, 0.45);
-
-  --segment-on-bg: var(--color-ink);
-  --segment-on-ink: var(--color-surface);
-
-  --out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --toast-offset: calc(84px + env(safe-area-inset-bottom));
 }
-@media (min-width: 900px) { :root { --toast-offset: 24px; } }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --glow-l1: 0.33; --glow-c1: 0.7; --glow-l2: 0.29; --glow-c2: 0.6;
   --color-bg:        #14110e;
   --color-bg-sunken: #0d0b09;
   --color-surface:   #211d18;
@@ -99,7 +86,7 @@
   --color-border-2:  #8f8576;
 
   --color-ink:   #f2eadb;
-  --color-muted: #cdc4b4;
+  --color-muted: #d1c9ba;
   --color-faint: #b8ae9d;
 
   --color-accent:       #f2eadb;
@@ -116,7 +103,6 @@
   --pencil-soft: rgba(255, 143, 151, 0.15);
   --mark-found: #6b5a1c;
 
-  --tint: oklch(0.24 calc(var(--c) * 0.18) var(--h));
   --fold: rgba(0, 0, 0, 0.5);
 
   --wash:   rgba(242, 234, 219, 0.08);
@@ -124,39 +110,3 @@
   --object: 0 1px 3px rgba(0, 0, 0, 0.5), 0 18px 30px -14px rgba(0, 0, 0, 0.8);
   --shadow-lg: 0 30px 90px -20px rgba(0, 0, 0, 0.9);
 }
-
-html { background: var(--color-bg); }
-body {
-  background: transparent;
-  color: var(--color-ink);
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-  -webkit-tap-highlight-color: transparent;
-}
-::selection { background: var(--pencil-soft); }
-
-/* ── the shared controls, drawn as the rest is ─────────────────────────── */
-/* A field is a line to write on. */
-:root :is(input:not([type='checkbox'], [type='range'], [type='file']), select, textarea) { border: 0; border-bottom: 1px solid var(--color-border-2); border-radius: 0; background: none; transition: border-color 160ms ease, box-shadow 160ms ease; }
-:root :is(input:not([type='checkbox'], [type='range'], [type='search'], [type='file']), select, textarea) { padding-inline: 0; }
-:root :is(input:not([type='checkbox'], [type='range'], [type='file']), select, textarea):focus-visible { outline: none; border-color: var(--color-ink); box-shadow: 0 1px 0 var(--color-ink); }
-:root select option { background: var(--color-surface); color: var(--color-ink); }
-/* A choice is a row of words with a line under the one chosen, as in the menu. */
-:root :is([role='radiogroup'], [role='group']):has(> button:is([aria-checked], [aria-pressed])) { padding: 0; gap: 4px 26px; flex-wrap: wrap; border: 0; background: none; overflow: visible; }
-:root :is([role='radiogroup'], [role='group']) > button:is([aria-checked], [aria-pressed]) {
-  position: relative; flex: none; min-height: 44px; padding: 0; border: 0; border-radius: 4px; background: none; box-shadow: none; font-size: 1rem; font-weight: 500; color: var(--color-muted);
-}
-:root :is([role='radiogroup'], [role='group']) > button:is([aria-checked='true'], [aria-pressed='true']) { font-weight: 640; color: var(--color-ink); }
-:root :is([role='radiogroup'], [role='group']) > button:is([aria-checked='true'], [aria-pressed='true'])::before { content: ''; position: absolute; left: 0; right: 0; bottom: 6px; height: 2px; border-radius: 1px; background: currentColor; }
-:root :is([role='radiogroup'], [role='group']) > button:is([aria-checked], [aria-pressed]):hover { color: var(--color-ink); }
-@media (max-width: 480px) { :root [role='dialog'] :is([role='radiogroup'], [role='group']):has(> button:nth-child(4)) { flex-direction: column; align-items: flex-start; gap: 0; } }
-:root [class*='_hint_'] { font-size: 0.875rem; line-height: 1.5; }
-/* The shared panels' own names for things (src/shared/panels.module.css). */
-:root [class*='_button_'][class*='_main_'] { border-color: transparent; border-radius: 22px; background: var(--wash); }
-:root [class*='_rows_'] > div { border-top: 0; }
-:root [class*='_page_'] [class*='_notice_'] { padding: 0; border: 0; }
-/* While a form is open it is said above it, not over its fields and buttons. */
-:root:has([role='dialog']) [role='status']:has(> [class*='_toast_']) { bottom: auto; top: calc(8px + env(safe-area-inset-top)); }
-/* What floats is lifted by a shade, not a frame. */
-:root [role='status'] > [class*='_toast_'], :root [role='dialog'] { border-color: transparent; }
-:root [role='status'] > [class*='_toast_'] { border-radius: 22px; box-shadow: var(--shadow-lg); }

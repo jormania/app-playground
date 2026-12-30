@@ -11,7 +11,7 @@ import type { ThemeChoice } from '../app/theme'
 import { backupSource } from '../store/backup'
 import { linkTo, look } from '../store/notion'
 import { CARDS, connected } from '../store/settings'
-import styles from '../styles/ui.module.css'
+import styles from '../styles'
 
 /** Look without changing anything. */
 export async function testNotion({ token, page }: Record<string, string>) {

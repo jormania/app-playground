@@ -15,7 +15,7 @@ import { kindOf, periodFor, whenOf, whenWords } from '../lib/kinds'
 import { genreName } from '../lib/insights'
 import { deal, MOODS, NO_WISH, TIMES, weighAll, type Mood, type Time, type Wish } from '../lib/next'
 import { statusOf } from '../lib/shelf'
-import styles from '../styles/ui.module.css'
+import styles from '../styles'
 
 /** What to read next, from what is on the Kobo already. */
 export function Next({ open, given, taken }: { open: (id: string) => void; given: Pick<Want, 'title' | 'author' | 'link'> | null; taken: () => void }) {

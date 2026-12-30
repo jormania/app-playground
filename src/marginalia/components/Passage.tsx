@@ -47,7 +47,7 @@ export function Passage({ note: n, book, open, quiet, narrow }: { note: Note; /*
       )}
       <footer>
         {book && <button type="button" className={styles.source} onClick={() => open?.(book.id)}><Found>{book.title}</Found>{book.author && <span>, <Found>{book.author.split(', ')[0]}</Found></span>}</button>}
-        <span><Found>{[n.chapter, n.at !== undefined && `${Math.round(n.at * 100)}%`, dayWords(n.on, today).replace(/ /g, '\u00a0'), n.gone && 'no longer on the Kobo'].filter(Boolean).join(' · ')}</Found></span>
+        <span><Found>{[n.chapter, n.at !== undefined && `${Math.round(n.at * 100)}%`, dayWords(n.on, today).replace(/ /g, '\u00a0'), n.gone && 'no longer on the Kobo'].filter(Boolean).join('\u00a0· ')}</Found></span>
         {!quiet && (
           <span className={styles.tools}>
             <button type="button" className={styles.tool} aria-pressed={!!n.star} aria-label={n.star ? 'Remove the star' : 'Star this note'} title={n.star ? 'Starred' : 'Star this note'} onClick={() => changeNote(n.id, { star: n.star ? undefined : true })}><Star size={17} fill={n.star ? 'currentColor' : 'none'} aria-hidden /></button>

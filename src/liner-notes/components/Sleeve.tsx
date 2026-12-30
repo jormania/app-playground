@@ -3,7 +3,7 @@ import { seen } from '../app/lights'
 import { useNotes } from '../app/state'
 import type { Album } from '../domain'
 import { DrawnSleeve } from './drawn'
-import styles from '../styles/ui.module.css'
+import styles from '../styles'
 
 /** The cover, or a sleeve drawn for it where there is none. What is on its way shows as bare card, so that no cover turns into another. */
 export function Sleeve({ album, shared }: { album: Album; /** The one that travels from page to page. */ shared?: boolean }) {

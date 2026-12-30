@@ -18,7 +18,7 @@ import { canRemember } from '../lib/source'
 import { gb, hours, list, plural } from '../lib/words'
 import { totalSecs } from '../lib/scan'
 import { SoundTest, useSoundTest } from './AlbumPage'
-import styles from '../styles/ui.module.css'
+import styles from '../styles'
 
 /** New music: what is in the folder on the laptop, checked before it goes anywhere. */
 export function NewFiles() {

@@ -11,7 +11,7 @@ import type { Book, Genre, Period, Type } from '../domain'
 import { atAGlance, finishedOf, fullest, genreName, howYouRead, interestsOf, lasting, monthsOf, oneByOne, putDown, rateOf, returnedTo, standsOut, unknownOf, untried, type By, type Figure } from '../lib/insights'
 import { dayOf } from '../lib/merge'
 import { lastTouched, paceOf, pagesOf, roundTime, secsFor, statusOf, type Filter } from '../lib/shelf'
-import styles from '../styles/ui.module.css'
+import styles from '../styles'
 
 interface Going { open: (id: string) => void; browse: (f: Partial<Filter>) => void }
 /** What says most about your reading first; then your year, what you're in, your interests and your pace, each with more behind it. */

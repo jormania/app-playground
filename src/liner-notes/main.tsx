@@ -1,5 +1,6 @@
 import '../shared/fonts/archivo.css'
 import '../ds/tokens.css'
+import '../collection/collection.css'
 import './styles/palette.css'
 import App from './App.tsx'
 import { BackCloses } from '../ds/components/backCloses'

@@ -24,7 +24,7 @@ import { dayWords, gb, hours, list, plural } from '../lib/words'
 import { totalSecs } from '../lib/scan'
 import { backupSource } from '../store/backup'
 import { connected, roomOn } from '../store/settings'
-import styles from '../styles/ui.module.css'
+import styles from '../styles'
 import stage from '../styles/stage.module.css'
 
 /** An album of the last reading: its sleeve, what is new about it, and right under that what can be done. */

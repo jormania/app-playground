@@ -18,26 +18,26 @@
 <link rel="icon" type="image/svg+xml" href="/marginalia-logo.svg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400..700&family=Instrument+Sans:wght@400..700&family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap" rel="stylesheet" />
 <style>
   /* The app's page (src/marginalia/styles/palette.css): ink on paper, and nothing in a box. The red pencil is the reader's hand and nothing else. */
   :root { --bg: #f7f5f0; --ink: #1b1916; --muted: #46423b; --faint: #57524a; --pencil: #b01c3a; color-scheme: light; }
-  html[data-theme='dark'] { --bg: #14110e; --ink: #f2eadb; --muted: #cdc4b4; --faint: #b8ae9d; --pencil: #ff8f97; color-scheme: dark; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --bg: #14110e; --ink: #f2eadb; --muted: #cdc4b4; --faint: #b8ae9d; --pencil: #ff8f97; color-scheme: dark; } }
+  html[data-theme='dark'] { --bg: #14110e; --ink: #f2eadb; --muted: #d1c9ba; --faint: #b8ae9d; --pencil: #ff8f97; color-scheme: dark; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --bg: #14110e; --ink: #f2eadb; --muted: #d1c9ba; --faint: #b8ae9d; --pencil: #ff8f97; color-scheme: dark; } }
   * { box-sizing: border-box; }
   html { background: var(--bg); -webkit-text-size-adjust: 100%; }
-  body { margin: 0; color: var(--ink); font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 1.0625rem; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  body { margin: 0; color: var(--ink); font-family: 'Archivo', system-ui, sans-serif; font-size: 1.0625rem; line-height: 1.6; -webkit-font-smoothing: antialiased; }
   .top, .wrap { max-width: 43.5rem; margin: 0 auto; padding: 0 1.25rem; }
   .top { padding-top: 4rem; } .wrap { padding-bottom: 5rem; }
-  h1, h2, h3 { font-family: 'EB Garamond', 'Literata', Georgia, serif; line-height: 1.15; letter-spacing: -0.012em; }
-  h1 { font-size: clamp(2.5rem, 10vw, 4rem); font-weight: 500; margin: 0; }
+  h1, h2, h3 { line-height: 1.08; letter-spacing: -0.02em; }
+  h1 { font-size: clamp(2.5rem, 11vw, 4.5rem); font-stretch: 118%; font-weight: 800; margin: 0; }
   .lede { font-size: 1.25rem; line-height: 1.45; color: var(--muted); margin: .9rem 0 0; max-width: 36ch; }
   nav { margin: 2rem 0 0; padding: 0; }
   nav ol { display: flex; flex-wrap: wrap; gap: .1rem 1.75rem; margin: 0; padding: 0; list-style: none; }
   nav li { margin: 0; } nav a { display: inline-block; padding: .5rem 0; font-weight: 600; text-decoration: none; } nav a:hover { text-decoration: underline; }
   section { margin: 4.5rem 0 0; scroll-margin-top: 1.5rem; }
-  h2 { font-size: clamp(1.625rem, 5.5vw, 2.125rem); font-weight: 550; margin: 0 0 1rem; text-wrap: balance; }
-  h3 { font-size: 1.25rem; font-weight: 600; margin: 2.25rem 0 .25rem; }
+  h2 { font-size: clamp(1.75rem, 6vw, 2.375rem); font-stretch: 112%; font-weight: 660; margin: 0 0 1rem; text-wrap: balance; }
+  h3 { font-size: 1.25rem; font-stretch: 108%; font-weight: 660; margin: 2.25rem 0 .25rem; }
   p { margin: .75rem 0; }
   a { color: inherit; text-underline-offset: 3px; }
   a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 2px; }
@@ -114,9 +114,11 @@
 
 <section id="notes">
 <h2>Your notes</h2>
-<p>Everything you highlighted or typed on the Kobo is under <strong>Notes</strong>, under its book and in the order of the pages, with the chapter it’s from. Search them, star the ones that matter, and add a later thought by typing or speaking.</p>
+<p>Everything you highlighted or typed on the Kobo is under <strong>Notes</strong>, under its book and in the order of the pages, with the chapter it’s from. Star the ones that matter, and add a later thought by typing or speaking.</p>
+<h3>Find one again</h3>
+<p>Search for a word, or press <strong>Filters</strong> to see the notes from one book, one author, a genre, a form, or the time you marked them. Every choice says how many notes it would leave. Above the list you can show only the starred ones, or the ones with a comment of yours.</p>
 <h3>Copy and paste</h3>
-<p>Every note has a <strong>Copy</strong> button. It takes the passage, what you wrote beside it, and the book and chapter it’s from. <strong>Copy all</strong>, on a book’s page or above the list, copies every note under the name of its book. Search or filter first, and you copy only what you found. In Word, a mail or Notion, headings and italics come along. Elsewhere you get plain words. You can also select any words on the page as usual, or press <strong>Save as a file</strong>.</p>
+<p>Every note has a <strong>Copy</strong> button. It takes the passage, what you wrote beside it, and the book and chapter it’s from. Where a book has several notes, a button under them copies them together. In Word, a mail or Notion, headings and italics come along. Elsewhere you get plain words. You can also select any words on the page as usual.</p>
 <h3>Revisit old passages</h3>
 <p>A passage for today, and another whenever you ask. What you marked this month in past years. And pairs of passages from different books that echo each other: they share a few unusual words, and the app shows you which. It only compares the words, so some pairs will be closer than others.</p>
 <h3>Kept and passed on</h3>
@@ -127,11 +129,13 @@
 
 <section id="insights">
 <h2>Insights</h2>
-<p>It opens with a few numbers that say most about your reading: the books you finished this year and in all, how much you read in a week, and how many passages you marked. Below them, each part starts with the main thing and keeps the rest a press away.</p>
+<p>It opens with a few numbers that say most about your reading: the books you finished this year and in all, how much you read in a week, and how many passages you marked. Below them, each part starts with the main thing.</p>
 <dl>
-  <div><dt>The last twelve months</dt><dd>A pile for each month, with the books you finished in it. A thicker block is a longer book. Press a month to see which they were, or open <strong>Every book you’ve finished</strong>.</dd></div>
-  <div><dt>Your interests</dt><dd>What you read most and love most, by genre, form or period. Each bar shows how many books you have and how many you’ve finished. Press one to see them. <strong>More about your taste</strong> has the authors you came back to and the genres you haven’t tried.</dd></div>
-  <div><dt>What you’re reading</dt><dd>How far you are in each book, the hours left at your pace, and the day you could be done.</dd></div>
+  <div><dt>The last twelve months</dt><dd>A pile for each month, with the books you finished in it. A thicker block is a longer book. Press a month to see which they were.</dd></div>
+  <div><dt>Books you’ve finished</dt><dd>All of them, a year at a time.</dd></div>
+  <div><dt>Your interests</dt><dd>What you read most and love most, by genre, form or period. Each bar shows how many books you have and how many you’ve finished. Press one to see them.</dd></div>
+  <div><dt>Your taste</dt><dd>The books you loved, the authors you came back to, and the genres you haven’t tried yet.</dd></div>
+  <div><dt>What you’re reading</dt><dd>How far you are in each book, the hours left at the pace you read that book, and the day you could be done. If you’re in several, the days assume you read them one after the other.</dd></div>
   <div><dt>Your pace</dt><dd>How long a book of 300 pages takes you, how long your unread books would last, and whether you finish what you start.</dd></div>
 </dl>
 <p>Where there’s too little to go by, the app says nothing, so expect more after a few months. If it doesn’t know the genre of a book you finished, it tells you how many it had to leave out and helps you find them. A month only counts books the Kobo noted a finish date for.</p>
@@ -142,7 +146,8 @@
 <p>Three books to read, picked from what’s already on your Kobo, each with the reasons for it. Most are ones you haven’t started, and now and then it’s one you put down. Say what you’d like, something light or a world to get lost in, and they change. <strong>Filters</strong> narrows them by length, genre or period. <strong>Show three others</strong> does what it says.</p>
 <p><strong>Look inside</strong> shows how a book begins, what it’s about and what’s good to know before you start. That could be how many evenings it would take you, or that it’s the third book of a series you haven’t begun. Add the ones you fancy to <strong>your pile</strong>.</p>
 <p>There’s no AI in it. It goes by what a book is, how long it would take you, and which authors and genres you finished, loved or gave up on. It gets better each time you say what you thought of a book.</p>
-<p><strong>More by authors you like</strong> asks Open Library what else they’ve written that you don’t have.</p>
+<h3>More by authors you enjoyed</h3>
+<p>The authors whose books you loved or liked, and what else they’ve written. The app asks Open Library when you press the button, and shows the best known first. It leaves out what you already have, and tells you when a book of theirs is waiting on your Kobo. Press <strong>Add</strong> to put one on your list of books to find. Open Library doesn’t know every book, least of all in smaller languages.</p>
 <h3>Books to find</h3>
 <p>A list of books you want and don’t have yet. Add one yourself, or pick one of Open Library’s ideas. With the app installed on an Android phone, you can also share a book’s page to Marginalia from another app. When the book turns up on your Kobo, it’s ticked off.</p>
 <p>You can copy the whole list, or put a book in Loom as something to do.</p>

@@ -1,12 +1,12 @@
 import { Disc3 } from 'lucide-react'
+import { Leds } from '../../collection/bits'
 import { Connected as Sign, DriveButton } from '../../shared/DriveStatus'
 import { COVERS, useNotes } from '../app/state'
 import { canRemember } from '../lib/source'
 import { plural } from '../lib/words'
-import styles from '../styles/ui.module.css'
+import styles from '../styles'
 
-/** A row of lights that fills up as something is done. */
-export const Leds = ({ part }: { part: number }) => <span className={styles.leds}><span style={{ clipPath: `inset(0 ${(100 - part * 100).toFixed(1)}% 0 0)` }} /></span>
+export { Leds }
 
 /** The button that reads the player, and what it shows while it does. */
 export function ReadButton({ main = true }: { main?: boolean }) {

@@ -3,7 +3,7 @@ import type { Book } from '../domain'
 import { statusOf, STATUS_NAME } from '../lib/shelf'
 import { VERDICT_NAME } from '../store/schema'
 import { Cover } from './Cover'
-import styles from '../styles/ui.module.css'
+import styles from '../styles'
 
 /** What a book is to you just now, in a few words. */
 export const standing = (b: Book) => { const s = statusOf(b); return s === 'reading' ? `${b.percent}% read` : s === 'finished' ? (b.mine.verdict ? VERDICT_NAME[b.mine.verdict] : 'Finished') : STATUS_NAME[s] }

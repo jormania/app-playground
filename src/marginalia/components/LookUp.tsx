@@ -1,6 +1,6 @@
 import { plural } from '../../shared/words'
 import { useLibrary } from '../app/state'
-import styles from '../styles/ui.module.css'
+import styles from '../styles'
 
 /** Books Open Library hasn't been asked about: what it would add, and what it is told. With `only`, just how far it is. */
 export function LookUp({ only }: { only?: 'progress' }) {

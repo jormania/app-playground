@@ -1,6 +1,7 @@
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Copy, LayoutGrid, List as ListIcon, ListChecks, X } from 'lucide-react'
 import { ChoiceChips, Modal, ModalFooter } from '../../ds'
+import { ShowAs } from '../../collection/bits'
 import { FilterBar } from '../../shared/FilterBar'
 import { Finding, Found } from '../../shared/Found'
 import { useBackToClose } from '../../shared/useBackToClose'
@@ -14,9 +15,10 @@ import { askedFor, find, NO_FILTER, songFound, SORTS, type Filter, type Sort } f
 import { fingerprint, formatOf, TIER_LABEL, TIERS, type Tier } from '../lib/quality'
 import { todoAbout, todoFor } from '../lib/suggest'
 import { gb, plural } from '../lib/words'
-import styles from '../styles/ui.module.css'
+import styles from '../styles'
 
 export type Layout = 'sleeves' | 'lines'
+const LAYOUTS = [{ id: 'sleeves', name: 'As sleeves', icon: LayoutGrid }, { id: 'lines', name: 'As a list', icon: ListIcon }] as const
 /** Sleeves drawn at first, and with each stretch of scrolling: covers are taken from the disk as they come up. */
 const STRETCH = 60
 const shownBefore = () => { const n = recall('shown'); return typeof n === 'number' && n > STRETCH ? n : STRETCH }
@@ -72,8 +74,7 @@ export function Albums({ filter, setFilter, layout, setLayout, open }: { filter:
         side={<>
           {shown.length > 0 && <button type="button" className={styles.icon} aria-label="Choose several" title="Choose several" aria-pressed={choosing} onClick={() => setChosen(chosen ? null : new Set(filter.trouble ? shown.map((a) => a.id) : []))}><ListChecks size={18} aria-hidden /></button>}
           {shown.length > 0 && <button type="button" className={styles.icon} aria-label="Copy this list as text" title="Copy this list as text" onClick={() => void copyList()}><Copy size={18} aria-hidden /></button>}
-          <button type="button" className={styles.icon} aria-label="As sleeves" title="As sleeves" aria-pressed={layout === 'sleeves'} onClick={() => setLayout('sleeves')}><LayoutGrid size={18} aria-hidden /></button>
-          <button type="button" className={styles.icon} aria-label="As a list" title="As a list" aria-pressed={layout === 'lines'} onClick={() => setLayout('lines')}><ListIcon size={18} aria-hidden /></button>
+          <ShowAs ways={LAYOUTS} value={layout} set={setLayout} />
         </>}
         clear={() => { setFilter({ ...NO_FILTER, sort: filter.sort }); setMany(STRETCH) }}
       />

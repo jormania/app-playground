@@ -1,11 +1,12 @@
+import { Back } from '../../collection/bits'
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, Shuffle } from 'lucide-react'
+import { Shuffle } from 'lucide-react'
 import { list } from '../../shared/words'
 import { useLibrary } from '../app/state'
 import { Section } from '../components/bits'
 import { Passage } from '../components/Passage'
 import { another, meetings, thisMonth, type Meeting } from '../lib/again'
-import styles from '../styles/ui.module.css'
+import styles from '../styles'
 
 /** Old passages, brought back without your having to remember what to look for. */
 export function Again({ back, open }: { back: () => void; open: (id: string) => void }) {
@@ -23,7 +24,7 @@ export function Again({ back, open }: { back: () => void; open: (id: string) => 
   const of = (id: string) => lib.notes.find((n) => n.id === id)
   return (
     <>
-      <button type="button" className={styles.back} onClick={back}><ArrowLeft size={18} aria-hidden /> Back</button>
+      <Back onClick={back} />
       <h1 className={styles.title}>Revisit old passages</h1>
       {now ? (
         <Section title="For today" side={lib.notes.length > 1 && <button type="button" className={styles.small} onClick={() => setTurn(turn + 1)}><Shuffle size={15} aria-hidden /> Another</button>}>

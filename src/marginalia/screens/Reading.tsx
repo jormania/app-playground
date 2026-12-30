@@ -15,7 +15,7 @@ import { dayOf } from '../lib/merge'
 import { lastTouched, paceOf, passageOf, secsFor, statusOf, underWay, type Filter } from '../lib/shelf'
 import { backupSource } from '../store/backup'
 import { connected } from '../store/settings'
-import styles from '../styles/ui.module.css'
+import styles from '../styles'
 
 export function Reading({ open, browse }: { open: (id: string) => void; browse: (f: Partial<Filter>) => void }) {
   const { lib, today, showing, sync, store, settings, online } = useLibrary()
@@ -69,7 +69,7 @@ function Start() {
             <li>Press the button below and choose the Kobo’s drive, usually called <b>KOBOeReader</b>.</li>
             <li>That’s it. The browser remembers the drive, so next time the app reads it by itself.</li>
           </ol>
-          <div className={styles.actions}><ReadButton />{showing === 'mine' && <button type="button" className={styles.plain} onClick={() => show('demo')}>Look at an example first</button>}</div>
+          <div className={styles.actions}><ReadButton />{showing === 'mine' && <button type="button" className={styles.plain} onClick={() => show('demo')}>Look at the demo first</button>}</div>
           <p className={styles.quiet}>The app only reads. It changes nothing on the Kobo, and your books never leave this computer.</p>
           {!canRemember() && <p className={styles.quiet}>This browser can’t remember the drive, so you’ll choose it each time. Chrome and Edge can. If the browser leaves out the hidden <code>.kobo</code> folder, <FolderButton files className={styles.link} onFiles={(f) => void readIt(f)}>choose KoboReader.sqlite itself</FolderButton>.</p>}
         </>

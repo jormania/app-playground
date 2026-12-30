@@ -1,20 +1,6 @@
 /* What there is to look at: the light, the crate, the record, the fader, the meter.
    The rules of the look are at the head of palette.css. */
 
-/* ── the light behind the page ─────────────────────────────────────────── */
-.backlight { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; view-transition-name: backlight; }
-.backlight i {
-  position: absolute; inset: 0; opacity: 0; transition: opacity 1100ms ease;
-  background:
-    radial-gradient(90% 70% at 18% -8%, var(--glow-1), transparent 72%),
-    radial-gradient(80% 64% at 96% 8%, var(--glow-2), transparent 70%),
-    radial-gradient(90% 60% at 60% 112%, var(--glow-1), transparent 74%);
-}
-/* The lamp's two shades are worked out on the page; a layer that keeps an older light needs its own. */
-.backlight i { --glow-1: oklch(0.85 calc(var(--c) * 0.75) var(--h)); --glow-2: oklch(0.87 calc(var(--c2) * 0.65) var(--h2)); }
-:global(:root[data-theme='dark']) .backlight i { --glow-1: oklch(0.34 calc(var(--c) * 0.75) var(--h)); --glow-2: oklch(0.29 calc(var(--c2) * 0.62) var(--h2)); }
-.backlight i[data-on] { opacity: 1; }
-
 /* ── the crate ─────────────────────────────────────────────────────────── */
 /* It runs from edge to edge of the screen, whatever the page's own width. */
 .crate { position: relative; width: 100vw; margin-left: calc(50% - 50vw); display: grid; justify-items: center; }

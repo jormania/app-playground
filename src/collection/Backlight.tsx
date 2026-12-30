@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { asVars, useLamp } from '../app/lights'
-import styles from '../styles/stage.module.css'
+import { asVars, useLamp } from './lamp'
+import styles from './collection.module.css'
 
 /** The light behind the page. Two layers that cross-fade: opacity is all that moves, so a phone doesn't mind. */
 export function Backlight() {
