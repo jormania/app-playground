@@ -245,6 +245,13 @@ first app's tests prove the move was behaviour-preserving.
   music folder, Marginalia's Calibre library.
 - [`notionTables.ts`](notionTables.ts) — an app's databases on one page, found by name, made when missing, read and written a row at a time;
   `fakeNotionTables.ts` is the Notion its tests talk to. How two devices agree is each app's own. [`oneTab.ts`](oneTab.ts): one tab sends at a time.
+- [`FilterBar.tsx`](FilterBar.tsx) — search, filters and order above a list. On the screen: the search, at most one row of choices (`quick`) or one
+  menu (`lead`), and what is chosen now, each with a cross. The rest waits behind *Filters*. It takes the design system's colours, and an app's class
+  sets the `--fb-` properties for its own; it imports nothing of `src/ds/`, so a legacy app may use it. An app's own picker goes in as `draw`.
+  In use: Marginalia, Liner Notes, InFlow (income, costs), Silva (the Forest). Radar-B, Marquee and Wanderlist share a sheet in `src/city/`; Mat Days,
+  WhereItWent, Click Deck and Fit Check have a sheet or a row that already keeps to this, so they stay as they are.
+- [`Found.tsx`](Found.tsx) — `<Finding query>` round a list, `<Found>` round each text in it: what the search found is marked, accents and case aside.
+  The app styles `mark`.
 - [`trail.ts`](trail.ts) — where you are in an app of lists and pages, by the hash, and what Back does.
 - [`coverLight.ts`](coverLight.ts), [`coverLights.ts`](coverLights.ts) — the hue of a cover, and keeping it. How light or dark it is drawn stays with each palette.
 - [`lightDark.ts`](lightDark.ts), [`useWidth.ts`](useWidth.ts), [`usePhone.ts`](usePhone.ts), [`words.ts`](words.ts) — the light, dark or system choice; a

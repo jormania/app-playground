@@ -485,6 +485,11 @@ button.row:hover { background: var(--color-surface-2); }
 
 .search:focus { outline: 2px solid var(--color-ring); border-color: var(--color-accent); }
 
+.filters { --fb-mark: var(--color-accent); margin-bottom: 14px; }
+/* The client is picked by typing; it stands on a line like the menus beside it. */
+.filters [role='combobox'] { min-height: 40px; padding-left: 0; border: 0; border-bottom: 1px solid var(--color-border); border-radius: 0; background: none; }
+.filters label { font-size: 0.875rem; font-weight: 400; color: var(--color-muted); }
+.entry mark { padding: 0 1px; border-radius: 2px; background: color-mix(in srgb, var(--color-accent) 26%, transparent); color: inherit; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
 
 .chip {

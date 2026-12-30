@@ -1,6 +1,8 @@
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { Check, Copy, LayoutGrid, List as ListIcon, ListChecks, Search, X } from 'lucide-react'
+import { Check, Copy, LayoutGrid, List as ListIcon, ListChecks, X } from 'lucide-react'
 import { ChoiceChips, Modal, ModalFooter } from '../../ds'
+import { FilterBar } from '../../shared/FilterBar'
+import { Finding, Found } from '../../shared/Found'
 import { useBackToClose } from '../../shared/useBackToClose'
 import { keepFor, recall } from '../app/nav'
 import { useNotes } from '../app/state'
@@ -50,7 +52,6 @@ export function Albums({ filter, setFilter, layout, setLayout, open }: { filter:
   const picked = useMemo(() => (chosen ? shown.filter((a) => chosen.has(a.id)) : []), [chosen, shown])
 
   const left = lib.albums.filter((a) => a.gone).length
-  const narrowed = !!(filter.query || filter.category || filter.tier || filter.trouble || filter.left)
   const has = new Set(lib.albums.filter((a) => !a.gone).map((a) => a.category))
   const copyList = async () => {
     const text = shown.map((a) => `${a.artist}, ${a.title}${a.year ? ` (${a.year})` : ''}: ${fingerprint(a.tracks)}${openTroubles(a, twice).map((c) => `. ${c.detail}`).join('')}`).join('\n')
@@ -59,41 +60,29 @@ export function Albums({ filter, setFilter, layout, setLayout, open }: { filter:
   return (
     <>
       <h1 className={styles.title}>Albums</h1>
-      <div className={styles.tools}>
-      <div className={styles.search}>
-        <Search size={18} aria-hidden />
-        <input type="search" value={filter.query} onChange={(e) => set({ query: e.target.value })} placeholder="Artist, album, song, FLAC, 1998…" aria-label="Search the player" autoComplete="off" />
-        {filter.query && <button type="button" aria-label="Clear the search" onClick={() => set({ query: '' })}><X size={18} aria-hidden /></button>}
-      </div>
-      <div className={styles.filters}>
-        <select aria-label="Category" data-on={!!filter.category || undefined} value={filter.category} onChange={(e) => set({ category: e.target.value as Category | '' })}>
-          <option value="">All categories</option>{CATEGORIES.filter((c) => has.has(c)).map((c) => <option key={c}>{c}</option>)}
-        </select>
-        <select aria-label="Quality" data-on={!!filter.tier || undefined} value={filter.tier} onChange={(e) => set({ tier: e.target.value as Tier | '' })}>
-          <option value="">Any quality</option>{TIERS.map((t) => <option key={t} value={t}>{TIER_LABEL[t]}</option>)}
-        </select>
-        <select aria-label="Needs a look" data-on={!!filter.trouble || undefined} value={filter.trouble} onChange={(e) => set({ trouble: e.target.value as Trouble | 'any' | '' })}>
-          <option value="">Any condition</option><option value="any">Needs a look</option>{TROUBLES.map((t) => <option key={t} value={t}>{TROUBLE[t].filter}</option>)}
-        </select>
-        <select aria-label="Order" value={filter.sort} onChange={(e) => set({ sort: e.target.value as Sort })}>
-          {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
-        {(left > 0 || filter.left) && <button type="button" aria-pressed={filter.left} onClick={() => set({ left: !filter.left })}>No longer on the player ({left})</button>}
-      </div>
-      </div>
-      <div className={styles.found}>
-        <p role="status">{plural(shown.length, 'album')}, {gb(shown.reduce((s, a) => s + a.bytes, 0))}{narrowed && <> <button type="button" className={styles.link} onClick={() => { setFilter({ ...NO_FILTER, sort: filter.sort }); setMany(STRETCH) }}>Show all</button></>}</p>
-        <span>
+      <FilterBar
+        className={styles.filters}
+        search={{ value: filter.query, set: (query) => set({ query }), label: 'Search the player', placeholder: 'Artist, album, song, FLAC, 1998…' }}
+        fields={[
+          { key: 'category', label: 'Category', value: filter.category, set: (v) => set({ category: v as Category | '' }), options: CATEGORIES.filter((c) => has.has(c)).map((value) => ({ value })) },
+          { key: 'tier', label: 'Quality', value: filter.tier, set: (v) => set({ tier: v as Tier | '' }), options: TIERS.map((value) => ({ value, label: TIER_LABEL[value] })) },
+          { key: 'trouble', label: 'Needs a look', value: filter.trouble, any: 'Any condition', set: (v) => set({ trouble: v as Trouble | 'any' | '' }), options: [{ value: 'any', label: 'Needs a look' }, ...TROUBLES.map((value) => ({ value, label: TROUBLE[value].filter }))] },
+          ...(left > 0 || filter.left ? [{ key: 'left', label: `No longer on the player (${left})`, on: filter.left, set: (on: boolean) => set({ left: on }) }] : []),
+        ]}
+        sort={{ label: 'Order', value: filter.sort, set: (sort) => set({ sort: sort as Sort }), options: Object.entries(SORTS).map(([value, label]) => ({ value, label })) }}
+        found={`${plural(shown.length, 'album')}, ${gb(shown.reduce((s, a) => s + a.bytes, 0))}`}
+        side={<>
           {shown.length > 0 && !filter.left && <button type="button" className={styles.icon} aria-label="Choose several" title="Choose several" aria-pressed={choosing} onClick={() => setChosen(chosen ? null : new Set(filter.trouble ? shown.map((a) => a.id) : []))}><ListChecks size={18} aria-hidden /></button>}
           {shown.length > 0 && <button type="button" className={styles.icon} aria-label="Copy this list as text" title="Copy this list as text" onClick={() => void copyList()}><Copy size={18} aria-hidden /></button>}
           <button type="button" className={styles.icon} aria-label="As sleeves" title="As sleeves" aria-pressed={layout === 'sleeves'} onClick={() => setLayout('sleeves')}><LayoutGrid size={18} aria-hidden /></button>
           <button type="button" className={styles.icon} aria-label="As a list" title="As a list" aria-pressed={layout === 'lines'} onClick={() => setLayout('lines')}><ListIcon size={18} aria-hidden /></button>
-        </span>
-      </div>
+        </>}
+        clear={() => { setFilter({ ...NO_FILTER, sort: filter.sort }); setMany(STRETCH) }}
+      />
       {!shown.length && <p className={styles.empty}>{lib.albums.length ? 'Nothing on the player matches that.' : 'Nothing has been read yet. Start on the Player tab.'}</p>}
-      <ul className={layout === 'sleeves' ? styles.grid : styles.lines} data-choosing={choosing || undefined}>
+      <Finding query={asked.query}><ul className={layout === 'sleeves' ? styles.grid : styles.lines} data-choosing={choosing || undefined}>
         {shown.slice(0, many).map((a) => <Card key={a.id} a={a} troubles={openTroubles(a, twice)} song={asked.query ? songFound(a, asked.query) : null} press={press} chosen={chosen ? chosen.has(a.id) : undefined} />)}
-      </ul>
+      </ul></Finding>
       {more && <div ref={end} className={styles.rest} aria-hidden="true" />}
       {chosen && (
         <div className={styles.picked} role="region" aria-label="Chosen albums">
@@ -114,10 +103,10 @@ const Card = memo(function Card({ a, troubles, song, press, chosen }: { a: Album
       <button type="button" onClick={() => press(a.id)} data-gone={a.gone || undefined} aria-pressed={chosen}>
         <span className={styles.cover}><Sleeve album={a} />{chosen !== undefined && <i aria-hidden>{chosen && <Check size={18} strokeWidth={3} />}</i>}</span>
         <span className={styles.cardText}>
-          <b>{a.title}</b>
-          <span>{[a.artist, a.year].filter(Boolean).join(', ')}</span>
-          <span className={styles.format}>{formatOf(a.tracks)}</span>
-          {song && <span>♪ {song}</span>}
+          <b><Found>{a.title}</Found></b>
+          <span><Found>{[a.artist, a.year].filter(Boolean).join(', ')}</Found></span>
+          <span className={styles.format}><Found>{formatOf(a.tracks)}</Found></span>
+          {song && <span>♪ <Found>{song}</Found></span>}
           {troubles.length > 0 && <span className={styles.stickers}>{troubles.map((c) => <Sticker key={c.id} id={c.id} />)}</span>}
         </span>
       </button>

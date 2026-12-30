@@ -30,12 +30,12 @@ import styles from './styles/ui.module.css'
 
 const TABS = [
   { screen: 'reading', label: 'Reading', icon: BookOpen }, { screen: 'books', label: 'Books', icon: Library },
-  { screen: 'notes', label: 'Notes', icon: PenLine }, { screen: 'insights', label: 'Insights', icon: ChartNoAxesColumn }, { screen: 'next', label: 'What next', icon: Sparkle },
+  { screen: 'notes', label: 'Notes', icon: PenLine }, { screen: 'insights', label: 'Insights', icon: ChartNoAxesColumn }, { screen: 'next', label: 'Next', icon: Sparkle },
 ] as const
 const LAYOUT_KEY = 'marginalia:layout'
 /** Which tab a page belongs to. */
 const TAB: Record<Screen, (typeof TABS)[number]['screen'] | 'settings'> = { reading: 'reading', insights: 'insights', books: 'books', book: 'books', notes: 'notes', next: 'next', settings: 'settings', calibre: 'books', care: 'books', again: 'notes' }
-const TITLE: Partial<Record<Screen, string>> = { settings: 'Settings', calibre: 'Calibre', care: 'What needs a look', again: 'Come across again' }
+const TITLE: Partial<Record<Screen, string>> = { settings: 'Settings', calibre: 'Calibre', care: 'What needs a look', again: 'Revisit old passages' }
 
 function Shell() {
   const { lib, ready, showing, show, sync, toasts } = useLibrary()
@@ -96,7 +96,7 @@ function Shell() {
           </nav>
           <div className={styles.said}>
             <Connected />
-            {showing === 'demo' ? <a href="#/settings" className={styles.tag}>Example</a> : sync.state !== 'off' && <a href="#/settings" className={styles.tag} data-state={sync.state}>{sync.state === 'busy' ? (sync.total ? `Notion ${sync.done}/${sync.total}` : 'Notion…') : sync.state === 'failed' ? 'Notion: not reached' : 'Notion'}</a>}
+            {showing === 'demo' ? <a href="#/settings" className={styles.tag}>Example</a> : sync.state !== 'off' && <a href="#/settings" className={styles.tag} data-state={sync.state}>{sync.state === 'busy' ? (sync.total ? `Notion ${sync.done}/${sync.total}` : 'Notion…') : sync.state === 'failed' ? 'Can’t reach Notion' : 'Notion'}</a>}
             <GuideLink href="/marginalia-guide.html" className={styles.icon} />
             <a href="#/settings" className={styles.icon} aria-label="Settings" title="Settings" aria-current={screen === 'settings' ? 'page' : undefined}><SlidersHorizontal size={19} strokeWidth={1.7} aria-hidden /></a>
           </div>
@@ -105,7 +105,7 @@ function Shell() {
       <main ref={page} tabIndex={-1} className={styles.page} data-screen={screen}>
         {!ready ? <p className={styles.empty} role="status">Opening…</p> : (
           <>
-            {showing === 'demo' && screen !== 'settings' && <p className={styles.demo}>This is an example reader. <button type="button" className={styles.link} onClick={() => { show('mine'); location.hash = '#/reading' }}>Use my own Kobo</button></p>}
+            {showing === 'demo' && screen !== 'settings' && <p className={styles.demo}>This is an example, not your own library. <button type="button" className={styles.link} onClick={() => { show('mine'); location.hash = '#/reading' }}>Use my own Kobo</button></p>}
             {screen === 'reading' && <Reading open={open} browse={browse} />}
             {screen === 'insights' && <Insights open={open} browse={browse} />}
             {screen === 'books' && <Books filter={filter} setFilter={setFilter} layout={layout} setLayout={setLayout} open={open} />}

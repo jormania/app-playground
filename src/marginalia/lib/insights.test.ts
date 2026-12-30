@@ -5,7 +5,7 @@ import { inCalibre } from './calibre'
 import { knowingOf, worthKnowing } from './choose'
 import { toSilva } from './copy'
 import { beginningIn, sentenceEnds } from './epub'
-import { doneBy, habitsOf, howYouRead, interestsOf, lasting, monthsOf, putDown, rateOf, standsOut, yearSoFar } from './insights'
+import { atAGlance, doneBy, fullest, habitsOf, howYouRead, interestsOf, lasting, monthsOf, putDown, rateOf, standsOut, yearSoFar } from './insights'
 import { haveIt, settle, sharedWant } from './wants'
 
 const today = '2026-12-29'
@@ -47,10 +47,36 @@ describe('what interests you', () => {
   it('keeps quiet on a handful of books', () => { expect(standsOut(lib(...books))).toEqual([]) })
   it('has something to say of the example, all of it whole sentences', () => {
     const demo = buildDemo(new Date('2026-12-29T12:00:00'))
-    const all = [...standsOut(demo), ...howYouRead(demo, today)]
-    expect(all.length).toBeGreaterThan(4)
+    const how = howYouRead(demo, today)
+    const all = [...standsOut(demo), how.ends!, fullest(monthsOf(demo, today))!]
+    expect(all.length).toBeGreaterThanOrEqual(3)
     for (const x of all) expect(x).toMatch(/^[A-Z].*\.$/)
-    expect(all.join(' ')).not.toMatch(/NaN|undefined|Infinity/)
+    const figures = [...atAGlance(demo, today), ...how.figures]
+    expect(figures.length).toBeGreaterThan(5)
+    expect([...all, ...figures.flatMap((f) => [f.n, f.of, f.more])].join(' ')).not.toMatch(/NaN|undefined|Infinity/)
+  })
+})
+describe('whether you finish what you start', () => {
+  const [short, long] = [{ words: 30_000 }, { words: 180_000 }]
+  const many = (k: number, make: () => Book) => Array.from({ length: k }, make)
+  const put = (p: Partial<Book>) => b({ ...p, status: 'reading', percent: 20, lastRead: '2026-05-01' })
+  const ends = (...books: Book[]) => howYouRead(lib(...books), today).ends
+  it('says it in one breath when you always do', () => {
+    expect(ends(...many(4, () => done('2026-01-01', short)), ...many(3, () => done('2026-01-01', long)))).toBe('You finish what you start: all 7 books so far, short and long alike.')
+  })
+  it('speaks of lengths only where they differ', () => {
+    expect(ends(...many(4, () => done('2026-01-01', short)), done('2026-01-01', long), ...many(3, () => put(long)))).toBe('You’re more likely to finish short books than long books: 4 of 4, against 1 of 4.')
+    expect(ends(...many(9, () => done('2026-01-01', short)), put(short))).toBe('You finish most of what you start: 9 of 10 finished so far.')
+  })
+  it('keeps quiet on a handful', () => { expect(ends(...many(4, () => done('2026-01-01', short)))).toBeUndefined() })
+})
+describe('what you finished most of', () => {
+  const read = (k: number, tag: string) => Array.from({ length: k }, () => done('2026-01-01', { author: `Nobody ${n}`, tags: [tag] }))
+  it('names those that share the lead, and none where many do', () => {
+    expect(standsOut(lib(...read(4, 'History'), ...read(3, 'Poetry')))[0]).toBe('You’ve finished more history than anything else: 4 books.')
+    const fond = read(4, 'History').map((x, n) => (n < 2 ? { ...x, mine: { ...x.mine, verdict: 'loved' as const } } : x))
+    expect(standsOut(lib(...fond, ...read(3, 'Poetry')))[0]).toBe('You’ve finished more history than anything else, and you loved 2 of those 4 books.')
+    expect(standsOut(lib(...read(3, 'History'), ...read(3, 'Philosophy')))[0]).toMatch(/^You’ve finished more (history and philosophy|philosophy and history) than anything else: 3 books each\.$/)
   })
 })
 describe('what is worth knowing before you start', () => {
@@ -59,14 +85,14 @@ describe('what is worth knowing before you start', () => {
     const put = () => b({ ...long, status: 'reading', percent: 20, lastRead: '2026-05-01' })
     const wish = b({ ...long, title: 'Third', series: 'Saga', seriesNo: 3, tags: ['Poetry', 'Nature'] })
     const l = lib(put(), put(), put(), done('2026-01-01', { ...long, tags: ['History'] }), b({ title: 'First', series: 'Saga', seriesNo: 1 }), wish)
-    const said = worthKnowing(wish, l, knowingOf(l, today)).join('. ')
-    expect(said).toContain('You put down 3 of the 4 books this long')
-    expect(said).toContain('you haven’t finished no. 1, First')
+    const said = worthKnowing(wish, l, knowingOf(l, today)).map((x) => x.words).join('. ')
+    expect(said).toContain('you put down 3 of 4')
+    expect(said).toContain('you haven’t finished book 1, First')
     expect(said).toContain('New ground')
     expect(habitsOf(l, today).lengths.get('long')).toEqual({ done: 1, left: 3 })
   })
   it('gives a rating only when enough people gave one', () => {
-    const say = (raters: number) => { const x = b({ asked: { on: today, rating: 4.3, raters } }); const l = lib(x); return worthKnowing(x, l, knowingOf(l, today)).join() }
+    const say = (raters: number) => { const x = b({ asked: { on: today, rating: 4.3, raters } }); const l = lib(x); return worthKnowing(x, l, knowingOf(l, today)).map((x) => x.words).join() }
     expect(say(80)).toContain('4.3 out of 5')
     expect(say(2)).not.toContain('4.3')
   })

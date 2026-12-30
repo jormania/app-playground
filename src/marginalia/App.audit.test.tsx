@@ -25,7 +25,7 @@ describe('sync in the app', () => {
   it('stopped halfway by an error, it goes on and makes nothing twice', async () => {
     const fake = fakeTables(); const s = memoryStore({ [LIBRARY]: await lib() }); let n = 0
     fake.refuseWhen((p) => (p === 'pages' && ++n === 3 ? 502 : null))
-    await open(s, fake.link); await waitFor(() => expect(document.body.textContent).toContain('Notion: not reached'))
+    await open(s, fake.link); await waitFor(() => expect(document.body.textContent).toContain('Can’t reach Notion'))
     cleanup(); await open(s, fake.link); await idle(s)
     expect([fake.rows(/Books/).length, fake.rows(/Notes/).length]).toEqual([3, 2])
   })
@@ -60,7 +60,7 @@ describe('storage', () => {
     await open(s)
     const t = TABLES(); const fs = [['.kobo/KoboReader.sqlite', new File([(await koboDb(t)) as BlobPart], 'KoboReader.sqlite')], ['Thoreau, Henry David/Walden - Henry David Thoreau.kepub.epub', book()]].map(([p, f]: any) => { Object.defineProperty(f, 'webkitRelativePath', { value: `K/${p}` }); return f })
     const input = (await screen.findAllByLabelText(/Read the Kobo/))[0]; await act(async () => { fireEvent.change(input, { target: { files: fs } }) })
-    await waitFor(() => expect(document.body.textContent).toContain('couldn’t be kept'))
+    await waitFor(() => expect(document.body.textContent).toContain('couldn’t be saved'))
     await new Promise((r) => setTimeout(r, 300))
     expect(document.body.textContent).not.toMatch(/3 books and 2 notes read/)
   })

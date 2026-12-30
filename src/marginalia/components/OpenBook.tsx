@@ -21,7 +21,7 @@ export function OpenBook({ book: b, notes, open, pace, by }: { /** The day you'd
           <h1><button type="button" onClick={() => open(b.id)}>{b.title}</button></h1>
           <p className={styles.by}>{b.author}</p>
           <p className={styles.where}>{b.chapter ?? 'You’re'}{b.chapter ? <span>, {b.percent}% in</span> : ` ${b.percent}% in`}</p>
-          {left !== undefined && <p className={styles.leftTo}>About {hours(roundTime(left))} left{pace.yours && ' at your pace'}{by && `, so done around ${by}`}</p>}
+          {left !== undefined && <p className={styles.leftTo}>About {hours(roundTime(left))} left{pace.yours && ' at your pace'}{by && `, so you could finish around ${by}`}</p>}
         </div>
       </div>
       <div className={styles.leaf} data-side="right">
@@ -30,7 +30,7 @@ export function OpenBook({ book: b, notes, open, pace, by }: { /** The day you'd
             <blockquote><Stroke seed={n.id} long={n.text.length} /><Words text={n.text.length > 380 ? `${n.text.slice(0, 360).replace(/\s+\S*$/, '')} …` : n.text} /></blockquote>
             {n.said && <p className={styles.hand}>{n.said}</p>}
           </div>
-        )) : <p className={styles.blank}>{b.about ? `${b.about.slice(0, 300)}${b.about.length > 300 ? '…' : ''}` : 'Nothing marked yet. What you highlight on the Kobo shows up here.'}</p>}
+        )) : <p className={styles.blank}>{b.about ? `${b.about.slice(0, 300)}${b.about.length > 300 ? '…' : ''}` : 'Nothing marked yet. Your highlights will show up here.'}</p>}
       </div>
       <div className={styles.openEdge}>
         <ForeEdge book={b} notes={notes} />

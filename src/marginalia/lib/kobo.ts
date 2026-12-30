@@ -75,7 +75,7 @@ export async function readKobo(bytes: Uint8Array, wal?: Uint8Array | null): Prom
 function booksIn(db: Database): KoboBook[] {
   const has = tableColumns(db, 'content')
   const missing = ['ContentID', 'ContentType', 'Title'].filter((c) => !has.has(c))
-  if (missing.length) throw new KoboParseError(`This doesn’t look like a Kobo’s database, or its format has changed (missing: ${missing.join(', ')}).`)
+  if (missing.length) throw new KoboParseError(`This doesn’t look like a Kobo’s database, or Kobo has changed its format (missing: ${missing.join(', ')}).`)
   const col = (name: string) => (has.has(name) ? `"${name}"` : `NULL AS "${name}"`)
   const want = ['Attribution', 'Series', 'SeriesNumber', 'Publisher', 'Language', 'ISBN', 'Description', 'MimeType', 'ReadStatus', '___PercentRead', 'TimeSpentReading', 'ChapterIDBookmarked', 'DateAdded', 'DateCreated', '___SyncTime',
     'LastTimeStartedReading', 'LastTimeFinishedReading', 'DateLastRead', 'ImageId', 'IsDownloaded', 'Accessibility']

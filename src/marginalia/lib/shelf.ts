@@ -37,7 +37,7 @@ export function secsFor(b: Book, wpm: number, left = false): number | undefined 
 }
 
 /* ── finding ─────────────────────────────────────────────────────────────── */
-export const SORTS = { recent: 'Last read', added: 'Newest', title: 'Title', author: 'Author', year: 'When written', length: 'Length' } as const
+export const SORTS = { recent: 'Last read', added: 'Recently added', title: 'Title', author: 'Author', year: 'Year written', length: 'Length' } as const
 export type Sort = keyof typeof SORTS
 export interface Filter { query: string; status: Status | ''; type: Type | ''; genre: Genre | ''; period: Period | ''; shelf: string; only: '' | 'marked' | 'loved' | 'next' | 'unsorted' | 'undated' | 'twice'; left: boolean; sort: Sort }
 export const NO_FILTER: Filter = { query: '', status: '', type: '', genre: '', period: '', shelf: '', only: '', left: false, sort: 'recent' }
@@ -96,6 +96,22 @@ export function find(lib: Library, f: Filter): Book[] {
     return words.every((w) => hay.includes(w))
   }).sort((a, b) => bySort[f.sort](a, b) || a.title.localeCompare(b.title))
 }
+/** Where a search found a book, when it isn't in the title or the author you can see. */
+export function foundIn(b: Book, query: string): string | undefined {
+  const words = foldText(query).split(/\s+/).filter((w) => w && !foldText(`${b.title} ${b.author}`).includes(w))
+  if (!words.length) return undefined
+  const has = (t: string) => { const f = foldText(t); return words.some((w) => f.includes(w)) }
+  const series = b.series && has(b.series) ? `Series: ${b.series}` : undefined
+  const shelf = b.shelves.find(has)
+  const tag = b.tags.find(has)
+  if (series) return series
+  if (shelf) return `Collection: ${shelf}`
+  if (tag) return `Tag: ${tag}`
+  const line = b.mine.note?.split(/(?<=[.!?…])\s+|\n/).find(has)
+  return line && `You wrote: ${line.length > 90 ? around(line, words) : line}`
+}
+/** A long sentence from a little before the first of the words. */
+const around = (t: string, words: string[]) => { const at = Math.min(...words.map((w) => foldText(t).indexOf(w)).filter((i) => i >= 0)); const from = at > 40 ? t.lastIndexOf(' ', at - 24) + 1 : 0; return `${from ? '… ' : ''}${t.slice(from, from + 84).replace(/\s+\S*$/, '')} …` }
 export const isFiltered = (f: Filter) => !!(f.query || f.status || f.type || f.genre || f.period || f.shelf || f.only || f.left)
 
 /* ── counting ────────────────────────────────────────────────────────────── */
@@ -145,7 +161,7 @@ export function asMarkdown(lib: Library, notes: Note[]): string {
   for (const n of notes) by.set(n.book, [...(by.get(n.book) ?? []), n])
   return [...by].map(([id, ns]) => {
     const b = lib.books.find((x) => x.id === id)
-    return [`## ${b?.title ?? 'A book no longer here'}${b?.author ? `, ${b.author}` : ''}`, ...inBookOrder(ns).map((n) => [
+    return [`## ${b?.title ?? 'A book you’ve removed'}${b?.author ? `, ${b.author}` : ''}`, ...inBookOrder(ns).map((n) => [
       n.text && n.text.split('\n').map((l) => `> ${l}`).join('\n'), n.said, n.later, `(${[n.chapter, n.at !== undefined && `${Math.round(n.at * 100)}%`, n.on].filter(Boolean).join(', ')})`,
     ].filter(Boolean).join('\n\n'))].join('\n\n')
   }).join('\n\n')

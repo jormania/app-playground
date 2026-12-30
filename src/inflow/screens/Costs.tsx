@@ -5,11 +5,9 @@
  */
 import { inWords } from '../lib/period'
 import { useMemo, useState } from 'react'
-import { Download, PieChart, Repeat, X } from 'lucide-react'
-import { Button } from '../../ds'
+import { Download, PieChart, Repeat } from 'lucide-react'
 import { useInflow } from '../app/state'
 import { usePeriodData } from '../app/usePeriod'
-import { SelectInput } from '../components/fields'
 import type { CostRecord, InflowData } from '../domain/types'
 import { ACTIVITY, COST_CATEGORY, COST_GROUP, COST_GROUP_PLAIN, options } from '../domain/vocabulary'
 import { NO_ENTITY } from '../lib/analytics'
@@ -19,6 +17,8 @@ import { lei, money, round2 } from '../lib/money'
 import { costsCsv, download } from '../store/backup'
 import { Donut } from '../components/Donut'
 import { ListEnd } from '../components/ListEnd'
+import { FilterBar } from '../../shared/FilterBar'
+import { Finding, Found } from '../../shared/Found'
 import { readJson, writeJson } from '../../shared/storage'
 import { ClientPicker } from '../components/ClientPicker'
 import styles from '../styles/ui.module.css'
@@ -94,7 +94,6 @@ export function Costs({ onOpen, onCopy, filter, setFilter }: { onOpen: (id: stri
   // What came back on each cost, from the reimbursements that name it: in full, or only partly.
   const reimbursed = useMemo(() => reimbursedCosts(data.costs, books.records), [data.costs, books.records])
   const { range } = usePeriodData()
-  const [showFilters, setShowFilters] = useState(false)
   const list = useMemo(() => applyCostFilter(data, filter, range), [data, filter, range])
   const set = (patch: Partial<CostFilter>) => setFilter({ ...filter, ...patch })
 
@@ -108,12 +107,7 @@ export function Costs({ onOpen, onCopy, filter, setFilter }: { onOpen: (id: stri
   const paid = list.filter((c) => c.status === 'paid')
   const pnl = paid.filter((c) => !['investment', 'financing'].includes(c.group))
   const name = (l: { id: string; name: string }[], id: string) => l.find((x) => x.id === id)?.name ?? '—'
-  const active: [keyof CostFilter, string][] = []
-  if (filter.group) active.push(['group', COST_GROUP_PLAIN[filter.group as keyof typeof COST_GROUP_PLAIN]])
-  if (filter.venueId) active.push(['venueId', filter.venueId === NO_ENTITY ? 'No venue' : name(data.venues, filter.venueId)])
-  if (filter.clientId) active.push(['clientId', filter.clientId === NO_ENTITY ? 'No client' : name(data.clients, filter.clientId)])
-  if (filter.activity) active.push(['activity', filter.activity === NO_ENTITY ? 'No activity' : ACTIVITY[filter.activity as keyof typeof ACTIVITY]])
-  if (filter.status) active.push(['status', filter.status === 'due' ? 'Due' : 'Paid'])
+  const narrowed = Object.values(filter).some(Boolean)
 
   const missing = useMemo(() => recurringCostsMissing(data.costs, today), [data.costs, today])
   const exportCsv = () => download(`inflow-costs-${today}.csv`, costsCsv(list, data), 'text/csv')
@@ -147,61 +141,27 @@ export function Costs({ onOpen, onCopy, filter, setFilter }: { onOpen: (id: stri
           </div>
         </section>
       )}
-      <div className={styles.toolbar}>
-        <input className={styles.search} type="search" placeholder="Search costs" value={filter.query}
-          onChange={(e) => set({ query: e.target.value })} aria-label="Search costs" />
-        <Button size="sm" className={styles.hit} variant={showFilters ? 'primary' : 'secondary'} onClick={() => setShowFilters((s) => !s)}>Filters{active.length ? ` (${active.length})` : ''}</Button>
-      </div>
-      <div className={styles.chips}>
-        {active.map(([k, label]) => (
-          <button key={k} type="button" className={`${styles.chip} ${styles.chipOn}`} onClick={() => set({ [k]: '' })} aria-label={`Remove filter ${label}`}>
-            {label} <X size={12} aria-hidden />
-          </button>
-        ))}
-        {(active.length > 0 || filter.query) && (
-          <button type="button" className={styles.chip} onClick={() => setFilter(EMPTY_COST_FILTER)}>Clear</button>
-        )}
-      </div>
-      {showFilters && (
-        <section className={styles.panel}>
-          <div className={styles.formRow}>
-            <SelectInput label="Kind of cost" value={filter.group} onChange={(v) => set({ group: v })}>
-              <option value="">Any</option>
-              {options(COST_GROUP).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </SelectInput>
-            <SelectInput label="Status" value={filter.status} onChange={(v) => set({ status: v })}>
-              <option value="">Any</option>
-              <option value="paid">Paid</option>
-              <option value="due">Due</option>
-            </SelectInput>
-            <SelectInput label="Venue" value={filter.venueId} onChange={(v) => set({ venueId: v })}>
-              <option value="">Any</option>
-              {[...data.venues].sort((a, b) => a.name.localeCompare(b.name)).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-              <option value={NO_ENTITY}>No venue (overheads)</option>
-            </SelectInput>
-            <SelectInput label="Activity" value={filter.activity} onChange={(v) => set({ activity: v })}>
-              <option value="">Any</option>
-              {options(ACTIVITY).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              <option value={NO_ENTITY}>No activity</option>
-            </SelectInput>
-            <ClientPicker clients={data.clients} records={data.records} today={today} value={filter.clientId} onPick={(v) => set({ clientId: v })}
-              empty="Any client" extras={[{ value: NO_ENTITY, label: 'No client' }]} includeArchived />
-          </div>
-        </section>
-      )}
-
-      <div className={styles.panelHead} style={{ marginBottom: 0 }}>
-        <span className={styles.panelSub}>{list.length} {list.length === 1 ? 'cost' : 'costs'} · {lei(sumRon(pnl))} in the P&L{paid.length !== pnl.length ? ` · ${lei(sumRon(paid) - sumRon(pnl))} equipment & drawings` : ''}</span>
-        {list.length > 0 && (
-          <button type="button" className={styles.linkButton} onClick={exportCsv}><Download size={12} aria-hidden /> CSV</button>
-        )}
-      </div>
+      <FilterBar
+        className={styles.filters}
+        search={{ value: filter.query, set: (query) => set({ query }), label: 'Search costs', placeholder: 'Search costs' }}
+        fields={[
+          { key: 'group', label: 'Kind of cost', value: filter.group, set: (v) => set({ group: v }), options: options(COST_GROUP) },
+          { key: 'status', label: 'Status', value: filter.status, set: (v) => set({ status: v }), options: [{ value: 'paid', label: 'Paid' }, { value: 'due', label: 'Due' }] },
+          { key: 'venueId', label: 'Venue', value: filter.venueId, set: (v) => set({ venueId: v }), options: [...[...data.venues].sort((a, b) => a.name.localeCompare(b.name)).map((v) => ({ value: v.id, label: v.name })), { value: NO_ENTITY, label: 'No venue (overheads)' }] },
+          { key: 'activity', label: 'Activity', value: filter.activity, set: (v) => set({ activity: v }), options: [...options(ACTIVITY), { value: NO_ENTITY, label: 'No activity' }] },
+          { key: 'clientId', label: 'Client', value: filter.clientId, said: filter.clientId === NO_ENTITY ? 'No client' : name(data.clients, filter.clientId) ?? 'Client', set: (v) => set({ clientId: v }),
+            draw: <ClientPicker clients={data.clients} records={data.records} today={today} value={filter.clientId} onPick={(v) => set({ clientId: v })} empty="Any client" extras={[{ value: NO_ENTITY, label: 'No client' }]} includeArchived /> },
+        ]}
+        found={`${list.length} ${list.length === 1 ? 'cost' : 'costs'} · ${lei(sumRon(pnl))} in the P&L${paid.length !== pnl.length ? ` · ${lei(sumRon(paid) - sumRon(pnl))} equipment & drawings` : ''}`}
+        side={list.length > 0 && <button type="button" className={styles.linkButton} onClick={exportCsv}><Download size={12} aria-hidden /> CSV</button>}
+        clear={() => setFilter(EMPTY_COST_FILTER)}
+      />
 
       {data.costs.some((c) => c.status === 'paid') && <WhereWent costs={pnl} data={data} onPick={(patch) => set(patch)} empty={inWords(range.label)} onWiden={() => setPeriod({ preset: 'year' })} />}
 
-      {list.length === 0 ? (
+      <Finding query={filter.query}>{list.length === 0 ? (
         <div className={styles.empty}>
-          {data.costs.length === 0 ? 'No costs yet. Tap “Add cost” to record rent, a room hire or a subscription.' : active.length || filter.query ? 'Nothing matches these filters.' : `Nothing in this period: ${inWords(range.label)}.`}
+          {data.costs.length === 0 ? 'No costs yet. Tap “Add cost” to record rent, a room hire or a subscription.' : narrowed ? 'Nothing matches these filters.' : `Nothing in this period: ${inWords(range.label)}.`}
         </div>
       ) : groups.map(([key, cs]) => (
         <div key={key} className={styles.group}>
@@ -211,7 +171,7 @@ export function Costs({ onOpen, onCopy, filter, setFilter }: { onOpen: (id: stri
           </div>
           {cs.map((c) => <CostRow key={c.id} c={c} data={data} today={today} onOpen={onOpen} reimbursed={reimbursed.get(c.id)} />)}
         </div>
-      ))}
+      ))}</Finding>
       {list.length > 4 && <ListEnd>That's everything: {list.length} costs, {lei(sumRon(paid))} paid.</ListEnd>}
     </>
   )
@@ -227,8 +187,8 @@ function CostRow({ c, data, today, onOpen, reimbursed }: { c: CostRecord; data: 
         <span className={styles.entryDow}>{c.status === 'due' ? monthShort(c.date) : weekdayShort(c.date)}</span>
       </span>
       <span className={styles.entryBody}>
-        <span className={styles.entryTitle} style={{ display: 'block' }}>{c.description}</span>
-        <span className={styles.entrySub} style={{ display: 'block' }}>{[COST_CATEGORY[c.category], venue, client].filter(Boolean).join(' · ')}</span>
+        <span className={styles.entryTitle} style={{ display: 'block' }}><Found>{c.description}</Found></span>
+        <span className={styles.entrySub} style={{ display: 'block' }}><Found>{[COST_CATEGORY[c.category], venue, client].filter(Boolean).join(' · ')}</Found></span>
         <span className={styles.tags}>
           {c.status === 'due' && <span className={`${styles.tag} ${styles.tagAlert}`}>{c.date < today ? 'Overdue' : 'Due'}</span>}
           <span className={styles.tag}>{COST_GROUP_PLAIN[c.group]}</span>

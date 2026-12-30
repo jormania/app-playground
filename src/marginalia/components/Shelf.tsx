@@ -1,5 +1,4 @@
-import { memo, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { type CSSProperties } from 'react'
 import { lightOf, useLights } from '../app/lights'
 import type { Light } from '../../shared/coverLight'
 import type { Book } from '../domain'
@@ -35,39 +34,7 @@ function Spine({ book: b, open }: { book: Book; open: (id: string) => void }) {
   )
 }
 
-export interface Stretch { name: string; books: Book[] }
-/** One long shelf to go along, its stretches named under them. */
-export const Shelf = memo(function Shelf({ stretches, open }: { stretches: Stretch[]; open: (id: string) => void }) {
-  useLights()
-  const row = useRef<HTMLDivElement>(null)
-  const [ends, setEnds] = useState({ left: false, right: false })
-  useEffect(() => {
-    const el = row.current
-    if (!el) return undefined
-    const see = () => setEnds((e) => { const n = { left: el.scrollLeft > 4, right: el.scrollLeft < el.scrollWidth - el.clientWidth - 4 }; return n.left === e.left && n.right === e.right ? e : n })
-    see()
-    el.addEventListener('scroll', see, { passive: true })
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(see)
-    ro?.observe(el)
-    return () => { el.removeEventListener('scroll', see); ro?.disconnect() }
-  }, [stretches])
-  const along = (d: number) => row.current?.scrollBy?.({ left: d * row.current.clientWidth * 0.8, behavior: 'smooth' })
-  return (
-    <div className={styles.shelfWrap} data-left={ends.left || undefined} data-right={ends.right || undefined}>
-      <div className={styles.shelf} ref={row}>
-        {stretches.map((s) => (
-          <section key={s.name} aria-label={s.name || 'Books'}>
-            <div className={styles.standing}>{s.books.map((b) => <Spine key={b.id} book={b} open={open} />)}</div>
-            {s.name && <p><span>{s.name}</span></p>}
-          </section>
-        ))}
-      </div>
-      {ends.left && <button type="button" className={styles.along} data-to="left" aria-label="Back along the shelf" onClick={() => along(-1)}><ChevronLeft size={22} aria-hidden /></button>}
-      {ends.right && <button type="button" className={styles.along} data-to="right" aria-label="Further along the shelf" onClick={() => along(1)}><ChevronRight size={22} aria-hidden /></button>}
-    </div>
-  )
-})
-/** The same books on as many lines as they need. */
+/** Books on their shelves, on as many lines as they need. */
 export function Bookcase({ books, open }: { books: Book[]; open: (id: string) => void }) {
   useLights()
   return <div className={styles.case}>{books.map((b) => <Spine key={b.id} book={b} open={open} />)}</div>

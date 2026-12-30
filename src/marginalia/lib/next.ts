@@ -4,22 +4,21 @@
  * gives has a reason that can be said in words, and the reasons are what is shown.
  */
 import type { Book, Genre, Library, Period, Type } from '../domain'
-import { habitsOf, lengthOf } from './insights'
+import { habitsOf, lengthOf, says } from './insights'
 import { isSure, kindOf, whenOf } from './kinds'
 import { nameKey } from './names'
-import { everRead, paceOf, pagesOf, secsFor, statusOf, roundTime } from './shelf'
-import { hours } from '../../shared/words'
+import { everRead, paceOf, secsFor, statusOf } from './shelf'
 
 export const MOODS = {
-  lost: { name: 'Get lost', hint: 'A world to live in for a while', types: { Fiction: 1.5 }, genres: { Fantasy: 2, 'Science fiction': 2, Adventure: 1.6, Historical: 1.4, 'Myth & folklore': 1.4, Literary: 0.4 }, long: 0.8 },
-  light: { name: 'Something light', hint: 'Easy company', types: { 'Short stories': 0.6, 'Manga & comics': 0.8 }, genres: { Humour: 2.4, Romance: 1.2, 'Young readers': 1.4, Food: 1, Adventure: 0.8, Travel: 0.6 }, long: -0.9 },
-  think: { name: 'Think hard', hint: 'An argument to have', types: { Essays: 1.6, 'Non-fiction': 0.5 }, genres: { Philosophy: 2.4, Psychology: 1.4, 'Politics & society': 1.5, Science: 1.2, History: 0.8, 'Religion & spirit': 0.8 }, long: 0 },
-  dark: { name: 'Something dark', hint: 'With the lamp on', types: {}, genres: { 'Horror & gothic': 2.4, 'Crime & mystery': 1.9, Thriller: 1.9 }, long: 0 },
-  quiet: { name: 'Slow and quiet', hint: 'A page, then the window', types: { Poetry: 2, 'Memoir & letters': 1.3, Essays: 0.8 }, genres: { Nature: 2, 'Religion & spirit': 1.6, 'Arts & music': 0.8, Literary: 0.5 }, long: -0.2 },
-  learn: { name: 'Learn something', hint: 'Come out knowing more', types: { 'Non-fiction': 1.8 }, genres: { History: 1.5, Science: 1.8, Technology: 1.3, 'Work & money': 1.2, 'Language & books': 1.2, Psychology: 1.1, 'Body & health': 1, Biography: 1, 'Arts & music': 1 }, long: 0 },
-  away: { name: 'Far from here', hint: 'Another place, another century', types: {}, genres: { Travel: 2.2, Historical: 1.8, 'Myth & folklore': 1.8, Adventure: 1.3, History: 1.1 }, long: 0, periods: { Antiquity: 1.4, 'Middle Ages': 1.4, '1500–1799': 1 } },
-  pictures: { name: 'Pictures', hint: 'Manga and comics', types: { 'Manga & comics': 3 }, genres: {}, long: 0 },
-} satisfies Record<string, { name: string; hint: string; types: Partial<Record<Type, number>>; genres: Partial<Record<Genre, number>>; long: number; periods?: Partial<Record<Period, number>> }>
+  lost: { name: 'A world to get lost in', types: { Fiction: 1.5 }, genres: { Fantasy: 2, 'Science fiction': 2, Adventure: 1.6, Historical: 1.4, 'Myth & folklore': 1.4, Literary: 0.4 }, long: 0.8 },
+  light: { name: 'Something light', types: { 'Short stories': 0.6, 'Manga & comics': 0.8 }, genres: { Humour: 2.4, Romance: 1.2, 'Young readers': 1.4, Food: 1, Adventure: 0.8, Travel: 0.6 }, long: -0.9 },
+  think: { name: 'Something to think about', types: { Essays: 1.6, 'Non-fiction': 0.5 }, genres: { Philosophy: 2.4, Psychology: 1.4, 'Politics & society': 1.5, Science: 1.2, History: 0.8, 'Religion & spirit': 0.8 }, long: 0 },
+  dark: { name: 'Something dark', types: {}, genres: { 'Horror & gothic': 2.4, 'Crime & mystery': 1.9, Thriller: 1.9 }, long: 0 },
+  quiet: { name: 'Something slow and quiet', types: { Poetry: 2, 'Memoir & letters': 1.3, Essays: 0.8 }, genres: { Nature: 2, 'Religion & spirit': 1.6, 'Arts & music': 0.8, Literary: 0.5 }, long: -0.2 },
+  learn: { name: 'To learn something', types: { 'Non-fiction': 1.8 }, genres: { History: 1.5, Science: 1.8, Technology: 1.3, 'Work & money': 1.2, 'Language & books': 1.2, Psychology: 1.1, 'Body & health': 1, Biography: 1, 'Arts & music': 1 }, long: 0 },
+  away: { name: 'Somewhere far away', types: {}, genres: { Travel: 2.2, Historical: 1.8, 'Myth & folklore': 1.8, Adventure: 1.3, History: 1.1 }, long: 0, periods: { Antiquity: 1.4, 'Middle Ages': 1.4, '1500–1799': 1 } },
+  pictures: { name: 'Manga or comics', types: { 'Manga & comics': 3 }, genres: {}, long: 0 },
+} satisfies Record<string, { name: string; types: Partial<Record<Type, number>>; genres: Partial<Record<Genre, number>>; long: number; periods?: Partial<Record<Period, number>> }>
 export type Mood = keyof typeof MOODS
 export const TIMES = { any: 'Any length', evening: 'An evening or two', week: 'A week or so', long: 'A long one' } as const
 export type Time = keyof typeof TIMES
@@ -59,7 +58,7 @@ const monthWords = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateStri
 
 export function weighAll(lib: Library, wish: Wish, today: string): Pick[] {
   const taste = tasteOf(lib)
-  const { wpm, yours } = paceOf(lib.books)
+  const { wpm } = paceOf(lib.books)
   const habits = habitsOf(lib, today)
   const mood = wish.mood ? (MOODS[wish.mood] as { name: string; types: Partial<Record<Type, number>>; genres: Partial<Record<Genre, number>>; long: number; periods?: Partial<Record<Period, number>> }) : null
   // A second copy of one you have read, or gave up on, is no news.
@@ -89,31 +88,32 @@ export function weighAll(lib: Library, wish: Wish, today: string): Pick[] {
       if (mood.long && secs) score += mood.long * (secs > 8 * HOUR ? 1 : secs < 3 * HOUR ? -0.6 : 0)
     }
     const a = b.author ? taste.authors.get(b.author) : undefined
-    if (a && a.w > 0) say(soft(a.w, 2.4), a.best.mine.verdict === 'loved' ? `You loved ${a.best.title}` : `You finished ${a.best.title}, by the same author`)
+    // The one before it in the series says it already.
+    const before = b.series && b.seriesNo && b.seriesNo > 1 ? inSeries(b, b.seriesNo - 1) : undefined
+    if (a && a.w > 0) say(soft(a.w, 2.4), a.best.mine.verdict === 'loved' ? `You loved ${a.best.title}` : before === a.best ? '' : `You finished ${a.best.title}, by the same author`)
     else if (a) score += soft(a.w, 2)
     const liked = k.genres.flatMap((g) => { const x = taste.genres.get(g); return x ? [{ g, ...x }] : [] }).sort((x, y) => y.w - x.w)[0]
-    if (liked && liked.w > 0) say(soft(liked.w, 1.8), liked.n > 1 ? `${liked.g}, like ${liked.n} others you finished` : '')
+    if (liked && liked.w > 0) say(soft(liked.w, 1.8), liked.n > 1 ? `More ${says(liked.g)}: you’ve finished ${liked.n} already` : '')
     else if (liked) score += soft(liked.w, 1.2)
     if (k.type) score += soft(taste.types.get(k.type) ?? 0, 0.8)
 
     if (b.series && b.seriesNo && b.seriesNo > 1) {
-      const before = inSeries(b, b.seriesNo - 1)
       const read = before && statusOf(before) === 'finished'
-      if (read) say(2.2, `Next in ${b.series}, after ${before.title}`)
+      if (read) say(2.2, `Next in ${b.series}: you’ve finished ${before.title}`)
       else if (before) score -= 6
-      else { score -= 0.8; why.push([0.1, `No. ${b.seriesNo} in ${b.series}`]) }
+      else score -= 0.8
     }
-    if (b.mine.next) say(2.5, 'You put it on your next pile')
+    if (b.mine.next) say(2.5, 'You put it on your pile')
     if (stale) say(1.2, `You stopped at ${b.percent}% in ${monthWords(b.lastRead!)}`)
-    else { const m = months(b.added, today); if (m >= 12) say(Math.min(1, m / 36), `It’s been waiting since ${monthWords(b.added)}`); else if (m <= 1) say(0.4, 'It’s new here') }
+    else { const m = months(b.added, today); if (m >= 12) say(Math.min(1, m / 36), `It’s been waiting since ${monthWords(b.added)}`); else if (m <= 1) say(0.4, 'It’s new on your Kobo') }
     // What others thought tips a balance, no more; and a long one weighs less with someone who puts long ones down.
     const [stars, raters] = [b.asked?.rating, b.asked?.raters ?? 0]
-    if (stars && raters >= 20) { const p = Math.max(-0.6, Math.min(0.8, (stars - 3.7) * 1.2)); if (stars >= 4.2) say(p, `Open Library’s readers give it ${stars.toFixed(1)} out of 5`); else score += p }
+    if (stars && raters >= 20) { const p = Math.max(-0.6, Math.min(0.8, (stars - 3.7) * 1.2)); if (stars >= 4.2) say(p, `Readers on Open Library rate it ${stars.toFixed(1)} out of 5`); else score += p }
     const long = lengthOf(b)
     const tried = long && habits.lengths.get(long)
     if (tried && tried.left >= 2 && tried.left >= tried.done) score -= 0.6
-    if (secs) why.push([wish.time === 'any' ? 0.3 : 0.9, `About ${hours(roundTime(secs))}${stale ? ' left' : ''}${yours ? ' at your pace' : ''}`])
-    else { const p = pagesOf(b); if (p) why.push([0.2, `${p} pages`]) }
+    // How long it is stands on the card already: a reason only for want of a better one.
+    if (!why.length) why.push([0, wish.mood && k.genres[0] ? `It’s ${says(k.genres[0])}` : 'It’s waiting on your Kobo, unread'])
     return [{ book: b, score, why: why.sort((x, y) => y[0] - x[0]).slice(0, 3).map(([, t]) => t) }]
   }).sort((x, y) => y.score - x.score || x.book.id.localeCompare(y.book.id))
 }

@@ -14,7 +14,7 @@ describe('what needs a look', () => {
   it('doesn’t miss a cover in a book it hasn’t opened yet', () => expect(look(b({ title: 'New', hasCover: false, bytes: undefined }))).toEqual({}))
   it('finds a gap and a clash in a series, but calls the same book twice only that', () => {
     const f = look(b({ title: 'A', series: 'S', seriesNo: 1 }), b({ title: 'B', series: 'S', seriesNo: 1 }), b({ title: 'C', series: 'S' }), b({ id: 'd1', title: 'D', series: 'S', seriesNo: 4 }), b({ id: 'd2', title: 'D', series: 'S', seriesNo: 4 }))
-    expect(f.series).toEqual(['S, no. 1, as is B', 'S, no. 1, as is A', 'S, without a number'])
+    expect(f.series).toEqual(['Book 1 of S, and so is B', 'Book 1 of S, and so is A', 'S, no number yet'])
     expect(f.twice).toEqual(['D', 'D'])
   })
   it('leaves alone what you said is fine, and what isn’t on the Kobo', () => {

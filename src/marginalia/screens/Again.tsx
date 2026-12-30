@@ -24,20 +24,20 @@ export function Again({ back, open }: { back: () => void; open: (id: string) => 
   return (
     <>
       <button type="button" className={styles.back} onClick={back}><ArrowLeft size={18} aria-hidden /> Back</button>
-      <h1 className={styles.title}>Come across again</h1>
+      <h1 className={styles.title}>Revisit old passages</h1>
       {now ? (
         <Section title="For today" side={lib.notes.length > 1 && <button type="button" className={styles.small} onClick={() => setTurn(turn + 1)}><Shuffle size={15} aria-hidden /> Another</button>}>
           <div className={styles.again}><Passage key={now.id} note={now} book={books.get(now.book)} open={open} /></div>
         </Section>
       ) : <p className={styles.empty}>Once you’ve marked a few passages on the Kobo, they come back here one at a time.</p>}
-      {month.length > 0 && <Section title={`${new Date(`${today}T12:00:00`).toLocaleDateString('en-GB', { month: 'long' })} in other years`}>
+      {month.length > 0 && <Section title={`${new Date(`${today}T12:00:00`).toLocaleDateString('en-GB', { month: 'long' })} in past years`}>
         {month.map((y) => <div key={y.year} className={styles.again}><h3 className={styles.yearHead}>{y.year}</h3><div className={styles.passages} data-alone>{y.notes.slice(0, 6).map((n) => <Passage key={n.id} note={n} book={books.get(n.book)} open={open} />)}</div></div>)}
       </Section>}
-      {met && met.length > 0 && <Section title="Two books, the same words">
-        <p className={styles.quiet}>Passages from different books that share words you seldom marked elsewhere. The app compares the words only, not what they mean.</p>
+      {met && met.length > 0 && <Section title="Echoes between books">
+        <p className={styles.quiet}>Passages from different books that share a few unusual words. The app only compares the words, so some pairs will be closer than others.</p>
         <ul className={styles.meetings}>
           {met.flatMap(({ one, other, words }) => { const [a, b] = [of(one.id), of(other.id)]; return a && b ? [
-            <li key={one.id + other.id}><h3 className={styles.yearHead}>Both have {list(words.map((w) => `“${w}”`))}</h3><div><Passage narrow note={a} book={books.get(a.book)} open={open} /><Passage narrow note={b} book={books.get(b.book)} open={open} /></div></li>,
+            <li key={one.id + other.id}><h3 className={styles.yearHead}>Both mention {list(words.map((w) => `“${w}”`))}</h3><div><Passage narrow note={a} book={books.get(a.book)} open={open} /><Passage narrow note={b} book={books.get(b.book)} open={open} /></div></li>,
           ] : [] })}
         </ul>
       </Section>}

@@ -72,7 +72,7 @@ export function backupSource(store: KeyValueStore, onRestored: () => void | Prom
       let raw: unknown = null
       try { raw = JSON.parse(text) } catch { /* not a backup */ }
       const r = parseBackup(raw)
-      return r.ok ? { ok: true, value: r.value, from: r.value.exportedAt, detail: `It has ${plural(r.value.library.books.length, 'book')} and ${plural(r.value.library.notes.length, 'note')}. What you said of a book since then is replaced${connected(loadSettings()) ? ', in Notion too' : ''}.` } : r
+      return r.ok ? { ok: true, value: r.value, from: r.value.exportedAt, detail: `It has ${plural(r.value.library.books.length, 'book')} and ${plural(r.value.library.notes.length, 'note')}. It also replaces the verdicts and thoughts you’ve added since${connected(loadSettings()) ? ', in Notion too' : ''}.` } : r
     },
     restore: async (f) => { await b.put(f); await onRestored(); return { ok: true } },
     last: b.last,

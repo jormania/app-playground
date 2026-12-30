@@ -22,6 +22,6 @@ describe('copying notes', () => {
     expect(moby.indexOf('sober cannibal')).toBeLessThan(moby.indexOf('true places'))
   })
   it('never lets a book’s words become markup', () => {
-    expect(oneNote({ ...note, text: 'a <b>&\nc', said: '' }, undefined)).toEqual({ plain: 'a <b>&\nc\n\nA book no longer here (Biographical, 10%)', html: '<blockquote>a &lt;b&gt;&amp;<br>c</blockquote><p>A book no longer here (Biographical, 10%)</p>' })
+    expect(oneNote({ ...note, text: 'a <b>&\nc', said: '' }, undefined)).toEqual({ plain: 'a <b>&\nc\n\nA book you’ve removed (Biographical, 10%)', html: '<blockquote>a &lt;b&gt;&amp;<br>c</blockquote><p>A book you’ve removed (Biographical, 10%)</p>' })
   })
 })

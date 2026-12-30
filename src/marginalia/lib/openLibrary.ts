@@ -14,7 +14,7 @@ import type { Asked, Book } from '../domain'
 const SEARCH = 'https://openlibrary.org/search.json'
 /** One at a time, with a breath between: it is a library, run on donations. */
 export const BETWEEN = 400
-export class Unreachable extends Error { constructor() { super('Open Library can’t be reached just now. What was found so far is kept.'); this.name = 'Unreachable' } }
+export class Unreachable extends Error { constructor() { super('Can’t reach Open Library right now. What it found so far is saved.'); this.name = 'Unreachable' } }
 export interface Asking { fetch?: typeof fetch; wait?: (ms: number) => Promise<void>; signal?: AbortSignal }
 
 interface Doc { key?: string; title?: string; author_name?: string[]; author_alternative_name?: string[]; editions?: { docs?: { title?: string; language?: string[] }[] }; first_publish_year?: number; subject?: string[]; number_of_pages_median?: number; edition_count?: number; ratings_average?: number; ratings_count?: number }

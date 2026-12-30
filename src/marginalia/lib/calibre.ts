@@ -4,7 +4,7 @@
  *
  * It is not a longer list of books of yours. Whatever is to be read goes on the Kobo at once (the owner, 2026-12-29), so
  * a book that is only in Calibre is a leftover, or somebody else's: it can be looked at (screens/Calibre.tsx) and is in
- * nothing else, not in the shelves, the counts or *What next*. Reading only, like everything here.
+ * nothing else, not in the shelves, the counts or *Next*. Reading only, like everything here.
  */
 import { normalizeIsbn } from '../../shared/bookCover'
 import { koboDay, openDatabase, rowsOf, tableColumns } from '../../shared/kobo/sqlite'
@@ -18,7 +18,7 @@ export interface CalibreBook {
   language?: string; isbn?: string; publisher?: string; about?: string
   /** The day it came into Calibre. */ added?: string
 }
-export class NotCalibre extends Error { constructor() { super('That isn’t a Calibre library, or it’s of a kind this app doesn’t know. Nothing was changed.'); this.name = 'NotCalibre' } }
+export class NotCalibre extends Error { constructor() { super('That isn’t a Calibre library this app can read. Nothing was changed.'); this.name = 'NotCalibre' } }
 
 const str = (x: unknown) => String(x ?? '').trim()
 export async function readLibrary(bytes: Uint8Array, wal?: Uint8Array | null): Promise<CalibreBook[]> {

@@ -241,17 +241,8 @@ button.rowMain { cursor: pointer; }
 .search input::placeholder { color: var(--color-faint); opacity: 1; }
 .search input::-webkit-search-cancel-button { display: none; }
 .search button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--color-ink); cursor: pointer; }
-.tools { display: grid; gap: 10px; }
-@media (min-width: 900px) { .tools { grid-template-columns: minmax(260px, 1fr) auto; gap: 40px; align-items: center; } }
-.filters { display: flex; flex-wrap: wrap; gap: 2px 22px; }
-.app .tools .filters :is(select, button) { appearance: none; min-height: 42px; max-width: 100%; padding: 0 20px 0 0; border: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%2385858f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E") no-repeat right 0 center; color: var(--color-muted); font-size: 0.875rem; font-weight: 560; text-overflow: ellipsis; cursor: pointer; }
-.app .tools .filters button { padding: 0; background-image: none; }
-.filters option { background: var(--color-surface); color: var(--color-ink); }
-.app .tools .filters :is(select[data-on], button[aria-pressed='true']) { color: var(--color-ink); font-weight: 680; text-decoration: underline; text-decoration-color: var(--lamp); text-decoration-thickness: 2px; text-underline-offset: 6px; }
-@media (max-width: 480px) { .filters select { flex: 1 1 calc(50% - 22px); min-width: 0; } }
-.found { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; margin: 8px 0 12px; }
-.found p { font-size: 0.9375rem; color: var(--color-muted); font-variant-numeric: tabular-nums; }
-.found > span { display: flex; flex: none; margin-right: -10px; }
+.filters { --fb-line: var(--color-border-2); --fb-mark: var(--lamp); margin-bottom: 16px; }
+.app mark { padding: 0 1px; border-radius: 2px; background: color-mix(in srgb, var(--lamp) 34%, transparent); color: inherit; }
 
 /* A sleeve is card: flat, square, with light along its upper edge. */
 .sleeve { position: relative; display: block; flex: none; aspect-ratio: 1; background: var(--color-surface-2); box-shadow: var(--sleeve-shade); }

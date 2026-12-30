@@ -7,7 +7,7 @@ import type { Book, Library, Note } from '../domain'
 import { inBookOrder } from './shelf'
 
 const place = (n: Note) => [n.chapter, n.at !== undefined && `${Math.round(n.at * 100)}%`].filter(Boolean).join(', ')
-const named = (b: Book | undefined) => (b ? [b.title, b.author].filter(Boolean).join(', ') : 'A book no longer here')
+const named = (b: Book | undefined) => (b ? [b.title, b.author].filter(Boolean).join(', ') : 'A book you’ve removed')
 /** Your own words are named, so that nobody takes them for the author's. */
 const parts = (n: Note) => ({ text: n.text, own: [n.said && (n.text ? `My note: ${n.said}` : n.said), n.later && `Added later: ${n.later}`].filter((x): x is string => !!x) })
 const safe = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\n/g, '<br>')

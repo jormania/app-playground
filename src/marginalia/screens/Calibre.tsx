@@ -25,21 +25,21 @@ export function Calibre({ back, open }: { back: () => void; open: (id: string) =
       <button type="button" className={styles.back} onClick={back}><ArrowLeft size={18} aria-hidden /> Back</button>
       <h1 className={styles.title}>Calibre</h1>
       <Library />
-      {shelf && !lib.books.length && <p className={styles.notice}>Once the Kobo has been read too, this is where you see what isn’t on both.</p>}
+      {shelf && !lib.books.length && <p className={styles.notice}>Read your Kobo too, and you’ll see here which books are only in one place.</p>}
       {shelf && apart && lib.books.length > 0 && (
         <>
           <Section title="In Calibre, not on the Kobo">
-            <p className={styles.quiet}>{apart.only.length ? `${plural(apart.only.length, 'book')}, the newest first. They’re only listed here: the app never counts them or suggests one.` : 'Everything in Calibre is on the Kobo too.'}</p>
+            <p className={styles.quiet}>{apart.only.length ? `${plural(apart.only.length, 'book')}, newest first. They’re only listed here: the app doesn’t count or suggest them.` : 'Everything in Calibre is also on the Kobo.'}</p>
             <Some of={apart.only} row={({ c, left }) => (
               <li key={c.id}>
-                <div><b>{c.title}</b>{c.author && <span>{c.author}{c.series && `, ${c.series}${c.seriesNo !== undefined ? ` ${c.seriesNo}` : ''}`}</span>}<small>{left ? `Was on the Kobo until ${dayWords(left, today)}` : c.added && `Put in Calibre ${dayWords(c.added, today)}`}</small></div>
+                <div><b>{c.title}</b>{c.author && <span>{c.author}{c.series && `, ${c.series}${c.seriesNo !== undefined ? ` ${c.seriesNo}` : ''}`}</span>}<small>{left ? `Was on the Kobo until ${dayWords(left, today)}` : c.added && `Added to Calibre ${dayWords(c.added, today)}`}</small></div>
                 <InCalibre book={c} className={styles.link}>Open in Calibre</InCalibre>
               </li>
             )} />
           </Section>
           {apart.alone.length > 0 && <Section title="Only on the Kobo">
-            <p className={styles.quiet}>{plural(apart.alone.length, 'book')} you put on the Kobo {apart.alone.length === 1 ? 'isn’t' : 'aren’t'} in Calibre. If the Kobo broke, {apart.alone.length === 1 ? 'it' : 'they'} would be lost with it.</p>
-            <Some of={apart.alone} row={(b) => <li key={b.id}><div><b><button type="button" className={styles.bookLink} onClick={() => open(b.id)}>{b.title}</button></b>{b.author && <span>{b.author}</span>}<small>Put on {dayWords(b.added, today)}</small></div></li>} />
+            <p className={styles.quiet}>{apart.alone.length === 1 ? 'This book has no copy in Calibre, so you’d lose it if the Kobo broke.' : `These ${apart.alone.length} books have no copy in Calibre, so you’d lose them if the Kobo broke.`}</p>
+            <Some of={apart.alone} row={(b) => <li key={b.id}><div><b><button type="button" className={styles.bookLink} onClick={() => open(b.id)}>{b.title}</button></b>{b.author && <span>{b.author}</span>}<small>Added {dayWords(b.added, today)}</small></div></li>} />
           </Section>}
         </>
       )}
@@ -56,22 +56,22 @@ function Library() {
   const { calibre, showing, today, ask } = useLibrary()
   const phone = usePhone()
   const { state, shelf } = calibre
-  const read = shelf && `${shelf.name || 'The library'} has ${plural(shelf.books.length, 'book')}. It was last read ${dayWords(dayOf(new Date(shelf.at)), today)}.`
-  if (showing === 'demo') return <p className={styles.lead}>The example reader keeps {plural(shelf?.books.length ?? 0, 'book')} in Calibre. Choose your own library once you use your own books.</p>
-  if (phone) return <p className={styles.lead}>This works on the computer that has Calibre. A phone can’t read its library.</p>
+  const read = shelf && `${shelf.name || 'Your library'} has ${plural(shelf.books.length, 'book')}. Last checked ${dayWords(dayOf(new Date(shelf.at)), today)}.`
+  if (showing === 'demo') return <p className={styles.lead}>This example has {plural(shelf?.books.length ?? 0, 'book')} in Calibre. You can connect your own library once you switch to your own books.</p>
+  if (phone) return <p className={styles.lead}>Connect Calibre on the computer where you use it. A phone can’t read its library.</p>
   const choose = (words: string, main: boolean) => <FolderButton files className={main ? styles.main : styles.link} onFiles={(f) => void calibre.choose(f)} onPick={canRemember() ? () => void calibre.choose() : undefined}>{main && <FolderOpen size={18} aria-hidden />} {words}</FolderButton>
   if (!shelf) return (
     <>
-      <p className={styles.lead}>Let the app read your Calibre library, and your own tags, series and dates count for the books on your Kobo. When you change them in Calibre, they change here.</p>
-      <p className={styles.quiet} style={{ marginTop: 14 }}>{canRemember() ? <>Choose the folder with <code>metadata.db</code> in it, usually called <b>Calibre Library</b>.</> : <>Choose the file <code>metadata.db</code> in your library’s folder, usually called <b>Calibre Library</b>. This browser can’t remember it, so you’ll choose it again when something has changed; Chrome and Edge can.</>} It only reads. Nothing in Calibre is changed, and nothing leaves this computer.</p>
-      <div className={styles.actions}>{choose(canRemember() ? 'Choose the library' : 'Choose metadata.db', true)}{state === 'unsure' && <button type="button" className={styles.plain} onClick={() => void calibre.ask()}>Allow the one you chose</button>}</div>
+      <p className={styles.lead}>Connect your Calibre library, and the books on your Kobo get your own tags, series and dates. Change them in Calibre, and they change here too.</p>
+      <p className={styles.quiet} style={{ marginTop: 14 }}>{canRemember() ? <>Choose the folder with <code>metadata.db</code> in it, usually called <b>Calibre Library</b>.</> : <>Choose the file <code>metadata.db</code> in your library’s folder, usually called <b>Calibre Library</b>. This browser can’t remember the file, so you’ll choose it again after a change. Chrome and Edge can.</>} The app only reads it. Nothing in Calibre changes, and nothing leaves this computer.</p>
+      <div className={styles.actions}>{choose(canRemember() ? 'Choose the library' : 'Choose metadata.db', true)}{state === 'unsure' && <button type="button" className={styles.plain} onClick={() => void calibre.ask()}>Allow access again</button>}</div>
     </>
   )
   return (
     <>
       <p className={styles.lead}>{read}</p>
-      {state === 'unsure' ? <p className={styles.notice}><button type="button" className={styles.small} onClick={() => void calibre.ask()}>Let it look again</button> The browser wants your permission before it reads the folder. “Allow on every visit” saves you the question.</p>
-        : <p className={styles.quiet} style={{ marginTop: 10 }}>{state === 'here' ? 'While the app is open, a change in Calibre is read by itself.' : state === 'away' ? 'Its folder isn’t there just now, so this is how it was then.' : ''} {choose(canRemember() ? 'Choose another folder' : 'Read it again', false)} <button type="button" className={styles.link} onClick={async () => { if (await ask({ title: 'Stop reading Calibre?', message: 'The tags and series it gave your books stay as they are. Nothing in Calibre is touched.', yes: 'Stop' })) await calibre.forget() }}>Stop reading it</button></p>}
+      {state === 'unsure' ? <div className={styles.offer}><button type="button" className={styles.small} onClick={() => void calibre.ask()}>Allow access</button><p>The browser needs your OK before the app can read the folder. Choose “Allow on every visit” so it stops asking.</p></div>
+        : <p className={styles.quiet} style={{ marginTop: 10 }}>{state === 'here' ? 'While the app is open, changes you make in Calibre show up here.' : state === 'away' ? 'The folder isn’t available right now, so this is from last time.' : ''} {choose(canRemember() ? 'Choose another folder' : 'Read it again', false)} <button type="button" className={styles.link} onClick={async () => { if (await ask({ title: 'Disconnect Calibre?', message: 'The tags and series already here stay. Nothing in Calibre changes.', yes: 'Disconnect' })) await calibre.forget() }}>Disconnect</button></p>}
     </>
   )
 }

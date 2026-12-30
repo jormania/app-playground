@@ -1,16 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
-import { BookmarkCheck, BookmarkPlus, BookOpen, Shuffle } from 'lucide-react'
+import { BookmarkCheck, BookmarkPlus, BookOpen, Shuffle, X } from 'lucide-react'
+import { FilterBar } from '../../shared/FilterBar'
+import { plural } from '../../shared/words'
 import { keepFor, recall } from '../app/nav'
 import { useLibrary } from '../app/state'
-import { BookCard } from '../components/BookCard'
-import { Section } from '../components/bits'
+import { More, Section } from '../components/bits'
 import { Cover } from '../components/Cover'
 import { LookInside } from '../components/LookInside'
 import { ToFind } from '../components/Wants'
-import { GENRES, PERIODS, type Genre, type Period, type Want } from '../domain'
-import { knowingOf } from '../lib/choose'
-import { sentenceEnds } from '../lib/epub'
+import { GENRES, PERIODS, type Book, type Genre, type Period, type Want } from '../domain'
+import { knowingOf, sizeWords } from '../lib/choose'
 import { kindOf, periodFor, whenOf, whenWords, yearWords } from '../lib/kinds'
+import { genreName } from '../lib/insights'
 import { deal, MOODS, NO_WISH, tasteOf, TIMES, weighAll, type Mood, type Time, type Wish } from '../lib/next'
 import { moreBy, type Idea } from '../lib/openLibrary'
 import { statusOf } from '../lib/shelf'
@@ -40,48 +41,70 @@ export function Next({ open, given, taken }: { open: (id: string) => void; given
   const looked = inside ? lib.books.find((b) => b.id === inside) : undefined
   const pile = waiting.filter((b) => b.mine.next)
   const [genres, periods] = [GENRES.filter((g) => waiting.some((b) => kindOf(b).genres.includes(g))), PERIODS.map((p) => p.name).filter((p) => waiting.some((b) => periodFor(b) === p))]
+  const knowing = useMemo(() => knowingOf(lib, today), [lib, today])
+  const put = (b: Book) => { say(b.id, { next: b.mine.next ? undefined : true }); if (!b.mine.next) toast(`${b.title} is on your pile`) }
   return (
     <>
-      <h1 className={styles.title}>What next?</h1>
+      <h1 className={styles.title}>Next</h1>
       {given && <ToFind open={open} given={given} taken={taken} />}
-      {waiting.length > 0 && <><div className={styles.moods} role="radiogroup" aria-label="What you’re in the mood for">
-        {([['', { name: 'Anything', hint: 'Going by what you liked before' }], ...Object.entries(MOODS)] as [Mood | '', { name: string; hint: string }][]).map(([id, m]) => <button key={id} type="button" role="radio" aria-checked={wish.mood === id} onClick={() => setWish({ mood: id })}><b>{m.name}</b><span>{m.hint}</span></button>)}
-      </div>
-      <div className={styles.selects}>
-        <label className={styles.pick} data-on={wish.time !== 'any' ? '' : undefined}><span>I have</span><select value={wish.time} onChange={(e) => setWish({ time: e.target.value as Time })}>{Object.entries(TIMES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-        <label className={styles.pick} data-on={wish.genre ? '' : undefined}><span>Genre</span><select value={wish.genre} onChange={(e) => setWish({ genre: e.target.value as Genre | '' })}><option value="">Any</option>{genres.map((g) => <option key={g}>{g}</option>)}</select></label>
-        <label className={styles.pick} data-on={wish.period ? '' : undefined}><span>Written</span><select value={wish.period} onChange={(e) => setWish({ period: e.target.value as Period | '' })}><option value="">Any time</option>{periods.map((p) => <option key={p}>{p}</option>)}</select></label>
-      </div></>}
-      {three.length ? (
+      {!waiting.length && <p className={styles.empty}>{lib.books.length ? 'You’ve started or finished every book on your Kobo.' : 'Read your Kobo first. Then you’ll get three suggestions here from the books you haven’t started.'}</p>}
+      {waiting.length > 0 && (
         <>
-          <ul className={styles.deal} key={`${round}${JSON.stringify(wish)}`} aria-live="polite">
-            {three.map(({ book: b, why }) => { const [k, w] = [kindOf(b), whenOf(b)]; return (
-              <li key={b.id}>
-                <button type="button" className={styles.dealCover} data-book={b.id} onClick={() => open(b.id)} aria-label={`Open the page of ${b.title}`}><Cover book={b} /></button>
-                <div>
-                  <h2><button type="button" onClick={() => open(b.id)}>{b.title}</button></h2>
-                  <p className={styles.dealBy}>{b.author}</p>
-                  <p className={styles.dealKind}>{[k.type, ...k.genres.slice(0, 1), whenWords(w)].filter(Boolean).join(', ')}</p>
-                  {b.begins && <p className={styles.firstWords}>{firstWords(b.begins)}</p>}
-                  <ul>{why.map((x) => <li key={x}>{x}</li>)}</ul>
-                  <span className={styles.dealTools}><button type="button" className={styles.small} onClick={() => setInside(b.id)}><BookOpen size={16} aria-hidden /> Look inside</button>
-                  <button type="button" className={styles.small} aria-pressed={!!b.mine.next} onClick={() => { say(b.id, { next: b.mine.next ? undefined : true }); if (!b.mine.next) toast('On your next pile') }}>{b.mine.next ? <BookmarkCheck size={16} aria-hidden /> : <BookmarkPlus size={16} aria-hidden />} {b.mine.next ? 'On the pile' : 'Put on the pile'}</button></span>
-                </div>
-              </li>
-            ) })}
-          </ul>
-          {picks.length > 3 && <div className={styles.actions}><button type="button" className={styles.main} onClick={again}><Shuffle size={18} aria-hidden /> Three others</button><span className={styles.quiet}>{picks.length} books fit</span></div>}
+          <FilterBar
+            className={styles.filters}
+            lead={{ label: 'I’d like', value: wish.mood, set: (mood) => setWish({ mood: mood as Mood | '' }), options: [{ value: '', label: 'Anything' }, ...Object.entries(MOODS).map(([value, m]) => ({ value, label: m.name }))] }}
+            fields={[
+              { key: 'time', label: 'Length', value: wish.time === 'any' ? '' : wish.time, any: TIMES.any, set: (t) => setWish({ time: (t || 'any') as Time }), options: Object.entries(TIMES).filter(([k]) => k !== 'any').map(([value, label]) => ({ value, label })) },
+              { key: 'genre', label: 'Genre', value: wish.genre, set: (g) => setWish({ genre: g as Genre | '' }), options: genres.map((value) => ({ value, label: genreName(value) })) },
+              { key: 'period', label: 'Period', value: wish.period, set: (p) => setWish({ period: p as Period | '' }), options: periods.map((value) => ({ value })) },
+            ]}
+            found={picks.length ? `${plural(picks.length, 'book')} ${picks.length === 1 ? 'fits' : 'fit'}` : 'No book fits all of that'}
+            tools={picks.length > 3 && <button type="button" className={styles.small} onClick={again}><Shuffle size={16} aria-hidden /> Show three others</button>}
+            clear={() => setWish(NO_WISH)}
+          />
+            <ul className={styles.deal} key={`${round}${JSON.stringify(wish)}`} aria-live="polite">
+              {three.map(({ book: b, why }) => <Suggestion key={b.id} b={b} why={why} size={sizeWords(b, knowing.wpm)} open={() => open(b.id)} look={() => setInside(b.id)} put={() => put(b)} />)}
+            </ul>
         </>
-      ) : <p className={styles.empty}>{waiting.length ? 'Nothing unread on the Kobo fits all of that. Ask for less.' : lib.books.length ? 'There’s nothing unread on the Kobo.' : 'Once the Kobo has been read, three of its unread books are put on the table here.'} {waiting.length > 0 && (wish.mood || wish.genre || wish.period || wish.time !== 'any') && <button type="button" className={styles.link} onClick={() => setWish(NO_WISH)}>Start over</button>}</p>}
-      {pile.length > 0 && <Section title="Your next pile"><div className={styles.covers}>{pile.map((b) => <BookCard key={b.id} book={b} open={open} />)}</div></Section>}
-      {!given && <ToFind open={open} given={null} taken={taken} />}
+      )}
+      <div className={styles.columns}>
+        {pile.length > 0 && (
+          <Section title="Your pile">
+            <p className={styles.quiet}>The books you’ve picked to read next.</p>
+            <ul className={styles.careList} data-short="">
+              {pile.map((b) => (
+                <li key={b.id}>
+                  <button type="button" className={styles.careBook} data-book={b.id} onClick={() => open(b.id)}><Cover book={b} /><span><b>{b.title}</b>{b.author && <span>{b.author}</span>}<small>{sizeWords(b, knowing.wpm)}</small></span></button>
+                  <button type="button" className={styles.icon} aria-label={`Take ${b.title} off your pile`} title="Take it off" onClick={() => put(b)}><X size={18} aria-hidden /></button>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
+        {!given && <ToFind open={open} given={null} taken={taken} />}
+      </div>
       <Elsewhere />
       {looked && <LookInside book={looked} why={three.find((p) => p.book.id === looked.id)?.why ?? []} close={() => setInside(null)} open={open} />}
     </>
   )
 }
-/** The first sentence, or as much of it as a card holds. */
-const firstWords = (t: string) => { const line = t.replace(/\n/g, ' '); const end = sentenceEnds(line).find((n) => n >= 20); return end && end <= 170 ? line.slice(0, end) : `${line.slice(0, 150).replace(/\s+\S*$/, '')} …` }
+/** One suggestion, with just enough to choose by. What it's about, how it begins and what to know are inside. */
+function Suggestion({ b, why, size, open, look, put }: { b: Book; why: string[]; size: string; open: () => void; look: () => void; put: () => void }) {
+  const k = kindOf(b)
+  return (
+    <li>
+      <button type="button" className={styles.dealCover} data-book={b.id} onClick={look} tabIndex={-1} aria-hidden="true"><Cover book={b} /></button>
+      <div className={styles.dealHead}>
+        <h2><button type="button" onClick={open}>{b.title}</button></h2>
+        <p className={styles.dealBy}>{b.author}</p>
+        <p className={styles.dealKind}>{[k.genres[0] ? genreName(k.genres[0]) : k.type, whenWords(whenOf(b))].filter(Boolean).join(' · ')}<span>{size}</span></p>
+        <ul className={styles.dealWhy} aria-label="Why this one">{why.slice(0, 2).map((x) => <li key={x}>{x}</li>)}</ul>
+        <p className={styles.dealTools}><button type="button" className={styles.small} onClick={look} aria-label={`Look inside ${b.title}`}><BookOpen size={16} aria-hidden /> Look inside</button>
+          <button type="button" className={styles.icon} aria-pressed={!!b.mine.next} aria-label={b.mine.next ? `Take ${b.title} off your pile` : `Add ${b.title} to your pile`} title={b.mine.next ? 'On your pile' : 'Add to your pile'} onClick={put}>{b.mine.next ? <BookmarkCheck size={19} aria-hidden /> : <BookmarkPlus size={19} aria-hidden />}</button></p>
+      </div>
+    </li>
+  )
+}
 /** Beyond the Kobo: what else the authors you liked best wrote. Open Library is asked only on a press. */
 function Elsewhere() {
   const { lib, today, showing, store, asking, toast, want, onlyThere } = useLibrary()
@@ -100,17 +123,17 @@ function Elsewhere() {
     } catch (e) { toast({ message: (e as Error).message, tone: 'danger' }) } finally { setBusy('') }
   }
   return (
-    <Section title="Not on the Kobo yet">
-      <p className={styles.quiet}>What else the authors you liked best have written, by Open Library. It’s asked when you press a name.</p>
+    <div className={styles.after}><More words="More by authors you like" less="Hide these authors">
+      <p className={styles.quiet}>See what else they’ve written, according to Open Library. Books you already have are left out.</p>
       <ul className={styles.authors}>
         {best.map(([author, x]) => (
           <li key={author}>
             <p><b>{author}</b> <span>{x.best.mine.verdict === 'loved' ? 'You loved' : 'You read'} {x.best.title}</span></p>
-            {ideas[author] ? <p className={styles.ideas}>{ideas[author].filter((i) => !haveIt(lib, { title: i.title, author }) && !onlyThere({ title: i.title, author })).slice(0, 6).map((i) => { const on = !!wantIt(lib, { title: i.title, author }); return <span key={i.key}><a href={`https://openlibrary.org${i.key}`} target="_blank" rel="noopener noreferrer">{i.title}</a>{i.year !== undefined && ` ${yearWords(i.year)}`}{i.rating && `, ${i.rating} of 5`} <button type="button" className={styles.link} disabled={on} aria-label={on ? `${i.title} is on your list` : `Put ${i.title} on the list to find`} onClick={() => { want({ title: i.title, author, year: i.year, link: `https://openlibrary.org${i.key}`, why: `By the author of ${x.best.title}` }); toast(`${i.title} is on the list to find`) }}>{on ? 'On the list' : 'I want it'}</button></span> })}{!ideas[author].length && 'Nothing you don’t have already.'}</p>
-              : <button type="button" className={styles.small} disabled={!!busy} onClick={() => void ask(author)}>{busy === author ? 'Asking…' : 'What else?'}</button>}
+            {ideas[author] ? <p className={styles.ideas}>{ideas[author].filter((i) => !haveIt(lib, { title: i.title, author }) && !onlyThere({ title: i.title, author })).slice(0, 6).map((i) => { const on = !!wantIt(lib, { title: i.title, author }); return <span key={i.key}><a href={`https://openlibrary.org${i.key}`} target="_blank" rel="noopener noreferrer">{i.title}</a>{i.year !== undefined && ` ${yearWords(i.year)}`}{i.rating && `, ${i.rating} out of 5`} <button type="button" className={styles.link} disabled={on} aria-label={on ? `${i.title} is on your list` : `Add ${i.title} to your list`} onClick={() => { want({ title: i.title, author, year: i.year, link: `https://openlibrary.org${i.key}`, why: `By the author of ${x.best.title}` }); toast(`${i.title} is on your list`) }}>{on ? 'On your list' : 'Add to your list'}</button></span> })}{!ideas[author].length && 'You already have everything it lists.'}</p>
+              : <button type="button" className={styles.small} disabled={!!busy} onClick={() => void ask(author)}>{busy === author ? 'Looking…' : 'Show more books'}</button>}
           </li>
         ))}
       </ul>
-    </Section>
+    </More></div>
   )
 }

@@ -164,7 +164,7 @@ export function mergeReading(lib: Library, found: Found, now: Date): { library: 
 
   const wants = settle(lib.wants, all, day)
   const arrived = new Set(wants.filter((w, i) => w.found && !lib.wants[i].found).map((w) => all.find((b) => !b.gone && sameWork(b, w))?.id))
-  for (const n of news) if (n.what === 'added' && arrived.has(n.book)) n.said = 'It was on your list to find'
+  for (const n of news) if (n.what === 'added' && arrived.has(n.book)) n.said = 'It was on your list'
 
   const reading: PastReading = { at: now.toISOString(), ...(first ? { first: true as const } : {}), books: books.length, notes: notes.length, news: inOrder(news) }
   return {

@@ -1,0 +1,73 @@
+/* The search and filters above a list. The app's class sets what makes it the app's own; without it, the colours come
+   from the design system or from the text around it. No src/ds import: any app may use this. */
+.bar {
+  --ink: var(--fb-ink, var(--color-ink, currentColor));
+  --quiet: var(--fb-quiet, var(--color-muted, color-mix(in srgb, currentColor 76%, transparent)));
+  --line: var(--fb-line, var(--color-border, color-mix(in srgb, currentColor 24%, transparent)));
+  --wash: var(--fb-wash, color-mix(in srgb, currentColor 7%, transparent));
+  --mark: var(--fb-mark, currentColor);
+  --round: var(--fb-round, 22px);
+  --menu: var(--fb-menu, var(--color-surface, Canvas));
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  color: var(--ink);
+}
+/* Its own controls only: what an app puts in `side`, `tools` or a panel keeps the app's looks. */
+.bar :is(.button, .chip, .clear, .switch, .quick > button, .search > :is(button, input), select) { box-sizing: border-box; margin: 0; font: inherit; color: inherit; cursor: pointer; }
+.bar .search > input { cursor: text; }
+.bar p { margin: 0; }
+
+.top { display: grid; gap: 8px 32px; }
+.search { position: relative; display: flex; align-items: center; min-width: 0; border-bottom: 1px solid var(--line); }
+.search:focus-within { border-color: var(--ink); box-shadow: 0 1px 0 var(--ink); }
+.search > svg { position: absolute; left: 0; color: var(--quiet); pointer-events: none; }
+.search input { appearance: none; width: 100%; min-width: 0; min-height: 48px; padding: 0 0 0 30px; border: 0; border-radius: 0; background: none; outline: none; font-size: 1.0625rem; }
+.search input::placeholder { color: var(--quiet); opacity: 1; }
+.search input::-webkit-search-cancel-button { display: none; }
+.search button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--quiet); }
+
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
+.button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 17px; border: 0; border-radius: var(--round); background: var(--wash); font-size: 0.9375rem !important; font-weight: 580 !important; }
+.button b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.button[aria-expanded='true'] { box-shadow: inset 0 0 0 1px var(--line); }
+.sort { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: 0.9375rem; color: var(--quiet); }
+.bar.bar select {
+  appearance: none; field-sizing: content; min-height: 44px; max-width: 100%; padding: 0 22px 0 0; border: 0; border-radius: 0; color: var(--ink); font-size: 0.9375rem; text-overflow: ellipsis;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%2385858f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E") no-repeat right 2px center;
+}
+.bar option { background: var(--menu); color: var(--ink); }
+.bar.bar .sort select { font-weight: 580; }
+.lead { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; min-width: 0; margin-right: 12px; font-size: 1.0625rem; color: var(--quiet); }
+.bar.bar .lead select { border-bottom: 1px solid var(--line); font-family: var(--fb-lead, inherit); font-size: var(--fb-lead-size, 1.25rem); }
+.side { display: flex; align-items: center; margin-left: auto; }
+
+.panel { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); align-items: end; gap: 14px 28px; padding: 8px 0 14px; }
+.choice { display: grid; min-width: 0; font-size: 0.875rem; color: var(--quiet); }
+.bar.bar .choice select { width: 100%; border-bottom: 1px solid var(--line); font-size: 1rem; }
+.bar.bar .choice[data-on] select { border-color: var(--mark); box-shadow: 0 1px 0 var(--mark); font-weight: 600; }
+.own { min-width: 0; }
+.bar.bar .switch { justify-self: start; min-height: 44px; padding: 0 17px; border: 0; border-radius: var(--round); background: var(--wash); font-size: 0.9375rem !important; }
+.bar.bar .switch[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--mark); font-weight: 600 !important; }
+
+.bar.bar .quick[role] { display: flex; flex-wrap: nowrap; gap: 0 24px; overflow-x: auto; scrollbar-width: none; }
+/* On a phone the row fades where it goes on, and its last word can be pulled clear of the fade. */
+@media (max-width: 560px) { .bar.bar .quick[role] { padding-right: 28px; -webkit-mask: linear-gradient(270deg, transparent, #000 28px); mask: linear-gradient(270deg, transparent, #000 28px); } }
+.quick::-webkit-scrollbar { display: none; }
+.bar.bar .quick[role] > button { position: relative; flex: none; min-height: 44px; padding: 0; border: 0; background: none; color: var(--quiet); font-size: 0.9375rem; font-weight: 560; white-space: nowrap; }
+.bar.bar .quick[role] > button:hover { color: var(--ink); }
+.bar.bar .quick[role] > button[aria-pressed='true'] { color: var(--ink); font-weight: 680; }
+.bar.bar .quick[role] > button[aria-pressed='true']::after { content: ''; position: absolute; inset: auto 0 5px; height: 2px; border-radius: 1px; background: var(--mark); }
+/* An app that draws every group of buttons its own way draws no second line under these. */
+.bar.bar .quick[role] > button::before, .bar.bar .switch::before { content: none; }
+.quick small { font-size: 0.8125rem; font-weight: 400; color: var(--quiet); font-variant-numeric: tabular-nums; }
+
+.found { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 44px; font-size: 0.9375rem; color: var(--quiet); font-variant-numeric: tabular-nums; }
+.chip { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; max-width: 100%; padding: 0 13px; border: 0; border-radius: var(--round); background: var(--wash); color: var(--ink) !important; font-size: 0.875rem !important; text-align: left; }
+.chip svg { flex: none; }
+.clear { position: relative; padding: 0; border: 0; background: none; color: var(--ink) !important; font-weight: 600 !important; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.clear::after { content: ''; position: absolute; inset: -11px -6px; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+@media (max-width: 560px) { .found:has(.side) .tools { order: 1; flex-basis: 100%; } }
+@media (pointer: coarse) { .chip { min-height: 44px; } }
+@media (min-width: 860px) { .top:has(.search):has(.row) { grid-template-columns: minmax(260px, 1fr) auto; align-items: center; } }

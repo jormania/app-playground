@@ -1,3 +1,4 @@
+import { Found } from '../../shared/Found'
 import type { Book } from '../domain'
 import { statusOf, STATUS_NAME } from '../lib/shelf'
 import { VERDICT_NAME } from '../store/schema'
@@ -11,7 +12,7 @@ export function BookCard({ book: b, open, extra }: { book: Book; open: (id: stri
   return (
     <button type="button" className={styles.card} data-book={b.id} data-status={s} onClick={() => open(b.id)}>
       <span className={styles.cardCover}><Cover book={b} />{s === 'reading' && <span className={styles.sofar} aria-hidden="true"><i style={{ width: `${b.percent}%` }} /></span>}</span>
-      <span className={styles.cardText}><b>{b.title}</b>{b.author && <span>{b.author.split(', ')[0]}</span>}<small data-mine={b.mine.verdict ? '' : undefined}>{extra ?? standing(b)}</small></span>
+      <span className={styles.cardText}><b><Found>{b.title}</Found></b>{b.author && <span><Found>{b.author.split(', ')[0]}</Found></span>}<small data-mine={b.mine.verdict ? '' : undefined}>{extra ? <Found>{extra}</Found> : standing(b)}</small></span>
     </button>
   )
 }

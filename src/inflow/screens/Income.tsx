@@ -4,17 +4,19 @@
  * a report row drills down into.
  */
 import { useMemo, useState } from 'react'
-import { AlertTriangle, Download, PieChart, Repeat, X } from 'lucide-react'
+import { AlertTriangle, Download, PieChart, Repeat } from 'lucide-react'
 import { Button } from '../../ds'
 import { useInflow, EMPTY_FILTER, DIM_FILTER, type IncomeFilter } from '../app/state'
 import { usePeriodData } from '../app/usePeriod'
-import { parseAmount, SelectInput } from '../components/fields'
+import { parseAmount } from '../components/fields'
 import type { IncomeRecord, InflowData } from '../domain/types'
 import { ACTIVITY, TAX_HANDLING, TAXABILITY, VAT_SHORT, options } from '../domain/vocabulary'
 import { breakdown, DIMENSION_NOUN, earned, largeRecordIds, NO_ENTITY, recovered, sum, type Dimension } from '../lib/analytics'
 import { Donut } from '../components/Donut'
 import { ListEnd } from '../components/ListEnd'
 import { BackBar } from '../components/BackBar'
+import { FilterBar } from '../../shared/FilterBar'
+import { Finding, Found } from '../../shared/Found'
 import { readJson, writeJson } from '../../shared/storage'
 import { monthLabel, monthShort, parseDate, weekdayShort } from '../lib/dates'
 import { lei, money } from '../lib/money'
@@ -48,7 +50,6 @@ export function applyFilter(data: InflowData, f: IncomeFilter, range: { from: st
 export function Income({ onOpen }: { onOpen: (id: string) => void }) {
   const { data, books, filter, setFilter, settings, today, on, setPeriod } = useInflow()
   const { range } = usePeriodData()
-  const [showFilters, setShowFilters] = useState(false)
   // Expected payments switched off: they leave the list too, not just the label.
   const showExpected = on('expected')
   // Refunds are listed in the month the money went back, under the payment's own filters (from `books`).
@@ -89,13 +90,7 @@ export function Income({ onOpen }: { onOpen: (id: string) => void }) {
   const hidden = list.length - Math.min(list.length, shownRows)
 
   const name = (l: { id: string; name: string }[], id: string | null) => l.find((x) => x.id === id)?.name
-  const active: [keyof IncomeFilter, string][] = []
-  if (filter.clientId) active.push(['clientId', filter.clientId === NO_ENTITY ? 'No client' : name(data.clients, filter.clientId) ?? 'Client'])
-  if (filter.sourceId) active.push(['sourceId', filter.sourceId === NO_ENTITY ? 'No source' : name(data.sources, filter.sourceId) ?? 'Source'])
-  if (filter.venueId) active.push(['venueId', filter.venueId === NO_ENTITY ? 'No venue' : name(data.venues, filter.venueId) ?? 'Venue'])
-  if (filter.activity) active.push(['activity', filter.activity === NO_ENTITY ? 'No activity' : ACTIVITY[filter.activity as keyof typeof ACTIVITY]])
-  if (filter.taxability) active.push(['taxability', TAXABILITY[filter.taxability as keyof typeof TAXABILITY]])
-  if (filter.status) active.push(['status', filter.status === 'suggested' ? 'Unconfirmed tax' : filter.status === 'expected' ? 'Expected' : 'Received'])
+  const narrowed = Object.values(filter).some(Boolean)
 
   // Earnings and cost recovery apart, as everywhere (audit B-01).
   const receivedList = list.filter((r) => r.status === 'received')
@@ -105,72 +100,29 @@ export function Income({ onOpen }: { onOpen: (id: string) => void }) {
   return (
     <>
       <BackBar />
-      <div className={styles.toolbar}>
-        <input className={styles.search} type="search" placeholder="Search payments" value={filter.query}
-          onChange={(e) => set({ query: e.target.value })} aria-label="Search income" />
-        <Button size="sm" className={styles.hit} variant={showFilters ? 'primary' : 'secondary'} onClick={() => setShowFilters((s) => !s)}>Filters{active.length ? ` (${active.length})` : ''}</Button>
-        {on('import') && <a href="#/import" className={styles.linkButton} title="Experimental">Import from Revolut</a>}
-      </div>
-      <div className={styles.chips}>
-        {active.map(([k, label]) => (
-          <button key={k} type="button" className={`${styles.chip} ${styles.chipOn}`} onClick={() => set({ [k]: '' })} aria-label={`Remove filter ${label}`}>
-            {label} <X size={12} aria-hidden />
-          </button>
-        ))}
-        {(active.length > 0 || filter.query) && (
-          <button type="button" className={styles.chip} onClick={() => setFilter(EMPTY_FILTER)}>Clear</button>
-        )}
-      </div>
-      {showFilters && (
-        <section className={styles.panel}>
-          <div className={styles.formRow}>
-            <ClientPicker clients={data.clients} records={data.records} today={today} value={filter.clientId} onPick={(v) => set({ clientId: v })}
-              empty="Any client" extras={[{ value: NO_ENTITY, label: 'No client' }]} includeArchived />
-            <SelectInput label="Source" value={filter.sourceId} onChange={(v) => set({ sourceId: v })}>
-              <option value="">Any</option>
-              {data.sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              <option value={NO_ENTITY}>No source</option>
-            </SelectInput>
-            <SelectInput label="Venue" value={filter.venueId} onChange={(v) => set({ venueId: v })}>
-              <option value="">Any</option>
-              {data.venues.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-              <option value={NO_ENTITY}>No venue</option>
-            </SelectInput>
-            <SelectInput label="Activity" value={filter.activity} onChange={(v) => set({ activity: v })}>
-              <option value="">Any</option>
-              {options(ACTIVITY).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              <option value={NO_ENTITY}>No activity</option>
-            </SelectInput>
-            {settings.features.tax && <SelectInput label="Tax" value={filter.taxability} onChange={(v) => set({ taxability: v })}>
-              <option value="">Any</option>
-              <option value="taxable">Taxable</option>
-              <option value="non_taxable">Non-taxable</option>
-              <option value="review">Needs review</option>
-            </SelectInput>}
-            <SelectInput label="Status" value={filter.status} onChange={(v) => set({ status: v })}>
-              <option value="">Any</option>
-              <option value="received">Received</option>
-              {showExpected && <option value="expected">Expected</option>}
-              {settings.features.tax && <option value="suggested">Tax not yet confirmed</option>}
-            </SelectInput>
-          </div>
-        </section>
-      )}
-
-      <div className={styles.panelHead} style={{ marginBottom: 0 }}>
-        <span className={styles.panelSub}>{payments.length} {payments.length === 1 ? 'payment' : 'payments'} · {lei(receivedTotal)} earned{recoveryTotal > 0 ? ` · ${lei(recoveryTotal)} cost recovery` : ''}</span>
-        {list.length > 0 && (
-          <button type="button" className={styles.linkButton} onClick={() => download(`inflow-income-${today}.csv`, recordsCsv(list, data), 'text/csv')}>
-            <Download size={12} aria-hidden /> CSV
-          </button>
-        )}
-      </div>
+      <FilterBar
+        className={styles.filters}
+        search={{ value: filter.query, set: (query) => set({ query }), label: 'Search income', placeholder: 'Search payments' }}
+        fields={[
+          { key: 'clientId', label: 'Client', value: filter.clientId, said: filter.clientId === NO_ENTITY ? 'No client' : name(data.clients, filter.clientId) ?? 'Client', set: (v) => set({ clientId: v }),
+            draw: <ClientPicker clients={data.clients} records={data.records} today={today} value={filter.clientId} onPick={(v) => set({ clientId: v })} empty="Any client" extras={[{ value: NO_ENTITY, label: 'No client' }]} includeArchived /> },
+          { key: 'sourceId', label: 'Source', value: filter.sourceId, set: (v) => set({ sourceId: v }), options: [...data.sources.map((s) => ({ value: s.id, label: s.name })), { value: NO_ENTITY, label: 'No source' }] },
+          { key: 'venueId', label: 'Venue', value: filter.venueId, set: (v) => set({ venueId: v }), options: [...data.venues.map((v) => ({ value: v.id, label: v.name })), { value: NO_ENTITY, label: 'No venue' }] },
+          { key: 'activity', label: 'Activity', value: filter.activity, set: (v) => set({ activity: v }), options: [...options(ACTIVITY), { value: NO_ENTITY, label: 'No activity' }] },
+          ...(settings.features.tax ? [{ key: 'taxability', label: 'Tax', value: filter.taxability, set: (v: string) => set({ taxability: v }), options: [{ value: 'taxable', label: 'Taxable' }, { value: 'non_taxable', label: 'Non-taxable' }, { value: 'review', label: 'Needs review' }] }] : []),
+          { key: 'status', label: 'Status', value: filter.status, set: (v) => set({ status: v }), options: [{ value: 'received', label: 'Received' }, ...(showExpected ? [{ value: 'expected', label: 'Expected' }] : []), ...(settings.features.tax ? [{ value: 'suggested', label: 'Tax not yet confirmed' }] : [])] },
+        ]}
+        found={`${payments.length} ${payments.length === 1 ? 'payment' : 'payments'} · ${lei(receivedTotal)} earned${recoveryTotal > 0 ? ` · ${lei(recoveryTotal)} cost recovery` : ''}`}
+        tools={on('import') && <a href="#/import" className={styles.linkButton} title="Experimental">Import from Revolut</a>}
+        side={list.length > 0 && <button type="button" className={styles.linkButton} onClick={() => download(`inflow-income-${today}.csv`, recordsCsv(list, data), 'text/csv')}><Download size={12} aria-hidden /> CSV</button>}
+        clear={() => setFilter(EMPTY_FILTER)}
+      />
 
       {data.records.some((r) => r.status === 'received') && <WhereFrom list={earned(receivedList)} data={data} onPick={(patch) => set(patch)} empty={inWords(range.label)} onWiden={() => setPeriod({ preset: 'year' })} />}
 
-      {list.length === 0 ? (
+      <Finding query={filter.query}>{list.length === 0 ? (
         <div className={styles.empty}>
-          {data.records.length === 0 ? 'No income yet. Tap “Add income” to record your first payment.' : active.length || filter.query ? 'Nothing matches these filters.' : `Nothing in this period: ${inWords(range.label)}.`}
+          {data.records.length === 0 ? 'No income yet. Tap “Add income” to record your first payment.' : narrowed ? 'Nothing matches these filters.' : `Nothing in this period: ${inWords(range.label)}.`}
         </div>
       ) : visible.map(([month, rs, cut]) => (
         <div key={month} className={styles.group}>
@@ -186,7 +138,7 @@ export function Income({ onOpen }: { onOpen: (id: string) => void }) {
             </div>
           ) : <EntryRow key={r.id} r={r} data={data} large={large.has(r.id)} today={today} onOpen={onOpen} tax={settings.features.tax} currencies={on('currencies')} refund={refundTag.get(r.id)} />)}
         </div>
-      ))}
+      ))}</Finding>
       {hidden > 0 && (
         <div className={styles.moreRow}>
           <Button variant="secondary" onClick={() => setShownRows((n) => n + PAGE)}>Show {Math.min(PAGE, hidden)} more of {hidden}</Button>
@@ -234,8 +186,8 @@ function EntryRow({ r, data, large, today, onOpen, tax, currencies, refund }: { 
         <span className={styles.entryDow}>{r.status === 'expected' ? monthShort(r.date) : weekdayShort(r.date)}</span>
       </span>
       <span className={styles.entryBody}>
-        <span className={styles.entryTitle} style={{ display: 'block' }}>{r.description}</span>
-        <span className={styles.entrySub} style={{ display: 'block' }}>{[client, venue, activity].filter(Boolean).join(' · ') || '—'}</span>
+        <span className={styles.entryTitle} style={{ display: 'block' }}><Found>{r.description}</Found></span>
+        <span className={styles.entrySub} style={{ display: 'block' }}><Found>{[client, venue, activity].filter(Boolean).join(' · ') || '—'}</Found></span>
         <span className={styles.tags}>
           {r.status === 'expected' && (
             <span className={`${styles.tag} ${styles.tagAlert}`}>{r.date < today ? 'Overdue' : 'Expected'}</span>
