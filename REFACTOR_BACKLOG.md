@@ -2932,7 +2932,7 @@ and `workbox-build` / `workbox-window` `^7.4.1` are both allowed, with Node
 say on the PR if they could not be reached. Sol Odyssey has its own
 `CLAUDE.md`, so read it first.
 
-## R-047 — Node's version is written three times, and nowhere Vercel or a laptop reads it · `modernise` · `open`
+## R-047 — Node's version is written three times, and nowhere Vercel or a laptop reads it · `modernise` · `blocked 2026-12-30`
 
 **Impact:** none visible. Moving off Node 22 before it reaches end of life
 (April 2027) becomes a one-line change instead of a hunt. It also means a fresh
@@ -2959,6 +2959,11 @@ Vercel reads `engines` to choose the **serverless functions' runtime**. What
 the project's dashboard setting is today cannot be seen from the repo, so
 adding the field could change production. That half is Gabriel's to decide
 with the Vercel setting in front of him. Say so on the PR.
+
+Blocked 2026-12-30: the change is ready (`.nvmrc` with `22`; four workflows, a fourth
+— `refresh-skills.yml` — has appeared since the read) but the run's token has no
+`workflow` scope, so GitHub refuses any push touching `.github/workflows/`. Question
+for Gabriel: give the run's token `workflow` scope, or apply this by hand?
 
 ## P-004 — Daily Stoic's Stats row draws heavier than the menu around it · `visual` · `open`
 
