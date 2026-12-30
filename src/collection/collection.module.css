@@ -87,6 +87,8 @@ button.there { cursor: pointer; }
 .lead { max-width: 58ch; color: var(--color-muted); }
 .quiet { font-size: 0.9375rem; color: var(--color-muted); max-width: 64ch; }
 .empty { padding: 36px 0; color: var(--color-muted); }
+.empty p + p { margin-top: 14px; }
+.empty > p { max-width: 58ch; }
 .warn { font-size: 0.9375rem; color: var(--color-warning); font-weight: 600; }
 .done { font-size: 0.9375rem; }
 .big { font-size: 1.5rem; font-weight: 620; font-stretch: 108%; line-height: 1.15; letter-spacing: -0.015em; }

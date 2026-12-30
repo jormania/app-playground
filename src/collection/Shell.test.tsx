@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Disc3, LayoutGrid } from 'lucide-react'
 import { PageHead } from './bits'
@@ -27,6 +27,19 @@ describe('the frame round every screen', () => {
     rerender(frame({ demo: true, showMine: mine }))
     fireEvent.click(screen.getByRole('button', { name: 'Use my own' }))
     expect(mine).toHaveBeenCalled()
+  })
+  it('says what is in the way when it can’t open, and goes on by itself', () => {
+    vi.useFakeTimers()
+    try {
+      const { rerender } = render(frame({ ready: false, demo: true }))
+      expect(document.body.textContent).toContain('Opening…')
+      expect(document.body.textContent).not.toContain('Demo')
+      act(() => { vi.advanceTimersByTime(5100) })
+      expect(document.body.textContent).toContain('Close the other Liner Notes tabs')
+      expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+      rerender(frame())
+      expect(screen.getByRole('heading', { name: 'Here' })).toBeTruthy()
+    } finally { vi.useRealTimers() }
   })
   it('moves the focus to a new page, unless you are somewhere already', () => {
     const { rerender } = render(frame())

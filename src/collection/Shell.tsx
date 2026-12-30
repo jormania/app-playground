@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ComponentProps, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react'
 import { SlidersHorizontal, type LucideIcon } from 'lucide-react'
 import { ToastStack } from '../ds'
 import { GuideLink } from '../shared/GuideLink'
@@ -26,6 +26,25 @@ export interface ShellProps {
   question: OpenQuestion | null
   children: ReactNode
 }
+/** Longer than any phone takes to open what is kept on it. */
+const SLOW = 5000
+/**
+ * What is kept here is on its way. A tab the phone put to sleep in the middle of a save still holds it, and the browser lets
+ * this one wait for ever without a word. It goes on by itself once that tab is closed.
+ */
+function Opening({ name, styles }: { name: string; styles: Record<string, string> }) {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => { const t = setTimeout(() => setSlow(true), SLOW); return () => clearTimeout(t) }, [])
+  return (
+    <div className={styles.empty} role="status">
+      {slow ? <>
+        <p>This is taking too long. {name} is probably open in another tab, and that one is in the way.</p>
+        <p>Close the other {name} tabs, and this one opens by itself. If it doesn’t, close the browser completely and open it again. Nothing you have here is lost.</p>
+        <p><button type="button" className={styles.small} onClick={() => location.reload()}>Try again</button></p>
+      </> : <p>Opening…</p>}
+    </div>
+  )
+}
 const toTop = () => window.scrollTo?.({ top: 0, behavior: 'smooth' })
 
 /**
@@ -51,13 +70,13 @@ export function Shell({ app, styles, homeSays, tabs, tab, screen, at = screen, n
           <div>
             <a href={home} className={styles.brand} aria-label={`${name}, to ${homeSays}`}><Mark app={app} size={26} /><span>{name}</span></a>
             {connected}
-            {demo ? <a href="#/settings" className={styles.tag}>Demo</a> : sync.state !== 'off' && <a href="#/settings" className={styles.tag} data-state={sync.state}>{sync.state === 'busy' ? (sync.total ? `Notion ${sync.done}/${sync.total}` : 'Notion…') : sync.state === 'failed' ? <><span className={styles.wide}>Can’t reach </span>Notion</> : 'Notion'}</a>}
+            {!ready ? null : demo ? <a href="#/settings" className={styles.tag}>Demo</a> : sync.state !== 'off' && <a href="#/settings" className={styles.tag} data-state={sync.state}>{sync.state === 'busy' ? (sync.total ? `Notion ${sync.done}/${sync.total}` : 'Notion…') : sync.state === 'failed' ? <><span className={styles.wide}>Can’t reach </span>Notion</> : 'Notion'}</a>}
             <GuideLink href={guide} className={styles.icon} />
             <a href="#/settings" className={styles.icon} aria-label="Settings" title="Settings" aria-current={screen === 'settings' ? 'page' : undefined}><SlidersHorizontal size={20} strokeWidth={1.8} aria-hidden /></a>
           </div>
         </header>
         <main ref={page} tabIndex={-1} className={styles.page} data-screen={screen} data-narrow={narrow || undefined}>
-          {!ready ? <p className={styles.empty} role="status">Opening…</p> : (
+          {!ready ? <Opening name={name} styles={styles} /> : (
             <>
               {demo && screen !== 'settings' && <p className={styles.demo}>You’re looking at a demo. <button type="button" className={styles.link} onClick={() => { showMine(); location.hash = home }}>Use my own</button></p>}
               {children}
