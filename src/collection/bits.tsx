@@ -71,6 +71,11 @@ export function ShowAs<T extends string>({ ways, value, set }: { ways: readonly 
   return <>{ways.map(({ id, name, icon: Icon }) => <button key={id} type="button" className={styles.icon} aria-label={name} title={name} aria-pressed={value === id} onClick={() => set(id)}><Icon size={18} aria-hidden /></button>)}</>
 }
 
+/** Two sides of one page, under its name: the one you're on, and the other a press away. */
+export function Halves<T extends string>({ of, at, turn, label }: { of: readonly { id: T; name: string }[]; at: T; turn: (id: T) => void; label: string }) {
+  return <div className={useLook().halves} role="group" aria-label={label}>{of.map(({ id, name }) => <button key={id} type="button" aria-pressed={at === id} onClick={() => { if (at !== id) turn(id) }}>{name}</button>)}</div>
+}
+
 /** The question you come with, on the front page. The answer is the list, searched. */
 export function SearchFor({ words, search }: { words: string; search: (q: string) => void }) {
   const styles = useLook()

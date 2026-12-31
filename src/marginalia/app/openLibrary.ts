@@ -139,8 +139,10 @@ export function useOpenLibrary({ store, asking, online, free, mine, settings, li
   const [ideas, setIdeas] = useState<Record<string, AskedOf>>({})
   const [author, setAuthor] = useState<Looking | null>(null)
   const [fresh, setFresh] = useState<Record<string, AskedOf>>({})
+  /** Goes up when what was kept has been fetched. */
+  const [freshHad, setFreshHad] = useState(0)
   const authors = useRef<{ stop: AbortController; quiet: boolean; byHand?: true } | null>(null)
-  useEffect(() => { if (mine) { void store.get(HAD).then((x) => setIdeas(asKept(x))).catch(() => {}); void store.get(FRESH).then((x) => setFresh(asKept(x))).catch(() => {}) } }, [store, mine])
+  useEffect(() => { if (mine) { void store.get(HAD).then((x) => setIdeas(asKept(x))).catch(() => {}); void store.get(FRESH).then((x) => { setFresh(asKept(x)); setFreshHad((n) => n + 1) }).catch(() => {}) } }, [store, mine])
   /** False when it had to give way, so that whoever asked can ask again. */
   const lookAuthors = useCallback(async (some: Theirs[], quiet = false, what: 'all' | 'new' = 'all'): Promise<boolean> => {
     if (!some.length) return true
@@ -173,7 +175,13 @@ export function useOpenLibrary({ store, asking, online, free, mine, settings, li
     } catch (e) { if (!stop.signal.aborted && !quiet) toast({ message: message(e), tone: 'danger' }) } finally { if (authors.current === own) { authors.current = null; setAuthor(null) } }
     return !stop.signal.aborted || !!own.byHand
   }, [asking, libRef, nowRef, store, toast])
-  const stopAuthors = useCallback(() => { if (authors.current) { authors.current.byHand = true; authors.current.stop.abort() } }, [])
+  /** One press for both: what else some of them wrote, and then what all of them brought out lately. Stop ends the two. */
+  const halted = useRef(false)
+  const lookAuthorsUp = useCallback(async (all: Theirs[], lately: Theirs[]) => {
+    halted.current = false
+    if (await lookAuthors(all) && !halted.current) await lookAuthors(lately, false, 'new')
+  }, [lookAuthors])
+  const stopAuthors = useCallback(() => { halted.current = true; if (authors.current) { authors.current.byHand = true; authors.current.stop.abort() } }, [])
 
   /* ── what is like a book you liked ───────────────────────────────────── */
   const [alike, setAlike] = useState<Record<string, AskedOf>>({})
@@ -208,7 +216,7 @@ export function useOpenLibrary({ store, asking, online, free, mine, settings, li
   const stopAlike = useCallback(() => like.current?.abort(), [])
 
   /** Another library is opened, or this one is erased: nothing may be written into it any more. */
-  const halt = useCallback((erased = false) => { run.current?.abort(); authors.current?.stop.abort(); like.current?.abort(); if (erased) { setLeft(''); setIdeas({}); setFresh({}); setAlike({}) } }, [])
+  const halt = useCallback((erased = false) => { halted.current = true; run.current?.abort(); authors.current?.stop.abort(); like.current?.abort(); if (erased) { setLeft(''); setIdeas({}); setFresh({}); setAlike({}) } }, [])
   useEffect(() => () => halt(), [halt])
-  return { looking, left, lookUp, lookUpRest, stopLooking, ideas, fresh, author, lookAuthors, stopAuthors, alike, liking, lookAlike, stopAlike, halt }
+  return { looking, left, lookUp, lookUpRest, stopLooking, ideas, fresh, freshHad, author, lookAuthors, lookAuthorsUp, stopAuthors, alike, liking, lookAlike, stopAlike, halt }
 }

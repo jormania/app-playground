@@ -15,6 +15,8 @@
 .notice { display: block; max-width: 68ch; margin: 26px 0 !important; line-height: 1.55; color: var(--color-muted); }
 .actions { margin: 24px 0; }
 .columns { column-gap: 56px; }
+.half > .columns > section { margin-top: 26px; }
+@media (max-width: 899px) { .half > .columns > section + section { margin-top: 60px; } }
 @media (min-width: 900px) { .columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .columns > :only-child { grid-column: 1 / -1; } }
 .quiet[data-over] { margin-top: 22px; }
 /* Settings stand as they do in Liner Notes. */
@@ -155,7 +157,7 @@
 .dealBy { margin-top: 3px; }
 .dealKind { margin-top: 6px !important; font-size: 0.875rem; line-height: 1.4; color: var(--color-muted); }
 .dealKind span { display: block; }
-.dealWhy { display: grid; gap: 5px; margin-top: 14px !important; font-size: 1rem; line-height: 1.4; text-wrap: pretty; }
+.dealWhy { margin-top: 14px !important; font-size: 1rem; line-height: 1.4; text-wrap: pretty; }
 .dealTools { display: flex; align-items: center; gap: 6px; margin-top: 16px !important; }
 .dealTools .icon[aria-pressed='true'] { color: var(--pencil); }
 @media (min-width: 820px) {
@@ -180,6 +182,14 @@
 .ideas b { display: block; margin-top: 10px; font-family: var(--font-read); font-size: 0.9375rem; font-weight: 500; line-height: 1.3; overflow-wrap: break-word; }
 .ideas a:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .ideas small { display: block; margin-top: 3px; font-size: 0.8125rem; line-height: 1.4; color: var(--color-muted); }
+/* A new book of theirs, under the name. */
+.recent { display: grid; gap: 14px; padding: 6px 0 18px 32px; }
+.recent > li { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.recent > li > :is(a, div) { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 14px; min-width: 0; color: inherit; text-decoration: none; }
+.recent b { display: block; font-family: var(--font-read); font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
+.recent a:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.recent small { display: block; margin-top: 2px; font-size: 0.875rem; font-weight: 600; color: var(--lamp); }
+.onwards { margin-top: 44px; }
 .authorsEnd { display: flex; flex-wrap: wrap; gap: 6px 28px; margin-top: 32px; font-size: 0.9375rem; color: var(--color-muted); }
 
 /* ── insights ──────────────────────────────────────────────────────────── */

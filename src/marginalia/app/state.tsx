@@ -80,8 +80,12 @@ interface Marginalia {
   ideas: Record<string, AskedOf>
   /** What they brought out lately. */
   fresh: Record<string, AskedOf>
+  /** Goes up when what was kept of it has been fetched. */
+  freshHad: number
   author: Looking | null
   lookAuthors: (some: Theirs[], quiet?: boolean, what?: 'all' | 'new') => Promise<boolean>
+  /** What else some wrote, and then what all of them brought out lately. */
+  lookAuthorsUp: (all: Theirs[], lately: Theirs[]) => Promise<void>
   stopAuthors: () => void
   /** What Open Library files beside a book you liked, by that book's id. */
   alike: Record<string, AskedOf>

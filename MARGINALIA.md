@@ -59,7 +59,7 @@ To be looked at on the owner's Kobo the first time, and struck off here:
 - [ ] *Not in a collection* names only books that are in none (deleted collections are left out by `shelvesIn`).
 - [ ] *Only on the Kobo* is empty, or right, once Calibre is read again (names stored surname first, 2026-12-30).
 - [ ] *First lines* shows openings and no small print (tried on 100 of the owner's: 61 kept, 53 good enough to choose by).
-- [ ] *New from authors you enjoyed* on the owner's own list: *Vigil* by George Saunders is there, and nothing in it is an old book.
+- [ ] *Authors you enjoyed* on the owner's own list, new books first: *Vigil* by George Saunders is there, and nothing in it is an old book.
 - [ ] The goal set on the laptop shows on the phone.
 - [ ] The `book-library` skill on the laptop: one small job, then `undo`. Does Calibre's *send again* keep the place and highlights when only the cover or
   the description changed, and what does the Kobo keep under a new title?
@@ -194,7 +194,7 @@ Seen in the owner's own library, which the invented one had not shown:
 What a reading brought is on Reading and in History, not here.
 Each is a section of its own: the owner found taste and the earlier books odd behind a button.
 **Insights looks back, Next looks ahead, and nothing is on both** (the owner, 2026-12-30). What you've read, loved, highlighted and are in the middle of is
-in Insights. What you might read is in Next: suggestions, the pile, more by authors enjoyed, books to find.
+in Insights. What you might read is in Next: suggestions, the pile, authors enjoyed, books to find.
 **It is about what you read, never about the shelf** (the owner, 2026-12-30: "I don't care how many are in total and how many I still have to read in this
 screen. This is about my progress"). No totals, no unread books, no genres waiting (nor in *Next*: a list of genres never tried was "useless to me", 2026-12-31): that is what *Books* and *Next* are for.
 *What you're reading* is the exception and stays whole: how far you are, the hours left, the day you'd be done ("an integral part of it", same day). A genre here is a row of `src/collection/Levels.tsx`, as *Quality* is in Liner Notes, and an author in Next is a twisty (`components/Twisty.tsx`): closed until asked, with the books in it.
@@ -219,6 +219,10 @@ period are counted aloud (`unknownOf`) with a way to them, because on the owner'
 
 ## Next
 
+**Two halves, two questions** (the owner, 2026-12-31: "informative but streamline information smoothly"). It had grown to six phone screens. *On your Kobo* (`#/next/kobo`) is what to read tonight: the three, your pile, first lines, more like one you loved.
+*To look for* (`#/next/find`) is what to get: books to find, prizes, authors. The switch is `Halves` in `src/collection/bits.tsx`; plain `#/next` opens the half used last (`marginalia:next`), and whatever leads here names the half it means.
+A suggestion gives its best reason only, and *Look inside* has them all. Books to find shows three, or all when there are five or fewer. A new section goes in the half whose question it answers, or on a page of its own.
+
 One menu (*I'd like …*) and *Filters*; three books side by side, each with two reasons. It was nine moods with a line under each and three more menus,
 which the owner found "complicated in an unnecessary way". Each unread book is weighed against the mood, the time, and what finished, loved and
 abandoned books say of authors and genres. Every point has a reason that can be said in words. Later volumes of a series wait for the earlier ones.
@@ -229,7 +233,7 @@ otherwise offers to go through the rest one at a time. *Not now* is quiet for a 
 
 **First lines** (`lib/openings.ts`, `screens/FirstLines.tsx` at `#/lines`): an unread book by how it begins, one at a time, with no name on it until asked. *Next* has only a link to it, beside the suggestions: three openings stood there for a day and were in the way (the owner, 2026-12-31: "I want it but not here"). An opening is never small print, thanks or somebody else's motto, and here it mustn't name its own title or author either. `openingIn` is used wherever a beginning is shown.
 
-**Prize winners** (`lib/prizes.ts`, `components/Prizes.tsx`): Booker, International Booker (since 2016, when it went to single books), Women's Prize, Pulitzer for Fiction, Hugo and Nebula for best novel. *Next* has the six in short; `#/prizes`
+**Prize winners** (`lib/prizes.ts`, `components/Prizes.tsx`): Booker, International Booker (since 2016, when it went to single books), Women's Prize, Pulitzer for Fiction, Hugo and Nebula for best novel. *Next* has all six in one line, since the page's own menu picks one; `#/prizes`
 (`screens/Prizes.tsx`) is all their books, sifted by whether you've read them, have them or don't, by decade and by words, with a menu for the prize (`#/prizes/booker`) and the books right after the filters, which count them. The lines for each prize stood between, and a press on one changed the list out of sight on a phone: **what a press changes has to be on the screen.** A book counts only when title and author both agree.
 Nothing is kept: it's worked out from the library each time, so a book that comes later, or a new winner, is matched at once. `isWork` also knows it by what stands after a colon (*Wolf Hall: Bring Up the Bodies*), by the volume
 it is in (`also` in the list) and, translated, by the work's own title, which Open Library gives (`Asked.title`). A new book that won one says so in *What's new*; a prize counts a little in *Next*, which can be narrowed to them.
@@ -248,11 +252,11 @@ those subjects. The reason is always shown. It is as good as Open Library's subj
 
 The three stay while one is added to the pile; a new choice or *Show three others* changes them. 
 
-*More by authors you enjoyed* (`lib/authors.ts`, `components/ByAuthors.tsx`, `TheirBooks.tsx`): the authors of what you loved, liked or finished. Each opens to the same three, empty ones too: *You've read*, *On your Kobo, not read*,
+*Authors you enjoyed* (`lib/authors.ts`, `components/ByAuthors.tsx`, `TheirBooks.tsx`): the authors of what you loved, liked or finished, those with a new book first, with that book under the name. They change places only when a whole round of asking is over, never under your thumb. Each opens to the same three, empty ones too: *You've read*, *On your Kobo, not read*,
 *To look for*. The last is Open Library's: asked when you open an author, or for all of those shown once you've had your books looked up there (`settings.askLibrary`). It drops what you have or have only in Calibre, and strays by
 another person of a like name. A book's own page has *More by* with the same.
 
-**New from authors you enjoyed** (`lib/fresh.ts`, `components/NewBooks.tsx`): what the 20 you enjoyed most brought out since the beginning of last year. Asked on a press, then by itself about once a month once
+**What is new by them** (`lib/fresh.ts`; its own section until 2026-12-31, about the same people): what the 20 you enjoyed most brought out since the beginning of last year. One press asks for both (`lookAuthorsUp`), and after that it is asked by itself about once a month once
 `settings.askLibrary` is on, and again in a new year. Open Library dates its entries, so a reprint looks new there and one name can be several people. `sortOut` therefore wants the same person whose book you have (by author key), named first, alive,
 in the language you read, and no older title like it. Tried on 59 of the owner's authors on 2026-12-31: it lost little and offered nothing wrong that was seen. What runs by itself gives way to what you press.
 Google Books and iTunes were no use as a source: the one has a quota without a key, the other refuses.

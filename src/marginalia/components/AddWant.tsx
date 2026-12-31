@@ -7,8 +7,8 @@ import styles from '../styles'
 /** To the list itself, wherever you are. */
 export function seeList() {
   const to = () => document.getElementById('to-find')?.scrollIntoView?.({ block: 'start' })
-  if (/^#\/next$/.test(location.hash)) return to()
-  location.hash = '#/next'
+  if (location.hash === '#/next/find') return to()
+  location.hash = '#/next/find'
   setTimeout(to, 200)
 }
 /** On every book the app names that you don't have: one press puts it on your books to find, and another takes it off. */

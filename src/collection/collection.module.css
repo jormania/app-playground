@@ -85,6 +85,12 @@ button.there { cursor: pointer; }
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; margin-bottom: 26px; }
 .head .title { margin-bottom: 18px !important; }
 @media (min-width: 700px) { .head { justify-content: flex-start; gap: 0 32px; } }
+/* Two sides of one page: the size of a small heading, the one you're on lit from below as the tab is. */
+.app .halves[role] { display: flex; flex-wrap: wrap; gap: 0 30px; margin: 0 0 26px; }
+.app .halves[role] > button { position: relative; min-height: 48px; padding: 0; border: 0; border-radius: 0; background: none; font: inherit; font-size: 1.1875rem; font-weight: 580; letter-spacing: -0.01em; color: var(--color-muted); cursor: pointer; }
+.app .halves[role] > button:hover { color: var(--color-ink); }
+.app .halves[role] > button[aria-pressed='true'] { font-weight: 660; color: var(--color-ink); }
+.app .halves[role] > button[aria-pressed='true']::after { content: ''; position: absolute; inset: auto 0 4px; height: 3px; border-radius: 2px; background: var(--lamp); }
 .lead { max-width: 58ch; color: var(--color-muted); }
 .quiet { font-size: 0.9375rem; color: var(--color-muted); max-width: 64ch; }
 .empty { padding: 36px 0; color: var(--color-muted); }

@@ -4,13 +4,13 @@ import type { Book } from '../domain'
 import styles from '../styles'
 
 /** A line that opens to what it counts, and is closed until you ask. */
-export function Twisty({ head, children }: { head: ReactNode; children: ReactNode }) {
+export function Twisty({ head, under, children }: { head: ReactNode; /** Stands there while it is closed. */ under?: ReactNode; children: ReactNode }) {
   const [shown, setShown] = useState(false)
   const id = useId()
   return (
     <li className={styles.twisty}>
       <button type="button" aria-expanded={shown} aria-controls={id} onClick={() => setShown(!shown)}><ChevronDown size={18} aria-hidden />{head}</button>
-      {shown && <div id={id}>{children}</div>}
+      {shown ? <div id={id}>{children}</div> : under}
     </li>
   )
 }

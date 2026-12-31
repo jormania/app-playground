@@ -75,7 +75,7 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
           <h1>You’re reading {now.length === 1 ? 'one book.' : <button type="button" onClick={() => browse({ status: 'reading' })}>{now.length} books.</button>}</h1>
           {nearest && <p>{now.length > 1 ? `${nearest.b.title} is the closest to its end, with about` : 'About'} {hours(roundTime(nearest.secs!)).replace(/ /g, '\u00a0')} to go.</p>}
         </> : <>
-          <h1>You’re between books. <a href="#/next">Find the next one.</a></h1>
+          <h1>You’re between books. <a href="#/next/kobo">Find the next one.</a></h1>
           <p>{unread ? `${plural(unread, 'book')} on your Kobo ${unread === 1 ? 'is' : 'are'} waiting for you.` : 'You’ve read everything on your Kobo.'}</p>
         </>}
         {!phone && search}
@@ -99,7 +99,7 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
         {next.length > 0 && (
           <Section title="Up next" icon={BookmarkCheck}>
             <ul className={styles.came} data-center="">{next.slice(0, 6).map(({ book: b, why }) => <li key={b.id}><button type="button" data-book={b.id} onClick={() => open(b.id)}><Cover book={b} /><span>{b.title}</span></button><small>{why}</small></li>)}</ul>
-            <p className={styles.after}><a className={styles.go} href="#/next">See what else could be next <ArrowRight size={16} aria-hidden /></a></p>
+            <p className={styles.after}><a className={styles.go} href="#/next/kobo">See what else could be next <ArrowRight size={16} aria-hidden /></a></p>
           </Section>
         )}
         {passage && (

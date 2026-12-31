@@ -6,7 +6,7 @@ import { useLibrary } from '../app/state'
 import type { Want } from '../domain'
 import { yearWords } from '../lib/kinds'
 import { foundWants, haveIt, openWants, wantIt, wantsAsText } from '../lib/wants'
-import { Section } from './bits'
+import { FirstFew, Section } from './bits'
 import styles from '../styles'
 
 /** Loom takes `?add=`; a # or an @ in a title would be read there as a list or a day. */
@@ -24,8 +24,8 @@ export function ToFind({ open, given, taken }: { open: (id: string) => void; /**
       <p className={styles.quiet}>Books you want but don’t have yet. When one turns up on your Kobo, the app ticks it off.</p>
       {adding || given ? <Add given={given} close={() => { setAdding(false); taken() }} keep={(w) => { want(w); toast(`${w.title} is on your list`) }} open={open} /> : <p className={styles.actions}><button type="button" className={styles.plain} onClick={() => setAdding(true)}><Plus size={18} aria-hidden /> Add a book</button>{waiting.length > 0 && <button type="button" className={styles.plain} onClick={() => void copy()}><Copy size={17} aria-hidden /> Copy the list</button>}</p>}
       {waiting.length > 0 && (
-        <ul className={styles.wants}>
-          {waiting.map((w) => (
+        <FirstFew of={waiting} first={3}>{(some) => <ul className={styles.wants}>
+          {some.map((w) => (
             <li key={w.id}>
               <div><b>{w.title}</b>{w.author && <span>{w.author}{w.year !== undefined && `, ${yearWords(w.year)}`}</span>}{w.why && <em>{w.why}</em>}<small>Added {dayWords(w.on, today)}</small></div>
               <span className={styles.wantTools}>
@@ -36,7 +36,7 @@ export function ToFind({ open, given, taken }: { open: (id: string) => void; /**
               </span>
             </li>
           ))}
-        </ul>
+        </ul>}</FirstFew>
       )}
       {arrived.length > 0 && <><p className={styles.quiet}><button type="button" className={styles.link} aria-expanded={came} onClick={() => setCame(!came)}>{came ? 'Hide the ones you found' : `${plural(arrived.length, 'book')} found`}</button></p>{came && <ul className={styles.bookLines}>{arrived.map((w) => <li key={w.id}><b>{w.title}</b><small>Found {dayWords(w.found!, today)}</small></li>)}</ul>}</>}
     </Section>

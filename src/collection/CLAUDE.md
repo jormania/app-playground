@@ -10,7 +10,7 @@ siblings, as the three in `src/city/` do. Only these two import from here. **Lin
 - `Backlight` and `lamp.ts`: the page is lit by the cover in front, and `--lamp` is that colour wherever something is chosen or measured.
 - `flick.ts` and `Fader.tsx`: a row to flick through and the fader under it (Liner Notes' crate, Marginalia's shelf). The app draws its things and says where each stands.
 - The front page, in the same order in both: the row, a sentence that says how things stand (`.hero`), the search (`SearchFor`, first on a phone), then one matter after another, centred (`.bands`). `.start` is what it is before there is anything.
-- `bits.tsx`: `Panel` (a section: its sign, a name and air, never a box), `More`, `FirstFew`, `Leds`, `PageHead` (back, and the neighbours in the list), `ShowAs`, `Ask`.
+- `bits.tsx`: `Panel` (a section: its sign, a name and air, never a box), `More`, `FirstFew`, `Leds`, `PageHead` (back, and the neighbours in the list), `ShowAs`, `Halves` (two sides of one page, for a page that has come to answer two questions), `Ask`.
 - `Levels.tsx`: how many of each, as a name, a number and a row of lights (*Quality*, *Your interests*, *Prize winners*). A row leads somewhere or opens
   in place, never both. `then` lights a second part, turned down (read, then waiting), `under` is a line below, and `on` marks the one chosen. `Timeline.tsx`: *History*, what each reading of the device brought. `Start.tsx`: the front page before there is anything.
 - `collection.module.css`: the classes of all that, and the words, buttons and links. `collection.css`: tokens, and how `src/ds/`'s fields, choices, toasts and dialogs look here.

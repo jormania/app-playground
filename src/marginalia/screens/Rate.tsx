@@ -35,7 +35,7 @@ export function Rate({ back, open }: { back: () => void; open: (id: string) => v
         {head}
         <p className={styles.lead}>{skipped === books.length ? 'You skipped them all. They’ll keep.' : skipped ? `That’s ${plural(books.length - skipped, 'book')} rated. You skipped ${skipped}.` : `That’s all ${books.length === 1 ? 'there was' : `${books.length} of them`}.`}</p>
         {skipped < books.length && <Figures of={[{ n: String(n.loved), of: 'loved' }, { n: String(n.liked), of: 'liked' }, { n: String(n['so-so']), of: 'so-so' }]} />}
-        <div className={styles.actions}><a className={styles.main} href="#/next">See what to read next <ArrowRight size={18} aria-hidden /></a>{skipped > 0 && <button type="button" className={styles.plain} onClick={() => { setLine(lineUp(lib)); setAt(0) }}>Go through the {skipped === 1 ? 'one' : skipped} you skipped</button>}</div>
+        <div className={styles.actions}><a className={styles.main} href="#/next/kobo">See what to read next <ArrowRight size={18} aria-hidden /></a>{skipped > 0 && <button type="button" className={styles.plain} onClick={() => { setLine(lineUp(lib)); setAt(0) }}>Go through the {skipped === 1 ? 'one' : skipped} you skipped</button>}</div>
       </>
     )
   }

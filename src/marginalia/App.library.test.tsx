@@ -135,12 +135,12 @@ describe('books once taken for unknown', () => {
 
 describe('looking authors up', () => {
   it('goes on while you’re on another screen, and asks only about the ones left', async () => {
-    location.hash = '#/next'
+    location.hash = '#/next/find'
     const store = await shelf()
     let hold = true
     const one = library((t) => (hold && t === 'Cedar' ? 'hold' : 200))
     open(store, one.asking)
-    const part = await screen.findByRole('region', { name: 'More by authors you enjoyed' })
+    const part = await screen.findByRole('region', { name: 'Authors you enjoyed' })
     await press('Look them up on Open Library', part)
     await waitFor(() => expect(text()).toContain('Now Cedar Writer'))
     const before = one.asked.length
@@ -149,17 +149,19 @@ describe('looking authors up', () => {
     hold = false
     await act(async () => { one.letGo() })
     await waitFor(async () => expect(Object.keys((await store.get<object>('ideas')) ?? {})).toHaveLength(5))
-    expect(one.asked.length).toBe(5)
+    // One press: what each wrote, and after that what they brought out lately, with nobody asked about twice for the same.
+    expect(one.asked.slice(0, 5).sort()).toEqual([...NAMES].sort())
     expect(before).toBeLessThan(5)
-    await go('#/next')
+    await waitFor(async () => expect(Object.keys((await store.get<object>('fresh')) ?? {})).toHaveLength(5))
+    await go('#/next/find')
     expect(text()).toContain('From Open Library, today')
   })
   it('keeps what it has when stopped, and offers the others', async () => {
-    location.hash = '#/next'
+    location.hash = '#/next/find'
     const store = await shelf()
     const one = library((t) => (t === 'Cedar' ? 'hold' : 200))
     open(store, one.asking)
-    const part = await screen.findByRole('region', { name: 'More by authors you enjoyed' })
+    const part = await screen.findByRole('region', { name: 'Authors you enjoyed' })
     await press('Look them up on Open Library', part)
     await waitFor(() => expect(text()).toContain('Now Cedar Writer'))
     await press('Stop', part)

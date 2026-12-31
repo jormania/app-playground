@@ -25,7 +25,7 @@ import { Calibre } from './screens/Calibre'
 import { FirstLines } from './screens/FirstLines'
 import { History } from './screens/History'
 import { Insights } from './screens/Insights'
-import { Next } from './screens/Next'
+import { asHalf, Next, type Half } from './screens/Next'
 import { Notes } from './screens/Notes'
 import { Rate } from './screens/Rate'
 import { PrizeWinners } from './screens/Prizes'
@@ -40,6 +40,8 @@ const TABS = [
   { screen: 'notes', label: 'Notes', icon: PenLine }, { screen: 'insights', label: 'Insights', icon: ChartNoAxesColumn },
 ] as const
 const LAYOUT_KEY = 'marginalia:layout'
+/** The half of Next you were in last. */
+const HALF_KEY = 'marginalia:next'
 /** Which tab a page belongs to. */
 const TAB: Record<Screen, (typeof TABS)[number]['screen'] | 'settings'> = { reading: 'reading', insights: 'insights', books: 'books', book: 'books', notes: 'notes', next: 'next', settings: 'settings', calibre: 'books', todo: 'reading', again: 'notes', history: 'reading', rate: 'reading', prizes: 'next', lines: 'next' }
 /** Screens for reading rather than looking. */
@@ -58,7 +60,7 @@ function Screens() {
   const browse = (f: Partial<Filter>) => { setFilter({ ...NO_FILTER, ...f }); go('#/books', true) }
 
   /** To Next, with something in mind already. */
-  const seek = (w: Partial<Wish>) => { keepFor('wish', { ...NO_WISH, ...w }); keepFor('dealt', []); keepFor('round', 0); go('#/next', true) }
+  const seek = (w: Partial<Wish>) => { keepFor('wish', { ...NO_WISH, ...w }); keepFor('dealt', []); keepFor('round', 0); go('#/next/kobo', true) }
 
   /** To the prize winners, of one prize or all of them. */
   const toPrize = (l: Partial<PrizeLook>) => { const to = l.prize ? `#/prizes/${l.prize}` : '#/prizes'; keepFor(to, { ...NO_PRIZE_LOOK, ...l }); return to }
@@ -67,7 +69,7 @@ function Screens() {
   // A book shared from another app (public/marginalia.webmanifest) is put on the list to find, once you have looked at it.
   const [given, setGiven] = useState(() => sharedWant(location.search))
   const taken = useCallback(() => setGiven(null), [])
-  useEffect(() => { if (given) { history.replaceState(history.state, '', `${location.pathname}#/next`); swap('#/next') } }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (given) { history.replaceState(history.state, '', `${location.pathname}#/next/find`); swap('#/next/find') } }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // It is for your own list, never for the example's.
   useEffect(() => { if (given && ready && showing === 'demo') show('mine') }, [given, ready, showing, show])
@@ -75,6 +77,8 @@ function Screens() {
   const book = route.screen === 'book' ? lib.books.find((b) => b.id === route.id) : undefined
   const screen: Screen = route.screen === 'book' && ready && !book ? 'books' : route.screen
   const tab = TAB[screen]
+  const half: Half = asHalf(route.id) ?? asHalf(readJson<unknown>(HALF_KEY, 'kobo')) ?? 'kobo'
+  useEffect(() => { if (screen !== 'next') return; writeJson(HALF_KEY, half); if (route.id !== half) swap(`#/next/${half}`) }, [screen, half, route, swap])
   const prize = screen === 'prizes' ? PRIZES.find((p) => p.id === route.id) : undefined
   const front = useMemo(() => underWay(lib.books)[0], [lib.books])
   // The room is lit by the book you are looking at, or else by the one you are reading. On the front page the shelf sees to it.
@@ -107,10 +111,10 @@ function Screens() {
       {screen === 'insights' && <Insights open={open} browse={browse} seek={seek} />}
       {screen === 'books' && <Books filter={filter} setFilter={setFilter} layout={layout} setLayout={setLayout} open={open} seek={seek} />}
       {screen === 'book' && book && <BookPage key={book.id} book={book} back={() => back('#/books')} beside={beside} step={(id) => swap(bookHash(id))} open={open} browse={browse} winners={winners} />}
-      {screen === 'prizes' && <PrizeWinners key={prize?.id ?? ''} prize={prize} turnTo={(l) => swap(toPrize(l), true)} back={() => back('#/next')} open={open} seek={seek} />}
-      {screen === 'lines' && <FirstLines back={() => back('#/next')} open={open} />}
+      {screen === 'prizes' && <PrizeWinners key={prize?.id ?? ''} prize={prize} turnTo={(l) => swap(toPrize(l), true)} back={() => back('#/next/find')} open={open} seek={seek} />}
+      {screen === 'lines' && <FirstLines back={() => back('#/next/kobo')} open={open} />}
       {screen === 'notes' && <Notes open={open} />}
-      {screen === 'next' && <Next open={open} given={given} taken={taken} winners={winners} />}
+      {screen === 'next' && <Next half={half} turn={(h) => swap(`#/next/${h}`, true)} open={open} given={given} taken={taken} winners={winners} />}
       {screen === 'calibre' && <Calibre back={() => back('#/books')} open={open} />}
       {screen === 'todo' && <Todo back={() => back('#/reading')} open={open} />}
       {screen === 'again' && <Again back={() => back('#/notes')} open={open} />}

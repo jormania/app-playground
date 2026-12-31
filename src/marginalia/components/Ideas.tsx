@@ -9,13 +9,17 @@ import styles from '../styles'
 
 /** Books you don't have, each with its picture and a way onto the list of books to find. */
 export const Ideas = ({ of, why, by }: { of: readonly Idea[]; /** Kept with the ones you add. */ why?: string | ((i: Idea) => string); /** Whose they are is said too, where that isn't clear. */ by?: boolean }) => <FirstFew of={of} first={6}>{(some) => <ul className={styles.ideas}>{some.map((i) => <OneIdea key={i.key || i.title} i={i} by={by} why={typeof why === 'function' ? why(i) : why} />)}</ul>}</FirstFew>
-function OneIdea({ i, why, by }: { i: Idea; why?: string; by?: boolean }) {
+export function IdeaCover({ i }: { i: Idea }) {
   const [bare, setBare] = useState(false)
   const picture = ideaCover(i)
-  const link = i.key ? `https://openlibrary.org${i.key}` : undefined
+  return <span className={objects.cover}>{picture && !bare ? <img src={picture} alt="" loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={() => setBare(true)} /> : <Jacket author={i.author} title={i.title} />}</span>
+}
+export const ideaLink = (i: Idea) => (i.key ? `https://openlibrary.org${i.key}` : undefined)
+function OneIdea({ i, why, by }: { i: Idea; why?: string; by?: boolean }) {
+  const link = ideaLink(i)
   const face = (
     <>
-      <span className={objects.cover}>{picture && !bare ? <img src={picture} alt="" loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={() => setBare(true)} /> : <Jacket author={i.author} title={i.title} />}</span>
+      <IdeaCover i={i} />
       <b>{i.title}</b>
       {by && <span data-by="">{i.author}</span>}
     </>
