@@ -1,14 +1,11 @@
-import { useMemo, useState } from 'react'
-import { Heart, Search, Telescope } from 'lucide-react'
+import { useMemo } from 'react'
+import { Search } from 'lucide-react'
 import { dayWords } from '../../shared/words'
 import { useLibrary } from '../app/state'
 import { DEMO_ALIKE } from '../data/demo'
 import type { Book } from '../domain'
 import { likeHere } from '../lib/alike'
-import { unrated } from '../lib/rate'
-import { tickedOff } from '../lib/shelf'
 import { haveIt } from '../lib/wants'
-import { Section } from './bits'
 import { Cover } from './Cover'
 import { Ideas } from './Ideas'
 import styles from '../styles'
@@ -35,36 +32,5 @@ export function MoreLike({ book: b, open }: { book: Book; open: (id: string) => 
       )}
       {demo && !asked && !here.length && <p className={styles.quiet}>Nothing on this Kobo is close to it.</p>}
     </div>
-  )
-}
-
-/** On Next: pick one you loved, and see what is like it. */
-export function LikeOneYouLoved({ open }: { open: (id: string) => void }) {
-  const { lib } = useLibrary()
-  const [picked, setPicked] = useState('')
-  const off = useMemo(() => tickedOff(lib.books), [lib.books])
-  const all = useMemo(() => {
-    const when = (b: Book) => (off.has(b.id) ? '' : b.finished ?? '')
-    const by = (v: string) => lib.books.filter((b) => b.mine.verdict === v).sort((x, y) => when(y).localeCompare(when(x)) || x.title.localeCompare(y.title))
-    const loved = by('loved')
-    return { of: loved.length ? loved : by('liked'), word: loved.length ? 'loved' : 'liked' }
-  }, [lib.books, off])
-  const waiting = unrated(lib).length
-  if (!all.of.length && !waiting) return null
-  const book = all.of.find((b) => b.id === picked)
-  if (!all.of.length) return (
-    <Section title="More like the ones you loved" icon={Telescope}>
-      <p className={styles.quiet}>Say what you thought of the books you’ve finished, and you can find more like the best of them here.</p>
-      <p className={styles.actions}><a className={styles.plain} href="#/rate"><Heart size={18} aria-hidden /> Rate them, one tap each</a></p>
-    </Section>
-  )
-  return (
-    <Section title={`More like one you ${all.word}`} icon={Telescope}>
-      <p className={styles.quiet}>Press a book, and see what’s close to it.</p>
-      <ul className={`${styles.row} ${styles.choose}`}>
-        {all.of.map((b) => <li key={b.id}><button type="button" aria-pressed={b.id === picked} aria-label={b.title} title={b.title} onClick={() => setPicked(b.id === picked ? '' : b.id)}><Cover book={b} /></button></li>)}
-      </ul>
-      {book && <div className={styles.chosen} aria-live="polite"><p className={styles.lead}>Like <cite>{book.title}</cite></p><MoreLike key={book.id} book={book} open={open} /></div>}
-    </Section>
   )
 }

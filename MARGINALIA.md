@@ -145,7 +145,7 @@ The owner, 2026-12-30: "nice and beautiful and simple in its concept but complex
 throw everything at the user." So:
 
 - **Each screen leads with one thing** (the book you're in, three suggestions, the numbers that say most) and shows the first few of the rest.
-- **Today says that something waits, and the page it leads to says what** (2026-12-31): *To do* is one line for what needs a look and what waits for the skill, since the page has the kinds and the books. They were two sections with the same link. *What's new* and *Books you loved* show three, or one row, however long they are.
+- **Today says that something waits, and the page it leads to says what** (2026-12-31): *To do* is one line for what needs a look and what waits for the skill, since the page has the kinds and the books. They were two sections with the same link. *What's new* shows three under a heading, however long it is.
 - **What most people don't need at first is one press away**: `<More words="…">` for a part, `<FirstFew>` for a list (`src/collection/bits.tsx`).
   The words on the button say what is behind it. Nothing is hidden that the app needs you to act on.
 - **Several of anything are a list with a shape, never a sentence** (the owner, 2026-12-30: "properly sectioned, itemized … don't just enumerate them or put
@@ -196,17 +196,16 @@ Seen in the owner's own library, which the invented one had not shown:
 ## Insights
 
 `lib/insights.ts` works all of it out of the library itself, so it is right after one reading and on a phone. In this order: *at a glance* (`atAGlance`),
-*Books you've finished* (twelve months or a year, a pile a month, a month narrowing the covers), *Your interests*, *Your taste*, *What you're reading*, *Your pace* (`howYouRead`).
+*Books you've finished* (twelve months or a year, a pile a month, a month narrowing the covers), *Your interests*, *Your taste* (what stands out, and a way to the books you loved in *Books*), *Not opened in a while*, *Your pace* (`howYouRead`).
 What a reading brought is on Today and in History, not here.
 Each is a section of its own: the owner found taste and the earlier books odd behind a button.
-**Insights looks back, Next looks ahead, and nothing is on both** (the owner, 2026-12-30). What you've read, loved, highlighted and are in the middle of is
-in Insights. What you might read is in Next: suggestions, the pile, authors enjoyed, books to find.
+**Insights looks back, Next looks ahead, and nothing is on both** (the owner, 2026-12-30). What you've read, loved, highlighted and left lying is
+in Insights; what you are in the middle of is on *Today*. What you might read is in Next: suggestions, the pile, authors enjoyed, books to find.
 **It is about what you read, never about the shelf** (the owner, 2026-12-30: "I don't care how many are in total and how many I still have to read in this
 screen. This is about my progress"). No totals, no unread books, no genres waiting (nor in *Next*: a list of genres never tried was "useless to me", 2026-12-31): that is what *Books* and *Next* are for.
-*What you're reading* is the exception and stays whole: how far you are, the hours left, the day you'd be done ("an integral part of it", same day). A genre here is a row of `src/collection/Levels.tsx`, as *Quality* is in Liner Notes, and an author in Next is a twisty (`components/Twisty.tsx`): closed until asked, with the books in it.
+*What you're reading* was "an integral part of it" that day, and went on 2026-12-31 with the owner's yes: *Today* had come to say the same. *Not opened in a while* is what was its own. A genre here is a row of `src/collection/Levels.tsx`, as *Quality* is in Liner Notes, and an author in Next is a twisty (`components/Twisty.tsx`): closed until asked, with the books in it.
 The months, the comparison with last year and the years need the Kobo's finish dates. *Lately* is the last 180 days: a book's time is spread evenly
-between its first day and its last. The hours left in a book are at the pace of that book, once it has twenty minutes behind it (`paceIn`). Several books under way are taken one after the other, the last one opened first (`oneByOne`), so their dates
-and the time for all of them agree. Nothing is said on too few books, and each threshold is beside its sentence. Finished books without a genre, form or
+between its first day and its last. The hours left in a book are at the pace of that book, once it has twenty minutes behind it (`paceIn`). The day you'd be done with a book, on *Today*, is for reading only that one, and says so. Nothing is said on too few books, and each threshold is beside its sentence. Finished books without a genre, form or
 period are counted aloud (`unknownOf`) with a way to them, because on the owner's Kobo most had no genre and the bars alone would mislead.
 *Put down* means given up, or untouched for sixty days before 90%. `lib/choose.ts` uses the same figures for *Good to know*.
 
@@ -226,7 +225,7 @@ period are counted aloud (`unknownOf`) with a way to them, because on the owner'
 
 ## Next
 
-**Two halves, two questions** (the owner, 2026-12-31: "informative but streamline information smoothly"). It had grown to six phone screens. *On your Kobo* (`#/next/kobo`) is what to read tonight: the three, your pile, first lines, more like one you loved.
+**Two halves, two questions** (the owner, 2026-12-31: "informative but streamline information smoothly"). It had grown to six phone screens. *On your Kobo* (`#/next/kobo`) is what to read tonight: the three, your pile, first lines.
 *To look for* (`#/next/find`) is what to get: books to find, prizes, authors. The switch is `Halves` in `src/collection/bits.tsx`; plain `#/next` opens the half used last (`marginalia:next`), and whatever leads here names the half it means.
 A suggestion gives its best reason only, and *Look inside* has them all. Books to find shows three, or all when there are five or fewer. A new section goes in the half whose question it answers, or on a page of its own.
 
@@ -252,7 +251,7 @@ does it, and `.github/workflows/prizes.yml` runs it with `--write` on the 3rd of
 **Every book named that you don't have has an Add** (the owner, 2026-12-31): `components/AddWant.tsx`, the one button for it, with *See the list* after. It keeps why ("Won the Booker Prize, 2018"), and *Next* says that
 again once the book has turned up. Anything new that recommends a book uses it.
 
-**More like one you loved** (`lib/alike.ts`, `components/MoreLike.tsx`), here and on a book's page: first what waits on the Kobo, by the uncommon subjects the two share, then genre, then your own collection; and on a press, what Open Library files under
+**More like this** (`lib/alike.ts`, `components/MoreLike.tsx`), on the page of a book you've read (it was in *Next* too, until 2026-12-31): first what waits on the Kobo, by the uncommon subjects the two share, then genre, then your own collection; and on a press, what Open Library files under
 those subjects. The reason is always shown. It is as good as Open Library's subjects are, which varies.
 
 **Collections** are the Kobo's own, read and never written. *Books* can be arranged by them (`byShelf`; a book in two stands in both), a book's page leads to them, *Next* can be narrowed to one, and they count in *More like this* unless one holds a fifth of everything.

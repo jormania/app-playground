@@ -659,11 +659,11 @@ describe('new ways to choose', () => {
     expect(page()).toMatch(/book fits|books fit/)
     expect(screen.getByRole('button', { name: /Clear/ })).toBeTruthy()
   })
-  it('says what is like one you loved', async () => {
+  it('says on the page of a book you read what is like it', async () => {
     await open()
-    await go('#/next')
-    const part = await screen.findByRole('region', { name: 'More like one you loved' })
-    await press('Solaris', part)
+    await go('#/books')
+    fireEvent.click((await screen.findAllByRole('button', { name: /^Solaris/ }))[0])
+    const part = await screen.findByRole('region', { name: 'More like this' })
     expect(words(part)).toMatch(/On your Kobo, not started/)
     expect(words(part)).toMatch(/Roadside Picnic/)
   })
@@ -674,10 +674,11 @@ describe('insights', () => {
     await open()
     await go('#/insights')
     expect(page()).toMatch(/\d+ books? finished in 2026/)
-    // What you're in the middle of keeps how far you are, what is left and when you'd be done.
-    const now = screen.getByRole('region', { name: 'What you’re reading' })
-    expect(within(now).getAllByRole('group', { name: /^\d+% read/ }).length).toBeGreaterThan(1)
-    expect(now.textContent).toMatch(/52%.*About \d+\sh.* left.*You’d finish around \d+\s\w+/)
+    // What you are reading now is Today's. Here are only those you haven't opened for long.
+    expect(screen.queryByRole('region', { name: 'What you’re reading' })).toBeNull()
+    const left = screen.getByRole('region', { name: 'Not opened in a while' })
+    expect(left.textContent).toMatch(/Last opened \d+ \w+/)
+    expect(left.textContent).not.toContain('Moby-Dick')
     const interests = screen.getByRole('region', { name: 'Your interests' })
     expect(within(interests).getAllByRole('button', { name: /\d+ books?/ }).length).toBeGreaterThan(5)
     expect(page()).not.toMatch(/still to read|unread|books? waiting/)
@@ -693,16 +694,17 @@ describe('insights', () => {
   })
 })
 
-describe('the first few', () => {
-  it('has one row of the books you loved, and the rest when asked', async () => {
+describe('the books you loved', () => {
+  it('are one press away in Books, and not shown a second time', async () => {
     await open()
     await go('#/insights')
     const part = await screen.findByRole('region', { name: 'Your taste' })
-    expect(part.querySelectorAll('[data-book]')).toHaveLength(3)
-    await press(/^Show all \d+ books/, part)
-    expect(part.querySelectorAll('[data-book]').length).toBeGreaterThan(5)
-    await press('Show fewer', part)
-    expect(part.querySelectorAll('[data-book]')).toHaveLength(3)
+    expect(part.querySelectorAll('[data-book]')).toHaveLength(0)
+    const go_ = within(part).getByRole('button', { name: /^See the \d+ books you loved$/ })
+    const n = /\d+/.exec(words(go_))![0]
+    await act(async () => { go_.click() })
+    expect(location.hash).toBe('#/books')
+    expect(page()).toContain(`${n} books`)
   })
 })
 

@@ -7,7 +7,6 @@ import { keepFor, recall } from '../app/nav'
 import { useLibrary } from '../app/state'
 import { Section } from '../components/bits'
 import { ByAuthors } from '../components/ByAuthors'
-import { LikeOneYouLoved } from '../components/MoreLike'
 import { Prizes } from '../components/Prizes'
 import { Cover } from '../components/Cover'
 import { LookInside } from '../components/LookInside'
@@ -120,7 +119,6 @@ function OnTheKobo({ open, find }: { open: (id: string) => void; find: () => voi
             </ul>
           </Section>
         )}
-      <LikeOneYouLoved open={open} />
       <p className={styles.onwards}><button type="button" className={styles.go} onClick={find}>Look for books you don’t have <ArrowRight size={16} aria-hidden /></button></p>
       {looked && <LookInside book={looked} why={three.find((p) => p.book.id === looked.id)?.why ?? []} close={() => setInside(null)} open={open} />}
     </>

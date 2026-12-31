@@ -1,7 +1,6 @@
-import { ArrowRight, BookCheck, BookOpen, CalendarCheck, CalendarDays, Gauge, Heart, Hourglass, Shapes } from 'lucide-react'
+import { ArrowRight, BookCheck, BookOpen, CalendarDays, Gauge, Heart, Hourglass, Shapes } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Levels } from '../../collection/Levels'
-import { useWidth } from '../../shared/useWidth'
 import { dayWords, hours, list, plural } from '../../shared/words'
 import { lightOf, useLights } from '../app/lights'
 import { useLibrary } from '../app/state'
@@ -11,7 +10,7 @@ import { ForeEdge } from '../components/ForeEdge'
 import { LookUp } from '../components/LookUp'
 import { dress } from '../components/Shelf'
 import type { Book } from '../domain'
-import { atAGlance, finishedOf, fullest, genreName, groupsOf, howYouRead, interestsOf, lasting, leftAlone, monthsOf, oneByOne, rateOf, standsOut, unknownOf, type By } from '../lib/insights'
+import { atAGlance, finishedOf, fullest, genreName, groupsOf, howYouRead, interestsOf, leftAlone, monthsOf, standsOut, unknownOf, type By } from '../lib/insights'
 import type { Wish } from '../lib/next'
 import { unrated } from '../lib/rate'
 import { lastTouched, paceOf, pagesOf, roundTime, secsFor, statusOf, tickedOff, underWay, type Filter } from '../lib/shelf'
@@ -31,8 +30,8 @@ export function Insights({ open, browse, seek }: Going) {
       <Figures of={atAGlance(lib, today)} main />
       <Finished open={open} />
       <Interests open={open} browse={browse} seek={seek} />
-      <Taste open={open} />
-      <UnderWay open={open} />
+      <Taste browse={browse} />
+      <LeftOpen open={open} />
       {(how.figures.length > 0 || how.ends) && <Section title="Your pace" icon={Gauge}><Figures of={how.figures} />{how.ends && <p className={styles.lead}>{how.ends}</p>}</Section>}
     </>
   )
@@ -87,38 +86,24 @@ function Finished({ open }: { open: (id: string) => void }) {
   )
 }
 
-/** What you are in, how far, and when you'd be done with it. */
-function UnderWay({ open }: Pick<Going, 'open'>) {
+/** Begun, and not opened for two months or more. What you are reading now is on Today; it stood here too until 2026-12-31. */
+function LeftOpen({ open }: Pick<Going, 'open'>) {
   const { lib, today } = useLibrary()
-  const [rate, pace] = [rateOf(lib, today), paceOf(lib.books)]
-  const begun = underWay(lib.books)
-  const [now, down] = [begun.filter((b) => !leftAlone(b, today)), begun.filter((b) => leftAlone(b, today))]
-  if (!begun.length) return null
-  const { days, whole } = oneByOne(now, pace.wpm, rate, today)
+  const pace = paceOf(lib.books)
+  const of = underWay(lib.books).filter((b) => leftAlone(b, today))
+  if (!of.length) return null
   return (
-    <Section title="What you’re reading" icon={BookOpen}>
-      {rate && now.length > 1 && whole && <p className={styles.lead}>Read one after the other, {now.length === 2 ? 'both' : `all ${now.length}`} would take you about {lasting(whole, rate)}.</p>}
-      <FirstFew of={now} first={4} what="books">{(some) => <ul className={styles.way}>
+    <Section title="Not opened in a while" icon={BookOpen}>
+      <p className={styles.quiet}>{of.length === 1 ? 'You started this one and haven’t opened it' : 'You started these and haven’t opened them'} for two months or more.</p>
+      <FirstFew of={of} first={4} what="books">{(some) => <ul className={styles.way}>
         {some.map((b) => {
-          const [secs, by] = [secsFor(b, pace.wpm, true), days.get(b.id)]
-          return <BookRow key={b.id} book={b} title={b.title} far={`${b.percent}%`} open={open} facts={[!!secs && [Hourglass, `About ${hours(roundTime(secs))} left`], !!by && [CalendarCheck, `You’d finish around ${dayAhead(by, today)}`]]}><ForeEdge book={b} notes={[]} small /></BookRow>
+          const secs = secsFor(b, pace.wpm, true)
+          return <BookRow key={b.id} book={b} title={b.title} far={`${b.percent}%`} open={open} facts={[[CalendarDays, `Last opened ${dayWords(lastTouched(b), today)}`], !!secs && [Hourglass, `About ${hours(roundTime(secs))} left`]]}><ForeEdge book={b} notes={[]} small /></BookRow>
         })}
       </ul>}</FirstFew>
-      {down.length > 0 && (
-        <div className={styles.part}>
-          <h3>Not opened in two months or more</h3>
-          <FirstFew of={down} first={4} what="books">{(some) => <ul className={styles.way}>
-            {some.map((b) => {
-              const secs = secsFor(b, pace.wpm, true)
-              return <BookRow key={b.id} book={b} title={b.title} far={`${b.percent}%`} open={open} facts={[[CalendarDays, `Last opened ${dayWords(lastTouched(b), today)}`], !!secs && [Hourglass, `About ${hours(roundTime(secs))} left`]]}><ForeEdge book={b} notes={[]} small /></BookRow>
-            })}
-          </ul>}</FirstFew>
-        </div>
-      )}
     </Section>
   )
 }
-const dayAhead = (day: string, today: string) => new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', ...(day.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }) })
 
 const BYS: Record<By, string> = { genre: 'genre', type: 'form', period: 'period' }
 /** What you finished, by genre, form or period. A press shows which books they were, right there. */
@@ -149,26 +134,21 @@ function Interests({ open, browse, seek }: Going) {
   )
 }
 
-/** What you loved. */
-function Taste({ open }: Pick<Going, 'open'>) {
+/** What stands out, with a way to the books you loved: their covers were here, and are mostly those above. */
+function Taste({ browse }: Pick<Going, 'browse'>) {
   const { lib } = useLibrary()
   const taste = useMemo(() => standsOut(lib), [lib])
-  const loved = lib.books.filter((b) => b.mine.verdict === 'loved' && !b.dropped).sort((a, b) => (b.finished ?? '').localeCompare(a.finished ?? ''))
+  // As many as Books will show, which leaves out those no longer on the Kobo.
+  const loved = lib.books.filter((b) => b.mine.verdict === 'loved' && !b.dropped && !b.gone).length
   const waiting = unrated(lib).length
-  if (!taste.length && !loved.length && !waiting) return null
+  if (!taste.length && !loved && !waiting) return null
   return (
     <Section title="Your taste" icon={Heart}>
       {taste.length > 0 && <ul className={styles.says}>{taste.map((t) => <li key={t}>{t}</li>)}</ul>}
-      {loved.length > 0 && <div className={styles.part}><h3>Books you loved</h3><OneRow of={loved} open={open} /></div>}
-      {waiting > 0 && <p className={taste.length || loved.length ? styles.after : styles.quiet}>{!taste.length && !loved.length && 'You haven’t said yet what you thought of the books you’ve finished. '}<a className={styles.go} href="#/rate">{waiting === 1 ? 'Rate the last one you finished' : `Rate the ${waiting} you haven’t yet`} <ArrowRight size={16} aria-hidden /></a></p>}
+      {loved > 0 && <p className={taste.length ? styles.after : undefined}><button type="button" className={styles.go} onClick={() => browse({ only: 'loved' })}>See the {loved === 1 ? 'book' : `${loved} books`} you loved <ArrowRight size={16} aria-hidden /></button></p>}
+      {waiting > 0 && <p className={taste.length || loved ? undefined : styles.quiet}>{!taste.length && !loved && 'You haven’t said yet what you thought of the books you’ve finished. '}<a className={styles.go} href="#/rate">{waiting === 1 ? 'Rate the last one you finished' : `Rate the ${waiting} you haven’t yet`} <ArrowRight size={16} aria-hidden /></a></p>}
     </Section>
   )
 }
-const InRows = ({ of, open, across }: { of: readonly Book[]; open: (id: string) => void; across?: number }) => <ul className={styles.row} data-wrap style={across ? { gridTemplateColumns: `repeat(${across}, minmax(0, 1fr))` } : undefined}>{of.map((b) => <li key={b.id}><button type="button" data-book={b.id} onClick={() => open(b.id)}><Cover book={b} /><span>{b.title}</span></button></li>)}</ul>
+const InRows = ({ of, open }: { of: readonly Book[]; open: (id: string) => void }) => <ul className={styles.row} data-wrap>{of.map((b) => <li key={b.id}><button type="button" data-book={b.id} onClick={() => open(b.id)}><Cover book={b} /><span>{b.title}</span></button></li>)}</ul>
 const Covers = ({ of, open }: { of: readonly Book[]; open: (id: string) => void }) => <FirstFew of={of} first={12}>{(some) => <InRows of={some} open={open} />}</FirstFew>
-/** One row of them, however many fit, and the rest when you ask: for what mostly stands above already. */
-function OneRow({ of, open }: { of: readonly Book[]; open: (id: string) => void }) {
-  const [box, width] = useWidth<HTMLDivElement>(350)
-  const across = Math.max(3, Math.floor((width + 18) / ((width < 640 ? 92 : 112) + 18)))
-  return <div ref={box}><FirstFew of={of} first={across} spare={0} what="books">{(some) => <InRows of={some} open={open} across={across} />}</FirstFew></div>
-}

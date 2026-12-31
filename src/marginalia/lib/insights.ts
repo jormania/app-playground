@@ -6,7 +6,7 @@
 import { PERIODS, type Book, type Genre, type Library, type Period, type Type } from '../domain'
 import { list, plural } from '../../shared/words'
 import { kindOf, periodFor } from './kinds'
-import { everRead, pagesOf, paceOf, secsFor, statusOf, tickedOff } from './shelf'
+import { everRead, pagesOf, paceOf, statusOf, tickedOff } from './shelf'
 
 const DAY = 86_400_000
 const ms = (day: string) => Date.parse(`${day}T12:00:00Z`)
@@ -71,22 +71,6 @@ export function lasting(secs: number, rate: number): string {
 export function doneBy(secs: number, rate: number, today: string): string | undefined {
   const d = Math.max(1, Math.round(secs / rate))
   return d <= 120 ? new Date(ms(today) + d * DAY).toISOString().slice(0, 10) : undefined
-}
-/**
- * The days you'd be done with several books, read one after the other in the order given: they share the same evenings,
- * so each waits for those before it. `whole` is the time for all of them, missing when one's length isn't known.
- */
-export function oneByOne(books: Book[], wpm: number, rate: number | null, today: string): { days: Map<string, string>; whole?: number } {
-  const days = new Map<string, string>()
-  let [sum, all] = [0, true]
-  for (const b of books) {
-    const secs = secsFor(b, wpm, true)
-    if (secs === undefined) { all = false; continue }
-    sum += secs
-    const day = rate ? doneBy(sum, rate, today) : undefined
-    if (day) days.set(b.id, day)
-  }
-  return { days, whole: all && sum > 0 ? sum : undefined }
 }
 
 /* ── where your interest is ──────────────────────────────────────────────── */
