@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { PRIZES } from '../data/prizes'
 import type { Book } from '../domain'
-import { standings, wonBy } from './prizes'
+import { awards, entriesOf, knownBy, NO_PRIZE_LOOK, sift, standings, tally, wonBy, type PrizeLook } from './prizes'
 
 const b = (x: Partial<Book>): Book => ({ id: x.title, tags: [], shelves: [], format: 'EPUB', status: 'unread', percent: 0, secsRead: 0, added: '2026-01-01', mine: {}, ...x }) as unknown as Book
 const booker = (...books: Book[]) => standings({ books })[0]
@@ -10,7 +10,7 @@ describe('prizes', () => {
   it('has every winner with a name, a hand and a year, and none twice', () => {
     for (const p of PRIZES) {
       expect(p.of.length).toBeGreaterThan(5)
-      expect(p.of.filter((w) => !w.title.trim() || !w.author.trim() || w.year < 1900 || w.year > 2026)).toEqual([])
+      expect(p.of.filter((w) => !w.title.trim() || !w.author.trim() || w.year < 1900 || w.year > new Date().getFullYear())).toEqual([])
       expect(new Set(p.of.map((w) => `${w.year}${w.title}`)).size).toBe(p.of.length)
     }
   })
@@ -23,6 +23,34 @@ describe('prizes', () => {
   it('takes no other book for one of them because the title agrees', () => expect(booker(b({ title: 'The Sea', author: 'Ann Lee' })).waiting).toEqual([]))
   it('says on a book what it won', () => {
     const books = [b({ title: 'Amsterdam', author: 'Ian McEwan' })]
-    expect(wonBy(standings({ books }), 'Amsterdam')).toEqual(['Booker Prize, 1998'])
+    expect(wonBy(standings({ books }), 'Amsterdam')).toEqual([{ prize: 'booker', says: 'Booker Prize, 1998' }])
+  })
+  it('knows one under a longer name, inside a volume, or translated', () => {
+    const have = (of: Book[]) => entriesOf(standings({ books: of })).filter((e) => e.book).map((e) => `${e.won.title} < ${e.book!.title}`).sort()
+    expect(have([b({ title: 'Wolf Hall', author: 'Hilary Mantel' }), b({ title: 'Wolf Hall: Bring Up the Bodies', author: 'Hilary Mantel' })])).toEqual(['Bring Up the Bodies < Wolf Hall: Bring Up the Bodies', 'Wolf Hall < Wolf Hall'])
+    expect(have([b({ title: 'Wolf Hall: Bring Up the Bodies', author: 'Hilary Mantel' })])).toEqual(['Bring Up the Bodies < Wolf Hall: Bring Up the Bodies'])
+    expect(have([b({ title: 'The Bascombe Novels', author: 'Richard Ford' })])).toEqual(['Independence Day < The Bascombe Novels'])
+    expect(have([b({ title: 'Rămășițele zilei', author: 'Kazuo Ishiguro', asked: { on: '2026-12-31', key: '/works/1', title: 'The Remains of the Day' } })])).toEqual(['The Remains of the Day < Rămășițele zilei'])
+    // By somebody else, or only half of it, it is another book.
+    expect(have([b({ title: 'My Life: Trust', author: 'Some One' }), b({ title: 'Trust Exercise', author: 'Hernan Diaz' })])).toEqual([])
+  })
+  it('says what a book has won, and which other book of theirs you know', () => {
+    const lib = { books: [b({ title: 'Cloud Atlas', author: 'David Mitchell' }), b({ title: 'The Secret History', author: 'Donna Tartt', status: 'finished', percent: 100, finished: '2026-01-01', mine: { verdict: 'loved' } }), b({ title: 'The Sea', author: 'John Banville' })] }
+    expect([...awards(lib).values()]).toEqual([[{ id: 'booker', says: 'Won the Booker Prize, 2005' }]])
+    const known = knownBy(lib)
+    const all = entriesOf(standings(lib))
+    expect(known(all.find((e) => e.won.title === 'The Goldfinch')!)?.says).toBe('You loved The Secret History')
+    expect(known(all.find((e) => e.won.title === 'The Sea')!)).toBeUndefined()
+    expect(sift(all, { ...NO_PRIZE_LOOK, order: 'known' }, known)[0].won.title).toBe('The Goldfinch')
+  })
+  it('sifts them by whether you have them, by prize, by decade and by words', () => {
+    const all = entriesOf(standings({ books: [b({ title: 'Amsterdam', author: 'Ian McEwan', status: 'finished', percent: 100, finished: '2026-01-01' }), b({ title: 'The Sea', author: 'John Banville' })] }))
+    const titles = (f: Partial<PrizeLook>) => sift(all, { ...NO_PRIZE_LOOK, ...f }).map((e) => e.won.title)
+    expect(all.length).toBe(PRIZES.reduce((n, p) => n + p.of.length, 0))
+    expect(tally(all)).toEqual({ read: 1, here: 1, lacking: all.length - 2 })
+    expect(titles({ have: 'read' })).toEqual(['Amsterdam'])
+    expect(titles({ have: 'here' })).toEqual(['The Sea'])
+    expect(titles({ prize: 'international', decade: '2010', order: 'old' })).toEqual(['The Vegetarian', 'A Horse Walks into a Bar', 'Flights', 'Celestial Bodies'])
+    expect(titles({ query: 'schindler list' })).toEqual(['Schindler’s Ark'])
   })
 })

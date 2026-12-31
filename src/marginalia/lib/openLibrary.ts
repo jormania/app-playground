@@ -118,6 +118,9 @@ export const bareOf = (t: string) => t.replace(/^(the|an?) (?=\S)/, '')
 const slip = (t: string) => t.replace(/(\p{L}{3,})s\b/gu, '$1')
 /** What stands after the colon, unless it speaks of the edition. */
 const subtitle = (t: string) => { const s = letters(/[:;–—]\s*(.+)$/.exec(t)?.[1] ?? ''); return /\b(edition|annotated|novel|novella|classics?|illustrated|memoir|stories|poems|translat\w+|unabridged|complete)\b|^(or|sau)\b/.test(s) ? '' : s }
+/** What a book is, whatever its file calls it: under its own title, under what stands after a colon (*Wolf Hall: Bring Up the Bodies*), or, translated, under the work's own. */
+export const tailOf = (title: string) => bareOf(subtitle(title.replace(/\s*[([].*$/, '').trim() || title))
+export const isWork = (b: Named & Pick<Book, 'asked'>, w: Named): boolean => sameWork(b, w) || (!!tailOf(b.title) && sameWork({ title: tailOf(b.title), author: b.author }, w)) || (!!b.asked?.title && sameWork({ title: b.asked.title, author: b.author }, w))
 /** `close` takes a title that goes on after the other as well, for a search that found nothing better. */
 export function sameWork(a: Named, b: Named, close = false): boolean {
   const open = [a.title, b.title].map((t) => t.replace(/\s*[([].*$/, '').trim() || t)
@@ -156,7 +159,7 @@ export async function askAbout(b: Pick<Book, 'title' | 'author' | 'isbn'>, on: s
   const years = docs.filter((d) => (d.edition_count ?? 0) >= ENOUGH).map((d) => d.first_publish_year).filter((y): y is number => typeof y === 'number' && y > -3000 && y < 2200)
   const rating = best.ratings_average
   return {
-    on, ...(typeof rating === 'number' && rating >= 1 && rating <= 5 && best.ratings_count ? { rating: Math.round(rating * 10) / 10, raters: best.ratings_count } : {}), ...(best.key ? { key: String(best.key) } : { unknown: true as const }), ...(years.length ? { year: Math.min(...years) } : {}), ...(best.number_of_pages_median ? { pages: best.number_of_pages_median } : {}),
+    on, ...(best.title && !sameWork({ title: best.title, author: b.author }, b) ? { title: best.title } : {}), ...(typeof rating === 'number' && rating >= 1 && rating <= 5 && best.ratings_count ? { rating: Math.round(rating * 10) / 10, raters: best.ratings_count } : {}), ...(best.key ? { key: String(best.key) } : { unknown: true as const }), ...(years.length ? { year: Math.min(...years) } : {}), ...(best.number_of_pages_median ? { pages: best.number_of_pages_median } : {}),
     subjects: (best.subject ?? []).filter((s) => typeof s === 'string' && s.length < 60 && !/^(nyt:|award:|collectionid|open_syllabus|series:|accessible|protected daisy|in library|large type|reading level|overdrive)/i.test(s)).slice(0, 40),
   }
 }

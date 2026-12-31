@@ -135,6 +135,7 @@ button.there { cursor: pointer; }
 .small { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 0 16px; flex: none; border: 0; border-radius: 19px; background: var(--wash); color: var(--color-ink); font: inherit; font-size: 0.875rem; font-weight: 640; white-space: nowrap; cursor: pointer; transition: background 160ms ease, transform 160ms var(--out); }
 .small::after { content: ''; position: absolute; inset: -4px; }
 .small:hover:not(:disabled) { background: var(--wash-2); }
+button.go { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
 .go { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 640; text-underline-offset: 3px; white-space: nowrap; }
 label:is(.main, .plain):has(:focus-visible) { outline: 2px solid var(--color-ring); outline-offset: 3px; }
 .back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 4px 0 0; padding: 0; border: 0; background: none; color: var(--color-muted); font: inherit; font-size: 0.9375rem; cursor: pointer; }
@@ -160,6 +161,9 @@ label:is(.main, .plain):has(:focus-visible) { outline: 2px solid var(--color-rin
 @media (min-width: 760px) { .levels[data-wide] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .levels > li > button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 12px; width: 100%; min-height: 54px; align-content: center; padding: 4px 0; border: 0; background: none; font: inherit; font-size: 0.9375rem; color: inherit; text-align: left; cursor: pointer; }
 .levels > li > button > .leds { grid-column: 1 / -1; }
+.levels > li > button > small[data-under] { grid-column: 1 / -1; margin: 1px 0 0; }
+.levels > li > button[aria-pressed='true'] > span:first-child { font-weight: 740; }
+.levels > li > button[aria-pressed='true'] > span:first-child::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 9px; border-radius: 50%; background: var(--lamp); }
 .levels strong { font-weight: 740; font-variant-numeric: tabular-nums; }
 .levels em { margin-right: 12px; font-size: 0.875rem; font-style: normal; color: var(--pencil, var(--sticker)); }
 .levels small { margin-right: 14px; font-size: 0.875rem; color: var(--color-muted); }

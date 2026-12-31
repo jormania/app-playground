@@ -4,18 +4,18 @@
  */
 import { hash } from '../../shared/notionFiles'
 import type { Book, Library, Want } from '../domain'
-import { sameWork } from './openLibrary'
+import { isWork, sameWork } from './openLibrary'
 
 export const newWant = (w: Pick<Want, 'title' | 'author'> & Partial<Want>, on: string, seed: string): Want => ({ id: `w${hash([w.title, w.author, on, seed])}`, ...w, on, unsent: true })
 export const openWants = (lib: Library) => lib.wants.filter((w) => !w.dropped && !w.found).sort((a, b) => b.on.localeCompare(a.on) || a.title.localeCompare(b.title))
 export const foundWants = (lib: Library) => lib.wants.filter((w) => !w.dropped && w.found).sort((a, b) => b.found!.localeCompare(a.found!))
 /** Do you have it already, or want it already? */
-export const haveIt = (lib: Library, w: Pick<Want, 'title' | 'author'>): Book | undefined => lib.books.find((b) => !b.dropped && sameWork(b, w))
+export const haveIt = (lib: Library, w: Pick<Want, 'title' | 'author'>): Book | undefined => lib.books.find((b) => !b.dropped && isWork(b, w))
 export const wantIt = (lib: Library, w: Pick<Want, 'title' | 'author'>): Want | undefined => lib.wants.find((x) => !x.dropped && !x.found && sameWork(x, w))
 /** Ticks off what has arrived. */
 export function settle(wants: Want[], books: Book[], day: string): Want[] {
   const here = books.filter((b) => !b.gone)
-  return wants.map((w) => (w.found || w.dropped || !here.some((b) => sameWork(b, w)) ? w : { ...w, found: day, unsent: true as const }))
+  return wants.map((w) => (w.found || w.dropped || !here.some((b) => isWork(b, w)) ? w : { ...w, found: day, unsent: true as const }))
 }
 
 /**

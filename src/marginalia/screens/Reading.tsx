@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties } from 'react'
-import { ArrowRight, BookOpen, ClipboardCopy, Library, Quote, Shuffle, Sparkles, Tablet } from 'lucide-react'
+import { ArrowRight, BookmarkCheck, BookOpen, ClipboardCopy, Library, Quote, Shuffle, Sparkles, Tablet } from 'lucide-react'
 import { SearchFor } from '../../collection/bits'
 import { Start as First } from '../../collection/Start'
 import { BackupReminder } from '../../shared/BackupReminder'
@@ -24,6 +24,7 @@ import { findings, TROUBLE } from '../lib/checks'
 import { jobsIn } from '../lib/fixes'
 import { doneBy, rateOf } from '../lib/insights'
 import { dayOf } from '../lib/merge'
+import { upNext } from '../lib/next'
 import { latest, spanWords } from '../lib/recap'
 import { paceOf, roundTime, secsFor, statusOf, underWay, type Filter } from '../lib/shelf'
 import { backupSource } from '../store/backup'
@@ -58,6 +59,7 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
   const unread = books.filter((b) => statusOf(b) === 'unread').length
   const nearest = now.map((b) => ({ b, secs: secsFor(b, pace.wpm, true) })).filter((x) => x.secs !== undefined).sort((a, b) => a.secs! - b.secs!)[0]
   const news = latest(lib)
+  const next = upNext(lib, today)
   const found = findings(lib, showing === 'mine', false)
   const [refused, ready] = [jobsIn(lib, 'refused').length, jobsIn(lib, 'ready').length]
   const [passage, more] = [another(passages, today, turn), another(passages, today, turn + 1)]
@@ -92,10 +94,16 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
         )}
         <AskRating open={open} />
         {at && <Section title="Where you stopped" icon={BookOpen}>{now.length > 1 && <Among books={now} at={at.id} today={today} pick={(id) => { setPicked(id); setShow({ id }) }} />}<OpenBook key={at.id} book={at} notes={lib.notes.filter((n) => n.book === at.id)} open={open} pace={pace} by={by} alone={now.length === 1} /></Section>}
+        {next.length > 0 && (
+          <Section title="Up next" icon={BookmarkCheck}>
+            <ul className={styles.came} data-center="">{next.slice(0, 6).map(({ book: b, why }) => <li key={b.id}><button type="button" data-book={b.id} onClick={() => open(b.id)}><Cover book={b} /><span>{b.title}</span></button><small>{why}</small></li>)}</ul>
+            <p className={styles.after}><a className={styles.go} href="#/next">See what else could be next <ArrowRight size={16} aria-hidden /></a></p>
+          </Section>
+        )}
         {passage && (
           <Section title="Something you marked" icon={Quote}>
             <div className={styles.said} aria-live="polite"><Passage key={passage.id} note={passage} book={lib.books.find((b) => b.id === passage.book)} open={open} quiet /></div>
-            {more && more.id !== passage.id && <div className={styles.actions}><button type="button" className={styles.small} onClick={() => setTurn(turn + 1)}><Shuffle size={16} aria-hidden /> Show another</button></div>}
+            <div className={styles.actions}>{more && more.id !== passage.id && <button type="button" className={styles.small} onClick={() => setTurn(turn + 1)}><Shuffle size={16} aria-hidden /> Show another</button>}<a className={styles.go} href="#/notes">All your notes <ArrowRight size={16} aria-hidden /></a></div>
           </Section>
         )}
         {found.length > 0 && (

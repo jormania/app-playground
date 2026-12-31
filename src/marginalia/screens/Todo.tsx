@@ -102,7 +102,7 @@ export function Todo({ back, open }: { back: () => void; open: (id: string) => v
       <Section title="To look at" icon={TriangleAlert} tone={n ? 'needs' : undefined} count={n} id="look">
         {!n ? <p className={styles.quiet}>{ready.length + refused.length + unseen.length ? 'Everything else is in order.' : 'All good. Every book on your Kobo has what it needs. If you notice something yourself, you can add a job from that book’s page.'}</p> : (
           <>
-            <p className={styles.quiet}>Put what you’d like fixed on the list, and hand it all to the skill in one go. What’s fine as it is, you can say so.</p>
+            {kinds.some((k) => !YOURS.has(k.trouble)) && <p className={styles.quiet}>Put what needs fixing on the list, then hand it all to the skill in one go. If something is right as it is, press <b>It’s fine</b> and it goes away.</p>}
             {kinds.map(({ trouble: t, books }) => (
               <div key={t} className={styles.kind}>
                 <div className={styles.kindHead}>

@@ -4,7 +4,7 @@
  *
  * Books: what is left to ask is worked out from the library itself (`toAsk`), so there is no list to lose. A run that was
  * cut short is remembered on this device and goes on by itself; one you stopped waits for you.
- * Authors (what else they wrote): only when pressed for, and it goes on while you look at another screen.
+ * Authors (what else they wrote): when one is opened, or by itself once you have asked for your books to be looked up.
  */
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type { KeyValueStore } from '../../shared/kvStore'
@@ -12,7 +12,7 @@ import { oneTab } from '../../shared/oneTab'
 import { plural } from '../../shared/words'
 import type { ToastInput } from '../../ds'
 import type { Book, Library } from '../domain'
-import type { Enjoyed } from '../lib/authors'
+import type { Theirs } from '../lib/authors'
 import { knowingOf } from '../lib/choose'
 import { dayOf } from '../lib/merge'
 import { likeThis } from '../lib/alike'
@@ -137,7 +137,7 @@ export function useOpenLibrary({ store, asking, online, free, mine, settings, li
   const [author, setAuthor] = useState<Looking | null>(null)
   const authors = useRef<AbortController | null>(null)
   useEffect(() => { if (mine) void store.get(HAD).then((x) => setIdeas(asKept(x))).catch(() => {}) }, [store, mine])
-  const lookAuthors = useCallback(async (some: Enjoyed[]) => {
+  const lookAuthors = useCallback(async (some: Theirs[], quiet = false) => {
     if (authors.current || !some.length) return
     const stop = new AbortController()
     authors.current = stop
@@ -153,8 +153,8 @@ export function useOpenLibrary({ store, asking, online, free, mine, settings, li
         done += 1
         return true
       }, { ...asking, signal: stop.signal })
-      if (skipped.length) toast(`Open Library had no answer about ${skipped.length === 1 ? skipped[0].name : plural(skipped.length, 'author')}. You can try again later.`)
-    } catch (e) { if (!stop.signal.aborted) toast({ message: message(e), tone: 'danger' }) } finally { authors.current = null; setAuthor(null) }
+      if (skipped.length && !quiet) toast(`Open Library had no answer about ${skipped.length === 1 ? skipped[0].name : plural(skipped.length, 'author')}. You can try again later.`)
+    } catch (e) { if (!stop.signal.aborted && !quiet) toast({ message: message(e), tone: 'danger' }) } finally { authors.current = null; setAuthor(null) }
   }, [asking, libRef, nowRef, store, toast])
   const stopAuthors = useCallback(() => authors.current?.abort(), [])
 

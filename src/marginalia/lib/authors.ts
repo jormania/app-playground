@@ -8,10 +8,15 @@ import { worth } from './next'
 import { bareTitle } from './openLibrary'
 import { everRead, statusOf } from './shelf'
 
-export interface Enjoyed { name: string; /** Why they are here, in a few words. */ why: string; /** Theirs on the Kobo that you haven't begun. */ waiting: Book[]; /** All of theirs you have or had. */ books: Book[] }
+/** An author, and what you have or had of theirs. */
+export interface Theirs { name: string; books: Book[] }
+export interface Enjoyed extends Theirs { /** Why they are here, in a few words. */ why: string; /** Theirs on the Kobo that you haven't begun. */ waiting: Book[]; }
 const NOBODY = /^(unknown|various|anonym|n\/?a$|necunoscut|autor)/i
 /** "King, Stephen" is one person the wrong way round, and more than three are an anthology. */
-const people = (b: Book) => { const names = b.author.split(', ').map((n) => n.trim()).filter(Boolean); return names.length > 3 || (names.length === 2 && names.some((n) => !n.includes(' '))) ? [] : names.filter((n) => !NOBODY.test(n)) }
+export const people = (b: Book) => { const names = b.author.split(', ').map((n) => n.trim()).filter(Boolean); return names.length > 3 || (names.length === 2 && names.some((n) => !n.includes(' '))) ? [] : names.filter((n) => !NOBODY.test(n)) }
+export const theirs = (lib: Library, name: string): Theirs => ({ name, books: lib.books.filter((b) => !b.dropped && people(b).includes(name)) })
+/** Read, and not read though it is there. What you gave up on is there. */
+export const apart = (books: Book[]) => { const read = books.filter((b) => everRead(b) && statusOf(b) !== 'dropped'); return { read, here: books.filter((b) => !b.gone && !read.includes(b)) } }
 const titles = (bs: Book[]) => list([...bs.slice(0, 2).map((b) => bareTitle(b.title)), ...(bs.length > 2 ? [`${bs.length - 2} more`] : [])])
 
 export function enjoyed(lib: Library): Enjoyed[] {

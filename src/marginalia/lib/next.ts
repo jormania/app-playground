@@ -7,7 +7,10 @@ import type { Book, Genre, Library, Period, Type } from '../domain'
 import { habitsOf, leftAlone, lengthOf, says } from './insights'
 import { isSure, kindOf, whenOf } from './kinds'
 import { nameKey } from './names'
-import { everRead, paceOf, secsFor, statusOf } from './shelf'
+import { sameWork } from './openLibrary'
+import { awards } from './prizes'
+import { everRead, nextVolume, onPile, paceOf, secsFor, statusOf, tickedOff } from './shelf'
+import { foundWants } from './wants'
 
 export const MOODS = {
   lost: { name: 'A world to get lost in', types: { Fiction: 1.5 }, genres: { Fantasy: 2, 'Science fiction': 2, Adventure: 1.6, Historical: 1.4, 'Myth & folklore': 1.4, Literary: 0.4 }, long: 0.8 },
@@ -22,8 +25,8 @@ export const MOODS = {
 export type Mood = keyof typeof MOODS
 export const TIMES = { any: 'Any length', evening: 'An evening or two', week: 'A week or so', long: 'A long one' } as const
 export type Time = keyof typeof TIMES
-export interface Wish { mood: Mood | ''; time: Time; genre: Genre | ''; period: Period | ''; /** One of your own collections. */ shelf: string }
-export const NO_WISH: Wish = { mood: '', time: 'any', genre: '', period: '', shelf: '' }
+export interface Wish { mood: Mood | ''; time: Time; type: Type | ''; genre: Genre | ''; period: Period | ''; /** One of your own collections. */ shelf: string; /** The id of one, or 'any'. */ prize: string }
+export const NO_WISH: Wish = { mood: '', time: 'any', type: '', genre: '', period: '', shelf: '', prize: '' }
 export interface Pick { book: Book; score: number; why: string[] }
 
 const HOUR = 3600
@@ -63,6 +66,8 @@ export function weighAll(lib: Library, wish: Wish, today: string): Pick[] {
   const mood = wish.mood ? (MOODS[wish.mood] as { name: string; types: Partial<Record<Type, number>>; genres: Partial<Record<Genre, number>>; long: number; periods?: Partial<Record<Period, number>> }) : null
   // A second copy of one you have read, or gave up on, is no news.
   const known = new Set(lib.books.filter((b) => b.author && (everRead(b) || statusOf(b) === 'dropped')).map(nameKey))
+  const arrived = foundWants(lib)
+  const won = awards(lib)
   const inSeries = (b: Book, no: number) => { const of = lib.books.filter((x) => x.series === b.series && x.seriesNo === no && x.id !== b.id); return of.find(everRead) ?? of[0] }
   return lib.books.flatMap((b): Pick[] => {
     if (b.gone) return []
@@ -73,9 +78,12 @@ export function weighAll(lib: Library, wish: Wish, today: string): Pick[] {
     const k = kindOf(b)
     const w = whenOf(b)
     const secs = secsFor(b, wpm, stale)
+    if (wish.type && k.type !== wish.type) return []
     if (wish.genre && !k.genres.includes(wish.genre)) return []
     if (wish.period && (w?.period !== wish.period || !isSure(w))) return []
     if (wish.shelf && !b.shelves.includes(wish.shelf)) return []
+    const prizes = won.get(b.id)
+    if (wish.prize && !(wish.prize === 'any' ? prizes : prizes?.some((p) => p.id === wish.prize))) return []
     if (!fitsTime(secs, wish.time)) return []
     let score = 0
     const why: [number, string][] = []
@@ -104,6 +112,9 @@ export function weighAll(lib: Library, wish: Wish, today: string): Pick[] {
       else if (before) score -= 6
       else score -= 0.8
     }
+    const asked = arrived.find((x) => sameWork(b, x))
+    if (asked) say(1.6, asked.why ? `You were looking for it: ${asked.why}` : 'You were looking for it')
+    if (prizes) say(0.9, prizes[0].says)
     if (b.mine.next) say(2.5, 'You put it on your pile')
     if (stale) say(1.2, `You stopped at ${b.percent}% in ${monthWords(b.lastRead!)}`)
     else { const m = months(b.added, today); if (m >= 12) say(Math.min(1, m / 36), `It’s been waiting since ${monthWords(b.added)}`); else if (m <= 1) say(0.4, 'It’s new on your Kobo') }
@@ -129,6 +140,14 @@ export function deal(picks: Pick[], seen: ReadonlySet<string>, round = 0, n = 3)
   return out
 }
 
+/** What you have lined up: your pile, and the next volume of a series whose last one you finished not long ago. */
+export function upNext(lib: Library, today: string): { book: Book; why: string }[] {
+  const off = tickedOff(lib.books)
+  const after = lib.books.filter((b) => b.finished && !off.has(b.id) && statusOf(b) === 'finished' && months(b.finished, today) <= 2).sort((a, b) => b.finished!.localeCompare(a.finished!))
+    .flatMap((b) => { const n = nextVolume(lib.books, b); return n && !onPile(n) ? [{ book: n, why: `Comes after ${b.title}` }] : [] })
+  const seen = new Set<string>()
+  return [...lib.books.filter(onPile).map((book) => ({ book, why: 'On your pile' })), ...after].filter(({ book }) => !seen.has(book.id) && !!seen.add(book.id))
+}
 /** Genres that wait on the Kobo and that you've never begun a book of, with what waits. Nothing before you've finished a few. */
 export function untried(lib: Library): { genre: Genre; books: Book[] }[] {
   if (lib.books.filter(everRead).length < 5) return []

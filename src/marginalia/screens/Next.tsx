@@ -14,11 +14,13 @@ import { Cover } from '../components/Cover'
 import { LookInside } from '../components/LookInside'
 import { BookLines } from '../components/Twisty'
 import { ToFind } from '../components/Wants'
-import { GENRES, PERIODS, type Book, type Genre, type Period, type Want } from '../domain'
+import { PRIZES } from '../data/prizes'
+import { GENRES, PERIODS, TYPES, type Book, type Genre, type Period, type Type, type Want } from '../domain'
 import { knowingOf, sizeWords } from '../lib/choose'
 import { kindOf, periodFor, whenOf, whenWords } from '../lib/kinds'
 import { genreName } from '../lib/insights'
 import { deal, MOODS, NO_WISH, TIMES, untried, weighAll, type Mood, type Time, type Wish } from '../lib/next'
+import { awards, type PrizeLook } from '../lib/prizes'
 import { onPile, statusOf } from '../lib/shelf'
 import styles from '../styles'
 
@@ -26,14 +28,19 @@ import styles from '../styles'
  * What to read next: from what is on the Kobo already, then from beyond it. Everything that looks ahead is here, and
  * everything that looks back is in Insights. Neither says what the other does (the owner, 2026-12-30).
  */
-export function Next({ open, given, taken }: { open: (id: string) => void; given: Pick<Want, 'title' | 'author' | 'link'> | null; taken: () => void }) {
+export function Next({ open, given, taken, winners }: { winners: (look: Partial<PrizeLook>) => void; open: (id: string) => void; given: Pick<Want, 'title' | 'author' | 'link'> | null; taken: () => void }) {
   const [inside, setInside] = useState<string | null>(null)
   const { lib, today, say, toast } = useLibrary()
-  const [wish, setWish_] = useState<Wish>(() => ({ ...NO_WISH, ...(recall('wish') as Partial<Wish> | undefined) }))
+  const [asked, setWish_] = useState<Wish>(() => ({ ...NO_WISH, ...(recall('wish') as Partial<Wish> | undefined) }))
   const [round, setRound] = useState(() => Number(recall('round')) || 0)
   const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set(Array.isArray(recall('dealt')) ? (recall('dealt') as string[]) : []))
   const waiting = lib.books.filter((b) => !b.gone && statusOf(b) === 'unread')
   const waitingIds = waiting.map((b) => b.id).join()
+  const [types, genres, periods] = [TYPES.filter((t) => waiting.some((b) => kindOf(b).type === t)), GENRES.filter((g) => waiting.some((b) => kindOf(b).genres.includes(g))), PERIODS.map((p) => p.name).filter((p) => waiting.some((b) => periodFor(b) === p))]
+  const shelves = [...new Set(waiting.flatMap((b) => b.shelves))].sort((a, b) => a.localeCompare(b))
+  const prizes = useMemo(() => { const won = awards(lib); return PRIZES.filter((p) => waiting.some((b) => won.get(b.id)?.some((x) => x.id === p.id))) }, [waitingIds]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Asked for once and by now all read: left in, it would find nothing and show no reason why.
+  const wish = useMemo(() => { const still = <T extends string>(of: readonly T[], x: T | ''): T | '' => (x && of.includes(x) ? x : ''); return { ...asked, type: still(types, asked.type), genre: still(genres, asked.genre), period: still(periods, asked.period), shelf: still(shelves, asked.shelf), prize: still(prizes.length ? ['any', ...prizes.map((p) => p.id)] : [], asked.prize) } }, [asked, waitingIds]) // eslint-disable-line react-hooks/exhaustive-deps
   const picks = useMemo(() => weighAll(lib, wish, today), [lib, wish, today])
   // What is on the table stays there while you put one on the pile: only a new wish or a new deal changes it.
   const dealt = useMemo(() => deal(picks, seen, round), [wish, seen, round, waitingIds]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -47,8 +54,6 @@ export function Next({ open, given, taken }: { open: (id: string) => void; given
   }
   const looked = inside ? lib.books.find((b) => b.id === inside) : undefined
   const pile = lib.books.filter(onPile)
-  const [genres, periods] = [GENRES.filter((g) => waiting.some((b) => kindOf(b).genres.includes(g))), PERIODS.map((p) => p.name).filter((p) => waiting.some((b) => periodFor(b) === p))]
-  const shelves = [...new Set(waiting.flatMap((b) => b.shelves))].sort((a, b) => a.localeCompare(b))
   const knowing = useMemo(() => knowingOf(lib, today), [lib, today])
   const fresh = useMemo(() => untried(lib), [lib])
   const put = (b: Book) => { say(b.id, { next: b.mine.next ? undefined : true }); if (!b.mine.next) toast(`${b.title} is on your pile`) }
@@ -64,9 +69,11 @@ export function Next({ open, given, taken }: { open: (id: string) => void; given
             lead={{ label: 'I’d like', value: wish.mood, set: (mood) => setWish({ mood: mood as Mood | '' }), options: [{ value: '', label: 'Anything' }, ...Object.entries(MOODS).map(([value, m]) => ({ value, label: m.name }))] }}
             fields={[
               { key: 'time', label: 'Length', value: wish.time === 'any' ? '' : wish.time, any: TIMES.any, set: (t) => setWish({ time: (t || 'any') as Time }), options: Object.entries(TIMES).filter(([k]) => k !== 'any').map(([value, label]) => ({ value, label })) },
+              { key: 'type', label: 'Form', value: wish.type, set: (t) => setWish({ type: t as Type | '' }), options: types.map((value) => ({ value })) },
               { key: 'genre', label: 'Genre', value: wish.genre, set: (g) => setWish({ genre: g as Genre | '' }), options: genres.map((value) => ({ value, label: genreName(value) })) },
-              ...(shelves.length ? [{ key: 'shelf', label: 'Collection', value: shelves.includes(wish.shelf) ? wish.shelf : '', set: (shelf: string) => setWish({ shelf }), options: shelves.map((value) => ({ value })) }] : []),
+              ...(shelves.length ? [{ key: 'shelf', label: 'Collection', value: wish.shelf, set: (shelf: string) => setWish({ shelf }), options: shelves.map((value) => ({ value })) }] : []),
               { key: 'period', label: 'Period', value: wish.period, set: (p) => setWish({ period: p as Period | '' }), options: periods.map((value) => ({ value })) },
+              ...(prizes.length ? [{ key: 'prize', label: 'Prize', value: wish.prize, set: (prize: string) => setWish({ prize }), options: [{ value: 'any', label: 'Any of the four' }, ...prizes.map((p) => ({ value: p.id, label: p.name }))] }] : []),
             ]}
             found={picks.length ? `${plural(picks.length, 'book')} ${picks.length === 1 ? 'fits' : 'fit'}` : 'No book fits all of that'}
             tools={picks.length > 3 && <button type="button" className={styles.small} onClick={again}><Shuffle size={16} aria-hidden /> Show three others</button>}
@@ -107,7 +114,7 @@ export function Next({ open, given, taken }: { open: (id: string) => void; given
       )}
       <LikeOneYouLoved open={open} />
       <ByAuthors open={open} />
-      {lib.books.length > 0 && <Prizes open={open} />}
+      {lib.books.length > 0 && <Prizes winners={winners} />}
       {looked && <LookInside book={looked} why={three.find((p) => p.book.id === looked.id)?.why ?? []} close={() => setInside(null)} open={open} />}
     </>
   )

@@ -43,6 +43,8 @@
 .side { display: flex; align-items: center; margin-left: auto; }
 
 .panel { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); align-items: end; gap: 14px 28px; padding: 8px 0 14px; }
+/* Six in two rows of three, and not one left on its own. */
+@media (min-width: 700px) { .panel:has(> :nth-child(6):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .choice { display: grid; min-width: 0; font-size: 0.875rem; color: var(--quiet); }
 .bar.bar .choice select { width: 100%; border-bottom: 1px solid var(--line); font-size: 1rem; }
 .bar.bar .choice[data-on] select { border-color: var(--mark); box-shadow: 0 1px 0 var(--mark); font-weight: 600; }
@@ -61,6 +63,7 @@
 /* An app that draws every group of buttons its own way draws no second line under these. */
 .bar.bar .quick[role] > button::before, .bar.bar .switch::before { content: none; }
 .quick small { font-size: 0.8125rem; font-weight: 400; color: var(--quiet); font-variant-numeric: tabular-nums; }
+@media (max-width: 379px) { .bar.bar .quick[role] { column-gap: 16px; } }
 
 .found { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 44px; font-size: 0.9375rem; color: var(--quiet); font-variant-numeric: tabular-nums; }
 .chip { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; max-width: 100%; padding: 0 13px; border: 0; border-radius: var(--round); background: var(--wash); color: var(--ink) !important; font-size: 0.875rem !important; text-align: left; }

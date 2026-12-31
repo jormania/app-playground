@@ -42,5 +42,6 @@ describe('what is asked of the skill, in Notion', () => {
     expect(line('2026-12-01 not known')?.unknown).toBeUndefined()
     expect(line('2026-12-30 not listed')).toEqual({ on: '2026-12-30', unknown: true })
     expect(back(book({ asked: { on: '2026-12-30', unknown: true } })).asked).toEqual({ on: '2026-12-30', unknown: true })
+    expect(back(book({ asked: { on: '2026-12-30', key: '/works/1', year: 1989, title: 'The Remains of the Day' } })).asked).toEqual({ on: '2026-12-30', key: '/works/1', year: 1989, title: 'The Remains of the Day' })
   })
 })

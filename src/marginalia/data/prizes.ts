@@ -1,15 +1,15 @@
 /**
  * Four prizes and the books that won them: a way into what is waiting on the Kobo, and into what isn't there yet.
- * The lists are Wikipedia's (Booker Prize, International Booker Prize, Pulitzer Prize for Fiction, Hugo Award for Best Novel),
- * read on 30 December 2026. Nothing asks for them at runtime: a new winner is a line added here, once a year.
+ * Every one is held against the prizes' own lists, or two others where those can't be read, by scripts/check-prizes.mjs, which
+ * also adds the new winners, once a month (.github/workflows/prizes.yml). Nothing asks for them at runtime.
  * The International Booker is counted from 2016, when it became a prize for one book; the Pulitzer had no winner in some years.
  */
-export interface Winner { year: number; title: string; author: string; /** Another title it goes by. */ also?: string }
+export interface Winner { year: number; title: string; author: string; /** Another title it goes by, or the volume it is in. */ also?: string }
 export interface Prize { id: string; name: string; of: Winner[] }
 type Row = [year: number, title: string, author: string, also?: string]
 const winners = (rows: Row[]): Winner[] => rows.map(([year, title, author, also]) => ({ year, title, author, ...(also ? { also } : {}) }))
 
-export const PRIZES_READ_ON = '2026-12-30'
+export const PRIZES_READ_ON = '2026-12-31'
 export const PRIZES: readonly Prize[] = [
   { id: 'booker', name: 'Booker Prize', of: winners([
     [1969, 'Something to Answer For', 'P. H. Newby'], [1970, 'The Elected Member', 'Bernice Rubens'], [1971, 'In a Free State', 'V. S. Naipaul'], [1972, 'G.', 'John Berger'],
@@ -54,7 +54,7 @@ export const PRIZES: readonly Prize[] = [
     [1985, 'Foreign Affairs', 'Alison Lurie'], [1986, 'Lonesome Dove', 'Larry McMurtry'], [1987, 'A Summons to Memphis', 'Peter Taylor'], [1988, 'Beloved', 'Toni Morrison'],
     [1989, 'Breathing Lessons', 'Anne Tyler'], [1990, 'The Mambo Kings Play Songs of Love', 'Oscar Hijuelos'], [1991, 'Rabbit at Rest', 'John Updike'], [1992, 'A Thousand Acres', 'Jane Smiley'],
     [1993, 'A Good Scent from a Strange Mountain', 'Robert Olen Butler'], [1994, 'The Shipping News', 'E. Annie Proulx'], [1995, 'The Stone Diaries', 'Carol Shields'],
-    [1996, 'Independence Day', 'Richard Ford'], [1997, 'Martin Dressler', 'Steven Millhauser'], [1998, 'American Pastoral', 'Philip Roth'], [1999, 'The Hours', 'Michael Cunningham'],
+    [1996, 'Independence Day', 'Richard Ford', 'The Bascombe Novels'], [1997, 'Martin Dressler', 'Steven Millhauser'], [1998, 'American Pastoral', 'Philip Roth'], [1999, 'The Hours', 'Michael Cunningham'],
     [2000, 'Interpreter of Maladies', 'Jhumpa Lahiri'], [2001, 'The Amazing Adventures of Kavalier and Clay', 'Michael Chabon'], [2002, 'Empire Falls', 'Richard Russo'],
     [2003, 'Middlesex', 'Jeffrey Eugenides'], [2004, 'The Known World', 'Edward P. Jones'], [2005, 'Gilead', 'Marilynne Robinson'], [2006, 'March', 'Geraldine Brooks'],
     [2007, 'The Road', 'Cormac McCarthy'], [2008, 'The Brief Wondrous Life of Oscar Wao', 'Junot Díaz'], [2009, 'Olive Kitteridge', 'Elizabeth Strout'], [2010, 'Tinkers', 'Paul Harding'],

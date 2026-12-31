@@ -1,7 +1,7 @@
 import { PageHead } from '../../collection/bits'
 import { Checklist, Sticker } from '../../collection/Checks'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Award, Clock, AlignLeft, ClipboardList, BookCheck, Bookmark, BookmarkPlus, BookOpen, BookX, CalendarDays, Copy, Folder, LibraryBig, Lightbulb, PencilLine, Telescope, TriangleAlert, Unplug } from 'lucide-react'
+import { Award, Clock, AlignLeft, ClipboardList, BookCheck, Bookmark, BookmarkPlus, BookOpen, BookX, CalendarDays, Copy, Feather, Folder, LibraryBig, Lightbulb, PencilLine, ShoppingBag, Telescope, TriangleAlert, Unplug } from 'lucide-react'
 import { Dictated } from '../../shared/Dictated'
 import { copyRich } from '../../shared/share'
 import { dayWords, hours, plural } from '../../shared/words'
@@ -16,19 +16,23 @@ import { InCalibre } from '../components/InCalibre'
 import { ForeEdge } from '../components/ForeEdge'
 import { Beginning, Knowing } from '../components/LookInside'
 import { MoreLike } from '../components/MoreLike'
+import { ToLookFor, useToLookFor } from '../components/TheirBooks'
 import { Passage } from '../components/Passage'
 import type { Book, Note } from '../domain'
 import { around, asked, checklist, HERE, TROUBLE, YOURS } from '../lib/checks'
+import { people, theirs } from '../lib/authors'
 import { isSure, kindOf, whenOf, whenWords, yearWords } from '../lib/kinds'
 import { knowingOf, languageName, ratingWords, worthKnowing } from '../lib/choose'
 import { genreName, leftAlone } from '../lib/insights'
 import { manyNotes } from '../lib/copy'
 import { openingOf } from '../lib/openings'
-import { standings, wonBy } from '../lib/prizes'
+import { standings, wonBy, type PrizeLook } from '../lib/prizes'
 import { everRead, inBookOrder, onPile, pagesOf, paceOf, roundTime, secsFor, statusOf, tickedOff, type Filter } from '../lib/shelf'
+import { foundWants } from '../lib/wants'
+import { sameWork } from '../lib/openLibrary'
 import styles from '../styles'
 
-export function BookPage({ book: b, back, beside, step, open, browse }: { book: Book; back: () => void; beside: { at: number; of: number; before?: string; after?: string } | null; step: (id: string) => void; open: (id: string) => void; browse: (f: Partial<Filter>) => void }) {
+export function BookPage({ book: b, back, beside, step, open, browse, winners }: { winners: (look: Partial<PrizeLook>) => void; book: Book; back: () => void; beside: { at: number; of: number; before?: string; after?: string } | null; step: (id: string) => void; open: (id: string) => void; browse: (f: Partial<Filter>) => void }) {
   const { lib, today, say, fine, forget, forgetNotes, ask, toast, lookUp, looking, showing } = useLibrary()
   const [editing, setEditing] = useState(false)
   const [asking, setAsking] = useState(false)
@@ -45,24 +49,28 @@ export function BookPage({ book: b, back, beside, step, open, browse }: { book: 
   const ticked = tickedOff(lib.books).has(b.id)
   const know = status === 'finished' ? [] : worthKnowing(b, lib, knowingOf(lib, today))
   const begins = openingOf(b)
+  const wanted = foundWants(lib).find((x) => x.why && sameWork(b, x))
   const won = useMemo(() => wonBy(standings({ books: [b] }), b.id), [b])
-  const more = lib.books.filter((x) => x.id !== b.id && !x.gone && (b.series ? x.series === b.series : b.author && x.author === b.author)).sort((x, y) => (x.seriesNo ?? 0) - (y.seriesNo ?? 0))
-  const byAuthor = b.series ? lib.books.filter((x) => x.id !== b.id && !x.gone && b.author && x.author === b.author && x.series !== b.series) : []
+  const more = lib.books.filter((x) => x.id !== b.id && !x.gone && !!b.series && x.series === b.series).sort((x, y) => (x.seriesNo ?? 0) - (y.seriesNo ?? 0))
+  const author = useMemo(() => { const name = people(b)[0]; return name ? theirs(lib, name) : null }, [lib, b])
+  const byAuthor = author?.books.filter((x) => x.id !== b.id && !x.gone && (!b.series || x.series !== b.series)) ?? []
+  const toFind = useToLookFor(author?.name ?? '')
   const to = (n: Note) => { const el = document.getElementById(`note-${n.id}`); el?.scrollIntoView?.({ behavior: matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); el?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true }) }
   // The arrows step through the list, as the two buttons do.
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.altKey || e.metaKey || e.ctrlKey || editing || (e.target as HTMLElement).closest?.('input, textarea, select, [role="dialog"], [role="radiogroup"]')) return
+      if (e.altKey || e.metaKey || e.ctrlKey || editing || asking || (e.target as HTMLElement).closest?.('input, textarea, select, [role="dialog"], [role="radiogroup"]')) return
       const id = e.key === 'ArrowLeft' ? beside?.before : e.key === 'ArrowRight' ? beside?.after : undefined
       if (id) step(id)
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [beside, step, editing])
+  }, [beside, step, editing, asking])
   const state: (Fact | false | undefined)[] = [
     status === 'reading' && [BookOpen, `${b.percent}% read`], status === 'reading' && !!b.chapter && [Bookmark, b.chapter], status === 'reading' && !!b.lastRead && [CalendarDays, `Last opened ${dayWords(b.lastRead, today)}`],
     status === 'finished' && [BookCheck, b.finished && !ticked ? `Finished ${dayWords(b.finished, today)}` : 'Finished'], status === 'dropped' && [BookX, `You gave up at ${b.percent}%`], status === 'unread' && [BookOpen, 'Not started'], status === 'unread' && b.secsRead >= 1800 && [Clock, `${hours(b.secsRead)} spent in it before`],
-    ...won.map((w): Fact => [Award, w]),
+    !!wanted && [ShoppingBag, `Why you wanted it: ${wanted.why}`],
+    ...won.map((w): Fact => [Award, <button key={w.says} type="button" className={styles.factLink} onClick={() => winners({ prize: w.prize })}>{w.says}</button>]),
     ...b.shelves.map((shelf): Fact => [Folder, <button key={shelf} type="button" className={styles.factLink} aria-label={`The collection ${shelf}`} onClick={() => browse({ shelf })}>{shelf}</button>]),
     !!b.gone && [Unplug, `Left the Kobo ${dayWords(b.gone, today)}`],
   ]
@@ -132,8 +140,13 @@ export function BookPage({ book: b, back, beside, step, open, browse }: { book: 
         {!wrong.length && checks.length > 0 && <div className={styles.aside}><h3>Its check-up</h3><Checklist checks={checks} action={(c) => (c.fine ? <button type="button" className={styles.link} onClick={() => fine(b, [c.id], false)}>Warn me again</button> : null)} />{!listed && <p>{list}</p>}</div>}
         {status !== 'unread' && begins && <div className={styles.aside}><h3>How it begins</h3><Beginning text={begins} /></div>}
       </More>
-      {more.length > 0 && <Section title={b.series ? b.series : `More by ${b.author.split(', ')[0]}`} icon={LibraryBig}><Row books={more} open={open} /></Section>}
-      {byAuthor.length > 0 && <Section title={`More by ${b.author.split(', ')[0]}`} icon={LibraryBig}><Row books={byAuthor} open={open} /></Section>}
+      {more.length > 0 && <Section title={b.series!} icon={LibraryBig}><Row books={more} open={open} /></Section>}
+      {author && (byAuthor.length > 0 || (showing === 'mine' ? status !== 'dropped' : !!toFind)) && (
+        <Section title={`More by ${author.name}`} icon={Feather}>
+          {byAuthor.length > 0 && <div className={styles.part}><h3>On your Kobo</h3><Row books={byAuthor} open={open} /></div>}
+          {(showing === 'mine' || toFind) && <div className={styles.part}><h3>To look for</h3><ToLookFor of={author} /></div>}
+        </Section>
+      )}
       {everRead(b) && status !== 'dropped' && b.mine.verdict !== 'so-so' && <Section title="More like this" icon={Telescope}><MoreLike book={b} open={open} /></Section>}
       {b.gone && <div className={styles.offer}><button type="button" className={styles.small} onClick={() => { back(); forget(b) }}>Forget this book</button><p>It’s no longer on the Kobo.{notes.length > 0 && ` Forgetting it removes its ${plural(notes.length, 'note')} too.`}</p></div>}
       {editing && <EditDetails b={b} close={() => setEditing(false)} />}
@@ -141,7 +154,7 @@ export function BookPage({ book: b, back, beside, step, open, browse }: { book: 
     </>
   )
 }
-const Row = ({ books, open }: { books: Book[]; open: (id: string) => void }) => <ul className={styles.row}>{books.slice(0, 12).map((x) => <li key={x.id}><button type="button" onClick={() => open(x.id)} data-book={x.id}><Cover book={x} /><span>{x.seriesNo ? `${x.seriesNo}. ` : ''}{x.title}</span></button></li>)}</ul>
+const Row = ({ books, open }: { books: Book[]; open: (id: string) => void }) => <ul className={styles.row}>{books.map((x) => <li key={x.id}><button type="button" onClick={() => open(x.id)} data-book={x.id}><Cover book={x} /><span>{x.seriesNo ? `${x.seriesNo}. ` : ''}{x.title}</span></button></li>)}</ul>
 
 function About({ text }: { text: string }) {
   const [all, setAll] = useState(false)

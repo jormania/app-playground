@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { buildDemo } from '../data/demo'
 import { EMPTY, type Book, type Library } from '../domain'
-import { deal, MOODS, NO_WISH, weighAll, type Mood, untried } from './next'
-import { asFilter, countUp, find, findNotes, NO_FILTER, noteChoices, paceIn, paceOf, passageOf, secsFor, statusOf } from './shelf'
+import { deal, MOODS, NO_WISH, upNext, weighAll, type Mood, untried } from './next'
+import { asFilter, countUp, find, findNotes, NO_FILTER, noteChoices, paceIn, paceOf, isFiltered, nextVolume, passageOf, secsFor, statusOf } from './shelf'
 import { kindOf, whenOf } from './kinds'
 
 const NOW = new Date(2026, 11, 29, 12)
@@ -26,6 +26,26 @@ describe('what to read next', () => {
       expect(picks.every((p) => p.why.length > 0), mood).toBe(true)
     }
     expect(names(weighAll(demo, { ...NO_WISH, mood: 'pictures' }, TODAY))).toEqual(['The Walking Man'])
+  })
+  it('says what is up next: your pile, then the volume after the one just finished', () => {
+    const [one, two, four] = [1, 2, 4].map((n) => b(`Volume ${n}`, { series: 'S', seriesNo: n }))
+    const done = { ...one, status: 'finished' as const, percent: 100, finished: '2026-12-10' }
+    const pile = b('Picked', { mine: { next: true } })
+    expect(upNext(lib(done, two, four, pile), TODAY).map((x) => [x.book.title, x.why])).toEqual([['Picked', 'On your pile'], ['Volume 2', 'Comes after Volume 1']])
+    expect(upNext(lib({ ...done, finished: '2026-06-10' }, two), TODAY)).toEqual([])
+    // The third isn't there, so the fourth isn't next.
+    expect(nextVolume([done, two, four], two)).toBeUndefined()
+  })
+  it('counts a prize for something, and can be asked for one', () => {
+    const books = [b('The Sea', { author: 'John Banville' }), b('Plain')]
+    expect(weighAll(lib(...books), NO_WISH, TODAY)[0].why).toContain('Won the Booker Prize, 2005')
+    expect(names(weighAll(lib(...books), { ...NO_WISH, prize: 'any' }, TODAY))).toEqual(['The Sea'])
+    expect(weighAll(lib(...books), { ...NO_WISH, prize: 'hugo' }, TODAY)).toEqual([])
+  })
+  it('narrows by form, and counts what needs a look as a filter', () => {
+    for (const p of weighAll(demo, { ...NO_WISH, type: 'Manga & comics' }, TODAY)) expect(kindOf(p.book).type).toBe('Manga & comics')
+    expect(isFiltered(NO_FILTER)).toBe(false)
+    expect(isFiltered({ ...NO_FILTER, trouble: 'year' as never })).toBe(true)
   })
   it('goes on with a series in its order', () => {
     const picks = names(weighAll(demo, { ...NO_WISH, mood: 'dark' }, TODAY))

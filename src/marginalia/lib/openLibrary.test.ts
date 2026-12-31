@@ -91,6 +91,8 @@ describe('Open Library', () => {
   const calvino = { key: '/works/OL15297W', title: 'Le città invisibili', author_name: ['Italo Calvino'], first_publish_year: 1972, edition_count: 47, editions: { docs: [{ title: 'Invisible cities', language: ['eng', 'ita'] }] } }
   const stray = { key: '/works/OL2W', title: 'Invisible Cities', author_name: ['Italo Calvino'], first_publish_year: 1997, edition_count: 2 }
   it('knows a translated book by its edition, and dates the work and not the copy', async () => {
+    expect(await askAbout({ title: 'Invisible Cities', author: 'Italo Calvino' }, 'd', asking({ docs: [calvino] }))).toMatchObject({ title: 'Le città invisibili' })
+    expect((await askAbout({ title: 'Invisible Cities', author: 'Italo Calvino' }, 'd', asking({ docs: [stray] }))).title).toBeUndefined()
     expect(await askAbout({ title: 'Invisible Cities', author: 'Italo Calvino' }, 'd', asking({ docs: [stray, calvino] }))).toMatchObject({ key: calvino.key, year: 1972 })
     const bare = await askAbout({ title: 'Invisible Cities', author: 'Italo Calvino' }, 'd', asking({ docs: [stray] }))
     expect(bare).toMatchObject({ key: stray.key })
