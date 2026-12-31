@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { ArrowRight, BookmarkCheck, BookOpen, ClipboardCopy, Library, Tablet, TriangleAlert } from 'lucide-react'
+import { ArrowRight, BookOpen, ClipboardCopy, Library, Tablet, TriangleAlert } from 'lucide-react'
 import { Halves, SearchFor } from '../../collection/bits'
 import { Start as First } from '../../collection/Start'
 import { BackupReminder } from '../../shared/BackupReminder'
@@ -26,7 +26,6 @@ import { jobsIn } from '../lib/fixes'
 import { ideaKey } from '../lib/justOut'
 import { doneBy, rateOf } from '../lib/insights'
 import { dayOf } from '../lib/merge'
-import { upNext } from '../lib/next'
 import { justFinished } from '../lib/rate'
 import { latest, spanWords } from '../lib/recap'
 import { paceOf, roundTime, secsFor, statusOf, underWay, type Filter } from '../lib/shelf'
@@ -67,7 +66,7 @@ export function Today({ side, turn, ...p }: Props & { side: Side; turn: (s: Side
   )
 }
 
-/** The shelf, and the books you're in the middle of. Only that, your goal, and what comes after. */
+/** The shelf, and the books you're in the middle of. Only that and your goal: what comes after is Next's, and your pile stands on the shelf. */
 function ReadingNow({ open, browse }: Props) {
   const { lib, today } = useLibrary()
   const phone = usePhone()
@@ -85,7 +84,6 @@ function ReadingNow({ open, browse }: Props) {
   const by = ends && new Date(`${ends}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })
   const unread = books.filter((b) => statusOf(b) === 'unread').length
   const nearest = now.map((b) => ({ b, secs: secsFor(b, pace.wpm, true) })).filter((x) => x.secs !== undefined).sort((a, b) => a.secs! - b.secs!)[0]
-  const next = upNext(lib, today)
   const search = <SearchFor words="A book, an author, a subject" search={(query) => browse({ query })} />
   return (
     <>
@@ -105,12 +103,6 @@ function ReadingNow({ open, browse }: Props) {
       <div className={styles.bands}>
         {at && <Section title="Where you are" icon={BookOpen}>{now.length > 1 && <Among books={now} at={at.id} today={today} pick={(id) => { setPicked(id); setShow({ id }) }} />}<OpenBook key={at.id} book={at} today={today} notes={lib.notes.filter((n) => n.book === at.id)} open={open} pace={pace} by={by} alone={now.length === 1} /></Section>}
         <ReadingGoal />
-        {next.length > 0 && (
-          <Section title="Up next" icon={BookmarkCheck}>
-            <ul className={styles.came} data-center="">{next.slice(0, 6).map(({ book: b, why }) => <li key={b.id}><button type="button" data-book={b.id} onClick={() => open(b.id)}><Cover book={b} /><span>{b.title}</span></button><small>{why}</small></li>)}</ul>
-            <p className={styles.after}><a className={styles.go} href="#/next/kobo">See what else could be next <ArrowRight size={16} aria-hidden /></a></p>
-          </Section>
-        )}
       </div>
     </>
   )
@@ -144,16 +136,10 @@ function News({ open, news, out }: Pick<Props, 'open'> & { news: ReturnType<type
         <JustPublished of={out} />
         <JustWon of={out} open={open} />
         <CameToCalibre />
-        {wrong > 0 && (
-          <Section title="Needs a look" icon={TriangleAlert} tone="needs">
-            <p className={styles.quiet}>{wrong === 1 ? '1 book has' : `${wrong} books have`} something missing or wrong.</p>
-            <p><a className={styles.go} href="#/todo">Put {wrong === 1 ? 'it' : 'them'} right <ArrowRight size={16} aria-hidden /></a></p>
-          </Section>
-        )}
-        {refused + ready > 0 && (
-          <Section title="For the skill" icon={ClipboardCopy} count={refused + ready}>
-            <p className={styles.quiet}>{[ready && `${plural(ready, 'job')} ${ready === 1 ? 'is' : 'are'} ready to paste to Claude.`, refused && `${plural(refused, 'job')} couldn’t be done, and ${refused === 1 ? 'waits' : 'wait'} for you to decide.`].filter(Boolean).join(' ')}</p>
-            <p><a className={styles.go} href="#/todo">Your to-do list <ArrowRight size={16} aria-hidden /></a></p>
+        {wrong + refused + ready > 0 && (
+          <Section title="To do" icon={wrong + refused ? TriangleAlert : ClipboardCopy} tone={wrong + refused ? 'needs' : undefined}>
+            <p className={styles.quiet}>{[wrong && `${wrong === 1 ? '1 book has' : `${wrong} books have`} something missing or wrong.`, refused && `The skill couldn’t do ${plural(refused, 'job')}, and ${refused === 1 ? 'it waits' : 'they wait'} for you to decide.`, ready && `${plural(ready, 'job')} ${ready === 1 ? 'is' : 'are'} ready to paste to Claude.`].filter(Boolean).join(' ')}</p>
+            <p><a className={styles.go} href="#/todo">Open your to-do list <ArrowRight size={16} aria-hidden /></a></p>
           </Section>
         )}
         <Section title="The Kobo" icon={Tablet}>

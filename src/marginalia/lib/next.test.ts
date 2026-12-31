@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { buildDemo } from '../data/demo'
 import { EMPTY, type Book, type Library } from '../domain'
-import { deal, MOODS, NO_WISH, upNext, weighAll, type Mood } from './next'
-import { asFilter, countUp, find, findNotes, NO_FILTER, noteChoices, paceIn, paceOf, isFiltered, nextVolume, passageOf, secsFor, statusOf } from './shelf'
+import { deal, MOODS, NO_WISH, weighAll, type Mood } from './next'
+import { asFilter, countUp, find, findNotes, NO_FILTER, noteChoices, paceIn, paceOf, isFiltered, passageOf, secsFor, statusOf } from './shelf'
 import { kindOf, whenOf } from './kinds'
 
 const NOW = new Date(2026, 11, 29, 12)
@@ -27,14 +27,13 @@ describe('what to read next', () => {
     }
     expect(names(weighAll(demo, { ...NO_WISH, mood: 'pictures' }, TODAY))).toEqual(['The Walking Man'])
   })
-  it('says what is up next: your pile, then the volume after the one just finished', () => {
+  it('puts the volume after the one you just finished first, and only when it is the very next', () => {
     const [one, two, four] = [1, 2, 4].map((n) => b(`Volume ${n}`, { series: 'S', seriesNo: n }))
     const done = { ...one, status: 'finished' as const, percent: 100, finished: '2026-12-10' }
-    const pile = b('Picked', { mine: { next: true } })
-    expect(upNext(lib(done, two, four, pile), TODAY).map((x) => [x.book.title, x.why])).toEqual([['Picked', 'On your pile'], ['Volume 2', 'Comes after Volume 1']])
-    expect(upNext(lib({ ...done, finished: '2026-06-10' }, two), TODAY)).toEqual([])
+    const [first] = weighAll(lib(done, four, two, b('Another'), b('A third')), NO_WISH, TODAY)
+    expect([first.book.title, first.why[0]]).toEqual(['Volume 2', 'Next in S: you’ve finished Volume 1'])
     // The third isn't there, so the fourth isn't next.
-    expect(nextVolume([done, two, four], two)).toBeUndefined()
+    expect(weighAll(lib({ ...done }, four), NO_WISH, TODAY)[0].why.join()).not.toContain('Next in S')
   })
   it('counts a prize for something, and can be asked for one', () => {
     const books = [b('The Sea', { author: 'John Banville' }), b('Plain')]

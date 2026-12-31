@@ -24,8 +24,6 @@ export function tickedOff(books: Book[]): Set<string> {
 }
 /** Picked to read next: not started, or begun and left. Reading it takes it off (merge.ts). */
 export const onPile = (b: Book) => !b.gone && !!b.mine.next && (statusOf(b) === 'unread' || statusOf(b) === 'reading')
-/** The volume after this one, where it waits on the Kobo. With a gap between them it isn't what comes next. */
-export const nextVolume = (books: Book[], b: Book): Book | undefined => (b.series && b.seriesNo ? books.filter((x) => !x.gone && x.series === b.series && x.seriesNo! > b.seriesNo! && x.seriesNo! <= b.seriesNo! + 1 && statusOf(x) === 'unread').sort((x, y) => x.seriesNo! - y.seriesNo!)[0] : undefined)
 export const STATUS_NAME: Record<Status, string> = { reading: 'Reading', unread: 'Not started', finished: 'Finished', dropped: 'Gave up' }
 
 /** A page of print holds about this many words. */

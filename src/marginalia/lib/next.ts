@@ -9,7 +9,7 @@ import { isSure, kindOf, whenOf } from './kinds'
 import { nameKey } from './names'
 import { sameWork } from './openLibrary'
 import { awards } from './prizes'
-import { everRead, nextVolume, onPile, paceOf, secsFor, statusOf, tickedOff } from './shelf'
+import { everRead, paceOf, secsFor, statusOf } from './shelf'
 import { foundWants } from './wants'
 
 export const MOODS = {
@@ -138,13 +138,4 @@ export function deal(picks: Pick[], seen: ReadonlySet<string>, round = 0, n = 3)
   for (const { p } of ranked) { if (out.length === n) break; if (!p.book.author || !out.some((o) => o.book.author === p.book.author)) out.push(p) }
   for (const { p } of ranked) { if (out.length === n) break; if (!out.includes(p)) out.push(p) }
   return out
-}
-
-/** What you have lined up: your pile, and the next volume of a series whose last one you finished not long ago. */
-export function upNext(lib: Library, today: string): { book: Book; why: string }[] {
-  const off = tickedOff(lib.books)
-  const after = lib.books.filter((b) => b.finished && !off.has(b.id) && statusOf(b) === 'finished' && months(b.finished, today) <= 2).sort((a, b) => b.finished!.localeCompare(a.finished!))
-    .flatMap((b) => { const n = nextVolume(lib.books, b); return n && !onPile(n) ? [{ book: n, why: `Comes after ${b.title}` }] : [] })
-  const seen = new Set<string>()
-  return [...lib.books.filter(onPile).map((book) => ({ book, why: 'On your pile' })), ...after].filter(({ book }) => !seen.has(book.id) && !!seen.add(book.id))
 }

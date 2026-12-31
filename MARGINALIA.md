@@ -132,8 +132,8 @@ you have, *Notes* is what you wrote in it, *Insights* is what it all says of you
 
 **Today, the front page** (`screens/Today.tsx`), is two halves with an address each, as *Next* is, and opens on the one you used last. It was called *Reading*, and in one page it was eight phone screens
 (the owner, 2026-12-31: "one is about what I'm reading, strictly what I'm reading, and one is about what's new"). A dot on *What's new* says it holds something you haven't seen (`marginalia:news-seen`).
-- **Reading now** (`#/today/reading`): the shelf (`lib/row.ts` for the order, `components/Bookshelf.tsx`), one sentence, the search, *Where you are*, *Your reading goal*, *Up next* (`upNext`: your pile, and the volume after one you just finished).
-- **What's new** (`#/today/news`): what the last reading of the Kobo brought, *How was it?*, *Recently published*, *New prize winners*, *New in Calibre* (added in the last month and not on the Kobo, `newThere`: news the owner asked for, and still never counted or suggested), *Needs a look*, *For the skill*, *The Kobo*.
+- **Reading now** (`#/today/reading`): the shelf (`lib/row.ts` for the order, `components/Bookshelf.tsx`), one sentence, the search, *Where you are*, *Your reading goal*. Strictly that. *Up next* stood here until 2026-12-31: your pile is on the shelf above, and *Next* has it too, with the volume after one you just finished among its suggestions.
+- **What's new** (`#/today/news`): what the last reading of the Kobo brought, *How was it?*, *Recently published*, *New prize winners*, *New in Calibre* (added in the last month and not on the Kobo, `newThere`: news the owner asked for, and still never counted or suggested), *To do*, *The Kobo*.
 
 *Something you marked* went from here: *Reread a passage*, under *Notes*, is the same thing. *Where you are*
 (`lib/where.ts`) shows the passage you marked last, by its day because a place can be missing, with the day over it; it was taken for the place in the book until it said so (2026-12-31). A chapter the Kobo doesn't name is worked out from the percentage and said as "around". It
@@ -145,7 +145,7 @@ The owner, 2026-12-30: "nice and beautiful and simple in its concept but complex
 throw everything at the user." So:
 
 - **Each screen leads with one thing** (the book you're in, three suggestions, the numbers that say most) and shows the first few of the rest.
-- **Today says that something waits, and the page it leads to says what** (2026-12-31): *Needs a look* is one line, since *To do* has the kinds and the books. *What's new* and *Books you loved* show three, or one row, however long they are.
+- **Today says that something waits, and the page it leads to says what** (2026-12-31): *To do* is one line for what needs a look and what waits for the skill, since the page has the kinds and the books. They were two sections with the same link. *What's new* and *Books you loved* show three, or one row, however long they are.
 - **What most people don't need at first is one press away**: `<More words="…">` for a part, `<FirstFew>` for a list (`src/collection/bits.tsx`).
   The words on the button say what is behind it. Nothing is hidden that the app needs you to act on.
 - **Several of anything are a list with a shape, never a sentence** (the owner, 2026-12-30: "properly sectioned, itemized … don't just enumerate them or put
@@ -281,7 +281,7 @@ app (`share_target` in the manifest, a first guess to put right, always on your 
 
 ## From one page to the next
 
-Each page hands over to the one that goes on from it: *Today* to *Next* (*Up next*); *Books*, filtered, to *Next* (*Suggest one of these*); *Insights* to *Next* (*Find another one to read*, by form, genre or period) and to *Rate*;
+Each page hands over to the one that goes on from it: *Today* to *Next* (between books, and *Recently published*); *Books*, filtered, to *Next* (*Suggest one of these*); *Insights* to *Next* (*Find another one to read*, by form, genre or period) and to *Rate*;
 an award on a book's page to that prize; an added book to the list it went on. `seek` and `winners` in `App.tsx` carry the choice along. *Next* drops a remembered choice that nothing on the Kobo fits any more.
 
 ## Links to other things

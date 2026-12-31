@@ -116,11 +116,11 @@ describe('the demo', () => {
     const order = () => screen.getAllByRole('region').map((r) => r.getAttribute('aria-label') ?? r.querySelector('h2')?.textContent ?? '')
     const inOrder = (names: string[]) => { const at = names.map((n) => order().findIndex((o) => o.startsWith(n))); expect(at).not.toContain(-1); expect(at).toEqual([...at].sort((x, y) => x - y)) }
     expect(location.hash).toBe('#/today/reading')
-    inOrder(['Where you are', 'Up next'])
+    inOrder(['Where you are', 'Your reading goal'])
     expect(order()).not.toContain('The Kobo')
     await press('What’s new, not seen yet')
     expect(location.hash).toBe('#/today/news')
-    inOrder(['What’s new', 'Needs a look', 'The Kobo'])
+    inOrder(['What’s new', 'To do', 'The Kobo'])
     expect(order()).not.toContain('Where you are')
     // Seen now, and the page opens again where you left it.
     await go('#/books')
@@ -298,8 +298,8 @@ describe('what needs a look', () => {
   it('lists each book once, leads there from Reading, and leaves it be once you say it is fine', async () => {
     await open()
     await go('#/today/news')
-    expect(words(screen.getByRole('region', { name: /^Needs a look/ }))).toContain('6 books have something missing or wrong')
-    fireEvent.click(screen.getByRole('link', { name: 'Put them right' }))
+    expect(words(screen.getByRole('region', { name: 'To do' }))).toContain('6 books have something missing or wrong')
+    fireEvent.click(screen.getByRole('link', { name: 'Open your to-do list' }))
     await go('#/todo')
     expect(toDo().querySelectorAll('[data-book]')).toHaveLength(8)
     await press('Essays is fine as it is', toDo())
