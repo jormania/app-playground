@@ -28,7 +28,7 @@
 .progress { max-width: 520px; }
 .bookLink { position: relative; display: inline; padding: 0; border: 0; background: none; font: inherit; font-family: var(--font-read) !important; font-weight: 600; color: inherit; text-align: left; cursor: pointer; }
 .bookLink::after { content: ''; position: absolute; inset: -9px -6px; }
-.bookLink:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) { .bookLink:hover { text-decoration: underline; text-underline-offset: 3px; } }
 .again { max-width: 760px; }
 /* First lines: one opening, large, and then whose it is. */
 .opening { max-width: 680px; margin-top: 34px; animation: dealt 420ms var(--out) both; }
@@ -88,7 +88,7 @@
 .lineMain { min-width: 0; }
 .lineMain > * { display: block; overflow-wrap: anywhere; }
 .lineMain b { font-family: var(--font-read); font-size: 1.0625rem; font-weight: 580; color: var(--color-ink); }
-.lines button:hover .lineMain b { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) { .lines button:hover .lineMain b { text-decoration: underline; text-underline-offset: 3px; } }
 .lineState { text-align: right; white-space: nowrap; }
 .lineKind, .lineWhen, .linePages { display: none; }
 @media (min-width: 860px) { .lines button { grid-template-columns: 30px minmax(0, 2.2fr) minmax(0, 1.5fr) 6.5em 4em 7em; } .lineKind, .lineWhen, .linePages { display: block; } .linePages { text-align: right; } }
@@ -128,7 +128,7 @@
 .row li { flex: none; width: 104px; }
 .row button { width: 100%; padding: 0; border: 0; background: none; font: inherit; font-family: var(--font-read); font-size: 0.84375rem; line-height: 1.3; color: inherit; text-align: left; cursor: pointer; overflow-wrap: break-word; hyphens: auto; }
 .row button > span:last-child { display: block; margin-top: 8px; }
-.row button:hover > span:last-child { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) { .row button:hover > span:last-child { text-decoration: underline; text-underline-offset: 3px; } }
 .form { display: grid; gap: 20px; }
 .formLabel { margin: 0 0 8px !important; font-size: 0.875rem; font-weight: 600; }
 @media (min-width: 760px) { .book { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: clamp(28px, 5vw, 76px); } }
@@ -139,7 +139,7 @@
 .notebook + .notebook { margin-top: 44px; }
 .notebookHead { display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: center; gap: 16px; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .notebookHead > span:last-child > b { display: block; font-family: var(--font-book); font-size: 2rem; font-weight: 520; line-height: 1.1; letter-spacing: -0.012em; overflow-wrap: anywhere; }
-.notebookHead:hover > span > b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+@media (hover: hover) { .notebookHead:hover > span > b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; } }
 .notebookHead > span:last-child > span { font-size: 0.9375rem; color: var(--color-muted); }
 
 /* ── next ──────────────────────────────────────────────────────────────── */
@@ -153,7 +153,7 @@
 .dealHead { min-width: 0; }
 .deal h2 { font-family: var(--font-book); font-size: 1.625rem; font-weight: 540; line-height: 1.08; letter-spacing: -0.014em; }
 .deal h2 button { padding: 0; border: 0; background: none; font: inherit; font-family: inherit; letter-spacing: inherit; color: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
-.deal h2 button:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+@media (hover: hover) { .deal h2 button:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; } }
 .dealBy { margin-top: 3px; }
 .dealKind { margin-top: 6px !important; font-size: 0.875rem; line-height: 1.4; color: var(--color-muted); }
 .dealKind span { display: block; }
@@ -177,21 +177,22 @@
 .goal > p + span { margin: 14px 0 10px; }
 .ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 24px 20px; }
 /* Three and no more, so three in a row on the narrowest phone too. */
-.three .ideas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 16px; }
-@media (min-width: 640px) { .three .ideas { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); } }
-.outEnd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 28px; margin: -12px 0 0; }
-.quiet + .ideas, .notice + .ideas, .actions + .ideas { margin-top: 22px; }
+.three { width: min(100%, 440px); margin-inline: auto; }
+.three .ideas { display: flex; justify-content: center; gap: 24px 16px; }
+.three .ideas > li { flex: 0 0 calc((100% - 32px) / 3); min-width: 0; }
+.outEnd { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 6px 28px; margin: 26px 0 0; }
+.quiet + .ideas, .quiet + .three, .quiet + .came, .notice + .ideas, .actions + .ideas { margin-top: 22px; }
 .ideas li > a, .ideas li > div { display: block; color: inherit; text-decoration: none; }
 .ideas [data-by] { display: block; margin-top: 2px; font-size: 0.8125rem; line-height: 1.35; }
 .ideas b { display: block; margin-top: 10px; font-family: var(--font-read); font-size: 0.9375rem; font-weight: 500; line-height: 1.3; overflow-wrap: break-word; }
-.ideas a:hover b { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) { .ideas a:hover b { text-decoration: underline; text-underline-offset: 3px; } }
 .ideas small { display: block; margin-top: 3px; font-size: 0.8125rem; line-height: 1.4; color: var(--color-muted); }
 /* A new book of theirs, under the name. */
 .recent { display: grid; gap: 14px; padding: 6px 0 18px 32px; }
 .recent > li { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .recent > li > :is(a, div) { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 14px; min-width: 0; color: inherit; text-decoration: none; }
 .recent b { display: block; font-family: var(--font-read); font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
-.recent a:hover b { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) { .recent a:hover b { text-decoration: underline; text-underline-offset: 3px; } }
 .recent small { display: block; margin-top: 2px; font-size: 0.875rem; font-weight: 600; color: var(--lamp); }
 .onwards { margin-top: 44px; }
 .authorsEnd { display: flex; flex-wrap: wrap; gap: 6px 28px; margin-top: 32px; font-size: 0.9375rem; color: var(--color-muted); }
@@ -246,6 +247,12 @@
 /* Things worth knowing, one to a line. */
 .says { display: grid; gap: 14px; max-width: 44rem; font-size: 1.1875rem; line-height: 1.45; }
 .after { margin-top: 26px; }
+/* The two halves of Today stand in the middle, as everything under them does. */
+.sides > [role='group'] { justify-content: center; margin-bottom: 14px; }
+.since { display: grid; justify-items: center; }
+.since > .hero { margin: 26px 0 30px; }
+.since > .figures { text-align: center; }
+.lately { width: min(100%, 520px); text-align: left; }
 /* What came since last time. */
 .came { display: flex; flex-wrap: wrap; gap: 24px 20px; }
 .came li { width: 104px; text-align: left; }
@@ -254,7 +261,7 @@
 .came[data-center] button { text-align: center; }
 .came button { width: 100%; padding: 0; border: 0; background: none; font: inherit; font-family: var(--font-read); font-size: 0.875rem; line-height: 1.3; color: inherit; text-align: left; overflow-wrap: break-word; cursor: pointer; }
 .came button > span:last-child { display: block; margin-top: 8px; }
-.came button:hover > span:last-child { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) { .came button:hover > span:last-child { text-decoration: underline; text-underline-offset: 3px; } }
 .came small { display: block; margin-top: 2px; font-size: 0.8125rem; line-height: 1.35; color: var(--color-muted); }
 .bands .figures b { white-space: nowrap; }
 @media (max-width: 600px) { .bands .figures b { font-size: 1.875rem; } }
@@ -271,7 +278,7 @@
 .twisty > button > svg { color: var(--color-muted); transition: transform 180ms ease; }
 .twisty > button[aria-expanded='true'] > svg { transform: rotate(180deg); }
 .twisty > button > span { font-weight: 560; }
-.twisty > button:hover > span { text-decoration: underline; text-decoration-color: var(--color-border-2); text-underline-offset: 4px; }
+@media (hover: hover) { .twisty > button:hover > span { text-decoration: underline; text-decoration-color: var(--color-border-2); text-underline-offset: 4px; } }
 .twisty > button > b { font-size: 0.9375rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--color-muted); white-space: nowrap; }
 .twisty > div { padding: 6px 0 24px 32px; }
 .bookLines { display: grid; gap: 12px; }
@@ -314,7 +321,7 @@
 .careBook { flex: 1 1 300px; min-width: 0; display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 16px; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .careBook > span:last-child > * { display: block; overflow-wrap: anywhere; }
 .careBook b { font-family: var(--font-read); font-size: 1.0625rem; font-weight: 600; }
-.careBook:hover b { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) { .careBook:hover b { text-decoration: underline; text-underline-offset: 3px; } }
 .careBook small { font-size: 0.875rem; color: var(--color-muted); }
 .careList[data-short] > li { flex-wrap: nowrap; }
 .careTools { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; }
@@ -374,7 +381,7 @@
 .won > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; padding: 12px 0; }
 .won > li > button:first-child, .won > li > div { display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: center; gap: 16px; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; }
 .won > li > button:first-child { cursor: pointer; }
-.won > li > button:first-child:hover b { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) { .won > li > button:first-child:hover b { text-decoration: underline; text-underline-offset: 3px; } }
 .won b { display: block; font-family: var(--font-read); font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
 .won b + span { display: block; margin-top: 2px; font-size: 0.9375rem; line-height: 1.35; }
 .won small { display: block; margin-top: 2px; font-size: 0.8125rem; line-height: 1.4; color: var(--color-muted); }

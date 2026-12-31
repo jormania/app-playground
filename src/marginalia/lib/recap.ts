@@ -3,8 +3,9 @@
  * which books came and went. Worked out of the readings that were kept (Library.past), so it needs no Kobo. A device that
  * never sees the Kobo writes such a reading itself, out of what changed in Notion since it last looked (`newsBetween`).
  */
-import type { Happened, Held, Library, News, PastReading } from '../domain'
+import type { Book, Happened, Held, Library, News, PastReading } from '../domain'
 import { plural } from '../../shared/words'
+import { sameWork } from './openLibrary'
 
 const dayOf = (at: string) => { const d = new Date(at); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
@@ -77,7 +78,9 @@ export function spanWords({ at, since }: Pick<Recap, 'at' | 'since'>, today: str
   const other = day.slice(0, 4) !== today.slice(0, 4) || (!!from && from.slice(0, 4) !== today.slice(0, 4))
   if (!since || !from || from === day) return day === today ? 'Since you last connected the Kobo.' : `When the Kobo was read on ${short(at, other)}.`
   if (day === today) return `In the ${span(Math.round((Date.parse(`${day}T12:00Z`) - Date.parse(`${from}T12:00Z`)) / 86_400_000))} since you last connected the Kobo.`
-  return `From ${short(since, other)} to ${short(at, other)}${quiet ? '' : ', when the Kobo was last read'}.`
+  // The month and the year once, where both days share them.
+  const [year, month] = [from.slice(0, 4) === day.slice(0, 4), from.slice(0, 7) === day.slice(0, 7)]
+  return `From ${month ? Number(from.slice(8)) : short(since, other && !year)} to ${short(at, other)}${quiet ? '' : ', when the Kobo was last read'}.`
 }
 
 /* ── on a device that never sees the Kobo ────────────────────────────────── */
@@ -111,4 +114,14 @@ export function newsBetween(was: Held, lib: Library): News[] {
     if (to[3] > marks) out.push(say('noted', { n: to[3] - marks }))
     return out
   })
+}
+
+/** What left the Kobo for good, and what left while another copy of it stayed: that one is still yours to read, so it stands for the two. */
+export function lastCopies(books: readonly Book[], removed: readonly News[]): { left: News[]; extra: News[] } {
+  const [left, extra]: [News[], News[]] = [[], []]
+  for (const n of removed) {
+    const stays = books.find((b) => !b.gone && !b.dropped && b.id !== n.book && sameWork(b, { title: n.title, author: n.author }))
+    if (stays) extra.push({ ...n, book: stays.id }); else left.push(n)
+  }
+  return { left, extra }
 }

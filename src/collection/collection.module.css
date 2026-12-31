@@ -90,6 +90,7 @@ button.there { cursor: pointer; }
 .app .halves[role] > button { position: relative; min-height: 48px; padding: 0; border: 0; border-radius: 0; background: none; font: inherit; font-size: 1.1875rem; font-weight: 580; letter-spacing: -0.01em; color: var(--color-muted); cursor: pointer; }
 .app .halves[role] > button:hover { color: var(--color-ink); }
 .app .halves[role] > button[aria-pressed='true'] { font-weight: 660; color: var(--color-ink); }
+.app .halves[role] > button[data-fresh]::before { content: ''; position: absolute; top: 12px; right: -11px; width: 7px; height: 7px; border-radius: 50%; background: var(--lamp); }
 .app .halves[role] > button[aria-pressed='true']::after { content: ''; position: absolute; inset: auto 0 4px; height: 3px; border-radius: 2px; background: var(--lamp); }
 .lead { max-width: 58ch; color: var(--color-muted); }
 .quiet { font-size: 0.9375rem; color: var(--color-muted); max-width: 64ch; }
@@ -100,7 +101,7 @@ button.there { cursor: pointer; }
 .done { font-size: 0.9375rem; }
 .big { font-size: 1.5rem; font-weight: 620; font-stretch: 108%; line-height: 1.15; letter-spacing: -0.015em; }
 .big a { text-decoration: none; }
-.big a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+@media (hover: hover) { .big a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; } }
 .link { appearance: none; position: relative; padding: 0; border: 0; background: none; font: inherit; color: var(--color-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
 .link::after { content: ''; position: absolute; inset: -11px -6px; }
 .link:hover { text-decoration-thickness: 2px; }
@@ -175,7 +176,7 @@ label:is(.main, .plain):has(:focus-visible) { outline: 2px solid var(--color-rin
 .levels small { margin-right: 14px; font-size: 0.875rem; color: var(--color-muted); }
 .levels svg { margin-left: 6px; vertical-align: -3px; color: var(--color-muted); transition: transform 180ms ease; }
 .levels > li > button[aria-expanded='true'] svg { transform: rotate(180deg); }
-.levels > li > button:hover > span:first-child { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) { .levels > li > button:hover > span:first-child { text-decoration: underline; text-underline-offset: 3px; } }
 .levels > li > div { padding: 12px 0 22px; }
 .progress { flex: 1 1 260px; width: 100%; display: grid; gap: 8px; }
 .progress p { display: flex; gap: 12px; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
@@ -196,7 +197,7 @@ label:is(.main, .plain):has(:focus-visible) { outline: 2px solid var(--color-rin
 /* What waits behind a press: the words say what, the arrow says it opens here. */
 .more { margin-top: 26px; }
 .more > button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px 0 0; border: 0; background: none; font: inherit; font-weight: 640; color: var(--color-ink); cursor: pointer; }
-.more > button:hover { text-decoration: underline; text-decoration-color: var(--color-border-2); text-underline-offset: 4px; }
+@media (hover: hover) { .more > button:hover { text-decoration: underline; text-decoration-color: var(--color-border-2); text-underline-offset: 4px; } }
 .more > button svg { color: var(--color-muted); transition: transform 180ms ease; }
 .more > button[aria-expanded='true'] svg { transform: rotate(180deg); }
 .more > div { padding-top: 12px; }

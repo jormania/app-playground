@@ -150,3 +150,6 @@ export function inCalibre(library: string, b: Pick<Book, 'title' | 'author'>, re
   const words = (s: string) => s.replace(/["\\]+/g, ' ').trim()
   return `calibre://search/${encodeURIComponent(name)}?q=${encodeURIComponent(`title:"${words(bareTitle(b.title))}"${b.author ? ` author:"${words(b.author.split(', ')[0].split(' ').at(-1)!)}"` : ''}`)}`
 }
+
+/** Put into Calibre in the last month, and not on the Kobo since. One that was there and left is no news of Calibre's. */
+export const newThere = ({ only }: Apart, today: string, within = 30): Apart['only'] => only.filter(({ c, left }) => !left && !!c.added && c.added <= today && (Date.parse(today) - Date.parse(c.added)) / 86_400_000 <= within)

@@ -23,7 +23,7 @@ export function OpenBook({ book: b, notes, today, open, pace, by, alone }: { tod
         <p className={styles.where}>{chapterOf(b) ?? `${b.percent}% in`}</p>
         <Facts down of={[
           !!pages && [FileText, `Page ${Math.max(1, Math.round((pages * b.percent) / 100))} of ${pages}`], left !== undefined && [Hourglass, `About ${hours(roundTime(left))} left${pace.yours ? ' at your pace' : ''}`],
-          !!by && [CalendarCheck, `Done around ${by}${alone ? '' : ', if you read only this one'}`],
+          !!by && [CalendarCheck, `You’d finish around ${by}${alone ? '' : ', if you read only this one'}`],
         ]} />
       </div>
       <div className={styles.leaf} data-side="right">

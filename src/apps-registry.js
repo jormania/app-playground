@@ -70,9 +70,9 @@ export const APPS = [
     ds: true,
     kind: "react-vite",
     manifest: "/marginalia.webmanifest",
-    description: "Everything your Kobo knows about your reading, in one place. Connect it and all your books stand in a row, with the one you’re in turned to show its cover, and what changed since last time below. Whatever you highlighted or typed in a margin is there, under its book and in reading order, with room for what you think of it now. When you can’t decide what to read next, say what you’d like, and it picks three books from what’s already on the Kobo and tells you why.",
+    description: "Everything your Kobo knows about your reading, in one place. Connect it and all your books stand in a row, with the ones you’re in turned to show their covers. What changed since last time is one press away. Whatever you highlighted or typed in a margin is there, under its book and in reading order, with room for what you think of it now. When you can’t decide what to read next, say what you’d like, and it picks three books from what’s already on the Kobo and tells you why.",
     features: [
-      "Tells you what changed since last time: what you finished and started, how far you read on, what you marked, and which books came or went",
+      "Tells you what changed since last time: what you finished and started, how far you read on, what you marked, and which books came or went. It also names recent books by authors you enjoyed, new prize winners and what’s new in Calibre",
       "All your books as covers, as a list, by the collections you made on the Kobo, or as spines on a shelf from Homer to this year: as thick as the book is long, creased once you’ve read it, with a ribbon hanging from the ones you’re in",
       "Form, genre and period for each book, worked out from its tags, its file and its author. You can correct all of it, and it says so when a date may only be the edition’s",
       "Your highlights and notes, with the chapter and the place in the book. Search them and the words you typed light up where they were found. Star them, add a later thought, speak it if you’d rather, and copy one, a whole book’s or all of them, ready to paste anywhere",

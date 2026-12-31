@@ -159,7 +159,7 @@ export function newsLine(r: PastReading): string {
   const marks = r.news.filter((x) => x.what === 'noted').reduce((a, x) => a + (parseInt(x.said, 10) || 0), 0)
   const [done, on] = [n('finished'), n('moved', 'started', 'again')]
   const you = [done && `finished ${plural(done, 'book')}`, on && `read on in ${done ? on : plural(on, 'book')}`].filter((x) => !!x) as string[]
-  const came = [marks && plural(marks, 'new note'), n('added') && plural(n('added'), 'new book'), n('back') && `${plural(n('back'), 'book')} back`, n('removed') && `${plural(n('removed'), 'book')} gone`].filter((x) => !!x) as string[]
+  const came = [marks && plural(marks, 'new note'), n('added') && plural(n('added'), 'new book'), n('back') && `${plural(n('back'), 'book')} back on the Kobo`, n('removed') && `${plural(n('removed'), 'book')} no longer on the Kobo`].filter((x) => !!x) as string[]
   return [you.length && `You ${list(you)}.`, came.length && `${list(came)}.`].filter(Boolean).join(' ') || 'Nothing new since last time.'
 }
 

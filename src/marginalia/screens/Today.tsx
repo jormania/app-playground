@@ -1,73 +1,91 @@
-import { useMemo, useState, type CSSProperties } from 'react'
-import { ArrowRight, BookmarkCheck, BookOpen, ClipboardCopy, Library, Quote, Shuffle, Sparkles, Tablet, TriangleAlert } from 'lucide-react'
-import { SearchFor } from '../../collection/bits'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { ArrowRight, BookmarkCheck, BookOpen, ClipboardCopy, Library, Tablet, TriangleAlert } from 'lucide-react'
+import { Halves, SearchFor } from '../../collection/bits'
 import { Start as First } from '../../collection/Start'
 import { BackupReminder } from '../../shared/BackupReminder'
 import { canRemember } from '../../shared/drive'
 import { FolderButton } from '../../shared/FolderButton'
+import { readJson, writeJson } from '../../shared/storage'
 import { dayWords, hours, onDay, plural } from '../../shared/words'
 import { usePhone } from '../../shared/usePhone'
 import { useLibrary } from '../app/state'
-import { AskRating } from '../components/AskRating'
+import { AskRating, passedOver } from '../components/AskRating'
 import { ReadButton, Section } from '../components/bits'
 import { Bookshelf } from '../components/Bookshelf'
+import { CameToCalibre } from '../components/CameToCalibre'
 import { Cover } from '../components/Cover'
 import { EmptyShelf } from '../components/EmptyShelf'
-import { JustOut, useJustOut } from '../components/JustOut'
+import { JustPublished, JustWon, useJustOut, type Out } from '../components/JustOut'
 import { LookUp } from '../components/LookUp'
 import { OpenBook } from '../components/OpenBook'
-import { Passage } from '../components/Passage'
 import { ReadingGoal } from '../components/ReadingGoal'
 import { WhatsNew } from '../components/WhatsNew'
 import type { Book } from '../domain'
-import { another } from '../lib/again'
 import { findings, howMany } from '../lib/checks'
 import { jobsIn } from '../lib/fixes'
+import { ideaKey } from '../lib/justOut'
 import { doneBy, rateOf } from '../lib/insights'
 import { dayOf } from '../lib/merge'
 import { upNext } from '../lib/next'
+import { justFinished } from '../lib/rate'
 import { latest, spanWords } from '../lib/recap'
 import { paceOf, roundTime, secsFor, statusOf, underWay, type Filter } from '../lib/shelf'
 import { backupSource } from '../store/backup'
 import { connected } from '../store/settings'
 import styles from '../styles'
 
+export type Side = 'reading' | 'news'
+const SIDES = [{ id: 'reading', name: 'Reading now' }, { id: 'news', name: 'What’s new' }] as const
+export const asSide = (x: unknown): Side | undefined => SIDES.find((s) => s.id === x)?.id
+/** What was on the news side when you last had it open. */
+const SEEN = 'marginalia:news-seen'
+interface Props { open: (id: string) => void; browse: (f: Partial<Filter>) => void }
+
 /**
- * The front page, put together as Liner Notes' is: what you have to flick through, a sentence that says how things stand, the
- * search, and then one matter after another. Each answers one question: what happened since last time, where am I, what
- * did I mark, and is this up to date.
+ * The front page, in two halves with an address each, as Next has them: what you are reading (#/today/reading), and what
+ * has changed since last time (#/today/news). In one page they were eight phone screens (the owner, 2026-12-31). A dot says
+ * that the news has something you haven't seen.
  */
-export function Reading({ open, browse }: { open: (id: string) => void; browse: (f: Partial<Filter>) => void }) {
-  const { lib, today, showing, sync, store, settings, online, there, reading } = useLibrary()
+export function Today({ side, turn, ...p }: Props & { side: Side; turn: (s: Side) => void }) {
+  const { lib, today, showing } = useLibrary()
+  const out = useJustOut()
+  const news = useMemo(() => latest(lib), [lib])
+  const key = showing === 'demo' ? `${SEEN}:demo` : SEEN
+  const all = useMemo(() => {
+    const passed = passedOver()
+    return JSON.stringify([news && !news.quiet && `kobo ${news.recap.at}`, ...out.books.map(ideaKey), ...out.won.map((w) => w.key), ...justFinished(lib, today).filter((b) => !passed.has(b.id)).map((b) => `done ${b.id}`)].filter(Boolean))
+  }, [lib, today, news, out])
+  useEffect(() => { if (side === 'news') writeJson(key, JSON.parse(all)) }, [side, all, key])
+  if (!lib.books.length) return <Start />
+  const seen = side === 'news' ? all : JSON.stringify(readJson<unknown>(key, []))
+  const fresh = (JSON.parse(all) as string[]).some((x) => !seen.includes(JSON.stringify(x)))
+  return (
+    <>
+      <div className={styles.sides}><Halves of={SIDES} at={side} turn={turn} label="Today" fresh={fresh ? 'news' : undefined} /></div>
+      {side === 'news' ? <News {...p} news={news} out={out} /> : <ReadingNow {...p} />}
+    </>
+  )
+}
+
+/** The shelf, and the books you're in the middle of. Only that, your goal, and what comes after. */
+function ReadingNow({ open, browse }: Props) {
+  const { lib, today } = useLibrary()
   const phone = usePhone()
-  const source = useMemo(() => backupSource(store, () => {}), [store])
   const books = useMemo(() => lib.books.filter((b) => !b.gone), [lib.books])
   const pace = useMemo(() => paceOf(lib.books), [lib.books])
   const now = useMemo(() => underWay(books), [books])
   const marked = useMemo(() => new Set(lib.notes.filter((n) => !n.gone).map((n) => n.book)), [lib.notes])
   const [picked, setPicked] = useState('')
   const [show, setShow] = useState<{ id: string }>()
-  const [turn, setTurn] = useState(0)
   // Open at the one you picked, here or on the shelf, or else at the one you opened last. The rest of the shelf doesn't change it.
   const at = now.find((b) => b.id === picked) ?? now[0]
   const seen = (id: string) => { if (now.some((b) => b.id === id)) setPicked(id) }
-  const out = useJustOut()
-  const passages = useMemo(() => lib.notes.filter((n) => n.book !== at?.id), [lib.notes, at?.id])
-  if (!lib.books.length) return <Start />
-
   const [rate, togo] = [rateOf(lib, today), at && secsFor(at, pace.wpm, true)]
   const ends = rate && togo ? doneBy(togo, rate, today) : undefined
   const by = ends && new Date(`${ends}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })
   const unread = books.filter((b) => statusOf(b) === 'unread').length
   const nearest = now.map((b) => ({ b, secs: secsFor(b, pace.wpm, true) })).filter((x) => x.secs !== undefined).sort((a, b) => a.secs! - b.secs!)[0]
-  const news = latest(lib)
   const next = upNext(lib, today)
-  const wrong = howMany(findings(lib, showing === 'mine', false))
-  const [refused, ready] = [jobsIn(lib, 'refused').length, jobsIn(lib, 'ready').length]
-  const [passage, more] = [another(passages, today, turn), another(passages, today, turn + 1)]
-  const when = lib.elsewhere && lib.elsewhere.at > (lib.reading?.at ?? '') ? lib.elsewhere.at : lib.reading?.at
-  /** Everything here is as old as the last reading. After two weeks that is worth a word. */
-  const old = showing === 'mine' && when && (Date.parse(today) - Date.parse(dayOf(new Date(when)))) / 86_400_000 >= OLD ? `The Kobo was last read ${onDay(dayWords(dayOf(new Date(when)), today))}. Connect it${phone ? ' to your computer' : ''} to bring this up to date.` : ''
   const search = <SearchFor words="A book, an author, a subject" search={(query) => browse({ query })} />
   return (
     <>
@@ -83,36 +101,49 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
         </>}
         {!phone && search}
       </section>
-      <BackupReminder app="marginalia" source={source} worth={showing === 'mine' && lib.books.length > 0 && sync.state === 'off'} what="your books, your notes and what you thought of them" />
-      <LookUp only="progress" />
-
+      <Looking />
       <div className={styles.bands}>
-        {(news || out || lib.past.length > 0) && (
-          <Section title="What’s new" icon={Sparkles}>
-            {news ? <>
-              <p className={styles.lead}>{news.quiet && `Nothing new when the Kobo was read ${onDay(dayWords(dayOf(new Date(news.quiet)), today))}. This is from the time before. `}{spanWords(news.recap, today, !!news.quiet)}</p>
-              <WhatsNew of={news.recap} open={open} />
-              {lib.past.length > 1 && <p className={styles.after}><a className={styles.go} href="#/history">Earlier updates <ArrowRight size={16} aria-hidden /></a></p>}
-            </> : <p className={styles.quiet}>From the next time the Kobo is read, you’ll see here what you’ve read, finished and marked since.</p>}
-            {old && <p className={styles.notice}>{old}</p>}
-            {out && <JustOut of={out} open={open} />}
-          </Section>
-        )}
-        <ReadingGoal />
-        <AskRating open={open} />
         {at && <Section title="Where you are" icon={BookOpen}>{now.length > 1 && <Among books={now} at={at.id} today={today} pick={(id) => { setPicked(id); setShow({ id }) }} />}<OpenBook key={at.id} book={at} today={today} notes={lib.notes.filter((n) => n.book === at.id)} open={open} pace={pace} by={by} alone={now.length === 1} /></Section>}
+        <ReadingGoal />
         {next.length > 0 && (
           <Section title="Up next" icon={BookmarkCheck}>
             <ul className={styles.came} data-center="">{next.slice(0, 6).map(({ book: b, why }) => <li key={b.id}><button type="button" data-book={b.id} onClick={() => open(b.id)}><Cover book={b} /><span>{b.title}</span></button><small>{why}</small></li>)}</ul>
             <p className={styles.after}><a className={styles.go} href="#/next/kobo">See what else could be next <ArrowRight size={16} aria-hidden /></a></p>
           </Section>
         )}
-        {passage && (
-          <Section title="Something you marked" icon={Quote}>
-            <div className={styles.said} aria-live="polite"><Passage key={passage.id} note={passage} book={lib.books.find((b) => b.id === passage.book)} open={open} quiet /></div>
-            <div className={styles.actions}>{more && more.id !== passage.id && <button type="button" className={styles.small} onClick={() => setTurn(turn + 1)}><Shuffle size={16} aria-hidden /> Show another</button>}<a className={styles.go} href="#/notes">All your notes <ArrowRight size={16} aria-hidden /></a></div>
-          </Section>
-        )}
+      </div>
+    </>
+  )
+}
+
+/** Since last time: what the Kobo brought, what came out in the world, what came into Calibre, and what is left to do about any of it. */
+function News({ open, news, out }: Pick<Props, 'open'> & { news: ReturnType<typeof latest>; out: Out }) {
+  const { lib, today, showing, sync, settings, online, there, reading } = useLibrary()
+  const phone = usePhone()
+  const wrong = howMany(findings(lib, showing === 'mine', false))
+  const [refused, ready] = [jobsIn(lib, 'refused').length, jobsIn(lib, 'ready').length]
+  const when = lib.elsewhere && lib.elsewhere.at > (lib.reading?.at ?? '') ? lib.elsewhere.at : lib.reading?.at
+  const said = when && onDay(dayWords(dayOf(new Date(when)), today))
+  /** Everything here is as old as the last reading. After two weeks that is worth a word. */
+  const old = showing === 'mine' && when && (Date.parse(today) - Date.parse(dayOf(new Date(when)))) / 86_400_000 >= OLD ? `The Kobo was last read ${said}. Connect it${phone ? ' to your computer' : ''} to bring this up to date.` : ''
+  return (
+    <>
+      <Looking />
+      <div className={styles.bands}>
+        <section className={styles.since} aria-label="What’s new">
+          <div className={styles.hero}>
+            <h1>{news ? spanWords(news.recap, today, true).replace(/\.$/, '') : 'Nothing to compare yet'}</h1>
+            {news?.quiet && <p>Nothing new when the Kobo was read {onDay(dayWords(dayOf(new Date(news.quiet)), today))}, so this is from the time before.</p>}
+            {!news && <p>From the next time the Kobo is read, you’ll see here what you’ve read, finished and marked since.</p>}
+            {old && <p>{old}</p>}
+          </div>
+          {news && <WhatsNew of={news.recap} open={open} />}
+          {lib.past.length > 1 && <p className={styles.after}><a className={styles.go} href="#/history">Earlier updates <ArrowRight size={16} aria-hidden /></a></p>}
+        </section>
+        <AskRating open={open} />
+        <JustPublished of={out} />
+        <JustWon of={out} open={open} />
+        <CameToCalibre />
         {wrong > 0 && (
           <Section title="Needs a look" icon={TriangleAlert} tone="needs">
             <p className={styles.quiet}>{wrong === 1 ? '1 book has' : `${wrong} books have`} something missing or wrong.</p>
@@ -121,7 +152,7 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
         )}
         {refused + ready > 0 && (
           <Section title="For the skill" icon={ClipboardCopy} count={refused + ready}>
-            <p className={styles.quiet}>{[ready && `${plural(ready, 'job')} ${ready === 1 ? 'is' : 'are'} ready to hand over.`, refused && `${plural(refused, 'job')} couldn’t be done, and ${refused === 1 ? 'waits' : 'wait'} for your word.`].filter(Boolean).join(' ')}</p>
+            <p className={styles.quiet}>{[ready && `${plural(ready, 'job')} ${ready === 1 ? 'is' : 'are'} ready to paste to Claude.`, refused && `${plural(refused, 'job')} couldn’t be done, and ${refused === 1 ? 'waits' : 'wait'} for you to decide.`].filter(Boolean).join(' ')}</p>
             <p><a className={styles.go} href="#/todo">Your to-do list <ArrowRight size={16} aria-hidden /></a></p>
           </Section>
         )}
@@ -133,6 +164,12 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
       </div>
     </>
   )
+}
+/** Said on both halves: a backup worth making, and books being looked up. */
+function Looking() {
+  const { lib, showing, sync, store } = useLibrary()
+  const source = useMemo(() => backupSource(store, () => {}), [store])
+  return <><BackupReminder app="marginalia" source={source} worth={showing === 'mine' && lib.books.length > 0 && sync.state === 'off'} what="your books, your notes and what you thought of them" /><LookUp only="progress" /></>
 }
 /** After how many days without the Kobo that is said. */
 const OLD = 14

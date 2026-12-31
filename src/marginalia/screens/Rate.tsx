@@ -27,7 +27,7 @@ export function Rate({ back, open }: { back: () => void; open: (id: string) => v
   const skipped = books.filter((x) => !x.mine.verdict).length
   const on = () => { setAt(at + 1); window.scrollTo?.({ top: 0 }) }
   const head = <><Back onClick={back} /><h1 className={styles.title}>What did you think?</h1></>
-  if (!books.length) return <>{head}<p className={styles.empty}>You’ve said what you thought of every book you’ve finished. The next one you finish will be asked about on <i>Reading</i>.</p></>
+  if (!books.length) return <>{head}<p className={styles.empty}>You’ve said what you thought of every book you’ve finished. The next one you finish will be asked about on <i>Today</i>.</p></>
   if (!b) {
     const n = tallyOf(books)
     return (

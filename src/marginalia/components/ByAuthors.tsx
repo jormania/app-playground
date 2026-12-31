@@ -9,7 +9,7 @@ import type { Idea } from '../lib/openLibrary'
 import { statusOf } from '../lib/shelf'
 import { AddWant } from './AddWant'
 import { Section } from './bits'
-import { IdeaCover, ideaLink } from './Ideas'
+import { IdeaCover, ideaLink, whyRecent } from './Ideas'
 import { TheirList, ToLookFor, useFresh, useToLookFor } from './TheirBooks'
 import { Twisty } from './Twisty'
 import styles from '../styles'
@@ -51,9 +51,9 @@ export function ByAuthors({ open }: { open: (id: string) => void }) {
   const none = !demo && !missing && !author && !first.some((a) => lately(a.name)?.length)
   return (
     <Section title="Authors you enjoyed" icon={Feather}>
-      <p className={styles.quiet}>Open one to see what you’ve read, what’s on your Kobo, and what else they wrote. That last part comes from Open Library, which doesn’t know every book.{none && ` It knows of nothing new by them since the start of ${since} that you don’t have.`}</p>
-      {author ? <p className={styles.notice} role="status">{author.busy ? 'Open Library is slow just now. Asking again about' : `${author.fresh ? 'Looking for new books: ' : ''}${author.done} of ${plural(author.total, 'author')}${author.fresh ? '' : ' looked up'}. Now`} {author.name}. <button type="button" className={styles.link} onClick={stopAuthors}>Stop</button></p> : !demo && missing && (
-        <p className={styles.actions}><button type="button" className={styles.plain} disabled={!online} onClick={() => void lookAuthorsUp(todo, never)}><Search size={18} aria-hidden /> {!todo.length ? 'Look for new books by them' : todo.length === shown.length ? 'Look them up on Open Library' : `Look up ${todo.length === 1 ? todo[0].name : `the other ${plural(todo.length, 'author')}`}`}</button></p>
+      <p className={styles.quiet}>Open one to see what you’ve read, what’s on your Kobo, and what else they wrote. {none ? `Open Library knows of no book by them since the start of ${since} that you don’t have.` : 'A book shown under a name came out recently, and you don’t have it yet.'} Open Library doesn’t know every book.</p>
+      {author ? <p className={styles.notice} role="status">{author.busy ? 'Open Library is slow just now. Asking again about' : `${author.fresh ? 'Looking for recent books: ' : ''}${author.done} of ${plural(author.total, 'author')}${author.fresh ? '' : ' looked up'}. Now`} {author.name}. <button type="button" className={styles.link} onClick={stopAuthors}>Stop</button></p> : !demo && missing && (
+        <p className={styles.actions}><button type="button" className={styles.plain} disabled={!online} onClick={() => void lookAuthorsUp(todo, never)}><Search size={18} aria-hidden /> {!todo.length ? 'Look for recent books by them' : todo.length === shown.length ? 'Look them up on Open Library' : `Look up ${todo.length === 1 ? todo[0].name : `the other ${plural(todo.length, 'author')}`}`}</button></p>
       )}
       <ul className={`${styles.twisties} ${styles.authors}`}>
         {shown.map((a) => <Author key={a.name} a={a} open={open} />)}
@@ -88,6 +88,6 @@ function Author({ a, open }: { a: Enjoyed; open: (id: string) => void }) {
 }
 function Recent({ i }: { i: Idea }) {
   const link = ideaLink(i)
-  const words = <><IdeaCover i={i} /><span><b>{i.title}</b><small>New, {i.year}</small></span></>
-  return <li>{link ? <a href={link} target="_blank" rel="noopener noreferrer" title="See it on Open Library">{words}</a> : <div>{words}</div>}<AddWant w={{ title: i.title, author: i.author, year: i.year, link, why: `New from ${i.author}, ${i.year}` }} /></li>
+  const words = <><IdeaCover i={i} /><span><b>{i.title}</b><small>Published in {i.year}</small></span></>
+  return <li>{link ? <a href={link} target="_blank" rel="noopener noreferrer" title="See it on Open Library">{words}</a> : <div>{words}</div>}<AddWant w={{ title: i.title, author: i.author, year: i.year, link, why: whyRecent(i) }} /></li>
 }

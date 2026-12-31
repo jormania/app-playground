@@ -113,7 +113,7 @@ export function weighAll(lib: Library, wish: Wish, today: string): Pick[] {
       else score -= 0.8
     }
     const asked = arrived.find((x) => sameWork(b, x))
-    if (asked) say(1.6, asked.why ? `You were looking for it: ${asked.why}` : 'You were looking for it')
+    if (asked) say(1.6, asked.why ? `It was on your books to find: ${asked.why}` : 'It was on your books to find')
     if (prizes) say(0.9, prizes.says)
     if (b.mine.next) say(2.5, 'You put it on your pile')
     if (stale) say(1.2, `You stopped at ${b.percent}% in ${monthWords(b.lastRead!)}`)

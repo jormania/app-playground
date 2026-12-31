@@ -34,7 +34,7 @@
 .cardText b { font-size: 1.0625rem; font-weight: 720; line-height: 1.22; letter-spacing: -0.008em; overflow-wrap: anywhere; }
 .cardText > span { font-size: 0.875rem; color: var(--color-muted); }
 .app .format { font-size: 0.8125rem; font-weight: 620; font-variant-numeric: tabular-nums; color: var(--color-ink); }
-.lines button:hover b, button.jobMain:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+@media (hover: hover) { .lines button:hover b, button.jobMain:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; } }
 .grid li { content-visibility: auto; contain-intrinsic-size: auto 290px; padding: 0 22px 26px 0; margin: 0 -22px -26px 0; }
 .lines li { content-visibility: auto; contain-intrinsic-size: auto 72px; }
 .rest { height: 1px; }

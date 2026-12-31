@@ -9,7 +9,7 @@ import { BookOpen, ChartNoAxesColumn, Library, PenLine, Sparkle } from 'lucide-r
 import { Shell } from '../collection/Shell'
 import { readJson, writeJson } from '../shared/storage'
 import { lightBy, useLights } from './app/lights'
-import { bookHash, keepFor, recall, useRoute, useSettled, type Screen } from './app/nav'
+import { bookHash, keepFor, parse, recall, useRoute, useSettled, type Screen } from './app/nav'
 import { useKeepUp } from './app/keepUp'
 import { LibraryProvider, useLibrary, type ProviderProps } from './app/state'
 import { useTheme } from './app/theme'
@@ -30,21 +30,21 @@ import { asHalf, Next, type Half } from './screens/Next'
 import { Notes } from './screens/Notes'
 import { Rate } from './screens/Rate'
 import { PrizeWinners } from './screens/Prizes'
-import { Reading } from './screens/Reading'
 import { Settings } from './screens/Settings'
+import { asSide, Today, type Side } from './screens/Today'
 import { Todo } from './screens/Todo'
 import styles from './styles'
 
 /** How things stand, what comes next, everything you have, what you wrote in it, and what it says of you over time. */
 const TABS = [
-  { screen: 'reading', label: 'Reading', icon: BookOpen }, { screen: 'next', label: 'Next', icon: Sparkle }, { screen: 'books', label: 'Books', icon: Library },
+  { screen: 'today', label: 'Today', icon: BookOpen }, { screen: 'next', label: 'Next', icon: Sparkle }, { screen: 'books', label: 'Books', icon: Library },
   { screen: 'notes', label: 'Notes', icon: PenLine }, { screen: 'insights', label: 'Insights', icon: ChartNoAxesColumn },
 ] as const
 const LAYOUT_KEY = 'marginalia:layout'
-/** The half of Next you were in last. */
-const HALF_KEY = 'marginalia:next'
+/** The half of Next, and of Today, you were in last. */
+const [HALF_KEY, SIDE_KEY] = ['marginalia:next', 'marginalia:today']
 /** Which tab a page belongs to. */
-const TAB: Record<Screen, (typeof TABS)[number]['screen'] | 'settings'> = { reading: 'reading', insights: 'insights', books: 'books', book: 'books', notes: 'notes', next: 'next', settings: 'settings', calibre: 'books', todo: 'reading', again: 'notes', history: 'reading', rate: 'reading', prizes: 'next', lines: 'next' }
+const TAB: Record<Screen, (typeof TABS)[number]['screen'] | 'settings'> = { today: 'today', insights: 'insights', books: 'books', book: 'books', notes: 'notes', next: 'next', settings: 'settings', calibre: 'books', todo: 'today', again: 'notes', history: 'today', rate: 'today', prizes: 'next', lines: 'next' }
 /** Screens for reading rather than looking. */
 const NARROW = new Set<Screen>(['settings', 'notes', 'book', 'calibre', 'again', 'history', 'rate', 'lines'])
 const TITLE: Partial<Record<Screen, string>> = { settings: 'Settings', calibre: 'Calibre', todo: 'To do', again: 'Reread a passage', history: 'History', rate: 'What did you think?', prizes: 'Prize winners', lines: 'First lines' }
@@ -81,12 +81,15 @@ function Screens() {
   const tab = TAB[screen]
   const half: Half = asHalf(route.id) ?? asHalf(readJson<unknown>(HALF_KEY, 'kobo')) ?? 'kobo'
   useEffect(() => { if (screen !== 'next') return; writeJson(HALF_KEY, half); if (route.id !== half) swap(`#/next/${half}`) }, [screen, half, route, swap])
+  const side: Side = (screen === 'today' && asSide(route.id)) || asSide(readJson<unknown>(SIDE_KEY, 'reading')) || 'reading'
+  // The address is asked again: a book shared from another app has just been taken to Next (above).
+  useEffect(() => { if (screen !== 'today' || parse(location.hash).screen !== 'today') return; writeJson(SIDE_KEY, side); if (route.id !== side) swap(`#/today/${side}`) }, [screen, side, route, swap])
   const prize = screen === 'prizes' ? PRIZES.find((p) => p.id === route.id) : undefined
   const front = useMemo(() => underWay(lib.books)[0], [lib.books])
   // The room is lit by the book you are looking at, or else by the one you are reading. On the front page the shelf sees to it.
   const lit = book ?? front
   const lights = useLights()
-  const shelf = screen === 'reading' && lib.books.some((b) => !b.gone)
+  const shelf = screen === 'today' && side === 'reading' && lib.books.some((b) => !b.gone)
   useEffect(() => { if (!shelf) lightBy(lit) }, [shelf, lit, lights])
   // A book that isn't here any more: the address shouldn't go on naming it.
   useEffect(() => { if (route.screen === 'book' && ready && !book) swap('#/books') }, [route, ready, book, swap])
@@ -104,12 +107,12 @@ function Screens() {
 
   return (
     <Shell
-      app="books" styles={styles} homeSays="what you’re reading" tabs={TABS} tab={tab} screen={screen} at={book?.id ?? prize?.id ?? screen} narrow={NARROW.has(screen)}
+      app="books" styles={styles} homeSays="today" tabs={TABS} tab={tab} screen={screen} at={book?.id ?? prize?.id ?? screen} narrow={NARROW.has(screen)}
       connected={<Connected />} demo={showing === 'demo'} showMine={() => show('mine')} sync={sync} ready={ready} toasts={toasts} question={question}
     >
-      {screen === 'reading' && <Reading open={open} browse={browse} />}
-      {screen === 'history' && <History back={() => back('#/reading')} open={open} />}
-      {screen === 'rate' && <Rate back={() => back('#/reading')} open={open} />}
+      {screen === 'today' && <Today side={side} turn={(s) => swap(`#/today/${s}`, true)} open={open} browse={browse} />}
+      {screen === 'history' && <History back={() => back('#/today/news')} open={open} />}
+      {screen === 'rate' && <Rate back={() => back('#/today/news')} open={open} />}
       {screen === 'insights' && <Insights open={open} browse={browse} seek={seek} />}
       {screen === 'books' && <Books filter={filter} setFilter={setFilter} layout={layout} setLayout={setLayout} open={open} seek={seek} />}
       {screen === 'book' && book && <BookPage key={book.id} book={book} back={() => back('#/books')} beside={beside} step={(id) => swap(bookHash(id))} open={open} browse={browse} winners={winners} />}
@@ -118,7 +121,7 @@ function Screens() {
       {screen === 'notes' && <Notes open={open} />}
       {screen === 'next' && <Next half={half} turn={(h) => swap(`#/next/${h}`, true)} open={open} given={given} taken={taken} winners={winners} />}
       {screen === 'calibre' && <Calibre back={() => back('#/books')} open={open} />}
-      {screen === 'todo' && <Todo back={() => back('#/reading')} open={open} />}
+      {screen === 'todo' && <Todo back={() => back('#/today/news')} open={open} />}
       {screen === 'again' && <Again back={() => back('#/notes')} open={open} />}
       {screen === 'settings' && <Settings theme={theme} setTheme={setTheme} />}
     </Shell>

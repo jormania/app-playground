@@ -101,7 +101,7 @@ function UnderWay({ open }: Pick<Going, 'open'>) {
       <FirstFew of={now} first={4} what="books">{(some) => <ul className={styles.way}>
         {some.map((b) => {
           const [secs, by] = [secsFor(b, pace.wpm, true), days.get(b.id)]
-          return <BookRow key={b.id} book={b} title={b.title} far={`${b.percent}%`} open={open} facts={[!!secs && [Hourglass, `About ${hours(roundTime(secs))} left`], !!by && [CalendarCheck, `Done around ${dayAhead(by, today)}`]]}><ForeEdge book={b} notes={[]} small /></BookRow>
+          return <BookRow key={b.id} book={b} title={b.title} far={`${b.percent}%`} open={open} facts={[!!secs && [Hourglass, `About ${hours(roundTime(secs))} left`], !!by && [CalendarCheck, `You’d finish around ${dayAhead(by, today)}`]]}><ForeEdge book={b} notes={[]} small /></BookRow>
         })}
       </ul>}</FirstFew>
       {down.length > 0 && (

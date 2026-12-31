@@ -31,7 +31,7 @@ export function FixForm({ book: b, close }: { book: Book; close: () => void }) {
             <textarea id="fix-note" className={styles.note} rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="The right title, another cover, a better copy" />
           </Dictated>
         </div>
-        {!fix && <p className={styles.quiet}>Nothing changes yet. It waits on your list until you hand that to the skill.</p>}
+        {!fix && <p className={styles.quiet}>Nothing changes yet. It waits on your to-do list until you hand that to the skill.</p>}
         <ModalFooter onCancel={leave} onSave={save} saveLabel={fix ? 'Save' : 'Put it on the list'} onDelete={fix ? () => { takeOff([b], `${b.title} is off your to-do list`); close() } : undefined} deleteLabel="Take it off the list" />
       </form>
       <ConfirmModal isOpen={leaving} title="Leave without saving?" message="What you typed here isn’t saved yet." confirmText="Leave" cancelText="Keep writing" onConfirm={() => { setLeaving(false); close() }} onCancel={() => setLeaving(false)} />

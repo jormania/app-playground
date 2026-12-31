@@ -48,7 +48,8 @@ async function kobo(change: (t: Record<string, Row[]>) => void = () => {}, more:
   }
   return Object.entries(files).map(([path, f]) => { Object.defineProperty(f, 'webkitRelativePath', { value: `KOBOeReader/${path}`, configurable: true }); return f })
 }
-const read = async (files: File[]) => { const input = (await screen.findAllByLabelText(/Read the Kobo/))[0]; await act(async () => { fireEvent.change(input, { target: { files } }) }) }
+/** From the news on the front page, where the button is once there are books. */
+const read = async (files: File[]) => { if (!screen.queryAllByLabelText(/Read the Kobo/).length) await go('#/today/news'); const input = (await screen.findAllByLabelText(/Read the Kobo/))[0]; await act(async () => { fireEvent.change(input, { target: { files } }) }) }
 const kept = async (store: KeyValueStore) => (await store.get<Library>(LIBRARY))!
 
 describe('the demo', () => {
@@ -58,9 +59,10 @@ describe('the demo', () => {
     // The one read last is in front on the shelf, and the page below is open at it.
     expect(screen.getByRole('slider').getAttribute('aria-valuetext')).toMatch(/^Moby-Dick, Herman Melville\. .*52% in/)
     expect(words(screen.getByRole('region', { name: 'Where you are' }))).toMatch(/^Where you areMoby-Dick/)
+    await go('#/today/news')
     await press('Read the Kobo')
     const news = screen.getByRole('region', { name: 'What’s new' })
-    await waitFor(() => expect(words(news)).toMatch(/In the 4 days since you last connected the Kobo\./))
+    await waitFor(() => expect(words(news)).toMatch(/In the 4 days since you last connected the Kobo/))
     expect(words(news)).toMatch(/of reading/)
     // Once each, however much happened to it.
     const titles = [...news.querySelectorAll('li p button')].map((b) => b.textContent)
@@ -109,12 +111,23 @@ describe('the demo', () => {
     await act(async () => { books[2].click() })
     await waitFor(() => expect(screen.getByRole('slider').getAttribute('aria-valuetext')).toContain(other))
   })
-  it('shows another passage where the first one was', async () => {
+  it('has two halves: what you are reading, and what is new, with a dot until you have seen it', async () => {
     await open()
-    const part = screen.getByRole('region', { name: 'Something you marked' })
-    const before = words(part)
-    await press('Show another', part)
-    expect(words(part)).not.toBe(before)
+    const order = () => screen.getAllByRole('region').map((r) => r.getAttribute('aria-label') ?? r.querySelector('h2')?.textContent ?? '')
+    const inOrder = (names: string[]) => { const at = names.map((n) => order().findIndex((o) => o.startsWith(n))); expect(at).not.toContain(-1); expect(at).toEqual([...at].sort((x, y) => x - y)) }
+    expect(location.hash).toBe('#/today/reading')
+    inOrder(['Where you are', 'Up next'])
+    expect(order()).not.toContain('The Kobo')
+    await press('What’s new, not seen yet')
+    expect(location.hash).toBe('#/today/news')
+    inOrder(['What’s new', 'Needs a look', 'The Kobo'])
+    expect(order()).not.toContain('Where you are')
+    // Seen now, and the page opens again where you left it.
+    await go('#/books')
+    await go('#/today')
+    expect(location.hash).toBe('#/today/news')
+    await press('Reading now')
+    expect(screen.getByRole('button', { name: 'What’s new' })).toBeTruthy()
   })
   it('never asks Open Library, and says it is a demo', async () => {
     await open()
@@ -133,6 +146,7 @@ describe('a Kobo of your own', () => {
     await waitFor(async () => expect((await kept(store)).books.every((b) => b.bytes !== undefined)).toBe(true))
     expect(words(screen.getByRole('heading', { level: 1 }))).toBe('You’re reading one book.')
     expect(words(screen.getByRole('region', { name: 'Where you are' }))).toContain('Walden')
+    await go('#/today/news')
     expect(page()).toContain('Updated today from your Kobo Libra 2')
     const l = await kept(store)
     expect(l.books.map((b) => b.title).sort()).toEqual(['The Odyssey', 'Vol 01', 'Walden'])
@@ -199,6 +213,7 @@ describe('a Kobo of your own', () => {
     await waitFor(() => expect([...dbs.values()].map((d) => d.rows.length)).toEqual([3, 2, 0]), SLOW)
     await waitFor(async () => expect((await kept(store)).books.every((b) => b.notionId && !b.unsent)).toBe(true), SLOW)
     // The goal is one for every device.
+    await go('#/today/reading')
     await press('Set a goal')
     const form = screen.getByRole('dialog')
     await press('Hours a week', form).catch(() => act(async () => { fireEvent.click(within(form).getByRole('radio', { name: 'Hours a week' })) }))
@@ -274,7 +289,7 @@ describe('Calibre', () => {
     await open()
     await go('#/calibre')
     expect(words(screen.getByRole('region', { name: 'In Calibre, not on the Kobo' }))).toContain('The Secret Garden')
-    for (const at of ['reading', 'books', 'next', 'insights']) { await go(`#/${at}`); expect(page(), at).not.toContain('The Secret Garden') }
+    for (const at of ['today/reading', 'books', 'next', 'insights']) { await go(`#/${at}`); expect(page(), at).not.toContain('The Secret Garden') }
   })
 })
 
@@ -282,6 +297,7 @@ describe('what needs a look', () => {
   const toDo = () => screen.getByRole('region', { name: /^To look at/ })
   it('lists each book once, leads there from Reading, and leaves it be once you say it is fine', async () => {
     await open()
+    await go('#/today/news')
     expect(words(screen.getByRole('region', { name: /^Needs a look/ }))).toContain('6 books have something missing or wrong')
     fireEvent.click(screen.getByRole('link', { name: 'Put them right' }))
     await go('#/todo')
@@ -333,6 +349,7 @@ describe('what you thought of them', () => {
     const lib = some(4)
     lib.books[3].finished = '2026-12-20'
     const store = await home(lib)
+    await go('#/today/news')
     const ask = await screen.findByRole('region', { name: 'How was it?' })
     expect(words(ask)).toMatch(/Read 3/)
     await press('Loved it', ask)
@@ -495,7 +512,7 @@ describe('new ways to choose', () => {
     const add = (await screen.findAllByRole('button', { name: /^Put .* on your books to find$/ }))[0]
     const title = add.getAttribute('aria-label')!.replace(/^Put (.*) on your books to find$/, '$1')
     await act(async () => { fireEvent.click(add) })
-    expect(words(add)).toMatch(/On your list/)
+    expect(words(add)).toMatch(/Added/)
     await press('See the list')
     const list = await screen.findByRole('region', { name: 'Books to find' })
     expect(words(list)).toContain(title)
@@ -546,8 +563,8 @@ describe('new ways to choose', () => {
     expect(asked).toHaveLength(0)
     await press('Look them up on Open Library', part)
     await press('Put Harbour Lights on your books to find', part)
-    expect(words(part)).toMatch(/Ana Weir.*You loved The Long Pier.*Harbour Lights.*New, 2026/)
-    expect((await kept(store)).wants).toMatchObject([{ title: 'Harbour Lights', author: 'Ana Weir', why: 'New from Ana Weir, 2026' }])
+    expect(words(part)).toMatch(/Ana Weir.*You loved The Long Pier.*Harbour Lights.*Published in 2026/)
+    expect((await kept(store)).wants).toMatchObject([{ title: 'Harbour Lights', author: 'Ana Weir', why: 'By an author you enjoyed, published in 2026' }])
   })
   it('finds what is new by itself, on whatever page you are, and says so on the front page until you hide it', async () => {
     mine()
@@ -557,12 +574,14 @@ describe('new ways to choose', () => {
     const doc = (title: string, year: number) => ({ key: title, title, author_name: ['Ana Weir'], author_key: ['A1'], first_publish_year: year, edition_count: 5, language: ['eng'] })
     const fetch = (async (u: string) => new Response(JSON.stringify({ docs: /authors/.test(u) ? [{ name: 'Ana Weir', work_count: 3 }] : [doc('The Long Pier', 2017), doc('Harbour Lights', 2026)] }))) as typeof globalThis.fetch
     await open({ store, asking: { fetch, wait: async () => {} } })
-    const part = await screen.findByRole('region', { name: 'What’s new' })
-    expect(words(part)).toContain('Harbour Lights')
+    // In a section of its own, which says that you don't have it: under "new" it was taken for one on the Kobo.
+    await press(/^What’s new/)
+    const part = await screen.findByRole('region', { name: 'Recently published' })
+    expect(words(part)).toMatch(/You don’t have it on your Kobo\. Add puts a book on your books to find.*Harbour Lights/)
     // Four weeks without the Kobo: that is said as well.
-    expect(words(part)).toContain('The Kobo was last read on 1 December. Connect it to bring this up to date.')
+    expect(words(screen.getByRole('region', { name: 'What’s new' }))).toContain('The Kobo was last read on 1 December. Connect it to bring this up to date.')
     await press('Put Harbour Lights on your books to find', part)
-    expect((await kept(store)).wants).toMatchObject([{ title: 'Harbour Lights', why: 'New from Ana Weir, 2026' }])
+    expect((await kept(store)).wants).toMatchObject([{ title: 'Harbour Lights', why: 'By an author you enjoyed, published in 2026' }])
     await press('Hide this', part)
     expect(page()).not.toContain('Harbour Lights')
   })
@@ -591,7 +610,7 @@ describe('new ways to choose', () => {
     expect(screen.getAllByRole('region').map((x) => words(x.querySelector('h2')!))).toEqual(['Books to find', 'Prize winners', 'Authors you enjoyed'])
     // Who has a new book stands first, with a way onto the list that needs no other press.
     const part = screen.getByRole('region', { name: 'Authors you enjoyed' })
-    expect(words(part.querySelector('li')!)).toMatch(/^George Saunders.*Vigil.*New, 2026.*Add/)
+    expect(words(part.querySelector('li')!)).toMatch(/^George Saunders.*Vigil.*Published in 2026.*Add/)
     await press('Put Vigil on your books to find', part)
     await go('#/books')
     await go('#/next')
@@ -658,7 +677,7 @@ describe('insights', () => {
     // What you're in the middle of keeps how far you are, what is left and when you'd be done.
     const now = screen.getByRole('region', { name: 'What you’re reading' })
     expect(within(now).getAllByRole('group', { name: /^\d+% read/ }).length).toBeGreaterThan(1)
-    expect(now.textContent).toMatch(/52%.*About \d+\sh.* left.*Done around \d+\s\w+/)
+    expect(now.textContent).toMatch(/52%.*About \d+\sh.* left.*You’d finish around \d+\s\w+/)
     const interests = screen.getByRole('region', { name: 'Your interests' })
     expect(within(interests).getAllByRole('button', { name: /\d+ books?/ }).length).toBeGreaterThan(5)
     expect(page()).not.toMatch(/still to read|unread|books? waiting/)

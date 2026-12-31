@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { EMPTY, type Book, type Library } from '../domain'
-import { apart, inCalibre, matcher, oneName, NotCalibre, readLibrary, type CalibreBook } from './calibre'
+import { apart, inCalibre, matcher, oneName, NotCalibre, readLibrary, type CalibreBook, newThere } from './calibre'
 import { CALIBRE } from './fixtures/calibreDb'
 import { koboDb } from './fixtures/koboDb'
 import { applyCalibre } from './merge'
@@ -78,5 +78,13 @@ describe('what is only in one of the two', () => {
   })
   it('opens Calibre at the record where it is known', () => {
     expect(inCalibre('My Books', l.books[0], shelf[0])).toBe('calibre://show-book/My_Books/1')
+  })
+})
+
+describe('what is new in Calibre', () => {
+  it('is what came in the last month and isn’t on the Kobo, nor was', () => {
+    const c = (title: string, added?: string) => ({ id: 1, uuid: 'u', title, author: 'A', tags: [], added })
+    const only = [{ c: c('New', '2026-12-20') }, { c: c('Left', '2026-12-20'), left: '2026-12-25' }, { c: c('Old', '2026-10-01') }, { c: c('No day') }]
+    expect(newThere({ only, alone: [] }, '2026-12-31').map((x) => x.c.title)).toEqual(['New'])
   })
 })

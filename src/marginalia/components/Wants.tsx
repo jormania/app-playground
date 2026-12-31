@@ -22,7 +22,7 @@ export function ToFind({ open, given, taken }: { open: (id: string) => void; /**
   return (
     <Section title="Books to find" icon={ShoppingBag} id="to-find">
       <p className={styles.quiet}>Books you want but don’t have yet. When one turns up on your Kobo, the app ticks it off.</p>
-      {adding || given ? <Add given={given} close={() => { setAdding(false); taken() }} keep={(w) => { want(w); toast(`${w.title} is on your list`) }} open={open} /> : <p className={styles.actions}><button type="button" className={styles.plain} onClick={() => setAdding(true)}><Plus size={18} aria-hidden /> Add a book</button>{waiting.length > 0 && <button type="button" className={styles.plain} onClick={() => void copy()}><Copy size={17} aria-hidden /> Copy the list</button>}</p>}
+      {adding || given ? <Add given={given} close={() => { setAdding(false); taken() }} keep={(w) => { want(w); toast(`${w.title} is on your books to find`) }} open={open} /> : <p className={styles.actions}><button type="button" className={styles.plain} onClick={() => setAdding(true)}><Plus size={18} aria-hidden /> Add a book</button>{waiting.length > 0 && <button type="button" className={styles.plain} onClick={() => void copy()}><Copy size={17} aria-hidden /> Copy the list</button>}</p>}
       {waiting.length > 0 && (
         <FirstFew of={waiting} first={3}>{(some) => <ul className={styles.wants}>
           {some.map((w) => (
@@ -59,7 +59,7 @@ function Add({ given, close, keep, open }: { given: Pick<Want, 'title' | 'author
       {field('why', 'Why you want it', { placeholder: 'Who recommended it? What for?' })}
       {have && <p className={styles.quiet} role="status">{have.gone ? `You used to have ${have.title} on the Kobo.` : `You already have ${have.title}.`} <button type="button" className={styles.link} onClick={() => { close(); open(have.id) }}>Open its page</button></p>}
       {named && !have && !wanted && onlyThere(named) && <p className={styles.quiet} role="status">It’s in Calibre, but not on the Kobo.</p>}
-      {!have && wanted && <p className={styles.quiet} role="status">It’s already on your list.</p>}
+      {!have && wanted && <p className={styles.quiet} role="status">It’s already on your books to find.</p>}
       <p className={styles.actions}><button type="submit" className={styles.main} disabled={!!wanted && !have}>Save</button><button type="button" className={styles.plain} onClick={close}>Cancel</button></p>
     </form>
   )

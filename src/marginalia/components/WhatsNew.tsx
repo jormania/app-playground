@@ -5,7 +5,7 @@ import { useLibrary } from '../app/state'
 import type { News } from '../domain'
 import type { Figure } from '../lib/insights'
 import { awards } from '../lib/prizes'
-import type { Recap, Step } from '../lib/recap'
+import { lastCopies, type Recap, type Step } from '../lib/recap'
 import { hours, plural } from '../../shared/words'
 import { Figures, FirstFew } from './bits'
 import { BookRow } from './BookRow'
@@ -26,9 +26,11 @@ const inShort = (r: Recap): Figure[] => [
  * every time.
  */
 export function WhatsNew({ of: r, open, short }: { of: Recap; open: (id: string) => void; /** Without the numbers. */ short?: boolean }) {
+  const { lib } = useLibrary()
+  const { left, extra } = useMemo(() => lastCopies(lib.books, r.removed), [lib.books, r.removed])
   const is = (...what: Step['what'][]) => r.read.filter((s) => what.includes(s.what))
-  const parts = [['Finished', is('finished')], ['How far you got', is('started', 'again', 'moved')], ['Marked something in', is('noted')]] as const
-  const books = [['New on your Kobo', r.added], ['Back on your Kobo', r.back], ['No longer on your Kobo', r.removed]] as const
+  const parts = [['Finished', is('finished')], ['How far you got', is('started', 'again', 'moved')], ['Where you marked something', is('noted')]] as const
+  const books = [['New on your Kobo', r.added], ['Back on your Kobo', r.back], ['No longer on your Kobo', left], ['Extra copy removed', extra]] as const
   return (
     <>
       {!short && <Figures of={inShort(r)} />}

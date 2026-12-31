@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { EMPTY, type Book, type Library, type News, type PastReading } from '../domain'
-import { heldNow, latest, newsBetween, recapOf, sinceOf, spanWords } from './recap'
+import { heldNow, lastCopies, latest, newsBetween, recapOf, sinceOf, spanWords } from './recap'
 
 const at = (day: number, hour = 12, month = 12) => new Date(2026, month - 1, day, hour).toISOString()
 const n = (what: News['what'], book: string, more: Partial<News> = {}): News => ({ what, book, title: book.toUpperCase(), author: 'A. Writer', said: '', ...more })
@@ -19,6 +19,12 @@ describe('what is new since last time', () => {
   it('counts a book that came and was begun as new, and shows it once', () => {
     const r = recapOf([past(at(28), [n('added', 'a'), n('started', 'a', { from: 0, to: 12 }), n('added', 'b')])])
     expect([r.came, r.added.map((x) => x.book), r.read.map((x) => [x.book, x.added])]).toEqual([2, ['b'], [['a', true]]])
+  })
+  it('tells a second copy that was taken off from a book that is gone', () => {
+    const b = (id: string, title: string, gone: string | null = null) => ({ id, title, author: 'A. Writer', gone }) as Book
+    const books = [b('a', 'Twice', '2026-12-28'), b('a2', 'Twice'), b('c', 'Once', '2026-12-28')]
+    const { left, extra } = lastCopies(books, [n('removed', 'a', { title: 'Twice' }), n('removed', 'c', { title: 'Once' })])
+    expect([left.map((x) => x.book), extra.map((x) => x.book)]).toEqual([['c'], ['a2']])
   })
   it('says nothing of a book that went and came back in between', () => {
     expect(recapOf([past(at(28, 18), [n('back', 'a')]), past(at(28, 9), [n('removed', 'a')])])).toMatchObject({ back: [], removed: [] })
@@ -47,9 +53,10 @@ describe('what is new since last time', () => {
     expect(now(at(24))).toBe('In the 4 days since you last connected the Kobo.')
     expect(now(at(7))).toBe('In the 3 weeks since you last connected the Kobo.')
     expect(now(at(28, 12, 9))).toBe('In the 3 months since you last connected the Kobo.')
-    expect(spanWords({ at: at(26), since: at(18) }, today)).toBe('From 18 December to 26 December, when the Kobo was last read.')
-    expect(spanWords({ at: at(26), since: at(18) }, '2027-01-02')).toBe('From 18 December 2026 to 26 December 2026, when the Kobo was last read.')
-    expect(spanWords({ at: at(26), since: at(18) }, today, true)).toBe('From 18 December to 26 December.')
+    expect(spanWords({ at: at(26), since: at(18) }, today)).toBe('From 18 to 26 December, when the Kobo was last read.')
+    expect(spanWords({ at: at(26), since: at(18) }, '2027-01-02')).toBe('From 18 to 26 December 2026, when the Kobo was last read.')
+    expect(spanWords({ at: at(26), since: at(18) }, today, true)).toBe('From 18 to 26 December.')
+    expect(spanWords({ at: at(5), since: at(28, 12, 11) }, today, true)).toBe('From 28 November to 5 December.')
     expect(spanWords({ at: at(26) }, today)).toBe('When the Kobo was read on 26 December.')
   })
 })

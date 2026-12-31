@@ -87,7 +87,7 @@ The library as last read, and that list, stay on the device under keys of their 
 `lib/checks.ts`, in the shape of Liner Notes' checks and drawn by the same parts (`src/collection/Checks.tsx`): eleven checks, a file that won't open, no cover,
 title, author, a gap or a clash in a series, there twice, form and genre, year, language, description, and a book in no collection. A finding goes when it is no longer true.
 *It's fine* (`Mine.fine`) silences one of them on one book, and *Warn me again* undoes that. **Not in a collection** (`shelf`) is asked for by the owner, who has every book in at least one (2026-12-30). It speaks only when half the books
-are in one, or a Kobo with a single list of favourites would warn about all the rest. Only the owner can do it, on the Kobo (`YOURS`), so it never goes on the skill's list. It shows on *Reading* (the count), on *To do*, on the book's own page
+are in one, or a Kobo with a single list of favourites would warn about all the rest. Only the owner can do it, on the Kobo (`YOURS`), so it never goes on the skill's list. It shows on *Today* (the count), on *To do*, on the book's own page
 and as a filter in *Books*. Poems, plays and comics need no genre. A year with only the edition to go by counts as missing.
 
 **Each finding has a way out in the app** (`TROUBLE[t].what`): fill it in here (form, genres, year), put it on the list for the skill, find it in Calibre, or *It's fine*.
@@ -127,11 +127,15 @@ books the same form and genres. The screens say *form*; the column in Notion is 
 
 ## How a screen is built
 
-**The places go in an order** (the owner, 2026-12-30): *Reading* is how things stand and what's new, *Next* is what comes after it, *Books* is everything
+**The places go in an order** (the owner, 2026-12-30): *Today* is how things stand and what's new, *Next* is what comes after it, *Books* is everything
 you have, *Notes* is what you wrote in it, *Insights* is what it all says of you over the years.
 
-**Reading, the front page**, goes in Liner Notes' order: the shelf (`lib/row.ts` for the order, `components/Bookshelf.tsx`), one sentence, the search, then one
-matter each: *What's new*, *How was it?*, *Where you are*, *Up next* (`upNext`: your pile, and the volume after one you just finished), *Something you marked*, *Needs a look*, *The Kobo*. *Where you are*
+**Today, the front page** (`screens/Today.tsx`), is two halves with an address each, as *Next* is, and opens on the one you used last. It was called *Reading*, and in one page it was eight phone screens
+(the owner, 2026-12-31: "one is about what I'm reading, strictly what I'm reading, and one is about what's new"). A dot on *What's new* says it holds something you haven't seen (`marginalia:news-seen`).
+- **Reading now** (`#/today/reading`): the shelf (`lib/row.ts` for the order, `components/Bookshelf.tsx`), one sentence, the search, *Where you are*, *Your reading goal*, *Up next* (`upNext`: your pile, and the volume after one you just finished).
+- **What's new** (`#/today/news`): what the last reading of the Kobo brought, *How was it?*, *Recently published*, *New prize winners*, *New in Calibre* (added in the last month and not on the Kobo, `newThere`: news the owner asked for, and still never counted or suggested), *Needs a look*, *For the skill*, *The Kobo*.
+
+*Something you marked* went from here: *Reread a passage*, under *Notes*, is the same thing. *Where you are*
 (`lib/where.ts`) shows the passage you marked last, by its day because a place can be missing, with the day over it; it was taken for the place in the book until it said so (2026-12-31). A chapter the Kobo doesn't name is worked out from the percentage and said as "around". It
 has every book you're in the middle of side by side, one press from the other (the owner switches between them, 2026-12-30), and
 follows the shelf while the book in front is one of them. On the shelf they all show their cover: the one opened last is in the centre (`around` in `lib/row.ts`), by the
@@ -141,7 +145,7 @@ The owner, 2026-12-30: "nice and beautiful and simple in its concept but complex
 throw everything at the user." So:
 
 - **Each screen leads with one thing** (the book you're in, three suggestions, the numbers that say most) and shows the first few of the rest.
-- **Reading says that something waits, and the page it leads to says what** (2026-12-31): *Needs a look* is one line, since *To do* has the kinds and the books. *What's new* and *Books you loved* show three, or one row, however long they are.
+- **Today says that something waits, and the page it leads to says what** (2026-12-31): *Needs a look* is one line, since *To do* has the kinds and the books. *What's new* and *Books you loved* show three, or one row, however long they are.
 - **What most people don't need at first is one press away**: `<More words="…">` for a part, `<FirstFew>` for a list (`src/collection/bits.tsx`).
   The words on the button say what is behind it. Nothing is hidden that the app needs you to act on.
 - **Several of anything are a list with a shape, never a sentence** (the owner, 2026-12-30: "properly sectioned, itemized … don't just enumerate them or put
@@ -193,7 +197,7 @@ Seen in the owner's own library, which the invented one had not shown:
 
 `lib/insights.ts` works all of it out of the library itself, so it is right after one reading and on a phone. In this order: *at a glance* (`atAGlance`),
 *Books you've finished* (twelve months or a year, a pile a month, a month narrowing the covers), *Your interests*, *Your taste*, *What you're reading*, *Your pace* (`howYouRead`).
-What a reading brought is on Reading and in History, not here.
+What a reading brought is on Today and in History, not here.
 Each is a section of its own: the owner found taste and the earlier books odd behind a button.
 **Insights looks back, Next looks ahead, and nothing is on both** (the owner, 2026-12-30). What you've read, loved, highlighted and are in the middle of is
 in Insights. What you might read is in Next: suggestions, the pile, authors enjoyed, books to find.
@@ -231,7 +235,7 @@ which the owner found "complicated in an unnecessary way". Each unread book is w
 abandoned books say of authors and genres. Every point has a reason that can be said in words. Later volumes of a series wait for the earlier ones.
 A book stays on the pile until you read it: a reading of the Kobo that finds it opened takes it off. One you left for two months can go on it too (`onPile`, `leftAlone`).
 
-**What you thought** (`lib/rate.ts`, `screens/Rate.tsx` at `#/rate`, `components/AskRating.tsx`) is what *Next* learns most from, and the owner had rated none of 59. So Reading asks about a book finished in the last 45 days, one tap, and
+**What you thought** (`lib/rate.ts`, `screens/Rate.tsx` at `#/rate`, `components/AskRating.tsx`) is what *Next* learns most from, and the owner had rated none of 59. So Today asks about a book finished in the last 45 days, one tap, and
 otherwise offers to go through the rest one at a time. *Not now* is quiet for a month, and a skipped one comes last. Both are kept on the device only.
 
 **First lines** (`lib/openings.ts`, `screens/FirstLines.tsx` at `#/lines`): an unread book by how it begins, one at a time, with no name on it until asked. *Next* has only a link to it, beside the suggestions: three openings stood there for a day and were in the way (the owner, 2026-12-31: "I want it but not here"). An opening is never small print, thanks or somebody else's motto, and here it mustn't name its own title or author either. `openingIn` is used wherever a beginning is shown.
@@ -261,12 +265,12 @@ another person of a like name. A book's own page has *More by* with the same.
 
 **Staying fresh** (audit of 2026-12-31: what goes stale in a year of use). What is asked by itself has a date and is asked again: new books after 30 days and in a new year, what else an author wrote and what wasn't known after 180.
 A phone has its books from Notion, looked up already, so it takes the computer's yes to Open Library for its own unless the switch in Settings was touched there (`askSaid`). *Stop* holds for the day. An app left open draws itself anew
-and syncs when you come back to it or the day turns (`src/shared/useComeBack.ts`, Liner Notes too). After two weeks without the Kobo, *Reading* says how old it all is. 400 readings are kept (`KEEP`), and an example older than 30 days is made anew.
+and syncs when you come back to it or the day turns (`src/shared/useComeBack.ts`, Liner Notes too). After two weeks without the Kobo, *Today* says how old it all is. 400 readings are kept (`KEEP`), and an example older than 30 days is made anew.
 
 **What is new by them** (`lib/fresh.ts`; its own section until 2026-12-31, about the same people): what the 20 you enjoyed most, and everyone you finished a book by in the last twelve months (`watched`), brought out since the beginning of last year. One press asks for both (`lookAuthorsUp`), and after that it is asked by itself about once a month once
 `settings.askLibrary` is on, and again in a new year. Open Library dates its entries, so a reprint looks new there and one name can be several people. `sortOut` therefore wants the same person whose book you have (by author key), named first, alive,
 in the language you read, and no older title like it. Tried on 59 of the owner's authors on 2026-12-31: it lost little and offered nothing wrong that was seen. What runs by itself gives way to what you press.
-It runs whichever page is open (`app/keepUp.ts`), and *Reading* says it under *What's new*: each book for a month from the day this device first heard of it (`lib/justOut.ts`), or until *Hide these*. New prize winners are said there the same way.
+It runs whichever page is open (`app/keepUp.ts`), and *Today* has it under *Recently published*, away from what the Kobo brought (the owner took "New from authors you enjoyed" for books already there, 2026-12-31): each book for a month from the day this device first heard of it (`lib/justOut.ts`), or until *Hide these*. New prize winners have a section the same way. A section about books you don't have says so in its first line, and where *Add* puts them.
 Google Books and iTunes were no use as a source: the one has a quota without a key, the other refuses.
 
 To choose with open eyes, *Look inside*: all the reasons, the opening, what it is about, and what is good to know: the hours at your pace and rate, a
@@ -277,7 +281,7 @@ app (`share_target` in the manifest, a first guess to put right, always on your 
 
 ## From one page to the next
 
-Each page hands over to the one that goes on from it: *Reading* to *Next* (*Up next*) and to *Notes*; *Books*, filtered, to *Next* (*Suggest one of these*); *Insights* to *Next* (*Find another one to read*, by form, genre or period) and to *Rate*;
+Each page hands over to the one that goes on from it: *Today* to *Next* (*Up next*); *Books*, filtered, to *Next* (*Suggest one of these*); *Insights* to *Next* (*Find another one to read*, by form, genre or period) and to *Rate*;
 an award on a book's page to that prize; an added book to the list it went on. `seek` and `winners` in `App.tsx` carry the choice along. *Next* drops a remembered choice that nothing on the Kobo fits any more.
 
 ## Links to other things
@@ -297,7 +301,7 @@ The saved file is Markdown.
 
 ## The goal
 
-`lib/goal.ts`, `components/ReadingGoal.tsx`, `GoalForm.tsx`. Books a year or hours a week, one at a time, on *Reading* and in Settings. It is `Library.goal`, one for every device: Notion has it in the description of
+`lib/goal.ts`, `components/ReadingGoal.tsx`, `GoalForm.tsx`. Books a year or hours a week, one at a time, on *Today* and in Settings. It is `Library.goal`, one for every device: Notion has it in the description of
 *Books*, after when the Kobo was last read, and the latest word wins (`n: 0` is a goal taken back). Books are those finished this year, with a known day. Hours are what the Kobo's clock
 counted between its readings, over about 28 days *up to the last one*: what was read since isn't known, so nothing reminds or warns (the owner asked for a goal; a reminder would nag on old news).
 

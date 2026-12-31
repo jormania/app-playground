@@ -80,8 +80,9 @@ export function ShowAs<T extends string>({ ways, value, set }: { ways: readonly 
 }
 
 /** Two sides of one page, under its name: the one you're on, and the other a press away. */
-export function Halves<T extends string>({ of, at, turn, label }: { of: readonly { id: T; name: string }[]; at: T; turn: (id: T) => void; label: string }) {
-  return <div className={useLook().halves} role="group" aria-label={label}>{of.map(({ id, name }) => <button key={id} type="button" aria-pressed={at === id} onClick={() => { if (at !== id) turn(id) }}>{name}</button>)}</div>
+/** `fresh`: the half that has something you haven't seen, with a dot on it. */
+export function Halves<T extends string>({ of, at, turn, label, fresh }: { of: readonly { id: T; name: string }[]; at: T; turn: (id: T) => void; label: string; fresh?: T }) {
+  return <div className={useLook().halves} role="group" aria-label={label}>{of.map(({ id, name }) => <button key={id} type="button" aria-pressed={at === id} data-fresh={fresh === id || undefined} aria-label={fresh === id ? `${name}, not seen yet` : undefined} onClick={() => { if (at !== id) turn(id) }}>{name}</button>)}</div>
 }
 
 /** The question you come with, on the front page. The answer is the list, searched. */
