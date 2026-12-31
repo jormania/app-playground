@@ -251,6 +251,7 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
   const link = useMemo(() => givenLink ?? linkTo(settings.notionToken, settings.notionPage), [givenLink, settings.notionToken, settings.notionPage])
   const syncing = useRef(false)
   const again = useRef(false)
+  const syncRef = useRef<() => Promise<void>>(async () => {})
   const known = useRef<{ link: Link; ids: Ids; said: string } | null>(null)
   const coverAt = useRef(new Map<string, string>())
   const syncNow = useCallback(async () => {
@@ -306,8 +307,13 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
     } catch (e) {
       known.current = null
       setSync((s) => ({ state: 'failed', error: message(e), refused: s.refused }))
-    } finally { syncing.current = false }
+    } finally {
+      syncing.current = false
+      // Asked for in the moment after the last look, and before this was let go: it would have waited for the next change.
+      if (again.current) { again.current = false; void syncRef.current() }
+    }
   }, [linked, link, change, store, catchUp])
+  syncRef.current = syncNow
   const unsent = useMemo(() => countUnsent(lib), [lib])
   useEffect(() => { if (!linked) setSync({ state: 'off', refused: [] }) }, [linked])
   useEffect(() => { if (ready && linked && online && showing === 'mine') void syncNow() }, [ready, linked, online, showing, syncNow])

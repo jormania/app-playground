@@ -34,3 +34,5 @@ gets the same classes from `Look`, which `Shell` provides. `main.tsx` loads `col
 
 A cover never lights the page in the app's own strong colour (`notOrange`, `notPencil`). `collection.test.ts` holds the contrast of both palettes under
 every hue, keeps boxes out, and fails when an app draws a shared part again or anybody else imports this folder.
+
+**A class name is one name across the shared sheet and the app's own**: `styled` joins the two, so an app's `.again` also gets whatever the shared `.again` says. Marginalia's *Reread a passage* stood in bold for that reason (2026-12-31). Before naming a class in an app, look for it in `collection.module.css`; use the same name only to change the same thing.

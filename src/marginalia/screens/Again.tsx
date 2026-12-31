@@ -21,7 +21,7 @@ export function Again({ back, open }: { back: () => void; open: (id: string) => 
       <h1 className={styles.title}>Reread a passage</h1>
       <p className={styles.quiet}>Something you marked before. If you see it differently now, add a thought with the pen.</p>
       {next && next.id !== now.id && <p className={styles.actions}><button type="button" className={styles.plain} onClick={() => setTurn(turn + 1)}><Shuffle size={18} aria-hidden /> Show another</button></p>}
-      <div className={styles.again} aria-live="polite"><Passage key={now.id} note={now} book={lib.books.find((b) => b.id === now.book)} open={open} /></div>
+      <div className={styles.reread} aria-live="polite"><Passage key={now.id} note={now} book={lib.books.find((b) => b.id === now.book)} open={open} /></div>
     </>
   )
 }

@@ -203,6 +203,27 @@ describe('a Kobo of your own', () => {
     expect(await screen.findByText(/except covers, lengths and subjects/)).toBeTruthy()
     expect((await kept(store)).books).toHaveLength(3)
   })
+  it('sends what was said in the very moment another sending ends', async () => {
+    mine()
+    const { link, dbs } = fakeTables()
+    // The lock of the tab, let go when the test says so: the sending is over by then, and nobody looks again.
+    let letGo = () => {}
+    let held = false
+    const locks = { request: async (name: string, fn: () => Promise<void>) => { await fn(); if (name === 'marginalia:sync' && !held) { held = true; await new Promise<void>((r) => { letGo = r }) } } }
+    const lock = vi.spyOn(navigator, 'locks', 'get').mockReturnValue(locks as unknown as LockManager)
+    const store = memoryStore()
+    await store.set(LIBRARY, { ...EMPTY, reading: { at: '2026-12-20T10:00:00.000Z', device: 'Kobo' }, books: [{ id: 'a', kobo: 'a', title: 'The Long Pier', author: 'Ana Weir', format: 'EPUB', status: 'unread', percent: 0, secsRead: 0, added: '2026-01-01', tags: [], shelves: [], chapters: [], mine: {} }] } as unknown as Library)
+    await open({ store, link })
+    await waitFor(() => expect(held).toBe(true))
+    await go('#/today/reading')
+    await press('Set a goal')
+    await press('Set the goal', screen.getByRole('dialog'))
+    const said = () => [...dbs.values()][0].description[0]?.plain_text ?? ''
+    expect(said()).not.toMatch(/Reading goal/)
+    await act(async () => { letGo() })
+    await waitFor(() => expect(said()).toMatch(/Reading goal/))
+    lock.mockRestore()
+  })
   it('goes to Notion and comes back on another device', async () => {
     mine()
     const { link, dbs } = fakeTables()
@@ -216,7 +237,7 @@ describe('a Kobo of your own', () => {
     await go('#/today/reading')
     await press('Set a goal')
     const form = screen.getByRole('dialog')
-    await press('Hours a week', form).catch(() => act(async () => { fireEvent.click(within(form).getByRole('radio', { name: 'Hours a week' })) }))
+    fireEvent.click(within(form).getByRole('radio', { name: 'Hours a week' }))
     await press('Set the goal', form)
     expect(page()).toContain('3 hours a week.')
     await waitFor(() => expect([...dbs.values()][0].description[0]?.plain_text ?? '').toMatch(/Reading goal: 3 hours a week/), SLOW)

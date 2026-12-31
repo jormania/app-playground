@@ -93,7 +93,7 @@ button.there { cursor: pointer; }
 .app .halves[role] > button[data-fresh]::before { content: ''; position: absolute; top: 12px; right: -11px; width: 7px; height: 7px; border-radius: 50%; background: var(--lamp); }
 .app .halves[role] > button[aria-pressed='true']::after { content: ''; position: absolute; inset: auto 0 4px; height: 3px; border-radius: 2px; background: var(--lamp); }
 .lead { max-width: 58ch; color: var(--color-muted); }
-.quiet { font-size: 0.9375rem; color: var(--color-muted); max-width: 64ch; }
+.quiet { text-wrap: pretty; font-size: 0.9375rem; color: var(--color-muted); max-width: 64ch; }
 .empty { padding: 36px 0; color: var(--color-muted); }
 .empty p + p { margin-top: 14px; }
 .empty > p { max-width: 58ch; }

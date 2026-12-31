@@ -73,8 +73,9 @@ body {
 :root [class*='_button_'][class*='_main_'] { border-color: transparent; border-radius: 22px; background: var(--wash); }
 :root [class*='_rows_'] > div { border-top: 0; }
 :root [class*='_page_'] [class*='_notice_'] { padding: 0; border: 0; }
-/* While a form is open it is said above it, not over its fields and buttons. */
-:root:has([role='dialog']) [role='status']:has(> [class*='_toast_']) { bottom: auto; top: calc(8px + env(safe-area-inset-top)); }
+/* While a form is open it is said above it, not over its fields and buttons. Where the form fills the screen, it leaves the cross in the corner free. */
+:root:has([role='dialog'], main form:focus-within) [role='status']:has(> [class*='_toast_']) { bottom: auto; top: calc(8px + env(safe-area-inset-top)); }
+@media (max-width: 480px) { :root:has([role='dialog']) [role='status']:has(> [class*='_toast_']) { left: 12px; width: calc(100vw - 84px); transform: none; } }
 /* What has just happened, and a question: they float, so it is a shade that lifts them, not a frame. */
 :root [role='status'] > [class*='_toast_'], :root [role='dialog'] { border-color: transparent; }
 :root [role='status'] > [class*='_toast_'] { border-radius: 22px; background: color-mix(in srgb, var(--color-surface-2) 90%, transparent); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: var(--shadow-lg); }
