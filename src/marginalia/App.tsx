@@ -15,6 +15,7 @@ import { useTheme } from './app/theme'
 import { Connected } from './components/bits'
 import { asFilter, find, NO_FILTER, underWay, type Filter } from './lib/shelf'
 import { NO_WISH, type Wish } from './lib/next'
+import { PRIZES } from './data/prizes'
 import { NO_PRIZE_LOOK, type PrizeLook } from './lib/prizes'
 import { sharedWant } from './lib/wants'
 import { Again } from './screens/Again'
@@ -59,7 +60,8 @@ function Screens() {
   const seek = (w: Partial<Wish>) => { keepFor('wish', { ...NO_WISH, ...w }); keepFor('dealt', []); keepFor('round', 0); go('#/next', true) }
 
   /** To the prize winners, of one prize or all of them. */
-  const winners = (l: Partial<PrizeLook>) => { keepFor('prizes', { ...NO_PRIZE_LOOK, ...l }); go('#/prizes', true) }
+  const toPrize = (l: Partial<PrizeLook>) => { const to = l.prize ? `#/prizes/${l.prize}` : '#/prizes'; keepFor(to, { ...NO_PRIZE_LOOK, ...l }); return to }
+  const winners = (l: Partial<PrizeLook>) => { go(toPrize(l), true) }
 
   // A book shared from another app (public/marginalia.webmanifest) is put on the list to find, once you have looked at it.
   const [given, setGiven] = useState(() => sharedWant(location.search))
@@ -72,6 +74,7 @@ function Screens() {
   const book = route.screen === 'book' ? lib.books.find((b) => b.id === route.id) : undefined
   const screen: Screen = route.screen === 'book' && ready && !book ? 'books' : route.screen
   const tab = TAB[screen]
+  const prize = screen === 'prizes' ? PRIZES.find((p) => p.id === route.id) : undefined
   const front = useMemo(() => underWay(lib.books)[0], [lib.books])
   // The room is lit by the book you are looking at, or else by the one you are reading. On the front page the shelf sees to it.
   const lit = book ?? front
@@ -90,11 +93,11 @@ function Screens() {
     const i = of.indexOf(book)
     return { at: i + 1, of: of.length, before: of[i - 1]?.id, after: of[i + 1]?.id }
   }, [book, lib, filter, showing])
-  useEffect(() => { document.title = `${book?.title ?? TITLE[screen] ?? TABS.find((t) => t.screen === tab)?.label ?? ''} · Marginalia` }, [book, screen, tab])
+  useEffect(() => { document.title = `${book?.title ?? prize?.name ?? TITLE[screen] ?? TABS.find((t) => t.screen === tab)?.label ?? ''} · Marginalia` }, [book, prize, screen, tab])
 
   return (
     <Shell
-      app="books" styles={styles} homeSays="what you’re reading" tabs={TABS} tab={tab} screen={screen} at={book?.id ?? screen} narrow={NARROW.has(screen)}
+      app="books" styles={styles} homeSays="what you’re reading" tabs={TABS} tab={tab} screen={screen} at={book?.id ?? prize?.id ?? screen} narrow={NARROW.has(screen)}
       connected={<Connected />} demo={showing === 'demo'} showMine={() => show('mine')} sync={sync} ready={ready} toasts={toasts} question={question}
     >
       {screen === 'reading' && <Reading open={open} browse={browse} />}
@@ -103,7 +106,7 @@ function Screens() {
       {screen === 'insights' && <Insights open={open} browse={browse} seek={seek} />}
       {screen === 'books' && <Books filter={filter} setFilter={setFilter} layout={layout} setLayout={setLayout} open={open} seek={seek} />}
       {screen === 'book' && book && <BookPage key={book.id} book={book} back={() => back('#/books')} beside={beside} step={(id) => swap(bookHash(id))} open={open} browse={browse} winners={winners} />}
-      {screen === 'prizes' && <PrizeWinners back={() => back('#/next')} open={open} seek={seek} />}
+      {screen === 'prizes' && <PrizeWinners key={prize?.id ?? ''} prize={prize} turnTo={(l) => swap(toPrize(l), true)} back={() => back('#/next')} open={open} seek={seek} />}
       {screen === 'notes' && <Notes open={open} />}
       {screen === 'next' && <Next open={open} given={given} taken={taken} winners={winners} />}
       {screen === 'calibre' && <Calibre back={() => back('#/books')} open={open} />}

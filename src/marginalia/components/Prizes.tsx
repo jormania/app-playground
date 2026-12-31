@@ -7,9 +7,9 @@ import { Section } from './bits'
 import styles from '../styles'
 
 /** Where you stand with each prize: the bright lights are the ones you've read, the dim ones wait on the Kobo, the rest you don't have. */
-export const PrizeLines = ({ all, go, on }: { all: Standing[]; go: (id: string) => void; /** The one the list below is of. */ on?: string }) => (
+export const PrizeLines = ({ all, go }: { all: Standing[]; go: (id: string) => void }) => (
   <Levels
-    wide go={go} on={on}
+    wide go={go}
     of={all.map(({ prize, read, waiting, lacking }) => {
       const under = `${read.length} read · ${waiting.length} on your Kobo · ${lacking.length} you don’t have`
       return { id: prize.id, name: prize.name, n: read.length, part: read.length / prize.of.length, then: waiting.length / prize.of.length, shown: `${prize.of.length} winners`, under }

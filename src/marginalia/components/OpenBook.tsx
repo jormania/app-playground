@@ -7,7 +7,7 @@ import { ForeEdge } from './ForeEdge'
 import { Stroke, Words } from './Passage'
 import styles from '../styles/objects.module.css'
 
-/** Where you stopped: the place on one side of the fold, what you last marked on the other, and how far you are under both. */
+/** Where you are: the place on one side of the fold, what you last marked on the other, and how far you are under both. */
 export function OpenBook({ book: b, notes, open, pace, by, alone }: { /** The only one you are reading. */ alone: boolean; /** The day you'd be done with it, said. */ by?: string; book: Book; notes: Note[]; open: (id: string) => void; pace: { wpm: number; yours: boolean } }) {
   const [pages, left] = [pagesOf(b), secsFor(b, pace.wpm, true)]
   const marks = inBookOrder(notes.filter((n) => n.text)).slice(-2)

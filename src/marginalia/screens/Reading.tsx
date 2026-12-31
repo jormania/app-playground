@@ -34,7 +34,7 @@ import styles from '../styles'
 
 /**
  * The front page, put together as Liner Notes' is: what you have to flick through, a sentence that says how things stand, the
- * search, and then one matter after another. Each answers one question: what happened since last time, where did I stop, what
+ * search, and then one matter after another. Each answers one question: what happened since last time, where am I, what
  * did I mark, and is this up to date.
  */
 export function Reading({ open, browse }: { open: (id: string) => void; browse: (f: Partial<Filter>) => void }) {
@@ -95,7 +95,7 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
         )}
         <ReadingGoal />
         <AskRating open={open} />
-        {at && <Section title="Where you stopped" icon={BookOpen}>{now.length > 1 && <Among books={now} at={at.id} today={today} pick={(id) => { setPicked(id); setShow({ id }) }} />}<OpenBook key={at.id} book={at} notes={lib.notes.filter((n) => n.book === at.id)} open={open} pace={pace} by={by} alone={now.length === 1} /></Section>}
+        {at && <Section title="Where you are" icon={BookOpen}>{now.length > 1 && <Among books={now} at={at.id} today={today} pick={(id) => { setPicked(id); setShow({ id }) }} />}<OpenBook key={at.id} book={at} notes={lib.notes.filter((n) => n.book === at.id)} open={open} pace={pace} by={by} alone={now.length === 1} /></Section>}
         {next.length > 0 && (
           <Section title="Up next" icon={BookmarkCheck}>
             <ul className={styles.came} data-center="">{next.slice(0, 6).map(({ book: b, why }) => <li key={b.id}><button type="button" data-book={b.id} onClick={() => open(b.id)}><Cover book={b} /><span>{b.title}</span></button><small>{why}</small></li>)}</ul>

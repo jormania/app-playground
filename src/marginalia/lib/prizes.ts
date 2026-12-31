@@ -73,7 +73,7 @@ export function knownBy(lib: Pick<Library, 'books'>): (e: Entry) => { says: stri
   return (e) => { const x = by.get(letters(e.won.author)); return x && x.b.id !== e.book?.id ? { says: `You ${['', 'have', 'read', 'liked', 'loved'][x.w]} ${x.b.title}`, w: x.w } : undefined }
 }
 const decade = (year: number) => String(Math.floor(year / 10) * 10)
-export const decadesOf = (of: Entry[]): string[] => [...new Set(of.flatMap((e) => e.wins.map((w) => decade(w.year))))].sort().reverse()
+export const decadesOf = (of: Entry[], prize = ''): string[] => [...new Set(of.flatMap((e) => e.wins.filter((w) => !prize || w.prize.id === prize).map((w) => decade(w.year))))].sort().reverse()
 export interface PrizeLook { query: string; have: Have | ''; /** The id of one. */ prize: string; decade: string; order: 'new' | 'old' | 'author' | 'known' }
 export const NO_PRIZE_LOOK: PrizeLook = { query: '', have: '', prize: '', decade: '', order: 'new' }
 const last = (e: Entry) => surnames(e.won.author)[0] ?? ''

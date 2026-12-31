@@ -63,7 +63,7 @@ export function trail<S extends string>({ key: VISIT, screens, home, item, list,
     t.ready.catch(() => {})
   }
 
-  const placeOf = (r: Route): string => (r.screen === item ? '' : r.screen)
+  const placeOf = (r: Route): string => (r.screen === item ? '' : r.id ? `${r.screen}/${r.id}` : r.screen)
   const place = (): number | undefined => (history.state as { at?: number } | null)?.at
   const mark = (at: number, hash?: string) => history.replaceState({ ...(history.state ?? {}), at }, '', hash)
 
@@ -100,8 +100,8 @@ export function trail<S extends string>({ key: VISIT, screens, home, item, list,
     }, [arrive])
 
     const go = useCallback((hash: string, top = false) => { fresh.current = top; if (location.hash === hash) window.scrollTo?.({ top: 0 }); location.hash = hash }, [])
-    /** Another page in place of this one: stepping through the list leaves one step back to the list. */
-    const swap = useCallback((hash: string) => { mark(at.current, hash); arrive(parse(hash)) }, [arrive])
+    /** Another page in place of this one: stepping through the list leaves one step back to the list. `top`: from its beginning, whatever was left there. */
+    const swap = useCallback((hash: string, top = false) => { fresh.current = top; mark(at.current, hash); arrive(parse(hash)) }, [arrive])
     const back = useCallback((to: string) => { if (at.current > 0) history.back(); else swap(to) }, [swap])
 
     /** Call once the screen is drawn. */

@@ -131,7 +131,7 @@ books the same form and genres. The screens say *form*; the column in Notion is 
 you have, *Notes* is what you wrote in it, *Insights* is what it all says of you over the years.
 
 **Reading, the front page**, goes in Liner Notes' order: the shelf (`lib/row.ts` for the order, `components/Bookshelf.tsx`), one sentence, the search, then one
-matter each: *What's new*, *How was it?*, *Where you stopped*, *Up next* (`upNext`: your pile, and the volume after one you just finished), *Something you marked*, *The Kobo*. *Where you stopped*
+matter each: *What's new*, *How was it?*, *Where you are*, *Up next* (`upNext`: your pile, and the volume after one you just finished), *Something you marked*, *The Kobo*. *Where you are*
 has every book you're in the middle of side by side, one press from the other (the owner switches between them, 2026-12-30), and
 follows the shelf while the book in front is one of them. On the shelf they all show their cover: the one opened last is in the centre (`around` in `lib/row.ts`), by the
 hour (`lastAt`; *Last read* in Notion carries the hour too), and the shelf goes back to it when a new reading says it's another book. The page says how far along you are and never how many books are left.
@@ -231,7 +231,7 @@ otherwise offers to go through the rest one at a time. *Not now* is quiet for a 
 and as a taster it mustn't name its own title or author either. `openingIn` is used wherever a beginning is shown.
 
 **Prize winners** (`lib/prizes.ts`, `components/Prizes.tsx`): Booker, International Booker (since 2016, when it went to single books), Women's Prize, Pulitzer for Fiction, Hugo and Nebula for best novel. *Next* has the six in short; `#/prizes`
-(`screens/Prizes.tsx`) is all their books, sifted by whether you've read them, have them or don't, by prize, by decade and by words. A book counts only when title and author both agree.
+(`screens/Prizes.tsx`) is all their books, sifted by whether you've read them, have them or don't, by decade and by words, with a menu for the prize (`#/prizes/booker`) and the books right after the filters, which count them. The lines for each prize stood between, and a press on one changed the list out of sight on a phone: **what a press changes has to be on the screen.** A book counts only when title and author both agree.
 Nothing is kept: it's worked out from the library each time, so a book that comes later, or a new winner, is matched at once. `isWork` also knows it by what stands after a colon (*Wolf Hall: Bring Up the Bodies*), by the volume
 it is in (`also` in the list) and, translated, by the work's own title, which Open Library gives (`Asked.title`). A new book that won one says so in *What's new*; a prize counts a little in *Next*, which can be narrowed to them.
 A winner you don't have says which other book of its author you do, so one the app failed to recognise is easy to spot.

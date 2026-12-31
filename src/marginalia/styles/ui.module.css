@@ -353,8 +353,6 @@
 .choose button[aria-pressed='true']::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 2px; background: var(--lamp); box-shadow: 0 0 12px 1px var(--lamp); }
 .chosen { margin-top: 14px; animation: dealt 320ms var(--out) both; }
 .chosen cite { font-family: var(--font-read); font-style: normal; font-weight: 600; }
-.prizeLines { margin: 34px 0 30px; }
-.prizeCount .figures { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 640px; }
 .won + .plain { margin-top: 26px; }
 .addWant { align-self: center; white-space: nowrap; }
 .addWant[aria-pressed='true'] { background: none; box-shadow: inset 0 0 0 1px var(--color-border-2); font-weight: 500; }

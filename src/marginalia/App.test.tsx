@@ -57,7 +57,7 @@ describe('the demo', () => {
     expect(words(screen.getByRole('heading', { level: 1 }))).toBe('You’re reading 5 books.')
     // The one read last is in front on the shelf, and the page below is open at it.
     expect(screen.getByRole('slider').getAttribute('aria-valuetext')).toMatch(/^Moby-Dick, Herman Melville\. .*52% in/)
-    expect(words(screen.getByRole('region', { name: 'Where you stopped' }))).toMatch(/^Where you stoppedMoby-Dick/)
+    expect(words(screen.getByRole('region', { name: 'Where you are' }))).toMatch(/^Where you areMoby-Dick/)
     await press('Read the Kobo')
     const news = screen.getByRole('region', { name: 'What’s new' })
     await waitFor(() => expect(words(news)).toMatch(/In the 4 days since you last connected the Kobo\./))
@@ -78,13 +78,13 @@ describe('the demo', () => {
     await act(async () => { fireEvent.keyDown(slider, { key: 'ArrowRight' }) })
     // It may still be rolling in, past the others: what counts is where it comes to rest.
     await waitFor(() => expect(says()).toMatch(/^A Room of One’s Own/))
-    await waitFor(() => expect(words(screen.getByRole('region', { name: 'Where you stopped' }).querySelector('article')!)).toContain(says().split(/,|\. /)[0]))
-    expect(words(screen.getByRole('region', { name: 'Where you stopped' }).querySelector('article')!)).not.toContain('Moby-Dick')
+    await waitFor(() => expect(words(screen.getByRole('region', { name: 'Where you are' }).querySelector('article')!)).toContain(says().split(/,|\. /)[0]))
+    expect(words(screen.getByRole('region', { name: 'Where you are' }).querySelector('article')!)).not.toContain('Moby-Dick')
     await press('Finished')
     await waitFor(() => expect(says()).toContain('Finished'))
     expect(screen.getByRole('button', { name: 'Finished' }).getAttribute('aria-pressed')).toBe('true')
     // What you are not in the middle of has no place to open at.
-    expect(words(screen.getByRole('region', { name: 'Where you stopped' }))).not.toContain('100%')
+    expect(words(screen.getByRole('region', { name: 'Where you are' }))).not.toContain('100%')
     // Back to what you are reading is back to the one you opened last.
     await press('Reading')
     await waitFor(() => expect(says()).toMatch(/^Moby-Dick/))
@@ -99,7 +99,7 @@ describe('the demo', () => {
     expect(books.map((b) => b.getAttribute('aria-current'))).toEqual(['true', null, null, null, null])
     const other = books[2].getAttribute('aria-label')!.split(',')[0]
     await act(async () => { books[2].click() })
-    expect(words(screen.getByRole('region', { name: 'Where you stopped' }).querySelector('article')!)).toContain(other)
+    expect(words(screen.getByRole('region', { name: 'Where you are' }).querySelector('article')!)).toContain(other)
     // The shelf goes there too, and what isn't being read leaves the choice alone.
     await waitFor(() => expect(screen.getByRole('slider').getAttribute('aria-valuetext')).toContain(other))
     await press('Not started')
@@ -132,7 +132,7 @@ describe('a Kobo of your own', () => {
     await read(await kobo())
     await waitFor(async () => expect((await kept(store)).books.every((b) => b.bytes !== undefined)).toBe(true))
     expect(words(screen.getByRole('heading', { level: 1 }))).toBe('You’re reading one book.')
-    expect(words(screen.getByRole('region', { name: 'Where you stopped' }))).toContain('Walden')
+    expect(words(screen.getByRole('region', { name: 'Where you are' }))).toContain('Walden')
     expect(page()).toContain('Updated today from your Kobo Libra 2')
     const l = await kept(store)
     expect(l.books.map((b) => b.title).sort()).toEqual(['The Odyssey', 'Vol 01', 'Walden'])
@@ -466,7 +466,18 @@ describe('new ways to choose', () => {
     const part = await screen.findByRole('region', { name: 'Prize winners' })
     expect(words(part)).toMatch(/Booker Prize\d+ winners\d+ read · \d+ on your Kobo · \d+ you don’t have/)
     await press(/^Booker Prize/, part)
+    await screen.findByRole('heading', { level: 1, name: 'Booker Prize' })
+    expect(location.hash).toBe('#/prizes/booker')
+    expect(page()).not.toMatch(/Hugo Award for Best Novel\d/)
+    // Another prize from the menu, with the books right under it, and all of them again.
+    const choose = async (value: string) => { await act(async () => { fireEvent.change(screen.getByRole('combobox', { name: 'Winners of' }), { target: { value } }) }) }
+    await choose('nebula')
+    await screen.findByRole('heading', { level: 1, name: 'Nebula Award for Best Novel' })
+    expect(page()).toMatch(/62 winners/)
+    await press('Clear all')
     await screen.findByRole('heading', { level: 1, name: 'Prize winners' })
+    expect(location.hash).toBe('#/prizes')
+    await choose('booker')
     await press(/^Don’t have/)
     expect(page()).toMatch(/winners/)
     const add = (await screen.findAllByRole('button', { name: /^Put .* on your books to find$/ }))[0]
