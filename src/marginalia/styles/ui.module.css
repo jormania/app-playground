@@ -28,6 +28,17 @@
 .bookLink::after { content: ''; position: absolute; inset: -9px -6px; }
 .bookLink:hover { text-decoration: underline; text-underline-offset: 3px; }
 .again { max-width: 760px; }
+/* First lines: one opening, large, and then whose it is. */
+.opening { max-width: 680px; margin-top: 34px; animation: dealt 420ms var(--out) both; }
+.opening .beginning { font-size: clamp(1.1875rem, 2.6vw, 1.5rem); line-height: 1.5; hyphens: manual; }
+.opening + .actions { margin-top: 34px; }
+.told { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 20px; align-items: center; margin-top: 36px; animation: dealt 320ms var(--out) both; }
+.told:focus { outline: none; }
+.toldCover { padding: 0; }
+.told b, .told span, .told small { display: block; }
+.told > div > b { font-family: var(--font-book); font-size: 1.5rem; font-weight: 560; line-height: 1.12; overflow-wrap: anywhere; }
+.told > div > span { margin-top: 3px; }
+.told > div > small { margin-top: 4px; font-size: 0.875rem; color: var(--color-muted); }
 /* What comes from a book is in a serif here too. */
 .caption b { font-family: var(--font-book); font-size: clamp(1.75rem, 4.4vw, 2.75rem); font-weight: 480; font-stretch: normal; line-height: 1.04; letter-spacing: -0.018em; }
 .caption > span:nth-of-type(1):not(:last-child) { font-family: var(--font-read); }
@@ -334,19 +345,6 @@
 .askOne span { margin-top: 3px; }
 .askOne small { margin-top: 4px; font-size: 0.875rem; color: var(--color-muted); }
 
-/* ── choosing by the first lines ───────────────────────────────────────── */
-.tasters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 44px; margin-top: 24px !important; }
-.tasters > li { display: grid; align-content: start; gap: 18px; min-width: 0; animation: dealt 420ms var(--out) both; }
-.tasters > li:nth-child(2) { animation-delay: 70ms; }
-.tasters > li:nth-child(3) { animation-delay: 140ms; }
-.told { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 18px; align-items: start; animation: dealt 320ms var(--out) both; }
-.told b, .told span, .told small { display: block; }
-.told > div > b { font-family: var(--font-book); font-size: 1.3125rem; font-weight: 560; line-height: 1.15; overflow-wrap: anywhere; }
-.told > div > span { margin-top: 2px; }
-.told small { margin-top: 3px; font-size: 0.875rem; color: var(--color-muted); }
-.told .dealTools { margin-top: 6px !important; }
-@media (min-width: 900px) { .tasters { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px; } }
-
 /* ── more like one you loved, and prizes ───────────────────────────────── */
 .choose li { width: 76px; }
 .choose button { position: relative; padding: 0 0 12px; }
@@ -381,4 +379,4 @@
 .collected header p { font-size: 0.9375rem; color: var(--color-muted); }
 .factLink { position: relative; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--color-border-2); text-underline-offset: 3px; }
 .factLink::after { content: ''; position: absolute; inset: -10px -6px; }
-@media (prefers-reduced-motion: reduce) { .rate, .tasters > li, .told, .chosen { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .rate, .chosen, .opening, .told { animation: none; } }

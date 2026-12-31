@@ -1,26 +1,24 @@
 import { useMemo, useState } from 'react'
-import { BookOpen, BookmarkCheck, BookmarkPlus, Compass, Shuffle, X } from 'lucide-react'
-import { Levels } from '../../collection/Levels'
+import { BookOpen, BookmarkCheck, BookmarkPlus, Shuffle, X } from 'lucide-react'
 import { FilterBar } from '../../shared/FilterBar'
 import { plural } from '../../shared/words'
 import { keepFor, recall } from '../app/nav'
 import { useLibrary } from '../app/state'
-import { FirstFew, Section } from '../components/bits'
+import { Section } from '../components/bits'
 import { ByAuthors } from '../components/ByAuthors'
 import { LikeOneYouLoved } from '../components/MoreLike'
 import { NewBooks } from '../components/NewBooks'
 import { Prizes } from '../components/Prizes'
-import { Tasters } from '../components/Tasters'
 import { Cover } from '../components/Cover'
 import { LookInside } from '../components/LookInside'
-import { BookLines } from '../components/Twisty'
 import { ToFind } from '../components/Wants'
 import { PRIZES } from '../data/prizes'
 import { GENRES, PERIODS, TYPES, type Book, type Genre, type Period, type Type, type Want } from '../domain'
 import { knowingOf, sizeWords } from '../lib/choose'
 import { kindOf, periodFor, whenOf, whenWords } from '../lib/kinds'
 import { genreName } from '../lib/insights'
-import { deal, MOODS, NO_WISH, TIMES, untried, weighAll, type Mood, type Time, type Wish } from '../lib/next'
+import { deal, MOODS, NO_WISH, TIMES, weighAll, type Mood, type Time, type Wish } from '../lib/next'
+import { openings } from '../lib/openings'
 import { awards, type PrizeLook } from '../lib/prizes'
 import { onPile, statusOf } from '../lib/shelf'
 import styles from '../styles'
@@ -55,8 +53,8 @@ export function Next({ open, given, taken, winners }: { winners: (look: Partial<
   }
   const looked = inside ? lib.books.find((b) => b.id === inside) : undefined
   const pile = lib.books.filter(onPile)
+  const begin = useMemo(() => openings(lib, today).length > 0, [lib, today])
   const knowing = useMemo(() => knowingOf(lib, today), [lib, today])
-  const fresh = useMemo(() => untried(lib), [lib])
   const put = (b: Book) => { say(b.id, { next: b.mine.next ? undefined : true }); if (!b.mine.next) toast(`${b.title} is on your pile`) }
   return (
     <>
@@ -77,7 +75,7 @@ export function Next({ open, given, taken, winners }: { winners: (look: Partial<
               ...(prizes.length ? [{ key: 'prize', label: 'Prize', value: wish.prize, set: (prize: string) => setWish({ prize }), options: [{ value: 'any', label: 'Any prize winner' }, ...prizes.map((p) => ({ value: p.id, label: p.name }))] }] : []),
             ]}
             found={picks.length ? `${plural(picks.length, 'book')} ${picks.length === 1 ? 'fits' : 'fit'}` : 'No book fits all of that'}
-            tools={picks.length > 3 && <button type="button" className={styles.small} onClick={again}><Shuffle size={16} aria-hidden /> Show three others</button>}
+            tools={<>{picks.length > 3 && <button type="button" className={styles.small} onClick={again}><Shuffle size={16} aria-hidden /> Show three others</button>}{begin && <a href="#/lines">Pick by first lines</a>}</>}
             clear={() => setWish(NO_WISH)}
           />
             <ul className={styles.deal} key={`${round}${JSON.stringify(wish)}`} aria-live="polite">
@@ -101,18 +99,6 @@ export function Next({ open, given, taken, winners }: { winners: (look: Partial<
         )}
         {!given && <ToFind open={open} given={null} taken={taken} />}
       </div>
-      <Tasters wpm={knowing.wpm} look={setInside} put={put} />
-      {fresh.length > 0 && (
-        <Section title="Genres you haven’t tried yet" icon={Compass}>
-          <p className={styles.quiet}>You have books of these on your Kobo and haven’t started one.</p>
-          <FirstFew of={fresh} first={8}>{(some) => (
-            <Levels
-              wide most={Math.max(...fresh.map((x) => x.books.length))} of={some.map((x) => ({ id: x.genre, name: genreName(x.genre), n: x.books.length, aloud: plural(x.books.length, 'book') }))}
-              inside={(genre) => <BookLines books={fresh.find((x) => x.genre === genre)!.books} open={open} say={(b) => [b.author.split(', ')[0], sizeWords(b, knowing.wpm)].filter(Boolean).join(' · ')} />}
-            />
-          )}</FirstFew>
-        </Section>
-      )}
       <LikeOneYouLoved open={open} />
       <NewBooks />
       <ByAuthors open={open} />

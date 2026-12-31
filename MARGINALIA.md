@@ -58,7 +58,7 @@ To be looked at on the owner's Kobo the first time, and struck off here:
 - [ ] *What needs a look* has no false alarms in numbers, covers above all.
 - [ ] *Not in a collection* names only books that are in none (deleted collections are left out by `shelvesIn`).
 - [ ] *Only on the Kobo* is empty, or right, once Calibre is read again (names stored surname first, 2026-12-30).
-- [ ] *First lines* holds openings and no small print (tried on 100 of the owner's: 61 kept, 53 good enough to choose by).
+- [ ] *First lines* shows openings and no small print (tried on 100 of the owner's: 61 kept, 53 good enough to choose by).
 - [ ] *New from authors you enjoyed* on the owner's own list: *Vigil* by George Saunders is there, and nothing in it is an old book.
 - [ ] The goal set on the laptop shows on the phone.
 - [ ] The `book-library` skill on the laptop: one small job, then `undo`. Does Calibre's *send again* keep the place and highlights when only the cover or
@@ -194,10 +194,10 @@ Seen in the owner's own library, which the invented one had not shown:
 What a reading brought is on Reading and in History, not here.
 Each is a section of its own: the owner found taste and the earlier books odd behind a button.
 **Insights looks back, Next looks ahead, and nothing is on both** (the owner, 2026-12-30). What you've read, loved, highlighted and are in the middle of is
-in Insights. What you might read is in Next: suggestions, the pile, genres never tried, more by authors enjoyed, books to find.
+in Insights. What you might read is in Next: suggestions, the pile, more by authors enjoyed, books to find.
 **It is about what you read, never about the shelf** (the owner, 2026-12-30: "I don't care how many are in total and how many I still have to read in this
-screen. This is about my progress"). No totals, no unread books, no genres waiting: that is what *Books* and *Next* are for.
-*What you're reading* is the exception and stays whole: how far you are, the hours left, the day you'd be done ("an integral part of it", same day). A genre here and in Next is a row of `src/collection/Levels.tsx`, as *Quality* is in Liner Notes, and an author in Next is a twisty (`components/Twisty.tsx`): closed until asked, with the books in it.
+screen. This is about my progress"). No totals, no unread books, no genres waiting (nor in *Next*: a list of genres never tried was "useless to me", 2026-12-31): that is what *Books* and *Next* are for.
+*What you're reading* is the exception and stays whole: how far you are, the hours left, the day you'd be done ("an integral part of it", same day). A genre here is a row of `src/collection/Levels.tsx`, as *Quality* is in Liner Notes, and an author in Next is a twisty (`components/Twisty.tsx`): closed until asked, with the books in it.
 The months, the comparison with last year and the years need the Kobo's finish dates. *Lately* is the last 180 days: a book's time is spread evenly
 between its first day and its last. The hours left in a book are at the pace of that book, once it has twenty minutes behind it (`paceIn`). Several books under way are taken one after the other, the last one opened first (`oneByOne`), so their dates
 and the time for all of them agree. Nothing is said on too few books, and each threshold is beside its sentence. Finished books without a genre, form or
@@ -227,8 +227,7 @@ A book stays on the pile until you read it: a reading of the Kobo that finds it 
 **What you thought** (`lib/rate.ts`, `screens/Rate.tsx` at `#/rate`, `components/AskRating.tsx`) is what *Next* learns most from, and the owner had rated none of 59. So Reading asks about a book finished in the last 45 days, one tap, and
 otherwise offers to go through the rest one at a time. *Not now* is quiet for a month, and a skipped one comes last. Both are kept on the device only.
 
-**First lines** (`lib/openings.ts`, `components/Tasters.tsx`): three unread books by how they begin, with no name on them until asked. An opening is never small print, thanks or somebody else's motto,
-and as a taster it mustn't name its own title or author either. `openingIn` is used wherever a beginning is shown.
+**First lines** (`lib/openings.ts`, `screens/FirstLines.tsx` at `#/lines`): an unread book by how it begins, one at a time, with no name on it until asked. *Next* has only a link to it, beside the suggestions: three openings stood there for a day and were in the way (the owner, 2026-12-31: "I want it but not here"). An opening is never small print, thanks or somebody else's motto, and here it mustn't name its own title or author either. `openingIn` is used wherever a beginning is shown.
 
 **Prize winners** (`lib/prizes.ts`, `components/Prizes.tsx`): Booker, International Booker (since 2016, when it went to single books), Women's Prize, Pulitzer for Fiction, Hugo and Nebula for best novel. *Next* has the six in short; `#/prizes`
 (`screens/Prizes.tsx`) is all their books, sifted by whether you've read them, have them or don't, by decade and by words, with a menu for the prize (`#/prizes/booker`) and the books right after the filters, which count them. The lines for each prize stood between, and a press on one changed the list out of sight on a phone: **what a press changes has to be on the screen.** A book counts only when title and author both agree.

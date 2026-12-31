@@ -390,16 +390,16 @@ describe('reading a passage again', () => {
 })
 
 describe('choosing', () => {
-  it('has the genres never tried and the authors enjoyed, each closed until asked', async () => {
+  it('has the authors enjoyed, each closed until asked, and neither genres never tried nor first lines', async () => {
     await open()
     await go('#/next')
-    for (const name of ['Genres you haven’t tried yet', 'More by authors you enjoyed']) {
-      const part = screen.getByRole('region', { name })
-      expect(part.querySelectorAll('[data-book], img')).toHaveLength(0)
-      const row = within(part).getAllByRole('button', { expanded: false })[0]
-      await act(async () => { row.click() })
-      expect(row.parentElement!.querySelectorAll('[data-book]').length).toBeGreaterThan(0)
-    }
+    const part = screen.getByRole('region', { name: 'More by authors you enjoyed' })
+    expect(part.querySelectorAll('[data-book], img')).toHaveLength(0)
+    const row = within(part).getAllByRole('button', { expanded: false })[0]
+    await act(async () => { row.click() })
+    expect(row.parentElement!.querySelectorAll('[data-book]').length).toBeGreaterThan(0)
+    // The owner had both taken out of here (2026-12-31).
+    expect(screen.queryByRole('region', { name: /Genres|First lines/ })).toBeNull()
   })
   it('shows how a book begins and what is worth knowing, and puts it on the pile', async () => {
     await open()
@@ -448,17 +448,26 @@ describe('choosing', () => {
 })
 
 describe('new ways to choose', () => {
-  it('shows openings with nobody’s name on them until you ask', async () => {
+  it('shows one opening at a time, with nobody’s name on it until you ask', async () => {
     await open()
     await go('#/next')
-    const part = await screen.findByRole('region', { name: 'First lines' })
-    expect(within(part).getAllByRole('button', { name: 'Which book is it?' })).toHaveLength(3)
-    expect(within(part).queryByRole('img')).toBeNull()
-    await act(async () => { fireEvent.click(within(part).getAllByRole('button', { name: 'Which book is it?' })[0]) })
-    const before = words(part)
-    // What is on the table stays there when one goes on the pile.
-    await press(/^Add .* to your pile$/, part)
-    expect(words(part)).toBe(before)
+    expect(screen.getByRole('link', { name: 'Pick by first lines' }).getAttribute('href')).toBe('#/lines')
+    await go('#/lines')
+    await screen.findByRole('heading', { level: 1, name: 'First lines' })
+    const text = () => document.querySelector('main [class*="beginning"]')!.textContent
+    const first = text()
+    expect(screen.queryByRole('button', { name: 'Look inside' })).toBeNull()
+    await press('Which book is it?')
+    // It stays there when it goes on the pile, and after a look at its page.
+    await press('Add to your pile')
+    expect(text()).toBe(first)
+    expect(screen.getByRole('button', { name: 'On your pile' })).toBeTruthy()
+    await go('#/books')
+    await go('#/lines')
+    expect(text()).toBe(first)
+    await press('Another opening')
+    expect(text()).not.toBe(first)
+    expect(screen.getByRole('button', { name: 'Which book is it?' })).toBeTruthy()
   })
   it('goes from a prize to its winners, sifted by whether you have them, and puts them on the list to find', async () => {
     await open()

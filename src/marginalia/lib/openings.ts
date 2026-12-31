@@ -1,7 +1,7 @@
 /**
  * How a book really begins. What stands first in a file is often a copyright page, a list of the author's other books,
  * thanks, or somebody else's words, and none of those is an opening. Used where a beginning is taken out of a file
- * (epub.ts), where it is shown, and for the tasters: three openings with nobody's name on them.
+ * (epub.ts), where it is shown, and for First lines: one opening at a time, with nobody's name on it.
  */
 import type { Book, Library } from '../domain'
 import { kindOf } from './kinds'
@@ -52,18 +52,7 @@ export function tasteOfIt(b: Book): string | undefined {
 }
 
 const mixed = (s: string) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return Math.imul(h ^ (h >>> 15), 2654435761) >>> 0 }
-export interface Taster { book: Book; text: string }
-/** Three unread books by how they begin, by chance and by three different hands. All of them come by before one comes back. */
-export function tasters(lib: Library, day: string, round: number, n = 3): { three: Taster[]; all: number } {
-  const all = lib.books.flatMap((b): Taster[] => { if (b.gone || statusOf(b) !== 'unread' || b.finished || onPile(b)) return []; const text = tasteOfIt(b); return text ? [{ book: b, text }] : [] })
-    .sort((a, b) => mixed(`${day}${a.book.id}`) - mixed(`${day}${b.book.id}`) || a.book.id.localeCompare(b.book.id))
-  const rounds: Taster[][] = []
-  for (let left = all; left.length;) {
-    const three: Taster[] = []
-    for (const t of left) if (three.length < n && !three.some((x) => x.book.author === t.book.author)) three.push(t)
-    for (const t of left) if (three.length < n && !three.includes(t)) three.push(t)
-    rounds.push(three)
-    left = left.filter((t) => !three.includes(t))
-  }
-  return { three: rounds.length ? rounds[round % rounds.length] : [], all: all.length }
-}
+/** The unread books that have such an opening, in an order that is another one every day. */
+export const openings = (lib: Library, day: string): Book[] => lib.books
+  .filter((b) => !b.gone && statusOf(b) === 'unread' && !b.finished && !onPile(b) && !!tasteOfIt(b))
+  .sort((a, b) => mixed(`${day}${a.id}`) - mixed(`${day}${b.id}`) || a.id.localeCompare(b.id))

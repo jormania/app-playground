@@ -22,6 +22,7 @@ import { Again } from './screens/Again'
 import { BookPage } from './screens/BookPage'
 import { Books, type Layout } from './screens/Books'
 import { Calibre } from './screens/Calibre'
+import { FirstLines } from './screens/FirstLines'
 import { History } from './screens/History'
 import { Insights } from './screens/Insights'
 import { Next } from './screens/Next'
@@ -40,10 +41,10 @@ const TABS = [
 ] as const
 const LAYOUT_KEY = 'marginalia:layout'
 /** Which tab a page belongs to. */
-const TAB: Record<Screen, (typeof TABS)[number]['screen'] | 'settings'> = { reading: 'reading', insights: 'insights', books: 'books', book: 'books', notes: 'notes', next: 'next', settings: 'settings', calibre: 'books', todo: 'reading', again: 'notes', history: 'reading', rate: 'reading', prizes: 'next' }
+const TAB: Record<Screen, (typeof TABS)[number]['screen'] | 'settings'> = { reading: 'reading', insights: 'insights', books: 'books', book: 'books', notes: 'notes', next: 'next', settings: 'settings', calibre: 'books', todo: 'reading', again: 'notes', history: 'reading', rate: 'reading', prizes: 'next', lines: 'next' }
 /** Screens for reading rather than looking. */
-const NARROW = new Set<Screen>(['settings', 'notes', 'book', 'calibre', 'again', 'history', 'rate'])
-const TITLE: Partial<Record<Screen, string>> = { settings: 'Settings', calibre: 'Calibre', todo: 'To do', again: 'Reread a passage', history: 'History', rate: 'What did you think?', prizes: 'Prize winners' }
+const NARROW = new Set<Screen>(['settings', 'notes', 'book', 'calibre', 'again', 'history', 'rate', 'lines'])
+const TITLE: Partial<Record<Screen, string>> = { settings: 'Settings', calibre: 'Calibre', todo: 'To do', again: 'Reread a passage', history: 'History', rate: 'What did you think?', prizes: 'Prize winners', lines: 'First lines' }
 
 function Screens() {
   const { lib, ready, showing, show, sync, toasts, question } = useLibrary()
@@ -107,6 +108,7 @@ function Screens() {
       {screen === 'books' && <Books filter={filter} setFilter={setFilter} layout={layout} setLayout={setLayout} open={open} seek={seek} />}
       {screen === 'book' && book && <BookPage key={book.id} book={book} back={() => back('#/books')} beside={beside} step={(id) => swap(bookHash(id))} open={open} browse={browse} winners={winners} />}
       {screen === 'prizes' && <PrizeWinners key={prize?.id ?? ''} prize={prize} turnTo={(l) => swap(toPrize(l), true)} back={() => back('#/next')} open={open} seek={seek} />}
+      {screen === 'lines' && <FirstLines back={() => back('#/next')} open={open} />}
       {screen === 'notes' && <Notes open={open} />}
       {screen === 'next' && <Next open={open} given={given} taken={taken} winners={winners} />}
       {screen === 'calibre' && <Calibre back={() => back('#/books')} open={open} />}

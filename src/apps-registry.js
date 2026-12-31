@@ -82,7 +82,7 @@ export const APPS = [
       "Gives every book a check-up: the file, cover, title, author, series, genre, year, language, description and whether it’s in a collection. Fix it there, or put it on a list and hand that to Claude in one message",
       "Insights: your reading in a few numbers, the year in piles of finished books, the genres, forms and periods you read and love most, your pace, and when you’ll be done with what you’re in",
       "Next: say what you’d like, and get three books with the reasons. Plain rules on your own device, no AI",
-      "First lines: how three of your unread books begin, without saying which they are until you ask",
+      "First lines: how one of your unread books begins, without saying which it is until you ask",
       "More like one you loved: the closest unread books on your Kobo, and others to look for",
       "Prize winners: every Booker, International Booker, Women’s Prize, Pulitzer for fiction, Hugo and Nebula, sorted into what you’ve read, what’s waiting on your Kobo and what you don’t have. Checked against the prizes’ own lists every month",
       "What the authors you enjoyed have brought out lately and you don’t have",
