@@ -179,7 +179,9 @@
 /* Three and no more, so three in a row on the narrowest phone too. */
 .three { width: min(100%, 440px); margin-inline: auto; }
 .three .ideas { display: flex; justify-content: center; gap: 24px 16px; }
-.three .ideas > li { flex: 0 0 calc((100% - 32px) / 3); min-width: 0; }
+.three .ideas > li { display: flex; flex: 0 0 calc((100% - 32px) / 3); flex-direction: column; min-width: 0; }
+.three .ideas > li > small:last-of-type { margin-bottom: 10px; }
+.three .addWant { align-self: center; margin-top: auto !important; }
 .outEnd { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 6px 28px; margin: 26px 0 0; }
 .quiet + .ideas, .quiet + .three, .quiet + .came, .notice + .ideas, .actions + .ideas { margin-top: 22px; }
 .ideas li > a, .ideas li > div { display: block; color: inherit; text-decoration: none; }
@@ -252,7 +254,7 @@
 .since { display: grid; justify-items: center; }
 .since > .hero { margin: 26px 0 30px; }
 .since > .figures { text-align: center; }
-.lately { width: min(100%, 520px); text-align: left; }
+.wants.lately { width: min(100%, 520px); margin-inline: auto; text-align: left; }
 /* What came since last time. */
 .came { display: flex; flex-wrap: wrap; gap: 24px 20px; }
 .came li { width: 104px; text-align: left; }
@@ -324,6 +326,8 @@
 @media (hover: hover) { .careBook:hover b { text-decoration: underline; text-underline-offset: 3px; } }
 .careBook small { font-size: 0.875rem; color: var(--color-muted); }
 .careList[data-short] > li { flex-wrap: nowrap; }
+/* As wide as the authors on the other half: the cross stays near its book. */
+.pile { max-width: 44rem; }
 .careTools { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; }
 @media (max-width: 640px) { .careTools { padding-left: 56px; } }
 

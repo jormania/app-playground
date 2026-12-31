@@ -26,7 +26,7 @@ export function useToLookFor(name: string): Idea[] | undefined {
   const { ideas, showing } = useLibrary()
   const [missing, fresh] = [useMissing(), useFresh()]
   const all = (showing === 'demo' ? DEMO_IDEAS : ideas)[name]?.of.filter(missing)
-  const recent = all && (fresh(name) ?? []).map((i) => ({ ...i, why: 'New' }))
+  const recent = all && (fresh(name) ?? []).map((i) => ({ ...i, why: 'Recently published' }))
   return recent && [...recent, ...all.filter((i) => !recent.some((r) => (!!r.key && r.key === i.key) || r.title === i.title))]
 }
 /** The books of theirs there are to look for, each with a button to add it. `now`: it was opened to be told, so it is asked at once. */

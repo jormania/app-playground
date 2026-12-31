@@ -509,8 +509,8 @@ describe('new ways to choose', () => {
     await choose('booker')
     await press(/^Don’t have/)
     expect(page()).toMatch(/winners/)
-    const add = (await screen.findAllByRole('button', { name: /^Put .* on your books to find$/ }))[0]
-    const title = add.getAttribute('aria-label')!.replace(/^Put (.*) on your books to find$/, '$1')
+    const add = (await screen.findAllByRole('button', { name: /^Add .* to your books to find$/ }))[0]
+    const title = add.getAttribute('aria-label')!.replace(/^Add (.*) to your books to find$/, '$1')
     await act(async () => { fireEvent.click(add) })
     expect(words(add)).toMatch(/Added/)
     await press('See the list')
@@ -524,7 +524,7 @@ describe('new ways to choose', () => {
     const part = await screen.findByRole('region', { name: 'Authors you enjoyed' })
     await press(/^Stanisław Lem/, part)
     expect(words(part)).toMatch(/You’ve read.*Solaris.*On your Kobo, not read.*To look for.*The Cyberiad/)
-    await press('Put The Invincible on your books to find', part)
+    await press('Add The Invincible to your books to find', part)
     expect(words(screen.getByRole('region', { name: 'Books to find' }))).toContain('The Invincible')
   })
   it('asks what an author you open wrote, by itself, and says so when there is nothing on the Kobo', async () => {
@@ -539,14 +539,14 @@ describe('new ways to choose', () => {
     const part = await screen.findByRole('region', { name: 'Authors you enjoyed' })
     expect(asked).toHaveLength(0)
     await press(/^Stanisław Lem/, part)
-    await within(part).findByRole('button', { name: 'Put Fiasco on your books to find' })
+    await within(part).findByRole('button', { name: 'Add Fiasco to your books to find' })
     expect(words(part)).toMatch(/You’ve readSolaris.*Nothing else of theirs is there\.To look for/)
     // What else they wrote, whether they are alive, and what is new.
     expect(asked).toHaveLength(3)
     // And their other book's page says the same, without asking again.
     await go('#/book/a')
     const more = await screen.findByRole('region', { name: 'More by Stanisław Lem' })
-    await press('Put Eden on your books to find', more)
+    await press('Add Eden to your books to find', more)
     expect((await kept(store)).wants.map((w) => w.title)).toEqual(['Eden'])
     expect(asked).toHaveLength(3)
   })
@@ -562,7 +562,7 @@ describe('new ways to choose', () => {
     const part = await screen.findByRole('region', { name: 'Authors you enjoyed' })
     expect(asked).toHaveLength(0)
     await press('Look them up on Open Library', part)
-    await press('Put Harbour Lights on your books to find', part)
+    await press('Add Harbour Lights to your books to find', part)
     expect(words(part)).toMatch(/Ana Weir.*You loved The Long Pier.*Harbour Lights.*Published in 2026/)
     expect((await kept(store)).wants).toMatchObject([{ title: 'Harbour Lights', author: 'Ana Weir', why: 'By an author you enjoyed, published in 2026' }])
   })
@@ -580,7 +580,7 @@ describe('new ways to choose', () => {
     expect(words(part)).toMatch(/You don’t have it on your Kobo\. Add puts a book on your books to find.*Harbour Lights/)
     // Four weeks without the Kobo: that is said as well.
     expect(words(screen.getByRole('region', { name: 'What’s new' }))).toContain('The Kobo was last read on 1 December. Connect it to bring this up to date.')
-    await press('Put Harbour Lights on your books to find', part)
+    await press('Add Harbour Lights to your books to find', part)
     expect((await kept(store)).wants).toMatchObject([{ title: 'Harbour Lights', why: 'By an author you enjoyed, published in 2026' }])
     await press('Hide this', part)
     expect(page()).not.toContain('Harbour Lights')
@@ -611,7 +611,7 @@ describe('new ways to choose', () => {
     // Who has a new book stands first, with a way onto the list that needs no other press.
     const part = screen.getByRole('region', { name: 'Authors you enjoyed' })
     expect(words(part.querySelector('li')!)).toMatch(/^George Saunders.*Vigil.*Published in 2026.*Add/)
-    await press('Put Vigil on your books to find', part)
+    await press('Add Vigil to your books to find', part)
     await go('#/books')
     await go('#/next')
     expect(location.hash).toBe('#/next/find')
@@ -772,6 +772,19 @@ describe('finding your way', () => {
     fireEvent.click(within(box).getByLabelText(/^Use the same for the other book/))
     await press('Save', box)
     await waitFor(async () => expect((await books()).filter((b) => b.author === lem.author).every((b) => b.mine.genres?.includes('Philosophy'))).toBe(true))
+  })
+  it('doesn’t suggest what is already on your pile', async () => {
+    await open()
+    await go('#/next')
+    const put = async (n: number) => act(async () => { fireEvent.click(screen.getAllByRole('button', { name: /^Add .* to your pile$/ })[n]) })
+    const title = words(screen.getAllByRole('heading', { level: 2 })[0])
+    await put(0)
+    // It stays while you look; the next time you come, it is only on the pile.
+    expect(words(screen.getAllByRole('heading', { level: 2 })[0])).toBe(title)
+    await go('#/books')
+    await go('#/next')
+    expect(words(screen.getByRole('region', { name: 'Your pile' }))).toContain(title)
+    expect(screen.getAllByRole('heading', { level: 2 }).slice(0, 3).map(words)).not.toContain(title)
   })
   it('deals three, each with its reasons, and three others', async () => {
     await open()

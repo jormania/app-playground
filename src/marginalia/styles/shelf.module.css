@@ -51,6 +51,8 @@
 /* The four stretches of the row, and the one you are in. */
 .jumps { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 6px; margin-top: 8px; padding: 0 12px; }
 .jumps button { position: relative; min-height: 44px; padding: 0 9px; border: 0; background: none; font: inherit; font-size: 0.9375rem; font-weight: 600; color: var(--color-muted); white-space: nowrap; cursor: pointer; }
+/* The gap every such group has (collection.css) takes four words to the very edge of a narrow phone. */
+@media (max-width: 399px) { .shelf .jumps[role='group'] { gap: 4px 16px; } }
 .jumps button:hover, .jumps button[aria-pressed='true'] { color: var(--color-ink); }
 
 @media (prefers-reduced-motion: reduce) { .volume { transition: none; } .place:not([data-front]):hover > .volume { transform: none; } }

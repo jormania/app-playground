@@ -250,7 +250,7 @@ label:is(.main, .plain):has(:focus-visible) { outline: 2px solid var(--color-rin
 .hero { display: grid; justify-items: center; gap: 14px; margin: 52px 0 6px; text-align: center; }
 .hero h1 { max-width: 40ch; }
 .hero h1 > span { display: inline-block; }
-.hero > p { font-size: 0.9375rem; color: var(--color-muted); }
+.hero > p { text-wrap: balance; font-size: 0.9375rem; color: var(--color-muted); }
 .hero > form { width: min(100%, 520px); margin-top: 10px; }
 .hero h1, .start h1 { font-size: clamp(2rem, 5.6vw, 3.25rem); font-weight: 640; font-stretch: 106%; line-height: 1.06; letter-spacing: -0.032em; text-wrap: balance; }
 .hero h1 :is(button, a) { appearance: none; position: relative; display: inline-block; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; color: inherit; text-decoration: underline; text-decoration-color: var(--lamp); text-decoration-thickness: 0.055em; text-underline-offset: 0.16em; text-decoration-skip-ink: none; cursor: pointer; }

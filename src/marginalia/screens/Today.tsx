@@ -96,7 +96,7 @@ function ReadingNow({ open, browse }: Props) {
           <h1>You’re reading {now.length === 1 ? 'one book.' : <button type="button" onClick={() => browse({ status: 'reading' })}>{now.length} books.</button>}</h1>
           {nearest && <p>{now.length > 1 ? `${nearest.b.title} is the closest to its end, with about` : 'About'} {hours(roundTime(nearest.secs!)).replace(/ /g, '\u00a0')} to go.</p>}
         </> : <>
-          <h1>You’re between books. <a href="#/next/kobo">Find the next one.</a></h1>
+          <h1>You’re between books. <a href={unread ? '#/next/kobo' : '#/next/find'}>Find the next one.</a></h1>
           <p>{unread ? `${plural(unread, 'book')} on your Kobo ${unread === 1 ? 'is' : 'are'} waiting for you.` : 'You’ve read everything on your Kobo.'}</p>
         </>}
         {!phone && search}
@@ -125,7 +125,7 @@ function News({ open, news, out }: Pick<Props, 'open'> & { news: ReturnType<type
   const when = lib.elsewhere && lib.elsewhere.at > (lib.reading?.at ?? '') ? lib.elsewhere.at : lib.reading?.at
   const said = when && onDay(dayWords(dayOf(new Date(when)), today))
   /** Everything here is as old as the last reading. After two weeks that is worth a word. */
-  const old = showing === 'mine' && when && (Date.parse(today) - Date.parse(dayOf(new Date(when)))) / 86_400_000 >= OLD ? `The Kobo was last read ${said}. Connect it${phone ? ' to your computer' : ''} to bring this up to date.` : ''
+  const old = showing === 'mine' && when && (Date.parse(today) - Date.parse(dayOf(new Date(when)))) / 86_400_000 >= OLD ? `${news?.quiet ? 'Nothing new when the Kobo was last read,' : 'The Kobo was last read'} ${said}. Connect it${phone ? ' to your computer' : ''} to bring this up to date.` : ''
   return (
     <>
       <Looking />
@@ -133,7 +133,7 @@ function News({ open, news, out }: Pick<Props, 'open'> & { news: ReturnType<type
         <section className={styles.since} aria-label="What’s new">
           <div className={styles.hero}>
             <h1>{news ? spanWords(news.recap, today, true).replace(/\.$/, '') : 'Nothing to compare yet'}</h1>
-            {news?.quiet && <p>Nothing new when the Kobo was read {onDay(dayWords(dayOf(new Date(news.quiet)), today))}, so this is from the time before.</p>}
+            {news?.quiet && !old && <p>Nothing new when the Kobo was read {onDay(dayWords(dayOf(new Date(news.quiet)), today))}, so this is from the time before.</p>}
             {!news && <p>From the next time the Kobo is read, you’ll see here what you’ve read, finished and marked since.</p>}
             {old && <p>{old}</p>}
           </div>
@@ -157,8 +157,8 @@ function News({ open, news, out }: Pick<Props, 'open'> & { news: ReturnType<type
           </Section>
         )}
         <Section title="The Kobo" icon={Tablet}>
-          <p className={styles.quiet}>{when ? `Updated ${dayWords(dayOf(new Date(when)), today)} from your ${lib.reading?.at === when ? lib.reading.device : 'Kobo'}.` : 'Not read yet.'}{!online && ' You’re offline.'} {showing === 'mine' && (connected(settings) ? sync.state === 'idle' && 'It’s all saved in Notion.' : <>Your library is only on this device. <a href="#/settings">Connect Notion</a> to see it on your phone too.</>)}</p>
-          {phone && showing === 'mine' ? <p className={styles.quiet}>It’s read on your computer. What’s new there shows up here.</p> : <div className={styles.actions}><ReadButton main={!phone} /></div>}
+          <p className={styles.quiet}>{when ? `Updated ${dayWords(dayOf(new Date(when)), today)} from your ${lib.reading?.at === when ? lib.reading.device : 'Kobo'}.` : 'Not read yet.'}{!online && ' You’re offline.'} {showing === 'mine' && (connected(settings) ? sync.state === 'idle' && 'It’s all saved in Notion.' : <>Your library is only on this device. <a href="#/settings">Connect Notion</a> {phone ? 'to have here what your computer reads.' : 'to see it on your phone too.'}</>)}</p>
+          {phone && showing === 'mine' ? connected(settings) && <p className={styles.quiet}>It’s read on your computer. What’s new there shows up here.</p> : <div className={styles.actions}><ReadButton main={!phone} /></div>}
           {there === 'away' && !reading && !phone && <p className={styles.quiet}>It isn’t plugged in right now.</p>}
         </Section>
       </div>

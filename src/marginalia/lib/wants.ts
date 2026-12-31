@@ -32,4 +32,6 @@ export function sharedWant(search: string): { title: string; author: string; lin
   const m = /^(.{2,}?)\s+(?:by|de)\s+(\p{Lu}[^,:;]{2,60})$/u.exec(line)
   return { title: (m ? m[1] : line).replace(/["“”]+/g, '').trim(), author: m ? m[2].trim() : '', ...(link ? { link: link.slice(0, 1000) } : {}) }
 }
+/** What a button wrote beside a book you added. The pencil is only for words of your own. */
+export const inYourWords = (why: string) => !/^(By an author you enjoyed|It[’']s like |Won the )/.test(why)
 export const wantsAsText = (ws: Want[]) => ws.map((w) => `${w.title}${w.author ? `, ${w.author}` : ''}${w.why ? ` (${w.why})` : ''}`).join('\n')

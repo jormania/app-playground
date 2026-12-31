@@ -5,7 +5,7 @@ import { dayWords, plural } from '../../shared/words'
 import { useLibrary } from '../app/state'
 import type { Want } from '../domain'
 import { yearWords } from '../lib/kinds'
-import { foundWants, haveIt, openWants, wantIt, wantsAsText } from '../lib/wants'
+import { foundWants, haveIt, inYourWords, openWants, wantIt, wantsAsText } from '../lib/wants'
 import { FirstFew, Section } from './bits'
 import styles from '../styles'
 
@@ -27,7 +27,7 @@ export function ToFind({ open, given, taken }: { open: (id: string) => void; /**
         <FirstFew of={waiting} first={3}>{(some) => <ul className={styles.wants}>
           {some.map((w) => (
             <li key={w.id}>
-              <div><b>{w.title}</b>{w.author && <span>{w.author}{w.year !== undefined && `, ${yearWords(w.year)}`}</span>}{w.why && <em>{w.why}</em>}<small>Added {dayWords(w.on, today)}</small></div>
+              <div><b>{w.title}</b>{w.author && <span>{w.author}{w.year !== undefined && `, ${yearWords(w.year)}`}</span>}{w.why && (inYourWords(w.why) ? <em>{w.why}</em> : <span>{w.why}</span>)}<small>Added {dayWords(w.on, today)}</small></div>
               <span className={styles.wantTools}>
                 {w.link && /^https?:\/\//i.test(w.link) && <a className={styles.icon} href={w.link} target="_blank" rel="noopener noreferrer" aria-label={`Where you found ${w.title}`} title="Where you found it"><ExternalLink size={17} aria-hidden /></a>}
                 <a className={styles.icon} href={toLoom(w)} aria-label={`Add ${w.title} to Loom`} title="Add to Loom"><ListTodo size={18} aria-hidden /></a>

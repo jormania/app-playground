@@ -16,7 +16,7 @@ export function AddWant({ w }: { w: Pick<Want, 'title' | 'author'> & Partial<Wan
   const { lib, want, unwant, toast } = useLibrary()
   const on = wantIt(lib, w)
   return (
-    <button type="button" className={`${styles.small} ${styles.addWant}`} aria-pressed={!!on} aria-label={`Put ${w.title} on your books to find`} onClick={() => { if (on) return unwant(on); want(w); toast({ message: `${w.title} is on your books to find`, actionLabel: 'See the list', onAction: seeList }) }}>
+    <button type="button" className={`${styles.small} ${styles.addWant}`} aria-pressed={!!on} aria-label={on ? `Added: ${w.title} is on your books to find` : `Add ${w.title} to your books to find`} onClick={() => { if (on) return unwant(on); want(w); toast({ message: `${w.title} is on your books to find`, actionLabel: 'See the list', onAction: seeList }) }}>
       {on ? <><Check size={15} aria-hidden /> Added</> : <><Plus size={15} aria-hidden /> Add</>}
     </button>
   )

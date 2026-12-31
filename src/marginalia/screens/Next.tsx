@@ -63,9 +63,12 @@ function OnTheKobo({ open, find }: { open: (id: string) => void; find: () => voi
   const prizes = useMemo(() => { const won = awards(lib); return PRIZES.filter((p) => waiting.some((b) => won.get(b.id)?.ids.includes(p.id))) }, [waitingIds]) // eslint-disable-line react-hooks/exhaustive-deps
   // Asked for once and by now all read: left in, it would find nothing and show no reason why.
   const wish = useMemo(() => { const still = <T extends string>(of: readonly T[], x: T | ''): T | '' => (x && of.includes(x) ? x : ''); return { ...asked, type: still(types, asked.type), genre: still(genres, asked.genre), period: still(periods, asked.period), shelf: still(shelves, asked.shelf), prize: still(prizes.length ? ['any', ...prizes.map((p) => p.id)] : [], asked.prize) } }, [asked, waitingIds]) // eslint-disable-line react-hooks/exhaustive-deps
-  const picks = useMemo(() => weighAll(lib, wish, today), [lib, wish, today])
+  const fits = useMemo(() => weighAll(lib, wish, today), [lib, wish, today])
+  // Your pile stands right below. Suggested again, three books on it were the same three twice.
+  const picks = useMemo(() => fits.filter((p) => !onPile(p.book)), [fits])
+  const none = !picks.length
   // What is on the table stays there while you put one on the pile: only a new wish or a new deal changes it.
-  const dealt = useMemo(() => deal(picks, seen, round), [wish, seen, round, waitingIds]) // eslint-disable-line react-hooks/exhaustive-deps
+  const dealt = useMemo(() => deal(picks, seen, round), [wish, seen, round, waitingIds, none]) // eslint-disable-line react-hooks/exhaustive-deps
   const three = dealt.map((p) => ({ ...p, book: lib.books.find((b) => b.id === p.book.id) ?? p.book }))
   const setWish = (p: Partial<Wish>) => { const next = { ...wish, ...p }; setWish_(next); keepFor('wish', next); setSeen(new Set()); setRound(0); keepFor('dealt', []); keepFor('round', 0) }
   const again = () => {
@@ -95,7 +98,7 @@ function OnTheKobo({ open, find }: { open: (id: string) => void; find: () => voi
               { key: 'period', label: 'Period', value: wish.period, set: (p) => setWish({ period: p as Period | '' }), options: periods.map((value) => ({ value })) },
               ...(prizes.length ? [{ key: 'prize', label: 'Prize', value: wish.prize, set: (prize: string) => setWish({ prize }), options: [{ value: 'any', label: 'Any prize winner' }, ...prizes.map((p) => ({ value: p.id, label: p.name }))] }] : []),
             ]}
-            found={picks.length ? `${plural(picks.length, 'book')} ${picks.length === 1 ? 'fits' : 'fit'}` : 'No book fits all of that'}
+            found={picks.length ? `${plural(picks.length, 'book')} ${picks.length === 1 ? 'fits' : 'fit'}` : fits.length ? `${fits.length === 1 ? 'The only one that fits is' : `The ${fits.length} that fit are`} on your pile` : 'No book fits all of that'}
             tools={<>{picks.length > 3 && <button type="button" className={styles.small} onClick={again}><Shuffle size={16} aria-hidden /> Show three others</button>}{begin && <a href="#/lines">Pick by first lines</a>}</>}
             clear={() => setWish(NO_WISH)}
           />
@@ -107,7 +110,7 @@ function OnTheKobo({ open, find }: { open: (id: string) => void; find: () => voi
       {pile.length > 0 && (
           <Section title="Your pile" icon={BookmarkCheck}>
             <p className={styles.quiet}>The books you’ve picked to read next.</p>
-            <ul className={styles.careList} data-short="">
+            <ul className={`${styles.careList} ${styles.pile}`} data-short="">
               {pile.map((b) => (
                 <li key={b.id}>
                   <button type="button" className={styles.careBook} data-book={b.id} onClick={() => open(b.id)}><Cover book={b} /><span><b>{b.title}</b>{b.author && <span>{b.author}</span>}<small>{sizeWords(b, knowing.wpm)}</small></span></button>

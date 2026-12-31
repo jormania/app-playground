@@ -257,7 +257,7 @@ those subjects. The reason is always shown. It is as good as Open Library's subj
 
 **Collections** are the Kobo's own, read and never written. *Books* can be arranged by them (`byShelf`; a book in two stands in both), a book's page leads to them, *Next* can be narrowed to one, and they count in *More like this* unless one holds a fifth of everything.
 
-The three stay while one is added to the pile; a new choice or *Show three others* changes them. 
+The three stay while one is added to the pile; a new choice or *Show three others* changes them. What is on the pile is not suggested: it stands right below, and three books on it were the same three twice.
 
 *Authors you enjoyed* (`lib/authors.ts`, `components/ByAuthors.tsx`, `TheirBooks.tsx`): the authors of what you loved, liked or finished, those with a new book first, with that book under the name. They change places only when a whole round of asking is over, never under your thumb. Each opens to the same three, empty ones too: *You've read*, *On your Kobo, not read*,
 *To look for*. The last is Open Library's: asked when you open an author, or for all of those shown once you've had your books looked up there (`settings.askLibrary`). It drops what you have or have only in Calibre, and strays by
