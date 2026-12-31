@@ -2965,7 +2965,7 @@ Blocked 2026-12-30: the change is ready (`.nvmrc` with `22`; four workflows, a f
 `workflow` scope, so GitHub refuses any push touching `.github/workflows/`. Question
 for Gabriel: give the run's token `workflow` scope, or apply this by hand?
 
-## P-004 — Daily Stoic's Stats row draws heavier than the menu around it · `visual` · `open`
+## P-004 — Daily Stoic's Stats row draws heavier than the menu around it · `visual` · `dropped 2026-12-31` — already fixed: the menu was rebuilt in 9ee7ead0 and the Stats row now uses the same `<Icon size={18}>` as every other row, with no `strokeWidth`
 
 **Impact:** the phone's dashboards menu reads as one set — the bottom row stops
 looking bolder than the six above it.
