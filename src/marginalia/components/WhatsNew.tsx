@@ -12,6 +12,8 @@ import { BookRow } from './BookRow'
 import { Cover } from './Cover'
 import styles from '../styles'
 
+/** Under each heading, before you ask for the rest: on a phone it is one row of covers. */
+const FIRST = 3
 /** The few numbers it comes down to. What there was none of isn't mentioned. */
 const inShort = (r: Recap): Figure[] => [
   r.secs >= 60 && { n: hours(r.secs), of: 'of reading' }, r.finished > 0 && { n: String(r.finished), of: `${r.finished === 1 ? 'book' : 'books'} finished` },
@@ -23,7 +25,7 @@ const inShort = (r: Recap): Figure[] => [
  * you got in the rest, then what came and what went. The front page has the last time, with its numbers; History has
  * every time.
  */
-export function WhatsNew({ of: r, open, first, short }: { of: Recap; open: (id: string) => void; first: number; /** Without the numbers. */ short?: boolean }) {
+export function WhatsNew({ of: r, open, short }: { of: Recap; open: (id: string) => void; /** Without the numbers. */ short?: boolean }) {
   const is = (...what: Step['what'][]) => r.read.filter((s) => what.includes(s.what))
   const parts = [['Finished', is('finished')], ['How far you got', is('started', 'again', 'moved')], ['Marked something in', is('noted')]] as const
   const books = [['New on your Kobo', r.added], ['Back on your Kobo', r.back], ['No longer on your Kobo', r.removed]] as const
@@ -32,7 +34,7 @@ export function WhatsNew({ of: r, open, first, short }: { of: Recap; open: (id: 
       {!short && <Figures of={inShort(r)} />}
       <div className={styles.happened}>
         {parts.filter(([, xs]) => xs.length).map(([name, xs]) => (
-          <div key={name}><h3>{name}</h3><FirstFew of={xs} first={first} what="books">{(some) => <ul className={styles.way} data-one="">{some.map((s) => <OneStep key={s.book} s={s} open={open} />)}</ul>}</FirstFew></div>
+          <div key={name}><h3>{name}</h3><FirstFew of={xs} first={FIRST} spare={0} what="books">{(some) => <ul className={styles.way} data-one="">{some.map((s) => <OneStep key={s.book} s={s} open={open} />)}</ul>}</FirstFew></div>
         ))}
         {books.some(([, xs]) => xs.length) && <div className={styles.andGone}>{books.filter(([, xs]) => xs.length).map(([name, xs]) => <div key={name}><h3>{name}</h3><Those of={xs} open={open} /></div>)}</div>}
       </div>
@@ -58,7 +60,7 @@ function Those({ of, open }: { of: News[]; open: (id: string) => void }) {
   const { lib } = useLibrary()
   const won = useMemo(() => awards(lib), [lib])
   return (
-    <FirstFew of={of} first={6} what="books">{(some) => (
+    <FirstFew of={of} first={FIRST} spare={0} what="books">{(some) => (
       <ul className={styles.came}>
         {some.map((n) => { const b = lib.books.find((x) => x.id === n.book); return <li key={n.book}>{b ? <button type="button" data-book={b.id} onClick={() => open(b.id)}><Cover book={b} /><span>{b.title}</span></button> : <b>{n.title}</b>}{(n.author || n.said) && <small>{n.said || n.author.split(', ')[0]}</small>}{b && !b.gone && won.has(n.book) && <small data-won=""><Award size={13} aria-hidden /> {won.get(n.book)!.says}</small>}</li> })}
       </ul>

@@ -11,7 +11,7 @@ export function History({ back, open }: { back: () => void; open: (id: string) =
   return (
     <Shared
       back={back} past={lib.past} today={today} lead="What you read, finished and marked between one reading of the Kobo and the next, newest first. It’s kept on this device and in your backup."
-      one={(r) => <><p className={styles.quiet}>{plural(r.books, 'book')} and {plural(r.notes, 'note')}{r.first ? '. The first time it was read.' : '.'}</p>{!r.first && <WhatsNew of={recapOf([r])} open={open} first={4} short />}</>}
+      one={(r) => <><p className={styles.quiet}>{plural(r.books, 'book')} and {plural(r.notes, 'note')}{r.first ? '. The first time it was read.' : '.'}</p>{!r.first && <WhatsNew of={recapOf([r])} open={open} short />}</>}
     />
   )
 }

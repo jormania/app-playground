@@ -131,7 +131,7 @@ books the same form and genres. The screens say *form*; the column in Notion is 
 you have, *Notes* is what you wrote in it, *Insights* is what it all says of you over the years.
 
 **Reading, the front page**, goes in Liner Notes' order: the shelf (`lib/row.ts` for the order, `components/Bookshelf.tsx`), one sentence, the search, then one
-matter each: *What's new*, *How was it?*, *Where you are*, *Up next* (`upNext`: your pile, and the volume after one you just finished), *Something you marked*, *The Kobo*. *Where you are*
+matter each: *What's new*, *How was it?*, *Where you are*, *Up next* (`upNext`: your pile, and the volume after one you just finished), *Something you marked*, *Needs a look*, *The Kobo*. *Where you are*
 has every book you're in the middle of side by side, one press from the other (the owner switches between them, 2026-12-30), and
 follows the shelf while the book in front is one of them. On the shelf they all show their cover: the one opened last is in the centre (`around` in `lib/row.ts`), by the
 hour (`lastAt`; *Last read* in Notion carries the hour too), and the shelf goes back to it when a new reading says it's another book. The page says how far along you are and never how many books are left.
@@ -140,6 +140,7 @@ The owner, 2026-12-30: "nice and beautiful and simple in its concept but complex
 throw everything at the user." So:
 
 - **Each screen leads with one thing** (the book you're in, three suggestions, the numbers that say most) and shows the first few of the rest.
+- **Reading says that something waits, and the page it leads to says what** (2026-12-31): *Needs a look* is one line, since *To do* has the kinds and the books. *What's new* and *Books you loved* show three, or one row, however long they are.
 - **What most people don't need at first is one press away**: `<More words="…">` for a part, `<FirstFew>` for a list (`src/collection/bits.tsx`).
   The words on the button say what is behind it. Nothing is hidden that the app needs you to act on.
 - **Several of anything are a list with a shape, never a sentence** (the owner, 2026-12-30: "properly sectioned, itemized … don't just enumerate them or put

@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties } from 'react'
-import { ArrowRight, BookmarkCheck, BookOpen, ClipboardCopy, Library, Quote, Shuffle, Sparkles, Tablet } from 'lucide-react'
+import { ArrowRight, BookmarkCheck, BookOpen, ClipboardCopy, Library, Quote, Shuffle, Sparkles, Tablet, TriangleAlert } from 'lucide-react'
 import { SearchFor } from '../../collection/bits'
 import { Start as First } from '../../collection/Start'
 import { BackupReminder } from '../../shared/BackupReminder'
@@ -18,10 +18,9 @@ import { OpenBook } from '../components/OpenBook'
 import { Passage } from '../components/Passage'
 import { ReadingGoal } from '../components/ReadingGoal'
 import { WhatsNew } from '../components/WhatsNew'
-import type { Book, Trouble } from '../domain'
+import type { Book } from '../domain'
 import { another } from '../lib/again'
-import { NeedsALook } from '../../collection/Checks'
-import { findings, TROUBLE } from '../lib/checks'
+import { findings, howMany } from '../lib/checks'
 import { jobsIn } from '../lib/fixes'
 import { doneBy, rateOf } from '../lib/insights'
 import { dayOf } from '../lib/merge'
@@ -61,7 +60,7 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
   const nearest = now.map((b) => ({ b, secs: secsFor(b, pace.wpm, true) })).filter((x) => x.secs !== undefined).sort((a, b) => a.secs! - b.secs!)[0]
   const news = latest(lib)
   const next = upNext(lib, today)
-  const found = findings(lib, showing === 'mine', false)
+  const wrong = howMany(findings(lib, showing === 'mine', false))
   const [refused, ready] = [jobsIn(lib, 'refused').length, jobsIn(lib, 'ready').length]
   const [passage, more] = [another(passages, today, turn), another(passages, today, turn + 1)]
   const when = lib.elsewhere && lib.elsewhere.at > (lib.reading?.at ?? '') ? lib.elsewhere.at : lib.reading?.at
@@ -88,7 +87,7 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
           <Section title="What’s new" icon={Sparkles}>
             {news ? <>
               <p className={styles.lead}>{news.quiet && `Nothing new when the Kobo was read ${onDay(dayWords(dayOf(new Date(news.quiet)), today))}. This is from the time before. `}{spanWords(news.recap, today, !!news.quiet)}</p>
-              <WhatsNew of={news.recap} open={open} first={phone ? 4 : 5} />
+              <WhatsNew of={news.recap} open={open} />
               {lib.past.length > 1 && <p className={styles.after}><a className={styles.go} href="#/history">Earlier updates <ArrowRight size={16} aria-hidden /></a></p>}
             </> : <p className={styles.quiet}>From the next time the Kobo is read, you’ll see here what you’ve read, finished and marked since.</p>}
           </Section>
@@ -108,10 +107,11 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
             <div className={styles.actions}>{more && more.id !== passage.id && <button type="button" className={styles.small} onClick={() => setTurn(turn + 1)}><Shuffle size={16} aria-hidden /> Show another</button>}<a className={styles.go} href="#/notes">All your notes <ArrowRight size={16} aria-hidden /></a></div>
           </Section>
         )}
-        {found.length > 0 && (
-          <NeedsALook found={found.map((f) => ({ id: f.trouble, n: f.books.length, state: TROUBLE[f.trouble].state, name: TROUBLE[f.trouble].filter, what: TROUBLE[f.trouble].what }))} go={(id) => browse({ trouble: id as Trouble })}>
-            <p className={styles.center}><a className={styles.go} href="#/todo">Put them right <ArrowRight size={16} aria-hidden /></a></p>
-          </NeedsALook>
+        {wrong > 0 && (
+          <Section title="Needs a look" icon={TriangleAlert} tone="needs">
+            <p className={styles.quiet}>{wrong === 1 ? '1 book has' : `${wrong} books have`} something missing or wrong.</p>
+            <p><a className={styles.go} href="#/todo">Put {wrong === 1 ? 'it' : 'them'} right <ArrowRight size={16} aria-hidden /></a></p>
+          </Section>
         )}
         {refused + ready > 0 && (
           <Section title="For the skill" icon={ClipboardCopy} count={refused + ready}>

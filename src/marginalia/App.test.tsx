@@ -282,7 +282,8 @@ describe('what needs a look', () => {
   const toDo = () => screen.getByRole('region', { name: /^To look at/ })
   it('lists each book once, leads there from Reading, and leaves it be once you say it is fine', async () => {
     await open()
-    expect(words(screen.getByRole('region', { name: /^Needs a look/ }))).toContain('Description')
+    expect(words(screen.getByRole('region', { name: /^Needs a look/ }))).toContain('6 books have something missing or wrong')
+    fireEvent.click(screen.getByRole('link', { name: 'Put them right' }))
     await go('#/todo')
     expect(toDo().querySelectorAll('[data-book]')).toHaveLength(8)
     await press('Essays is fine as it is', toDo())
@@ -638,6 +639,19 @@ describe('insights', () => {
     expect(row.parentElement!.querySelectorAll('[data-book]')).toHaveLength(0)
     // What looks ahead is in Next, and only there.
     expect(page()).not.toMatch(/came back to|haven’t tried|authors you enjoyed/)
+  })
+})
+
+describe('the first few', () => {
+  it('has one row of the books you loved, and the rest when asked', async () => {
+    await open()
+    await go('#/insights')
+    const part = await screen.findByRole('region', { name: 'Your taste' })
+    expect(part.querySelectorAll('[data-book]')).toHaveLength(3)
+    await press(/^Show all \d+ books/, part)
+    expect(part.querySelectorAll('[data-book]').length).toBeGreaterThan(5)
+    await press('Show fewer', part)
+    expect(part.querySelectorAll('[data-book]')).toHaveLength(3)
   })
 })
 

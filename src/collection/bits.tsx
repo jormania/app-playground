@@ -1,4 +1,5 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { ArrowLeft, ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Search, type LucideIcon } from 'lucide-react'
 import { ConfirmModal } from '../ds'
 import type { OpenQuestion } from '../shared/useConfirm'
@@ -27,12 +28,19 @@ export function More({ words, less = 'Show less', children }: { words: string; l
   const id = useId()
   return <div className={styles.more}><button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}><ChevronDown size={18} aria-hidden /> {open ? less : words}</button>{open && <div id={id}>{children}</div>}</div>
 }
-/** A list that starts with its first few. Two more than that aren't worth a press. */
-export function FirstFew<T>({ of, first, children, what }: { of: readonly T[]; first: number; children: (some: readonly T[]) => ReactNode; what?: string }) {
+/** A list that starts with its first few. Two more than that aren't worth a press, unless `spare` says otherwise: 0 where it is to stay in one row. */
+export function FirstFew<T>({ of, first, spare = 2, children, what }: { of: readonly T[]; first: number; spare?: number; children: (some: readonly T[]) => ReactNode; what?: string }) {
   const styles = useLook()
   const [all, setAll] = useState(false)
-  const long = of.length > first + 2
-  return <>{children(long && !all ? of.slice(0, first) : of)}{long && <p className={styles.few}><button type="button" className={styles.link} aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${of.length}${what ? ` ${what}` : ''}`}</button></p>}</>
+  const foot = useRef<HTMLParagraphElement>(null)
+  // A long list folds up above the button, and would leave you somewhere below it.
+  const fewer = () => {
+    flushSync(() => setAll(false))
+    const at = foot.current?.getBoundingClientRect()
+    if (at && (at.top < 80 || at.bottom > innerHeight - 90)) foot.current!.scrollIntoView?.({ block: 'center', behavior: 'instant' })
+  }
+  const long = of.length > first + spare
+  return <>{children(long && !all ? of.slice(0, first) : of)}{long && <p ref={foot} className={styles.few}><button type="button" className={styles.link} aria-expanded={all} onClick={() => (all ? fewer() : setAll(true))}>{all ? 'Show fewer' : `Show all ${of.length}${what ? ` ${what}` : ''}`}</button></p>}</>
 }
 
 /**

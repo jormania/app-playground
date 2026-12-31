@@ -1,6 +1,7 @@
 import { ArrowRight, BookCheck, BookOpen, CalendarCheck, CalendarDays, Gauge, Heart, Hourglass, Shapes } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Levels } from '../../collection/Levels'
+import { useWidth } from '../../shared/useWidth'
 import { dayWords, hours, list, plural } from '../../shared/words'
 import { lightOf, useLights } from '../app/lights'
 import { useLibrary } from '../app/state'
@@ -158,9 +159,16 @@ function Taste({ open }: Pick<Going, 'open'>) {
   return (
     <Section title="Your taste" icon={Heart}>
       {taste.length > 0 && <ul className={styles.says}>{taste.map((t) => <li key={t}>{t}</li>)}</ul>}
-      {loved.length > 0 && <div className={styles.part}><h3>Books you loved</h3><Covers of={loved} open={open} /></div>}
+      {loved.length > 0 && <div className={styles.part}><h3>Books you loved</h3><OneRow of={loved} open={open} /></div>}
       {waiting > 0 && <p className={taste.length || loved.length ? styles.after : styles.quiet}>{!taste.length && !loved.length && 'You haven’t said yet what you thought of the books you’ve finished. '}<a className={styles.go} href="#/rate">{waiting === 1 ? 'Rate the last one you finished' : `Rate the ${waiting} you haven’t yet`} <ArrowRight size={16} aria-hidden /></a></p>}
     </Section>
   )
 }
-const Covers = ({ of, open }: { of: readonly Book[]; open: (id: string) => void }) => <FirstFew of={of} first={12}>{(some) => <ul className={styles.row} data-wrap>{some.map((b) => <li key={b.id}><button type="button" data-book={b.id} onClick={() => open(b.id)}><Cover book={b} /><span>{b.title}</span></button></li>)}</ul>}</FirstFew>
+const InRows = ({ of, open, across }: { of: readonly Book[]; open: (id: string) => void; across?: number }) => <ul className={styles.row} data-wrap style={across ? { gridTemplateColumns: `repeat(${across}, minmax(0, 1fr))` } : undefined}>{of.map((b) => <li key={b.id}><button type="button" data-book={b.id} onClick={() => open(b.id)}><Cover book={b} /><span>{b.title}</span></button></li>)}</ul>
+const Covers = ({ of, open }: { of: readonly Book[]; open: (id: string) => void }) => <FirstFew of={of} first={12}>{(some) => <InRows of={some} open={open} />}</FirstFew>
+/** One row of them, however many fit, and the rest when you ask: for what mostly stands above already. */
+function OneRow({ of, open }: { of: readonly Book[]; open: (id: string) => void }) {
+  const [box, width] = useWidth<HTMLDivElement>(350)
+  const across = Math.max(3, Math.floor((width + 18) / ((width < 640 ? 92 : 112) + 18)))
+  return <div ref={box}><FirstFew of={of} first={across} spare={0} what="books">{(some) => <InRows of={some} open={open} across={across} />}</FirstFew></div>
+}
