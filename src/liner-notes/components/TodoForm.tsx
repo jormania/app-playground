@@ -3,7 +3,7 @@ import { ChoiceChips, ChoiceGroup, ConfirmModal, Field, Modal, ModalFooter } fro
 import { Dictated } from '../../shared/Dictated'
 import { useNotes } from '../app/state'
 import { CATEGORIES, KINDS, type Category, type Kind, type Todo } from '../domain'
-import { KIND } from '../lib/brief'
+import { KIND, wasWords } from '../lib/brief'
 import { albumFor } from '../lib/merge'
 import { sameKey } from '../lib/names'
 import { formatOf } from '../lib/quality'
@@ -48,7 +48,7 @@ export function TodoForm({ start, onClose }: { start: NewTodo | Todo; onClose: (
   return (
     <Modal open onClose={leave} title={old ? 'Change this job' : about ? t.title || t.artist : 'Add to your to-do list'}>
       <form className={styles.form} onSubmit={(e) => { e.preventDefault(); save() }}>
-        {about ? <p className={styles.quiet}>{[t.artist, old && t.title].filter(Boolean).join(', ')}{t.year && ` (${t.year})`}. {back ? 'It was' : 'Now'} {t.was.replace(/ \([^)]*\)$/, '')}.</p> : null}
+        {about ? <p className={styles.quiet}>{[t.artist, old && t.title].filter(Boolean).join(', ')}{t.year && ` (${t.year})`}. {back ? 'It was' : 'Now'} {wasWords(t.was)}.</p> : null}
         {said && said.how !== 'done' && <p className={styles.warn}>The skill couldn’t do it: {said.text || 'it didn’t say why.'} <span className={styles.quiet}>Change something here and it can try again.</span></p>}
         {every ? <p>{start.title}. The skill puts them right in one go. The music isn’t touched.</p> : back ? <p>{KIND.add.label}, where it was before.</p> : <ChoiceGroup heading="What should happen to it?">
           <ChoiceChips mode="one" label="What should happen" value={t.kind} onChange={(k: Kind) => set({ kind: k, state: firstState(k), ...(prefilled && (t.detail === start.detail || !t.detail) ? { detail: k === start.kind ? start.detail : '' } : {}) })}

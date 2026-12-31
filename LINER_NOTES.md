@@ -17,7 +17,7 @@ guide `public/liner-notes-guide.html`.
 ## The round
 
 1. **Read the player** (`lib/scan.ts`, `lib/merge.ts`). The first reading opens each file; later ones open only what has another size or date.
-   What was there and isn't is marked as gone, after a question when that is much of it (`looksWrong`: another card, a half-mounted drive).
+   What was there and isn't is let go, after a question when that is much of it (`looksWrong`: another card, a half-mounted drive).
    When a file fails, the drive itself is asked whether it is still there (`alive`): a pulled cable stops the reading and changes nothing (`Unplugged`), a damaged file is `unread`, not missing.
    What was heard is put away as it goes, so a reading that was stopped carries on. `app/connected.ts` looks every few seconds whether the player is there, where the browser may look without asking, and a green or red dot in the top bar says so on every screen. With permission already given it reads by itself, once each time it is connected and not within half an hour of the last reading, and never asks anything then.
 2. **What needs a look** (`lib/checks.ts`), as stickers. A full dot is wrong, a hollow one is a question. "It's fine" silences one trouble of one album; "Check again" (`recheck`) reads that album's folder alone and drops the finding if it is solved.
@@ -114,7 +114,12 @@ says so when one has the wrong type):
 
 A reading owns the facts; *Note*, *Marked fine* and to-dos are the person's and can be changed in Notion too. What is
 changed here and not yet sent wins over what is there. A row Notion refuses is named in Settings and the rest goes on. Another page in Settings
-means everything is sent there anew (`elsewhere`), and the old page is left as it was.
+means everything is sent there anew (`elsewhere`), and the old page is left as it was. So does a database made anew on the same page (`SENT_TABLES`).
+
+**Who read the player last decides** (31 December 2026). The page's description says when that was, and is looked at with every sync. The device that did
+the last reading knows what is on the player: a row missing in Notion is written again. Every other device, a phone above all, takes the rows at their word,
+also those of a second reading on the same day, and an album whose row is gone has left (`absorb`, `reads`). Before this a phone sent a removed album back, and it
+returned everywhere. A published list goes with the music it was compared with, on every device (`keepsList`).
 
 An album whose folder is gone is looked for elsewhere before it counts as gone (`mergeReading`): by name, by its music (`sameMusic`: as many tracks,
 each as long), then as the same title and year under another artist (`sameAlbum`; a soundtrack's or a compilation's artist is whatever its folder says). It keeps its
@@ -178,4 +183,5 @@ whole list at once: `music.py jobs <file>` previews, `go` carries out and picks 
 - **Track names in OST and VA (29 December 2026, the owner's ask).** The `music-library` skill names a soundtrack's and a compilation's tracks `NN - Artist - Title`, by each track's own artist tag, said once when the title repeats it; with no artist tag it proposes the one in a `1-01 - Artist - Title` file name. Older soundtracks keep their names. The app reads albums by folder and tags, so it needed no change.
 - **Late Night Tales always to VA, and a stricter compilation guess (29 December 2026, the owner's word).** See *The player's top folders*: the compilation flag, a series title and `manyArtists` join the album-artist rule, in the app and the skill alike (script version 8 on the owner's account); jobs already waiting under Album for a series volume move to VA when the app opens (`seriesToVA`).
 - **New music lists its tracks (29 December 2026, the owner's ask).** A release in the music folder shows the same track list as an album on the player (`components/TrackList.tsx`, shared by both): a missing track stands in its place in the warning colour, "missing", by name once a published list knows it. The demo's *Low Lamps* lacks track 6 to show it.
+- **An album that is there twice loses one copy (31 December 2026).** A *Remove* job is about its folder and nothing else: it is done when that folder is gone, also while the other copy stays or its row still waits to leave Notion (`settle`). A fix for several albums at once never asks for both copies to go: the better one, by the same measure as the *Space* page, is left alone (`fixable`).
 - **No "no longer on the player" (29 December 2026, the owner's word: "i don't want to track that").** A reading that doesn't find an album lets it go: off the list, its Notion row trashed, nothing kept as gone. The filter, the album page's panel and *Put it back*, the Player's "No longer there" line and History's *Gone* group are gone. `forgetLeft` lets go what an earlier version kept (after `reunite`, which still pairs a moved album first). The wrong-card guard stays: more than 5 and over a fifth missing still asks first, now "they'll be taken off the list". The `gone` field stays in the type and in Notion's *On the player* / *Left on* columns, only so older rows and backups still read.

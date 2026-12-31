@@ -1,7 +1,7 @@
 import { foldText } from '../../shared/text'
 import { CATEGORIES, TROUBLES, type Album, type Category, type Todo, type Trouble } from '../domain'
 import { openTroubles } from './checks'
-import { albumFor } from './merge'
+import { albumFor, folderKey } from './merge'
 import { albumTier, formatOf, lowestKbps, TIER_LABEL, TIERS, type Tier } from './quality'
 
 export const SORTS = { artist: 'By artist', new: 'Newest on the player', low: 'Lowest bitrate first', large: 'Largest first', year: 'By year' } as const
@@ -59,5 +59,5 @@ export function asFilter(x: unknown): Filter {
   return { query: typeof f.query === 'string' ? f.query : '', category: among(f.category, CATEGORIES), tier: among(f.tier, TIERS), trouble: among(f.trouble, [...TROUBLES, 'any'] as const), sort: (Object.keys(SORTS) as Sort[]).find((s) => s === f.sort) ?? 'artist' }
 }
 
-/** What is already on the list for an album. */
-export const askedFor = (a: Album, todos: Todo[]) => todos.filter((t) => t.state !== 'done' && albumFor(t, [a]))
+/** What is already on the list for an album. A job that names a folder is about the copy in it, and not about another copy elsewhere. */
+export const askedFor = (a: Album, todos: Todo[]) => todos.filter((t) => t.state !== 'done' && (t.folder && t.kind !== 'add' ? folderKey(t.folder) === folderKey(a.folder) : albumFor(t, [a])))

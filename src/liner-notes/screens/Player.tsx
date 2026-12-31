@@ -17,6 +17,7 @@ import { Leds, ReadButton } from '../components/Status'
 import { DrawnSleeve } from '../components/drawn'
 import { stand } from '../components/Crate'
 import { TROUBLES, type Album, type Trouble } from '../domain'
+import { BY_HAND } from '../lib/answers'
 import { lookFor, nameOf, shoppingList } from '../lib/brief'
 import { openTroubles, twiceOver, TROUBLE, type AlbumCheck } from '../lib/checks'
 import { askedFor, type Filter } from '../lib/find'
@@ -24,7 +25,7 @@ import { dayOf } from '../lib/merge'
 import { albumTier, TIER_LABEL, TIERS, type Tier } from '../lib/quality'
 import { room } from '../lib/room'
 import { isEvery, unfit } from '../lib/shows'
-import { everyCover, todoFor } from '../lib/suggest'
+import { everyCover, fixable, todoFor } from '../lib/suggest'
 import { dayWords, gb, hours, list, plural } from '../lib/words'
 import { totalSecs } from '../lib/scan'
 import { backupSource } from '../store/backup'
@@ -75,10 +76,11 @@ export function Player({ open, browse }: { open: (id: string) => void; browse: (
   const r = lib.reading
   const by = new Map(lib.albums.map((a) => [a.folder, a]))
   const fresh = (r ? [...r.added.map((f) => ({ folder: f, says: 'new' })), ...r.changed.map((c) => ({ folder: c.folder, says: c.what }))] : []).flatMap(({ folder, says }) => { const a = by.get(folder); return a && !a.gone ? [{ a, says, checks: open_.get(a.id) ?? [] }] : [] })
-  const waiting = fresh.filter((x) => x.checks.length && !askedFor(x.a, lib.todos).length)
-  const settled = r ? lib.todos.filter((t) => t.state === 'done' && t.doneOn === dayOf(new Date(r.at)) && t.result) : []
+  const toFix = new Set(fixable(fresh.map((x) => x.a), lib.albums, twice))
+  const waiting = fresh.filter((x) => toFix.has(x.a) && !askedFor(x.a, lib.todos).length)
+  const settled = r ? lib.todos.filter((t) => t.state === 'done' && t.doneOn === dayOf(new Date(r.at)) && t.result && t.result !== BY_HAND && t.kind !== 'ask') : []
   // A first reading makes everything new: that is a beginning, not news.
-  const news = r && fresh.length > 0 && fresh.length < here.length
+  const news = r && (fresh.length > 0 || settled.length > 0) && fresh.length < here.length
   const put = (xs: typeof waiting) => addTodos(xs.map((x) => todoFor(x.a, x.checks)))
   const toFind = lib.todos.filter((t) => t.state === 'looking')
   // One job for all of them: a hundred covers are not a hundred decisions.

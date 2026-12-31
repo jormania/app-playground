@@ -25,13 +25,15 @@ import { list, plural } from '../lib/words'
 import { scanPlayer, Unplugged, type Found, type HeardBefore, type Progress } from '../lib/scan'
 import { allowed, atHand, canRemember, folderOf, fromHandle, fromList, notThePlayer, pickFolder, reopen, type Picked, type SourceFile, type There } from '../lib/source'
 import { CHANNEL, DB, LIBRARY } from '../store/backup'
-import { absorb, countUnsent, discard, elsewhere, linkTo, markAlbum, markTodo, pull, push, readSaid, sayRead, setUp, tell, type Ids, type Link, type Refused } from '../store/notion'
+import { absorb, countUnsent, discard, elsewhere, linkTo, markAlbum, markTodo, pull, push, readSaid, sayRead, setUp, tell, WHICH, type Ids, type Link, type Refused } from '../store/notion'
 import { connected, loadSettings, saveSettings, SHOWING_KEY, type Settings } from '../store/settings'
 
 export type Showing = 'demo' | 'mine'
 const DEMO = 'demo-library'
 /** The Notion page this library was last sent to. */
 const SENT_TO = 'sent-to'
+/** The databases they were sent to: another id is another, empty database. */
+const SENT_TABLES = 'sent-tables'
 const HEARD = 'heard'
 /** Set once every file has been read, the ones Chrome hides included. */
 const SAW_ALL = 'saw-all'
@@ -172,12 +174,14 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
       if (n === made.current && JSON.stringify(l) !== JSON.stringify(libRef.current)) { libRef.current = l; setLib(l) }
     }
   }, [store])
-  const change = useCallback(async (fn: (l: Library) => Library, where = showingRef.current) => {
+  /** False when it couldn't be kept, and then a message has said so. */
+  const change = useCallback(async (fn: (l: Library) => Library, where = showingRef.current): Promise<boolean> => {
     if (where === showingRef.current) { made.current += 1; libRef.current = fn(libRef.current); setLib(libRef.current) }
     try {
       await store.update<Library>(keyOf(where), (l) => fn(l ?? EMPTY))
       channel.current?.postMessage('changed')
-    } catch (e) { toast({ message: `That couldn’t be kept on this device: ${message(e)}`, tone: 'danger' }) }
+      return true
+    } catch (e) { toast({ message: `That couldn’t be kept on this device: ${message(e)}`, tone: 'danger' }); return false }
   }, [store, toast])
 
   const load = useCallback(async (s: Showing) => {
@@ -235,16 +239,23 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
         again.current = false
         await catchUp()
         setSync((s) => ({ state: 'busy', refused: s.refused }))
-        if (known.current?.link !== link) known.current = { link, ...(await setUp(link)) }
+        // Asked for each time: another device may have read the player since.
+        known.current = { link, ...(await setUp(link)) }
         const { ids } = known.current
         const was = await store.get<string>(SENT_TO)
-        if (was && was !== link.page) await mine(elsewhere)
+        // Databases made anew are as empty as another page: what isn't there wasn't deleted.
+        const tables = await store.get<Partial<Ids>>(SENT_TABLES)
+        const other = was && was !== link.page ? WHICH : WHICH.filter((w) => tables?.[w] && tables[w] !== ids[w])
+        if (other.length && !(await mine((l) => elsewhere(l, other)))) throw new Error('This device has no room left for your albums.')
         if (was !== link.page) await store.set(SENT_TO, link.page)
+        await store.set(SENT_TABLES, ids)
         const got = await pull(link, ids, undefined, libRef.current)
-        await discard(link, got.twins)
         const said = readSaid(known.current.said)
+        // The player was last read here, as far as anyone knows: then what is here is what is on it.
+        const reads = (l: Library) => !!l.reading && (!said || said.at <= l.reading.at)
         // Two devices can each have seen one half of an album that moved.
-        await mine((l) => ({ ...forgetLeft(reunite(absorb(l, got))), ...(said && (!l.reading || said.at > l.reading.at) ? { elsewhere: said } : {}) }))
+        if (!(await mine((l) => ({ ...forgetLeft(reunite(absorb(l, got, reads(l)))), ...(said && !reads(l) ? { elsewhere: said } : {}) })))) throw new Error('This device has no room left for your albums.')
+        await discard(link, got.twins)
         for (const { album, coverUrl } of got.albums) if (coverUrl) coverAt.current.set(album.notionId!, coverUrl)
         // Another library may have been opened meanwhile: what is sent is read from where it is kept.
         const kept = async () => (showingRef.current === 'mine' ? libRef.current : (await store.get<Library>(LIBRARY)) ?? EMPTY)
@@ -320,8 +331,10 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
     if (where === 'mine') await keepCovers(found, library, r)
     await change((l) => mergeReading(l, found, new Date(r.at)).library, where)
     const n = found.albums.length
-    const news = r.added.length + r.changed.length
-    if (news || !quiet) toast(news ? `${plural(n, 'album')} read. ${[r.added.length && `${r.added.length} new`, r.changed.length && `${r.changed.length} changed`].filter(Boolean).join(', ')}.` : `${plural(n, 'album')} read. Nothing new.`)
+    const waited = new Set(known_.todos.filter((t) => t.state !== 'done').map((t) => t.id))
+    const done = library.todos.filter((t) => t.state === 'done' && waited.has(t.id)).length
+    const news = [r.added.length && `${r.added.length} new`, r.changed.length && `${r.changed.length} changed`, done && `${plural(done, 'job')} done`].filter(Boolean)
+    if (news.length || !quiet) toast(`${plural(n, 'album')} read. ${news.length ? news.join(', ') : 'Nothing new'}.`)
     return true
   }, [ask, change, keepCovers, toast])
 
@@ -613,7 +626,8 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
         if (!others.length) return next
         const day = dayOf(at)
         const albums = next.albums.map((x) => (others.includes(x.id) ? { ...x, gone: day, unsent: { ...x.unsent, facts: true as const } } : x))
-        return { ...next, albums, todos: settle(next.todos, albums, day) }
+        // Its other copy has left: let go, as a reading of the whole player does.
+        return forgetLeft({ ...next, albums, todos: settle(next.todos, albums, day) })
       }, where)
       const still = () => { const now_ = libRef.current.albums.find((x) => x.id === a.id); return now_ && checklist(now_, twiceOver(libRef.current.albums).has(a.id)).find((c) => c.id === trouble && c.state !== 'ok') }
       let left = still()
@@ -686,6 +700,9 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
 
   const reload = useCallback(() => load(showingRef.current), [load])
   const erase = useCallback(async () => {
+    // A reading that is still going on would put it all back.
+    abort.current?.abort()
+    lookAbort.current?.abort()
     const keys = await store.keys()
     await store.replace(showingRef.current === 'demo' ? [DEMO] : keys.filter((k) => k !== DEMO), [])
     open.current.clear()

@@ -2,7 +2,7 @@ import type { Album, Library, Todo, Trouble } from '../domain'
 import { hash } from '../../shared/notionFiles'
 import { describe, discard, findTables, itsOwnFault, late, linkTo, rows, setUpTables, trashRow, writeRow, type Props, type Refused, type TableLink, type Tables } from '../../shared/notionTables'
 import { openTroubles, twiceOver } from '../lib/checks'
-import { dayOf } from '../lib/merge'
+import { dayOf, keepsList } from '../lib/merge'
 import { later } from '../lib/published'
 import { albumFromPage, COLOUR, COLUMNS, DATABASES, factProps, noteProps, todoFromPage, todoProps, type Which } from './schema'
 
@@ -14,6 +14,7 @@ import { albumFromPage, COLOUR, COLUMNS, DATABASES, factProps, noteProps, todoFr
 export type Link = TableLink
 export { linkTo, discard, type Refused }
 export type Ids = Record<Which, string>
+export const WHICH = Object.keys(DATABASES) as Which[]
 /** Said under the name of the albums database, for a person there and for this app on another device. */
 export interface LastRead { at: string; bytes: number }
 export const sayRead = (r: LastRead, albums: number) => `Player last read ${r.at.slice(0, 16)}Z: ${albums} albums, ${(r.bytes / 1e9).toFixed(1)} GB.`
@@ -52,8 +53,10 @@ const folderKey = (s: string) => s.normalize('NFC').toLowerCase()
 /**
  * What Notion holds, brought into what is here. Your note and what you marked fine follow Notion unless
  * they were changed here since; what an album *is* follows the later reading of the player.
+ * `reads`: the player was last read on this device. Any other knows an album only from its row: what the row says is
+ * so, and a row that is gone means that the album is. Sent again from a phone, one that had left came back everywhere.
  */
-export function absorb(lib: Library, { albums, todos }: Pick<Pulled, 'albums' | 'todos'>): Library {
+export function absorb(lib: Library, { albums, todos }: Pick<Pulled, 'albums' | 'todos'>, reads = true): Library {
   const row = new Map(albums.map((x) => [x.album.notionId!, x.album]))
   const byFolder = new Map([...albums].reverse().map((x) => [folderKey(x.album.folder), x.album]))
   const used = new Set<string>()
@@ -63,13 +66,15 @@ export function absorb(lib: Library, { albums, todos }: Pick<Pulled, 'albums' | 
     if (!r) {
       if (!a.notionId) return [a]
       // Its row was deleted in Notion. What has left the player goes with it; what is there gets a new one.
-      return a.gone ? [] : [{ ...a, notionId: undefined, unsent: { facts: true, ...(a.note || a.fine.length ? { note: true as const } : {}), ...(a.hasCover ? { cover: true as const } : {}) } }]
+      return a.gone || !reads ? [] : [{ ...a, notionId: undefined, unsent: { facts: true, ...(a.note || a.fine.length ? { note: true as const } : {}), ...(a.hasCover ? { cover: true as const } : {}) } }]
     }
     used.add(r.notionId!)
     if (a.dropped) return [a]
-    const theirs = r.lastSeen > a.lastSeen || (r.gone && !a.gone && r.gone > a.lastSeen)
+    const theirs = r.lastSeen > a.lastSeen || (!reads && r.lastSeen === a.lastSeen) || (r.gone && !a.gone && r.gone > a.lastSeen)
     // Either device may have asked the catalogue: the later answer stands, whoever read the player last.
-    const published = later(r.published, a.published)
+    const latest = later(r.published, a.published)
+    // A list that was let go because other music came in its place isn't brought back by the device, or the row, that still has it.
+    const published = keepsList(latest, latest === a.published ? a : r, theirs ? r : a) ? latest : undefined
     const mineToTell = published === a.published && !!published && (r.published?.on !== published.on || r.published.id !== published.id)
     const base: Album = theirs ? { ...r, id: a.id, note: a.note, fine: a.fine, unsent: a.unsent?.note ? { note: true } : undefined } : { ...a, notionId: r.notionId }
     const out: Album = { ...base, published, ...(mineToTell ? { unsent: { ...base.unsent, facts: true as const } } : {}) }
@@ -107,11 +112,11 @@ function oneEach(todos: Todo[]): Todo[] {
   return todos.map((t) => (open(t) && stays.get(words(t)) !== t.notionId ? { ...t, dropped: true as const } : t))
 }
 
-/** Another Notion page than the one these were sent to: nothing is known of it yet, so everything is sent. */
-export const elsewhere = (lib: Library): Library => ({
+/** Another Notion page than the one these were sent to, or other databases on it: nothing is known there yet, so everything is sent, and nothing here is taken for deleted. */
+export const elsewhere = (lib: Library, which: readonly Which[] = WHICH): Library => ({
   ...lib,
-  albums: lib.albums.filter((a) => !a.dropped).map((a) => ({ ...a, notionId: undefined, unsent: { facts: true, note: true, ...(a.hasCover ? { cover: true as const } : {}) } })),
-  todos: lib.todos.filter((t) => !t.dropped).map((t) => ({ ...t, notionId: undefined, unsent: true })),
+  albums: !which.includes('albums') ? lib.albums : lib.albums.filter((a) => !a.dropped).map((a) => ({ ...a, notionId: undefined, unsent: { facts: true, note: true, ...(a.hasCover ? { cover: true as const } : {}) } })),
+  todos: !which.includes('todos') ? lib.todos : lib.todos.filter((t) => !t.dropped).map((t) => ({ ...t, notionId: undefined, unsent: true })),
 })
 export const unsentIn = (lib: Library) => ({
   albums: lib.albums.filter((a) => a.dropped || a.unsent && Object.keys(a.unsent).length),

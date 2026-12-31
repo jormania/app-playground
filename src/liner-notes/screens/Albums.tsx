@@ -13,7 +13,7 @@ import { CATEGORIES, TROUBLES, type Album, type Category, type Trouble } from '.
 import { openTroubles, twiceOver, TROUBLE, type AlbumCheck } from '../lib/checks'
 import { askedFor, find, NO_FILTER, songFound, SORTS, type Filter, type Sort } from '../lib/find'
 import { fingerprint, formatOf, TIER_LABEL, TIERS, type Tier } from '../lib/quality'
-import { todoAbout, todoFor } from '../lib/suggest'
+import { fixable, todoAbout, todoFor } from '../lib/suggest'
 import { gb, plural } from '../lib/words'
 import styles from '../styles'
 
@@ -118,7 +118,7 @@ type What = 'fix' | 'replace' | 'remove'
 function Decide({ albums, twice, onClose, onDone }: { albums: Album[]; twice: Set<string>; onClose: () => void; onDone: () => void }) {
   const { lib, addTodos } = useNotes()
   const free = albums.filter((a) => !askedFor(a, lib.todos).length)
-  const hurt = free.filter((a) => openTroubles(a, twice).length)
+  const hurt = fixable(free, lib.albums, twice)
   const [what, setWhat] = useState<What>(hurt.length ? 'fix' : 'replace')
   const of = what === 'fix' ? hurt : free
   const there = albums.length - free.length

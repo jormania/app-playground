@@ -16,12 +16,14 @@ import { listen, sample, say, type Ceiling } from '../lib/audio/ceiling'
 import { absent, checklist, openTroubles, shortOnes, twiceOver } from '../lib/checks'
 import { KIND } from '../lib/brief'
 import { askedFor, firstDayOf } from '../lib/find'
+import { albumKey } from '../lib/merge'
 import { catalogueOf, fit, pageOf } from '../lib/published'
 import { formatOf, lowestKbps, meanKbps } from '../lib/quality'
 import { totalSecs } from '../lib/scan'
 import { canRemember, type SourceFile } from '../lib/source'
-import { todoAbout, todoFor, type NewTodo } from '../lib/suggest'
-import { dayWords, gb, hours, plural } from '../lib/words'
+import { fixable, todoAbout, todoFor, type NewTodo } from '../lib/suggest'
+import { spares } from '../lib/room'
+import { dayWords, gb, hours, list as inWords, plural } from '../lib/words'
 import type { Track } from '../domain'
 import styles from '../styles'
 
@@ -85,7 +87,9 @@ export function AlbumPage({ album: a, back, beside, step }: { album: Album; back
   const pick = (file: string | null) => setChosen((c) => (c === file ? null : file))
   const older = a.filesFrom && a.filesFrom < a.firstSeen && a.firstSeen === firstDayOf(lib.albums)
   const toName = gaps.length > 0 && !list
-  const other = twice.has(a.id) ? lib.albums.filter((x) => x.id !== a.id && x.title === a.title && x.artist === a.artist).map((x) => x.folder) : []
+  const other = twice.has(a.id) ? lib.albums.filter((x) => x.id !== a.id && albumKey(x) === albumKey(a)) : []
+  // Which of the two should go: the same answer as on the Space page.
+  const goes = other.length > 0 && spares(lib.albums).some((x) => x.goes.id === a.id)
   return (
     <article className={styles.album}>
       <PageHead back={back} beside={beside} step={step} what="album" />
@@ -127,11 +131,11 @@ export function AlbumPage({ album: a, back, beside, step }: { album: Album; back
               ? <p className={styles.quiet} role="status">Looking it up… <button type="button" className={styles.link} onClick={stopLooking}>Stop</button></p>
               : !toName && <button type="button" className={list ? styles.link : styles.small} onClick={() => void lookUp([a])}>{list ? 'Look it up again' : 'Check for missing tracks'}</button>}
           </div>
-          {other.length > 0 && <p className={styles.quiet}>The other copy is in {other.join(', ')}.</p>}
+          {other.length > 0 && <p className={styles.quiet}>The other copy is in {inWords(other.map((x) => `“${x.folder}”`))}. {goes ? 'That one is the better copy, so this one can go.' : 'This is the better copy, so keep this one.'}</p>}
           {files.length > 0 && showing === 'mine' && <SoundTest test={sound.state} go={() => void sound.run(a.tracks, (t) => files.find((f) => f.path === `${a.folder}/${t.file}`))} />}
           {asked.length > 0
             ? <ul className={styles.asked}>{asked.map((t) => <li key={t.id}><span><b>{KIND[t.kind].label}</b> is on your to-do list{t.state === 'looking' ? ', but you still need the files' : ', ready for the skill'}.</span> <button type="button" className={styles.link} onClick={() => setForm(t)}>Change</button></li>)}</ul>
-            : <div className={styles.actions}>{open.length > 0
+            : <div className={styles.actions}>{fixable([a], lib.albums, twice).length > 0
               ? <button type="button" className={styles.main} onClick={() => setForm(todoFor(a, open))}>Choose how to fix it</button>
               : <button type="button" className={styles.plain} onClick={() => setForm(todoAbout(a, 'replace'))}>Replace, remove or correct it</button>}</div>}
         </Panel>

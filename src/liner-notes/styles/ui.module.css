@@ -116,6 +116,7 @@
 /* What was heard on one side, what you say about it on the other. */
 .release > div { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; align-content: start; gap: 18px; width: 100%; }
 .release > div > * { max-width: 100%; }
+.release > div > .tracks { width: 100%; }
 .release > div:last-child:not(:first-child) > :not(button) { width: 100%; }
 @media (min-width: 900px) { .release:has(> div + div) { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 72px; } }
 .release header { display: grid; grid-template-columns: 118px 1fr; gap: 18px; align-items: center; }
@@ -153,3 +154,5 @@
 .hero h1 button::after { content: ''; position: absolute; inset: -6px 0; }
 /* What a form ends in stays in sight, however long the form. */
 :global([role='dialog']) .form > :last-child { position: sticky; bottom: 0; z-index: 2; margin-inline: -4px; padding: 12px 4px 2px; background: linear-gradient(transparent, var(--color-surface) 12px); }
+/* So a field that is tabbed to, or typed in, stops above it and not behind it. */
+:global([role='dialog']) .form :is(button, input, textarea, select, label) { scroll-margin-bottom: 84px; }

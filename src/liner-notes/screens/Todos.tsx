@@ -12,7 +12,7 @@ import { TodoForm } from '../components/TodoForm'
 import type { Todo } from '../domain'
 import { BY_HAND } from '../lib/answers'
 import { plain } from '../lib/checks'
-import { brief, KIND, lookFor, nameOf, shoppingList, toHandOver } from '../lib/brief'
+import { brief, KIND, lookFor, nameOf, shoppingList, toHandOver, wasWords } from '../lib/brief'
 import { albumFor } from '../lib/merge'
 import { blank, needsFiles, type NewTodo } from '../lib/suggest'
 import { dayWords, plural } from '../lib/words'
@@ -43,7 +43,7 @@ export function Todos() {
           <span>
             <small>{KIND[t.kind].label}{t.kind === 'add' && t.category && !t.folder && `, in ${t.category}`}</small>
             <b>{nameOf(t)}{t.year && ` (${t.year})`}</b>
-            {t.was && t.kind !== 'remove' && <span>{t.kind === 'add' ? 'Was' : 'Now'} {t.was.replace(/ \([^)]*\)$/, '')}</span>}
+            {t.was && t.kind !== 'remove' && <span>{t.kind === 'add' ? 'Was' : 'Now'} {wasWords(t.was)}</span>}
             {t.detail && nameOf(t) !== t.detail && <span>{plain(t.detail)}</span>}
             {t.state === 'looking' && <span>Look for {lookFor(t)}.</span>}
             {t.state === 'ready' && t.source && !t.said && <span className={styles.path}>In “{t.source}”</span>}

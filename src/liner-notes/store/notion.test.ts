@@ -14,13 +14,13 @@ beforeEach(async () => { N = notion(); ids = (await setUp(N.link)).ids; N.calls.
 
 /** One device: a library, and its sync. */
 function device(lib: Library) {
-  const d = {
+  const d: { lib: Library; change: (fn: (l: Library) => Library) => void; sync: (reads?: boolean) => ReturnType<typeof push> } = {
     lib,
     change: (fn: (l: Library) => Library) => { d.lib = fn(d.lib) },
-    sync: async () => {
+    sync: async (reads = !!d.lib.reading) => {
       const got = await pull(N.link, ids, '2026-12-28', d.lib)
       await discard(N.link, got.twins)
-      d.change((l) => absorb(l, got))
+      d.change((l) => absorb(l, got, reads))
       return push(N.link, ids, {
         library: () => d.lib,
         albumSent: (id, nid, sent) => d.change((l) => ({ ...l, albums: nid ? l.albums.map((a) => (a.id === id ? markAlbum(a, nid, sent) : a)) : l.albums.filter((a) => a.id !== id) })),
@@ -119,6 +119,51 @@ describe('sync', () => {
     expect(one.lib.albums.find((a) => a.folder === HARBOUR)!.tracks[0].kbps).toBe(320)
     expect(countUnsent(one.lib)).toBe(0)
     expect(N.rows(/Albums/)).toHaveLength(2)
+  })
+  it('an album that left the player is not brought back by a phone that still had it', async () => {
+    const laptop = device(await read(EMPTY, files(), '2026-12-28'))
+    await laptop.sync()
+    const phone = device(EMPTY)
+    await phone.sync()
+    laptop.lib = await read(laptop.lib, files().filter((f) => !f.path.startsWith(HARBOUR)), '2026-12-29')
+    await laptop.sync()
+    await phone.sync()
+    await laptop.sync()
+    expect([laptop, phone].map((d) => d.lib.albums.map((a) => a.title))).toEqual([['Night Train'], ['Night Train']])
+    // Deleted by hand in Notion it is still on the player, and the device that reads it says so again.
+    N.rows(/Albums/)[0].archived = true
+    await phone.sync()
+    await laptop.sync()
+    await phone.sync()
+    expect([laptop, phone].map((d) => d.lib.albums.length)).toEqual([1, 1])
+  })
+  it('a second reading on the same day reaches the phone, and a look at a track list there doesn’t undo it', async () => {
+    const laptop = device(await read(EMPTY, files({ kbps: 128 }), '2026-12-28'))
+    await laptop.sync()
+    const phone = device(EMPTY)
+    await phone.sync()
+    laptop.lib = await read(laptop.lib, files(), '2026-12-28')
+    await laptop.sync()
+    const list = { on: '2026-12-28', id: '1', tracks: [1, 2, 3].map((no) => ({ disc: 1, no, title: `Song ${no}`, secs: 60 + no })) }
+    phone.change((l) => ({ ...l, albums: l.albums.map((a) => ({ ...a, ...(a.folder === HARBOUR ? { published: list, unsent: { facts: true as const } } : {}) })) }))
+    await phone.sync()
+    await laptop.sync()
+    expect([laptop, phone].map((d) => d.lib.albums.find((a) => a.folder === HARBOUR)!.tracks[0].kbps)).toEqual([320, 320])
+    expect(N.rows(/Albums/).map((r) => r.properties['Lowest kbps'].number)).toEqual([320, 320])
+    expect(laptop.lib.albums.find((a) => a.folder === HARBOUR)!.published).toEqual(list)
+  })
+  it('a track list doesn’t come back once other music has taken the album’s place', async () => {
+    const list = { on: '2026-12-28', id: '1', tracks: [1, 2, 3].map((no) => ({ disc: 1, no, title: `Song ${no}`, secs: 60 + no })) }
+    const laptop = device(await read(EMPTY, files(), '2026-12-28'))
+    laptop.change((l) => ({ ...l, albums: l.albums.map((a) => (a.folder === HARBOUR ? { ...a, published: list } : a)) }))
+    await laptop.sync()
+    laptop.lib = await read(laptop.lib, files({ each: (i: number) => ({ title: `Live ${i}`, secs: 200 + i * 20 }) }), '2026-12-29')
+    const there = () => laptop.lib.albums.find((a) => a.folder === HARBOUR)!
+    expect(there().published).toBeUndefined()
+    await laptop.sync()
+    expect(there().published).toBeUndefined()
+    await laptop.sync()
+    expect(there().published).toBeUndefined()
   })
   it('carries the published list, the files’ age and the damaged ones, and the later answer stands', async () => {
     const list = (on: string, n: number) => ({ on, id: '00000000-0000-4000-8000-000000000001', tracks: Array.from({ length: n }, (_, i) => ({ disc: 1, no: i + 1, title: `Song ${i + 1}`, secs: 61 + i })) })

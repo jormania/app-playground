@@ -12,6 +12,8 @@ export const KIND: Record<Kind, { label: string; verb: string; about: string }> 
 
 export const nameOf = (t: Pick<Todo, 'artist' | 'title' | 'detail'>) => [t.artist, t.title].filter(Boolean).join(', ') || t.detail || 'Untitled'
 
+/** What a job says the copy was, after "Now" or "Was". The message to the skill keeps its own words. */
+export const wasWords = (was: string) => was.replace(/ \([^)]*\)$/, '').replace(/^Mixed: (.*), (\d+ tracks?)$/, '$2 of mixed quality: $1')
 /** What the files should be when they are still to be found: the skill's own standard. */
 export function lookFor(t: Pick<Todo, 'kind' | 'was'>): string {
   if (t.kind === 'fill') { const f = /^(.*?), \d+ tracks?/.exec(t.was)?.[1]; return f ? `the same as the rest: ${f}` : 'the same format as the rest' }

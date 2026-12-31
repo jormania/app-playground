@@ -6,7 +6,8 @@ import { compare, readArrivals, seriesToVA, suggest, undecided, weigh } from './
 import { brief, shoppingList } from './brief'
 import { openTroubles, twiceOver } from './checks'
 import { forgetLeft, looksWrong, mergeReading, settle, sortedOut, wasOf } from './merge'
-import { todoFor } from './suggest'
+import { askedFor } from './find'
+import { fixable, todoFor } from './suggest'
 import { broken, fromFolder, hidesFile, sameKey } from './names'
 import { formatOf } from './quality'
 import { scanPlayer } from './scan'
@@ -225,6 +226,31 @@ describe('what was asked for and is now there', () => {
     expect(asked).toMatchObject({ kind: 'ask', state: 'ready', detail: expect.stringMatching(/^Check the published track lengths: .*0:12$/) })
     expect(run(asked, [brief_])).toEqual(['ready', ''])
     expect(run(asked, [{ ...brief_, fine: ['short'] }])).toEqual(['done', 'They’re the right length'])
+  })
+})
+
+describe('an album that is there twice', () => {
+  const OTHER = 'OST/1999 - Harbour'
+  const [one, two] = [album(HARBOUR, 'Ann Lee', 'Harbour', '1999', 3), album(OTHER, 'Ann Lee', 'Harbour', '1999', 3, { kbps: 192 })]
+  const more = [1, 2, 3, 4].flatMap((n) => album(`Album/Bo/200${n} - No ${n}`, 'Bo', `No ${n}`, `200${n}`, n + 3))
+  it('loses the copy that was to go, and the job is done, with its row still in Notion or not', async () => {
+    for (const row of [undefined, 'row']) {
+      for (const both of [true, false]) {
+        const had = (await read([...one, ...(both ? two : []), ...more])).library
+        const lib = { ...had, albums: had.albums.map((a) => ({ ...a, notionId: row && `${row} ${a.id}` })), todos: [about(at(had, HARBOUR), { kind: 'remove' })] }
+        const now = (await read([...(both ? two : []), ...more], lib, '2027-01-03')).library
+        expect([row, both, now.todos[0].state, now.todos[0].result]).toEqual([row, both, 'done', 'Off the player'])
+      }
+    }
+  })
+  it('is not asked to lose both: the better one stays', async () => {
+    const { library: lib } = await read([...one, ...two, ...more])
+    const twice = twiceOver(lib.albums)
+    const pair = [at(lib, HARBOUR), at(lib, OTHER)]
+    expect(flags(lib, HARBOUR)).toContain('twice')
+    expect(fixable(lib.albums, lib.albums, twice).map((a) => a.folder)).toEqual([OTHER])
+    // A job names the copy it is about.
+    expect(pair.map((a) => askedFor(a, [about(pair[1], { kind: 'remove' })]).length)).toEqual([0, 1])
   })
 })
 

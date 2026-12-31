@@ -340,6 +340,20 @@ describe('with Notion', () => {
       expect((await again.get<Library>('library'))!.albums).toHaveLength(0)
     }, { timeout: 5000 })
   })
+  it('a database made anew is filled again, and nothing is taken for deleted', async () => {
+    const N = notion()
+    const here = memoryStore()
+    render(<App store={here} now={now} link={N.link} />)
+    await choose(await screen.findByLabelText(/Read the player/) && /Read the player/, await picked('F', player()))
+    await waitFor(() => expect([...N.dbs.values()][0].description[0]?.plain_text).toContain('2 albums'), { timeout: 5000 })
+    cleanup()
+    // As on a phone, which never read the player and takes an album without a row to have left it.
+    await here.update<Library>('library', (l) => ({ ...l!, reading: null }))
+    N.dbs.clear()
+    render(<App store={here} now={now} link={N.link} />)
+    await waitFor(() => expect(N.rows(/Albums/)).toHaveLength(2), { timeout: 5000 })
+    expect(words(screen.getByRole('heading', { level: 1 }))).toContain('2 albums')
+  })
   it('a reading here is the library on another device, and moves whole to another page', async () => {
     const N = notion()
     const here = memoryStore()
