@@ -12,7 +12,7 @@ import { useOnline } from '../../shared/useOnline'
 import { useReadsItself } from '../../shared/useReadsItself'
 import { list, plural } from '../../shared/words'
 import { buildDemo, demoCalibre, demoFound, demoOpened } from '../data/demo'
-import { EMPTY, TROUBLES, type Book, type Library, type Mine, type Note, type PastReading, type Trouble, type Want } from '../domain'
+import { EMPTY, TROUBLES, type Book, type Goal, type Library, type Mine, type Note, type PastReading, type Trouble, type Want } from '../domain'
 import { fromFiles, fromHandle, isThere, koboCover, NotAKobo, pickKobo, readDevice, type Device, type FromKobo } from '../lib/device'
 import { readFile } from '../lib/epub'
 import { newWant } from '../lib/wants'
@@ -22,6 +22,7 @@ import type { FromSkill, Work } from '../../collection/checks'
 import { fineOf } from '../lib/checks'
 import { askedAt, doneWords, makeFix, newsWords as answerWords, settle, takeAnswers } from '../lib/fixes'
 import { fileOf } from '../lib/kobo'
+import { later, readGoal, withGoal } from '../lib/goal'
 import { applyCalibre, applyFile, clean, dayOf, looksWrong, mergeReading, type Starts } from '../lib/merge'
 import type { Asking } from '../lib/openLibrary'
 import type { Theirs } from '../lib/authors'
@@ -77,14 +78,18 @@ interface Marginalia {
   stopLooking: () => void
   /** What else authors wrote, as far as it was asked. */
   ideas: Record<string, AskedOf>
+  /** What they brought out lately. */
+  fresh: Record<string, AskedOf>
   author: Looking | null
-  lookAuthors: (some: Theirs[], quiet?: boolean) => Promise<void>
+  lookAuthors: (some: Theirs[], quiet?: boolean, what?: 'all' | 'new') => Promise<boolean>
   stopAuthors: () => void
   /** What Open Library files beside a book you liked, by that book's id. */
   alike: Record<string, AskedOf>
   liking: { id: string; busy?: boolean } | null
   lookAlike: (book: Book) => Promise<void>
   stopAlike: () => void
+  /** So much a year or a week; 0 takes it back. */
+  setGoal: (g: Pick<Goal, 'of' | 'n'>) => void
   /** What you say of a book. */
   say: (id: string, patch: Partial<Mine>) => void
   /** The same with a word about it, and Undo. */
@@ -230,7 +235,7 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
   const { halt, ...library } = useOpenLibrary({ store, asking, online, free: ready && !reading, mine: ready && showing === 'mine', settings, libRef, showingRef, nowRef, change, toast, updateSettings })
   haltRef.current = halt
   const { looking, lookUpRest } = library
-  useBusy(!!reading || !!looking || !!library.author)
+  useBusy(!!reading || !!looking || (!!library.author && !library.author.quiet))
 
   /* ── Notion ──────────────────────────────────────────────────────────── */
   const linked = connected(settings) || !!givenLink
@@ -262,7 +267,7 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
         const got = await pull(link, ids, libRef.current, known.current.said, dayOf(nowRef.current()))
         // A book that goes on under the id it has in Notion takes its picture along.
         for (const [old, id] of adopted(libRef.current, got.books)) { const pic = await store.get<Blob>(cover(old)); if (pic) { await store.set(cover(id), pic); await store.del(cover(old)) } }
-        if (!(await mine((l) => behind(absorb(l, got))))) throw new Error('This device has no room left for your books.')
+        if (!(await mine((l) => { const next = behind(absorb(l, got)); const goal = later(next.goal, readGoal(known.current?.said ?? '')); return goal === next.goal ? next : { ...next, goal } }))) throw new Error('This device has no room left for your books.')
         if (got.twins?.length) await discard(link, got.twins)
         for (const { book, coverUrl } of got.books) if (coverUrl) coverAt.current.set(book.notionId!, coverUrl)
         // The example may have been opened meanwhile: what is sent is read from where it is kept.
@@ -276,12 +281,16 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
           cover: async (id) => (await store.get<Blob>(cover(id))) ?? null,
           onProgress: (done, total) => setSync((s) => ({ ...s, state: 'busy', done, total })),
         })
-        const { reading: r, books } = await kept()
+        const { reading: r, books, goal } = await kept()
+        let said = withGoal(known.current.said)
         if (r) {
           const words = sayRead(r.at, books.filter((b) => !b.gone).length)
-          const before = readSaid(known.current.said)
-          if (words !== known.current.said && (!before || before.at.slice(0, 16) <= r.at.slice(0, 16))) await tell(link, ids, words)
+          const before = readSaid(said)
+          if (!before || before.at.slice(0, 16) <= r.at.slice(0, 16)) said = words
         }
+        // The goal is said there too, so that every device has it.
+        said = withGoal(said, goal)
+        if (said !== known.current.said) await tell(link, ids, said)
         setSync({ state: 'idle', refused })
       } while (again.current)
     })
@@ -478,6 +487,7 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
     void change((l) => settle(l, today, showing === 'mine').library)
     toast(doneWords(done))
   }, [lib, ready, reading, sync.state, today, showing, change, toast])
+  const setGoal = useCallback((g: Pick<Goal, 'of' | 'n'>) => { void change((l) => ({ ...l, goal: { ...g, on: nowRef.current().toISOString() } })).then((kept) => { if (kept) void syncNow() }) }, [change, syncNow])
   const want = useCallback((w: Pick<Want, 'title' | 'author'> & Partial<Want>) => { const next = newWant(w, dayOf(nowRef.current()), String(nowRef.current().getTime())); void change((l) => ({ ...l, wants: [...l.wants, next] })) }, [change])
   const wantAll = useCallback((ws: (Pick<Want, 'title' | 'author'> & Partial<Want>)[], said: string) => {
     const next = ws.map((w) => newWant(w, dayOf(nowRef.current()), String(nowRef.current().getTime())))
@@ -554,7 +564,7 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
   const onlyThere = useCallback((b: { title: string; author: string }) => !!aside?.(b), [aside])
   const value: Marginalia = {
     calibre, apart: setApart, calibreLink, onlyThere, record: numberOf, fine, putOn, askAgain, takeOff, work: showing === 'mine' ? work : null,
-    lib: shown, ready, today, showing, show, settings, updateSettings, readIt, pickIt, there, askThere, reading, stopReading, ...library, say, sayAll, changeNote, forget, forgetNotes, want, wantAll, changeWant, unwant,
+    lib: shown, ready, today, showing, show, settings, updateSettings, readIt, pickIt, there, askThere, reading, stopReading, ...library, setGoal, say, sayAll, changeNote, forget, forgetNotes, want, wantAll, changeWant, unwant,
     coverOf, coverNow, sync, syncNow, unsent: linked && showing === 'mine' ? unsent : 0, online, toast, toasts, ask, question, store, asking, reload, erase,
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

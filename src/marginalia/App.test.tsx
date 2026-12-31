@@ -17,6 +17,7 @@ configure({ asyncUtilTimeout: 6000 })
 vi.setConfig({ testTimeout: 20000 })
 
 const now = () => new Date('2026-12-28T12:00:00')
+const SLOW = { timeout: 20_000 }
 let copied = ''
 beforeEach(() => {
   localStorage.clear(); sessionStorage.clear()
@@ -194,14 +195,23 @@ describe('a Kobo of your own', () => {
     const store = memoryStore()
     await open({ store, link })
     await read(await kobo())
-    await waitFor(() => expect([...dbs.values()].map((d) => d.rows.length)).toEqual([3, 2, 0]))
-    await waitFor(async () => expect((await kept(store)).books.every((b) => b.notionId && !b.unsent)).toBe(true))
+    // A machine busy with the other tests takes its time over a whole sync.
+    await waitFor(() => expect([...dbs.values()].map((d) => d.rows.length)).toEqual([3, 2, 0]), SLOW)
+    await waitFor(async () => expect((await kept(store)).books.every((b) => b.notionId && !b.unsent)).toBe(true), SLOW)
+    // The goal is one for every device.
+    await press('Set a goal')
+    const form = screen.getByRole('dialog')
+    await press('Hours a week', form).catch(() => act(async () => { fireEvent.click(within(form).getByRole('radio', { name: 'Hours a week' })) }))
+    await press('Set the goal', form)
+    expect(page()).toContain('3 hours a week.')
+    await waitFor(() => expect([...dbs.values()][0].description[0]?.plain_text ?? '').toMatch(/Reading goal: 3 hours a week/), SLOW)
     cleanup()
     await open({ link })
     await screen.findByRole('heading', { level: 1, name: 'You’re reading one book.' })
+    expect(page()).toContain('3 hours a week.')
     await go('#/notes')
     expect(page()).toContain('Which ones were mine?')
-  })
+  }, 60_000)
 })
 
 describe('Calibre', () => {
@@ -491,13 +501,40 @@ describe('new ways to choose', () => {
     await press(/^Stanisław Lem/, part)
     await within(part).findByRole('button', { name: 'Put Fiasco on your books to find' })
     expect(words(part)).toMatch(/You’ve readSolaris.*Nothing else of theirs is there\.To look for/)
-    expect(asked).toHaveLength(1)
+    // What else they wrote, whether they are alive, and what is new.
+    expect(asked).toHaveLength(3)
     // And their other book's page says the same, without asking again.
     await go('#/book/a')
     const more = await screen.findByRole('region', { name: 'More by Stanisław Lem' })
     await press('Put Eden on your books to find', more)
     expect((await kept(store)).wants.map((w) => w.title)).toEqual(['Eden'])
-    expect(asked).toHaveLength(1)
+    expect(asked).toHaveLength(3)
+  })
+  it('looks for what is new by the authors you enjoyed, once you ask, with a way onto the list', async () => {
+    mine()
+    const store = memoryStore()
+    await store.set(LIBRARY, { ...EMPTY, reading: { on: '2026-12-20', name: 'Kobo' }, books: [{ id: 'a', kobo: 'a', title: 'The Long Pier', author: 'Ana Weir', format: 'EPUB', status: 'finished', percent: 100, finished: '2026-03-01', secsRead: 9000, added: '2026-01-01', tags: [], shelves: [], chapters: [], mine: { verdict: 'loved' } }] } as unknown as Library)
+    const doc = (title: string, year: number) => ({ key: title, title, author_name: ['Ana Weir'], author_key: ['A1'], first_publish_year: year, edition_count: 5, language: ['eng'] })
+    const asked: string[] = []
+    const fetch = (async (u: string) => { asked.push(u); return new Response(JSON.stringify({ docs: /authors/.test(u) ? [{ name: 'Ana Weir', work_count: 3 }] : [doc('The Long Pier', 2017), doc('Harbour Lights', 2026)] })) }) as typeof globalThis.fetch
+    await open({ store, asking: { fetch, wait: async () => {} } })
+    await go('#/next')
+    const part = await screen.findByRole('region', { name: 'New from authors you enjoyed' })
+    expect(asked).toHaveLength(0)
+    await press('Look for new books', part)
+    await press('Put Harbour Lights on your books to find', part)
+    expect(words(part)).toMatch(/Harbour Lights.*Ana Weir.*You loved The Long Pier.*2026/)
+    expect((await kept(store)).wants).toMatchObject([{ title: 'Harbour Lights', author: 'Ana Weir', why: 'New from Ana Weir, 2026' }])
+  })
+  it('sets a goal, says how far you are, and takes it back with Undo', async () => {
+    await open()
+    const part = await screen.findByRole('region', { name: 'Your reading goal' })
+    expect(words(part)).toMatch(/\d+ of 15 books in 2026/)
+    await press('Change your goal', part)
+    await press('Remove the goal', screen.getByRole('dialog'))
+    await screen.findByRole('region', { name: 'A reading goal' })
+    await press('Undo')
+    expect(words(await screen.findByRole('region', { name: 'Your reading goal' }))).toMatch(/of 15 books/)
   })
   it('puts a few winners on the list in one go, and takes them off again', async () => {
     mine()

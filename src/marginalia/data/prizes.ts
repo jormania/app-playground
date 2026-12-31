@@ -1,17 +1,18 @@
 /**
- * Four prizes and the books that won them: a way into what is waiting on the Kobo, and into what isn't there yet.
+ * Six prizes and the books that won them: a way into what is waiting on the Kobo, and into what isn't there yet.
  * Every one is held against the prizes' own lists, or two others where those can't be read, by scripts/check-prizes.mjs, which
  * also adds the new winners, once a month (.github/workflows/prizes.yml). Nothing asks for them at runtime.
  * The International Booker is counted from 2016, when it became a prize for one book; the Pulitzer had no winner in some years.
+ * A year is the one the prize itself gives. The Nebula goes by the year a book came out, so *Dune* won it for 1965 and the Hugo in 1966.
  */
 export interface Winner { year: number; title: string; author: string; /** Another title it goes by, or the volume it is in. */ also?: string }
-export interface Prize { id: string; name: string; of: Winner[] }
+export interface Prize { id: string; name: string; /** Where several stand in one line. */ short: string; of: Winner[] }
 type Row = [year: number, title: string, author: string, also?: string]
 const winners = (rows: Row[]): Winner[] => rows.map(([year, title, author, also]) => ({ year, title, author, ...(also ? { also } : {}) }))
 
 export const PRIZES_READ_ON = '2026-12-31'
 export const PRIZES: readonly Prize[] = [
-  { id: 'booker', name: 'Booker Prize', of: winners([
+  { id: 'booker', name: 'Booker Prize', short: 'Booker', of: winners([
     [1969, 'Something to Answer For', 'P. H. Newby'], [1970, 'The Elected Member', 'Bernice Rubens'], [1971, 'In a Free State', 'V. S. Naipaul'], [1972, 'G.', 'John Berger'],
     [1973, 'The Siege of Krishnapur', 'J. G. Farrell'], [1974, 'The Conservationist', 'Nadine Gordimer'], [1974, 'Holiday', 'Stanley Middleton'], [1975, 'Heat and Dust', 'Ruth Prawer Jhabvala'],
     [1976, 'Saville', 'David Storey'], [1977, 'Staying On', 'Paul Scott'], [1978, 'The Sea, the Sea', 'Iris Murdoch'], [1979, 'Offshore', 'Penelope Fitzgerald'],
@@ -29,12 +30,24 @@ export const PRIZES: readonly Prize[] = [
     [2020, 'Shuggie Bain', 'Douglas Stuart'], [2021, 'The Promise', 'Damon Galgut'], [2022, 'The Seven Moons of Maali Almeida', 'Shehan Karunatilaka'], [2023, 'Prophet Song', 'Paul Lynch'],
     [2024, 'Orbital', 'Samantha Harvey'], [2025, 'Flesh', 'David Szalay'], [2026, 'The End of Everything', 'M. John Harrison'],
   ]) },
-  { id: 'international', name: 'International Booker Prize', of: winners([
+  { id: 'international', name: 'International Booker Prize', short: 'International Booker', of: winners([
     [2016, 'The Vegetarian', 'Han Kang'], [2017, 'A Horse Walks into a Bar', 'David Grossman'], [2018, 'Flights', 'Olga Tokarczuk'], [2019, 'Celestial Bodies', 'Jokha Alharthi'],
     [2020, 'The Discomfort of Evening', 'Marieke Lucas Rijneveld'], [2021, 'At Night All Blood Is Black', 'David Diop'], [2022, 'Tomb of Sand', 'Geetanjali Shree'],
     [2023, 'Time Shelter', 'Georgi Gospodinov'], [2024, 'Kairos', 'Jenny Erpenbeck'], [2025, 'Heart Lamp', 'Banu Mushtaq'], [2026, 'Taiwan Travelogue', 'Yáng Shuāng-zǐ'],
   ]) },
-  { id: 'pulitzer', name: 'Pulitzer Prize for Fiction', of: winners([
+  { id: 'womens', name: 'Women’s Prize for Fiction', short: 'Women’s Prize', of: winners([
+    [1996, 'A Spell of Winter', 'Helen Dunmore'], [1997, 'Fugitive Pieces', 'Anne Michaels'], [1998, 'Larry’s Party', 'Carol Shields'],
+    [1999, 'A Crime in the Neighborhood', 'Suzanne Berne'], [2000, 'When I Lived in Modern Times', 'Linda Grant'], [2001, 'The Idea of Perfection', 'Kate Grenville'],
+    [2002, 'Bel Canto', 'Ann Patchett'], [2003, 'Property', 'Valerie Martin'], [2004, 'Small Island', 'Andrea Levy'], [2005, 'We Need to Talk About Kevin', 'Lionel Shriver'],
+    [2006, 'On Beauty', 'Zadie Smith'], [2007, 'Half of a Yellow Sun', 'Chimamanda Ngozi Adichie'], [2008, 'The Road Home', 'Rose Tremain'], [2009, 'Home', 'Marilynne Robinson'],
+    [2010, 'The Lacuna', 'Barbara Kingsolver'], [2011, 'The Tiger’s Wife', 'Téa Obreht'], [2012, 'The Song of Achilles', 'Madeline Miller'],
+    [2013, 'May We Be Forgiven', 'A. M. Homes'], [2014, 'A Girl Is a Half-Formed Thing', 'Eimear McBride'], [2015, 'How to Be Both', 'Ali Smith'],
+    [2016, 'The Glorious Heresies', 'Lisa McInerney'], [2017, 'The Power', 'Naomi Alderman'], [2018, 'Home Fire', 'Kamila Shamsie'], [2019, 'An American Marriage', 'Tayari Jones'],
+    [2020, 'Hamnet', 'Maggie O’Farrell'], [2021, 'Piranesi', 'Susanna Clarke'], [2022, 'The Book of Form and Emptiness', 'Ruth Ozeki'],
+    [2023, 'Demon Copperhead', 'Barbara Kingsolver'], [2024, 'Brotherless Night', 'V. V. Ganeshananthan'], [2025, 'The Safekeep', 'Yael van der Wouden'],
+    [2026, 'The Correspondent', 'Virginia Evans'],
+  ]) },
+  { id: 'pulitzer', name: 'Pulitzer Prize for Fiction', short: 'Pulitzer', of: winners([
     [1918, 'His Family', 'Ernest Poole'], [1919, 'The Magnificent Ambersons', 'Booth Tarkington'], [1921, 'The Age of Innocence', 'Edith Wharton'], [1922, 'Alice Adams', 'Booth Tarkington'],
     [1923, 'One of Ours', 'Willa Cather'], [1924, 'The Able McLaughlins', 'Margaret Wilson'], [1925, 'So Big', 'Edna Ferber'], [1926, 'Arrowsmith', 'Sinclair Lewis'],
     [1927, 'Early Autumn', 'Louis Bromfield'], [1928, 'The Bridge of San Luis Rey', 'Thornton Wilder'], [1929, 'Scarlet Sister Mary', 'Julia Peterkin'], [1930, 'Laughing Boy', 'Oliver La Farge'],
@@ -64,7 +77,7 @@ export const PRIZES: readonly Prize[] = [
     [2023, 'Demon Copperhead', 'Barbara Kingsolver'], [2023, 'Trust', 'Hernan Diaz'], [2024, 'Night Watch', 'Jayne Anne Phillips'], [2025, 'James', 'Percival Everett'],
     [2026, 'Angel Down', 'Daniel Kraus'],
   ]) },
-  { id: 'hugo', name: 'Hugo Award for Best Novel', of: winners([
+  { id: 'hugo', name: 'Hugo Award for Best Novel', short: 'Hugo', of: winners([
     [1953, 'The Demolished Man', 'Alfred Bester'], [1955, 'They’d Rather Be Right', 'Mark Clifton, Frank Riley', 'The Forever Machine'], [1956, 'Double Star', 'Robert A. Heinlein'],
     [1958, 'The Big Time', 'Fritz Leiber'], [1959, 'A Case of Conscience', 'James Blish'], [1960, 'Starship Troopers', 'Robert A. Heinlein'], [1961, 'A Canticle for Leibowitz', 'Walter M. Miller'],
     [1962, 'Stranger in a Strange Land', 'Robert A. Heinlein'], [1963, 'The Man in the High Castle', 'Philip K. Dick'], [1964, 'Way Station', 'Clifford D. Simak', 'Here Gather the Stars'],
@@ -86,5 +99,27 @@ export const PRIZES: readonly Prize[] = [
     [2018, 'The Stone Sky', 'N. K. Jemisin'], [2019, 'The Calculating Stars', 'Mary Robinette Kowal'], [2020, 'A Memory Called Empire', 'Arkady Martine'], [2021, 'Network Effect', 'Martha Wells'],
     [2022, 'A Desolation Called Peace', 'Arkady Martine'], [2023, 'Nettle & Bone', 'T. Kingfisher'], [2024, 'Some Desperate Glory', 'Emily Tesh'], [2025, 'The Tainted Cup', 'Robert Jackson Bennett'],
     [2026, 'The Everlasting', 'Alix E. Harrow'],
+  ]) },
+  { id: 'nebula', name: 'Nebula Award for Best Novel', short: 'Nebula', of: winners([
+    [1965, 'Dune', 'Frank Herbert'], [1966, 'Babel-17', 'Samuel R. Delany'], [1966, 'Flowers for Algernon', 'Daniel Keyes'], [1967, 'The Einstein Intersection', 'Samuel R. Delany'],
+    [1968, 'Rite of Passage', 'Alexei Panshin'], [1969, 'The Left Hand of Darkness', 'Ursula K. Le Guin'], [1970, 'Ringworld', 'Larry Niven'],
+    [1971, 'A Time of Changes', 'Robert Silverberg'], [1972, 'The Gods Themselves', 'Isaac Asimov'], [1973, 'Rendezvous with Rama', 'Arthur C. Clarke'],
+    [1974, 'The Dispossessed', 'Ursula K. Le Guin'], [1975, 'The Forever War', 'Joe Haldeman'], [1976, 'Man Plus', 'Frederik Pohl'], [1977, 'Gateway', 'Frederik Pohl'],
+    [1978, 'Dreamsnake', 'Vonda N. McIntyre'], [1979, 'The Fountains of Paradise', 'Arthur C. Clarke'], [1980, 'Timescape', 'Gregory Benford'],
+    [1981, 'The Claw of the Conciliator', 'Gene Wolfe', 'Shadow & Claw'], [1982, 'No Enemy but Time', 'Michael Bishop'], [1983, 'Startide Rising', 'David Brin'],
+    [1984, 'Neuromancer', 'William Gibson'], [1985, 'Ender’s Game', 'Orson Scott Card'], [1986, 'Speaker for the Dead', 'Orson Scott Card'],
+    [1987, 'The Falling Woman', 'Pat Murphy'], [1988, 'Falling Free', 'Lois McMaster Bujold'], [1989, 'The Healer’s War', 'Elizabeth Ann Scarborough'],
+    [1990, 'Tehanu', 'Ursula K. Le Guin', 'Tehanu: The Last Book of Earthsea'], [1991, 'Stations of the Tide', 'Michael Swanwick'], [1992, 'Doomsday Book', 'Connie Willis'],
+    [1993, 'Red Mars', 'Kim Stanley Robinson'], [1994, 'Moving Mars', 'Greg Bear'], [1995, 'The Terminal Experiment', 'Robert J. Sawyer'], [1996, 'Slow River', 'Nicola Griffith'],
+    [1997, 'The Moon and the Sun', 'Vonda N. McIntyre'], [1998, 'Forever Peace', 'Joe Haldeman'], [1999, 'Parable of the Talents', 'Octavia E. Butler'],
+    [2000, 'Darwin’s Radio', 'Greg Bear'], [2001, 'The Quantum Rose', 'Catherine Asaro'], [2002, 'American Gods', 'Neil Gaiman'], [2003, 'The Speed of Dark', 'Elizabeth Moon'],
+    [2004, 'Paladin of Souls', 'Lois McMaster Bujold'], [2005, 'Camouflage', 'Joe Haldeman'], [2006, 'Seeker', 'Jack McDevitt'],
+    [2007, 'The Yiddish Policemen’s Union', 'Michael Chabon', 'The Yiddish Policeman’s Union'], [2008, 'Powers', 'Ursula K. Le Guin'], [2009, 'The Windup Girl', 'Paolo Bacigalupi'],
+    [2010, 'Blackout/All Clear', 'Connie Willis'], [2011, 'Among Others', 'Jo Walton'], [2012, '2312', 'Kim Stanley Robinson'], [2013, 'Ancillary Justice', 'Ann Leckie'],
+    [2014, 'Annihilation', 'Jeff VanderMeer'], [2015, 'Uprooted', 'Naomi Novik'], [2016, 'All the Birds in the Sky', 'Charlie Jane Anders'],
+    [2017, 'The Stone Sky', 'N. K. Jemisin'], [2018, 'The Calculating Stars', 'Mary Robinette Kowal'], [2019, 'A Song for a New Day', 'Sarah Pinsker'],
+    [2020, 'Network Effect', 'Martha Wells'], [2021, 'A Master of Djinn', 'P. Djèlí Clark'], [2022, 'Babel', 'R. F. Kuang'],
+    [2023, 'The Saint of Bright Doors', 'Vajra Chandrasekera'], [2024, 'Someone You Can Build a Nest In', 'John Wiswell'],
+    [2025, 'The Buffalo Hunter Hunter', 'Stephen Graham Jones'],
   ]) },
 ]

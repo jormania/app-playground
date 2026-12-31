@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { PRIZES } from '../data/prizes'
 import type { Book } from '../domain'
-import { awards, entriesOf, knownBy, NO_PRIZE_LOOK, sift, standings, tally, wonBy, type PrizeLook } from './prizes'
+import { awards, entriesOf, knownBy, NO_PRIZE_LOOK, sift, standings, tally, winsLine, wonBy, wonWords, type PrizeLook } from './prizes'
 
 const b = (x: Partial<Book>): Book => ({ id: x.title, tags: [], shelves: [], format: 'EPUB', status: 'unread', percent: 0, secsRead: 0, added: '2026-01-01', mine: {}, ...x }) as unknown as Book
 const booker = (...books: Book[]) => standings({ books })[0]
@@ -36,17 +36,32 @@ describe('prizes', () => {
   })
   it('says what a book has won, and which other book of theirs you know', () => {
     const lib = { books: [b({ title: 'Cloud Atlas', author: 'David Mitchell' }), b({ title: 'The Secret History', author: 'Donna Tartt', status: 'finished', percent: 100, finished: '2026-01-01', mine: { verdict: 'loved' } }), b({ title: 'The Sea', author: 'John Banville' })] }
-    expect([...awards(lib).values()]).toEqual([[{ id: 'booker', says: 'Won the Booker Prize, 2005' }]])
+    expect([...awards(lib).values()]).toEqual([{ ids: ['booker'], says: 'Won the Booker Prize, 2005' }])
     const known = knownBy(lib)
     const all = entriesOf(standings(lib))
     expect(known(all.find((e) => e.won.title === 'The Goldfinch')!)?.says).toBe('You loved The Secret History')
     expect(known(all.find((e) => e.won.title === 'The Sea')!)).toBeUndefined()
     expect(sift(all, { ...NO_PRIZE_LOOK, order: 'known' }, known)[0].won.title).toBe('The Goldfinch')
   })
+  it('has a book once, with every prize it won', () => {
+    const lib = { books: [b({ title: 'Dune', author: 'Frank Herbert' })] }
+    const all = entriesOf(standings(lib))
+    const dune = all.filter((e) => e.won.title === 'Dune')
+    expect(dune).toHaveLength(1)
+    expect([winsLine(dune[0].wins), wonWords(dune[0].wins), awards(lib).get('Dune')!.ids]).toEqual(['Hugo, 1966 · Nebula, 1965', 'Won the Hugo (1966) and the Nebula (1965)', ['hugo', 'nebula']])
+    expect(tally(all).here).toBe(1)
+    // Among one prize's books it stands at the year it won that one.
+    expect(sift(all, { ...NO_PRIZE_LOOK, prize: 'nebula', order: 'old' })[0].won.title).toBe('Dune')
+    expect(sift(all, { ...NO_PRIZE_LOOK, prize: 'womens' })).toHaveLength(PRIZES.find((p) => p.id === 'womens')!.of.length)
+    // A prize and a decade have to be of one and the same win.
+    const both = sift(all, { ...NO_PRIZE_LOOK, prize: 'hugo', decade: '2010' })
+    expect(both.every((e) => e.wins.some((w) => w.prize.id === 'hugo' && w.year >= 2010 && w.year < 2020))).toBe(true)
+  })
   it('sifts them by whether you have them, by prize, by decade and by words', () => {
     const all = entriesOf(standings({ books: [b({ title: 'Amsterdam', author: 'Ian McEwan', status: 'finished', percent: 100, finished: '2026-01-01' }), b({ title: 'The Sea', author: 'John Banville' })] }))
     const titles = (f: Partial<PrizeLook>) => sift(all, { ...NO_PRIZE_LOOK, ...f }).map((e) => e.won.title)
-    expect(all.length).toBe(PRIZES.reduce((n, p) => n + p.of.length, 0))
+    expect(all.reduce((n, e) => n + e.wins.length, 0)).toBe(PRIZES.reduce((n, p) => n + p.of.length, 0))
+    expect(new Set(all.map((e) => e.key)).size).toBe(all.length)
     expect(tally(all)).toEqual({ read: 1, here: 1, lacking: all.length - 2 })
     expect(titles({ have: 'read' })).toEqual(['Amsterdam'])
     expect(titles({ have: 'here' })).toEqual(['The Sea'])

@@ -3,6 +3,7 @@ import { readJson, writeJson } from '../../shared/storage'
 import { plural } from '../../shared/words'
 import { dayStamp, saveFile, type BackupSource, type SaveResult } from '../../shared/backup'
 import { EMPTY, type Book, type Library, type Note, type PastReading, type Want } from '../domain'
+import { isGoal } from '../lib/goal'
 import { countUnsent } from './notion'
 import { connected, loadSettings, saveSettings, type Settings } from './settings'
 
@@ -40,7 +41,7 @@ const when = (x: any): x is { at: string } => !!x && typeof x === 'object' && st
  * address: a row that is no longer there would say that it was deleted, and take what left the Kobo with it.
  */
 export const restored = ({ library }: BackupFile): Library => ({
-  ...EMPTY, ...library, reading: when(library.reading) && str(library.reading.device) ? library.reading : null, elsewhere: when(library.elsewhere) ? library.elsewhere : undefined, held: undefined, past: Array.isArray(library.past) ? library.past.filter(isPast) : [],
+  ...EMPTY, ...library, reading: when(library.reading) && str(library.reading.device) ? library.reading : null, elsewhere: when(library.elsewhere) ? library.elsewhere : undefined, held: undefined, goal: isGoal(library.goal) ? library.goal : undefined, past: Array.isArray(library.past) ? library.past.filter(isPast) : [],
   books: library.books.map((b) => ({ ...b, notionId: undefined, unsent: { ...b.unsent, facts: true, mine: true } })),
   notes: library.notes.map((n) => ({ ...n, notionId: undefined, unsent: true, edited: true })),
   wants: (Array.isArray(library.wants) ? library.wants.filter(isWant) : []).map((w) => ({ ...w, notionId: undefined, unsent: true })),

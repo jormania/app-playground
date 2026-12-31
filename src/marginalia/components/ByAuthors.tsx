@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Feather, Search } from 'lucide-react'
 import { dayWords, plural } from '../../shared/words'
 import { useLibrary } from '../app/state'
@@ -6,7 +6,7 @@ import { DEMO_IDEAS } from '../data/demo'
 import { apart, enjoyed, type Enjoyed } from '../lib/authors'
 import { statusOf } from '../lib/shelf'
 import { Section } from './bits'
-import { TheirList, ToLookFor, useToLookFor } from './TheirBooks'
+import { TheirList, ToLookFor, useQuietly, useToLookFor } from './TheirBooks'
 import { Twisty } from './Twisty'
 import styles from '../styles'
 
@@ -15,18 +15,15 @@ const SOME = 5
 
 /** Beyond the Kobo: what else the authors you enjoyed wrote, to look for. Open Library is asked when you open one, or for all of them once you've had your books looked up there. */
 export function ByAuthors({ open }: { open: (id: string) => void }) {
-  const { lib, today, showing, online, ideas: kept, author, lookAuthors, stopAuthors, settings } = useLibrary()
+  const { lib, today, showing, online, ideas: kept, author: at, lookAuthors, stopAuthors } = useLibrary()
+  const author = at?.fresh ? null : at
   const demo = showing === 'demo'
   const [most, setMost] = useState(SOME)
   const ideas = demo ? DEMO_IDEAS : kept
   const all = useMemo(() => enjoyed(lib).filter((a) => !demo || DEMO_IDEAS[a.name]), [lib, demo])
   const shown = all.slice(0, most)
   const todo = shown.filter((a) => !ideas[a.name])
-  // Each of them once a visit: what got no answer waits for you to press.
-  const tried = useRef(new Set<string>())
-  const next = todo.filter((a) => !tried.current.has(a.name))
-  const go = !demo && online && settings.askLibrary && !author && next.length > 0
-  useEffect(() => { if (go) { for (const a of next) tried.current.add(a.name); void lookAuthors(next, true) } }, [go]) // eslint-disable-line react-hooks/exhaustive-deps
+  useQuietly(todo, 'all')
   if (!all.length) return null
   const oldest = shown.map((a) => ideas[a.name]?.on).filter(Boolean).sort()[0]
   // Asked again, those that were answered today can wait for the others.

@@ -41,7 +41,7 @@ export function WhatsNew({ of: r, open, first, short }: { of: Recap; open: (id: 
 }
 function OneStep({ s, open }: { s: Step; open: (id: string) => void }) {
   const { lib } = useLibrary()
-  const won = useMemo(() => awards(lib).get(s.book)?.[0].says, [lib, s.book])
+  const won = useMemo(() => awards(lib).get(s.book)?.says, [lib, s.book])
   const far = s.what === 'finished' || s.to === undefined ? undefined : s.from !== undefined && s.from !== s.to ? <>{s.from}%<span aria-hidden="true"> → </span><span className={styles.unseen}> to </span>{s.to}%</> : `${s.to}%`
   return (
     <BookRow
@@ -60,7 +60,7 @@ function Those({ of, open }: { of: News[]; open: (id: string) => void }) {
   return (
     <FirstFew of={of} first={6} what="books">{(some) => (
       <ul className={styles.came}>
-        {some.map((n) => { const b = lib.books.find((x) => x.id === n.book); return <li key={n.book}>{b ? <button type="button" data-book={b.id} onClick={() => open(b.id)}><Cover book={b} /><span>{b.title}</span></button> : <b>{n.title}</b>}{(n.author || n.said) && <small>{n.said || n.author.split(', ')[0]}</small>}{b && !b.gone && won.has(n.book) && <small data-won=""><Award size={13} aria-hidden /> {won.get(n.book)![0].says}</small>}</li> })}
+        {some.map((n) => { const b = lib.books.find((x) => x.id === n.book); return <li key={n.book}>{b ? <button type="button" data-book={b.id} onClick={() => open(b.id)}><Cover book={b} /><span>{b.title}</span></button> : <b>{n.title}</b>}{(n.author || n.said) && <small>{n.said || n.author.split(', ')[0]}</small>}{b && !b.gone && won.has(n.book) && <small data-won=""><Award size={13} aria-hidden /> {won.get(n.book)!.says}</small>}</li> })}
       </ul>
     )}</FirstFew>
   )

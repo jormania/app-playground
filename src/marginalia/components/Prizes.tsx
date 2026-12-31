@@ -16,7 +16,7 @@ export const PrizeLines = ({ all, go, on }: { all: Standing[]; go: (id: string) 
     })}
   />
 )
-/** On Next: the four prizes in short. All their books are on a page of their own (screens/Prizes.tsx). */
+/** On Next: the prizes in short. All their books are on a page of their own (screens/Prizes.tsx). */
 export function Prizes({ winners }: { winners: (look: Partial<PrizeLook>) => void }) {
   const { lib } = useLibrary()
   const all = useMemo(() => standings(lib), [lib])

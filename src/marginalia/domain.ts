@@ -144,5 +144,9 @@ export interface Library {
   elsewhere?: { at: string; since?: string }
   /** On a device that only has the Kobo's news from Notion: what it knew when that last changed. */
   held?: Held
+  /** How much you'd like to read. */
+  goal?: Goal
 }
+/** So many books a year, or hours a week. `n` 0: you took it back, which every device has to hear. `on`: when you said so; the latest word stands. */
+export interface Goal { of: 'books' | 'hours'; n: number; on: string }
 export const EMPTY: Library = { version: 1, books: [], notes: [], wants: [], reading: null, past: [] }

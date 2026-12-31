@@ -83,7 +83,7 @@ export function weighAll(lib: Library, wish: Wish, today: string): Pick[] {
     if (wish.period && (w?.period !== wish.period || !isSure(w))) return []
     if (wish.shelf && !b.shelves.includes(wish.shelf)) return []
     const prizes = won.get(b.id)
-    if (wish.prize && !(wish.prize === 'any' ? prizes : prizes?.some((p) => p.id === wish.prize))) return []
+    if (wish.prize && !(wish.prize === 'any' ? prizes : prizes?.ids.includes(wish.prize))) return []
     if (!fitsTime(secs, wish.time)) return []
     let score = 0
     const why: [number, string][] = []
@@ -114,7 +114,7 @@ export function weighAll(lib: Library, wish: Wish, today: string): Pick[] {
     }
     const asked = arrived.find((x) => sameWork(b, x))
     if (asked) say(1.6, asked.why ? `You were looking for it: ${asked.why}` : 'You were looking for it')
-    if (prizes) say(0.9, prizes[0].says)
+    if (prizes) say(0.9, prizes.says)
     if (b.mine.next) say(2.5, 'You put it on your pile')
     if (stale) say(1.2, `You stopped at ${b.percent}% in ${monthWords(b.lastRead!)}`)
     else { const m = months(b.added, today); if (m >= 12) say(Math.min(1, m / 36), `It’s been waiting since ${monthWords(b.added)}`); else if (m <= 1) say(0.4, 'It’s new on your Kobo') }

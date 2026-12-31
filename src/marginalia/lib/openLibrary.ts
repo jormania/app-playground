@@ -12,6 +12,7 @@ import { foldText } from '../../shared/text'
 import type { Asked, Book } from '../domain'
 
 const SEARCH = 'https://openlibrary.org/search.json'
+const PEOPLE = 'https://openlibrary.org/search/authors.json'
 /** One at a time, with a breath between: it is a library, run on donations. */
 export const BETWEEN = 400
 /** A question that is left hanging is as good as none. */
@@ -62,9 +63,12 @@ export async function askEach<T>(of: T[], ask: (x: T, how: Asking) => Promise<bo
   return skipped
 }
 
-export interface Doc { key?: string; title?: string; author_name?: string[]; author_alternative_name?: string[]; editions?: { docs?: { title?: string; language?: string[] }[] }; first_publish_year?: number; subject?: string[]; number_of_pages_median?: number; edition_count?: number; cover_i?: number; language?: string[]; ratings_average?: number; ratings_count?: number }
+export interface Doc { key?: string; title?: string; author_name?: string[]; author_key?: string[]; isbn?: string[]; author_alternative_name?: string[]; editions?: { docs?: { title?: string; language?: string[] }[] }; first_publish_year?: number; subject?: string[]; number_of_pages_median?: number; edition_count?: number; cover_i?: number; language?: string[]; ratings_average?: number; ratings_count?: number }
 
-export async function search(params: Record<string, string>, how: Asking): Promise<Doc[]> {
+/** People, and not books. */
+export const searchPeople = (name: string, how: Asking): Promise<Person[]> => search({ q: name, limit: '10' }, how, PEOPLE) as Promise<Person[]>
+export interface Person { key?: string; name?: string; birth_date?: string; death_date?: string; work_count?: number }
+export async function search(params: Record<string, string>, how: Asking, at = SEARCH): Promise<Doc[]> {
   const { fetch: f = fetch, signal, onBusy } = how
   for (let n = 0; ; n++) {
     signal?.throwIfAborted()
@@ -75,7 +79,7 @@ export async function search(params: Record<string, string>, how: Asking): Promi
     let status = 0
     let ask = 0
     try {
-      const res = await f(`${SEARCH}?${new URLSearchParams(params)}`, { signal: one.signal })
+      const res = await f(`${at}?${new URLSearchParams(params)}`, { signal: one.signal })
       status = res.status
       ask = Number(res.headers.get('Retry-After')) || 0
       // An answer cut off halfway, or an error page sent as an answer, says nothing about the book.

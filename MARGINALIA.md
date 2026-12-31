@@ -2,7 +2,7 @@
 
 What is on the owner's Kobo, how far each book has been read, and every passage marked in it. App: `src/marginalia/`,
 page `marginalia-react.html`, guide `public/marginalia-guide.html`. Built 2026-12-29 beside Liner Notes, with which it
-shares its plumbing and its design (`src/collection/`).
+shares its plumbing and its design (`src/collection/`). Release 1 was declared on 2026-12-31.
 
 ## The bargain
 
@@ -59,6 +59,8 @@ To be looked at on the owner's Kobo the first time, and struck off here:
 - [ ] *Not in a collection* names only books that are in none (deleted collections are left out by `shelvesIn`).
 - [ ] *Only on the Kobo* is empty, or right, once Calibre is read again (names stored surname first, 2026-12-30).
 - [ ] *First lines* holds openings and no small print (tried on 100 of the owner's: 61 kept, 53 good enough to choose by).
+- [ ] *New from authors you enjoyed* on the owner's own list: *Vigil* by George Saunders is there, and nothing in it is an old book.
+- [ ] The goal set on the laptop shows on the phone.
 - [ ] The `book-library` skill on the laptop: one small job, then `undo`. Does Calibre's *send again* keep the place and highlights when only the cover or
   the description changed, and what does the Kobo keep under a new title?
 - [ ] The monthly check of the prizes runs on GitHub's machines (first on 3 January 2027): a prize's site may refuse them.
@@ -228,12 +230,13 @@ otherwise offers to go through the rest one at a time. *Not now* is quiet for a 
 **First lines** (`lib/openings.ts`, `components/Tasters.tsx`): three unread books by how they begin, with no name on them until asked. An opening is never small print, thanks or somebody else's motto,
 and as a taster it mustn't name its own title or author either. `openingIn` is used wherever a beginning is shown.
 
-**Prize winners** (`lib/prizes.ts`, `components/Prizes.tsx`): Booker, International Booker (since 2016, when it went to single books), Pulitzer for Fiction, Hugo for best novel. *Next* has the four in short; `#/prizes`
+**Prize winners** (`lib/prizes.ts`, `components/Prizes.tsx`): Booker, International Booker (since 2016, when it went to single books), Women's Prize, Pulitzer for Fiction, Hugo and Nebula for best novel. *Next* has the six in short; `#/prizes`
 (`screens/Prizes.tsx`) is all their books, sifted by whether you've read them, have them or don't, by prize, by decade and by words. A book counts only when title and author both agree.
 Nothing is kept: it's worked out from the library each time, so a book that comes later, or a new winner, is matched at once. `isWork` also knows it by what stands after a colon (*Wolf Hall: Bring Up the Bodies*), by the volume
 it is in (`also` in the list) and, translated, by the work's own title, which Open Library gives (`Asked.title`). A new book that won one says so in *What's new*; a prize counts a little in *Next*, which can be narrowed to them.
 A winner you don't have says which other book of its author you do, so one the app failed to recognise is easy to spot.
-The list (`data/prizes.ts`) is held against the Booker's, International Booker's and Hugo's own sites. The Pulitzer's refuses programs, so there Wikipedia and Wikidata have to agree. `node scripts/check-prizes.mjs`
+A book that won two is one line that says both. The Nebula's years are SFWA's own, one before the ceremony (*Dune*, 1965), so its year and the Hugo's differ for one book.
+The list (`data/prizes.ts`) is held against the Booker's, International Booker's, Women's Prize's, Hugo's and Nebula's (SFWA) own sites. The Pulitzer's refuses programs, so there Wikipedia and Wikidata have to agree. `node scripts/check-prizes.mjs`
 does it, and `.github/workflows/prizes.yml` runs it with `--write` on the 3rd of each month: new winners go in, are tested and go live. A winner that no longer agrees, or a source that can't be read, changes nothing and fails the run.
 
 **Every book named that you don't have has an Add** (the owner, 2026-12-31): `components/AddWant.tsx`, the one button for it, with *See the list* after. It keeps why ("Won the Booker Prize, 2018"), and *Next* says that
@@ -249,6 +252,11 @@ The three stay while one is added to the pile; a new choice or *Show three other
 *More by authors you enjoyed* (`lib/authors.ts`, `components/ByAuthors.tsx`, `TheirBooks.tsx`): the authors of what you loved, liked or finished. Each opens to the same three, empty ones too: *You've read*, *On your Kobo, not read*,
 *To look for*. The last is Open Library's: asked when you open an author, or for all of those shown once you've had your books looked up there (`settings.askLibrary`). It drops what you have or have only in Calibre, and strays by
 another person of a like name. A book's own page has *More by* with the same.
+
+**New from authors you enjoyed** (`lib/fresh.ts`, `components/NewBooks.tsx`): what the 20 you enjoyed most brought out since the beginning of last year. Asked on a press, then by itself about once a month once
+`settings.askLibrary` is on, and again in a new year. Open Library dates its entries, so a reprint looks new there and one name can be several people. `sortOut` therefore wants the same person whose book you have (by author key), named first, alive,
+in the language you read, and no older title like it. Tried on 59 of the owner's authors on 2026-12-31: it lost little and offered nothing wrong that was seen. What runs by itself gives way to what you press.
+Google Books and iTunes were no use as a source: the one has a quota without a key, the other refuses.
 
 To choose with open eyes, *Look inside*: all the reasons, the opening, what it is about, and what is good to know: the hours at your pace and rate, a
 volume you skipped, a length or a genre you tend to put down, readers' rating. Reasons are for a book; *Good to know* may speak against it.
@@ -275,6 +283,12 @@ Each opens the other app (INTEGRATION_ROADMAP.md, 3). Silva gets a draft; Loom a
 Reading and pasting the notes elsewhere is a main use (the owner, 2026-12-29). `lib/copy.ts` makes one note, or a book's (*Copy all* and *Save as a file* went on 2026-12-30: no use to the owner),
 always with what was typed beside the passage, named *My note*, and with its source. It goes on the clipboard formatted and plain (`copyRich`).
 The saved file is Markdown.
+
+## The goal
+
+`lib/goal.ts`, `components/ReadingGoal.tsx`, `GoalForm.tsx`. Books a year or hours a week, one at a time, on *Reading* and in Settings. It is `Library.goal`, one for every device: Notion has it in the description of
+*Books*, after when the Kobo was last read, and the latest word wins (`n: 0` is a goal taken back). Books are those finished this year, with a known day. Hours are what the Kobo's clock
+counted between its readings, over about 28 days *up to the last one*: what was read since isn't known, so nothing reminds or warns (the owner asked for a goal; a reminder would nag on old news).
 
 ## Data
 

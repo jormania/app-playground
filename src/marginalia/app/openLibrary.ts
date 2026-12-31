@@ -4,7 +4,8 @@
  *
  * Books: what is left to ask is worked out from the library itself (`toAsk`), so there is no list to lose. A run that was
  * cut short is remembered on this device and goes on by itself; one you stopped waits for you.
- * Authors (what else they wrote): when one is opened, or by itself once you have asked for your books to be looked up.
+ * Authors (what else they wrote, and what they brought out lately): when one is opened, or by itself once you have asked for
+ * your books to be looked up. What runs by itself gives way to what you press.
  */
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type { KeyValueStore } from '../../shared/kvStore'
@@ -16,12 +17,14 @@ import type { Theirs } from '../lib/authors'
 import { knowingOf } from '../lib/choose'
 import { dayOf } from '../lib/merge'
 import { likeThis } from '../lib/alike'
+import { newBy } from '../lib/fresh'
 import { answered, askAbout, askEach, moreBy, Unreachable, type Asking, type Idea } from '../lib/openLibrary'
 import type { Settings } from '../store/settings'
 
 /** Set while a run isn't finished. */
 const LEFT = 'look:unfinished'
 const HAD = 'ideas'
+const FRESH = 'fresh'
 const ALIKE = 'alike'
 /** Set once the books an earlier version took for unknown are put up to be asked again: it asked in a way that missed many. */
 const AGAIN = 'look:rechecked:2'
@@ -29,7 +32,7 @@ const FIRST = 1500
 /** When it didn't answer, it is left alone this long. */
 export const LATER = 5 * 60_000
 
-export interface Looking { done: number; total: number; name: string; /** It was asked to wait. */ busy?: boolean }
+export interface Looking { done: number; total: number; name: string; /** It was asked to wait. */ busy?: boolean; /** Nobody pressed for it. */ quiet?: boolean; /** Only for what is new. */ fresh?: boolean }
 /** What Open Library said of an author, and when. */
 export interface AskedOf { on: string; of: Idea[] }
 /** Books it can be asked about, and those it hasn't been. */
@@ -135,28 +138,42 @@ export function useOpenLibrary({ store, asking, online, free, mine, settings, li
   /* ── what else an author wrote ───────────────────────────────────────── */
   const [ideas, setIdeas] = useState<Record<string, AskedOf>>({})
   const [author, setAuthor] = useState<Looking | null>(null)
-  const authors = useRef<AbortController | null>(null)
-  useEffect(() => { if (mine) void store.get(HAD).then((x) => setIdeas(asKept(x))).catch(() => {}) }, [store, mine])
-  const lookAuthors = useCallback(async (some: Theirs[], quiet = false) => {
-    if (authors.current || !some.length) return
+  const [fresh, setFresh] = useState<Record<string, AskedOf>>({})
+  const authors = useRef<{ stop: AbortController; quiet: boolean; byHand?: true } | null>(null)
+  useEffect(() => { if (mine) { void store.get(HAD).then((x) => setIdeas(asKept(x))).catch(() => {}); void store.get(FRESH).then((x) => setFresh(asKept(x))).catch(() => {}) } }, [store, mine])
+  /** False when it had to give way, so that whoever asked can ask again. */
+  const lookAuthors = useCallback(async (some: Theirs[], quiet = false, what: 'all' | 'new' = 'all'): Promise<boolean> => {
+    if (!some.length) return true
+    if (authors.current && (quiet || !authors.current.quiet)) return false
+    authors.current?.stop.abort()
     const stop = new AbortController()
-    authors.current = stop
+    const own: NonNullable<typeof authors.current> = { stop, quiet }
+    authors.current = own
     const [on, lang] = [dayOf(nowRef.current()), knowingOf(libRef.current, dayOf(nowRef.current())).language]
     let done = 0
     try {
       const skipped = await askEach(some, async (a, how) => {
-        const say = (busy: boolean) => setAuthor({ done, total: some.length, name: a.name, busy })
+        const say = (busy: boolean) => setAuthor({ done, total: some.length, name: a.name, busy, quiet, fresh: what === 'new' })
         say(false)
-        const of = await moreBy(a.name, a.books.map((b) => ({ title: b.title, key: b.asked?.key })), lang, { ...how, onBusy: () => say(true) })
+        const with_ = { ...how, onBusy: () => say(true) }
+        if (what === 'all') {
+          const of = await moreBy(a.name, a.books.map((b) => ({ title: b.title, key: b.asked?.key })), lang, with_)
+          stop.signal.throwIfAborted()
+          setIdeas(await store.update<Record<string, AskedOf>>(HAD, (x) => ({ ...asKept(x), [a.name]: { on, of: of.slice(0, 12) } })))
+        }
+        // Three more questions: for the one you opened, and not for a whole list of them, which the new books ask about themselves.
+        if (what === 'all' && some.length > 1) { done += 1; return true }
+        const lately = await newBy(a.name, a.books, lang ?? 'en', Number(on.slice(0, 4)), with_)
         stop.signal.throwIfAborted()
-        setIdeas(await store.update<Record<string, AskedOf>>(HAD, (x) => ({ ...asKept(x), [a.name]: { on, of: of.slice(0, 12) } })))
+        setFresh(await store.update<Record<string, AskedOf>>(FRESH, (x) => ({ ...asKept(x), [a.name]: { on, of: lately } })))
         done += 1
         return true
       }, { ...asking, signal: stop.signal })
       if (skipped.length && !quiet) toast(`Open Library had no answer about ${skipped.length === 1 ? skipped[0].name : plural(skipped.length, 'author')}. You can try again later.`)
-    } catch (e) { if (!stop.signal.aborted && !quiet) toast({ message: message(e), tone: 'danger' }) } finally { authors.current = null; setAuthor(null) }
+    } catch (e) { if (!stop.signal.aborted && !quiet) toast({ message: message(e), tone: 'danger' }) } finally { if (authors.current === own) { authors.current = null; setAuthor(null) } }
+    return !stop.signal.aborted || !!own.byHand
   }, [asking, libRef, nowRef, store, toast])
-  const stopAuthors = useCallback(() => authors.current?.abort(), [])
+  const stopAuthors = useCallback(() => { if (authors.current) { authors.current.byHand = true; authors.current.stop.abort() } }, [])
 
   /* ── what is like a book you liked ───────────────────────────────────── */
   const [alike, setAlike] = useState<Record<string, AskedOf>>({})
@@ -191,7 +208,7 @@ export function useOpenLibrary({ store, asking, online, free, mine, settings, li
   const stopAlike = useCallback(() => like.current?.abort(), [])
 
   /** Another library is opened, or this one is erased: nothing may be written into it any more. */
-  const halt = useCallback((erased = false) => { run.current?.abort(); authors.current?.abort(); like.current?.abort(); if (erased) { setLeft(''); setIdeas({}); setAlike({}) } }, [])
+  const halt = useCallback((erased = false) => { run.current?.abort(); authors.current?.stop.abort(); like.current?.abort(); if (erased) { setLeft(''); setIdeas({}); setFresh({}); setAlike({}) } }, [])
   useEffect(() => () => halt(), [halt])
-  return { looking, left, lookUp, lookUpRest, stopLooking, ideas, author, lookAuthors, stopAuthors, alike, liking, lookAlike, stopAlike, halt }
+  return { looking, left, lookUp, lookUpRest, stopLooking, ideas, fresh, author, lookAuthors, stopAuthors, alike, liking, lookAlike, stopAlike, halt }
 }

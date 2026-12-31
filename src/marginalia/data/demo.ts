@@ -16,7 +16,7 @@ interface Row { t: string; a: string; tags: string; k: number; at: Steps; /** Da
 /** The example reader's collections on the Kobo. A book can be in two, and one or two were forgotten. */
 const SHELVES: Record<string, string[]> = {
   'Always here': ['Essays', 'Letters from a Stoic', 'Poems', 'Meditations', 'The Pillow Book', 'Leaves of Grass', 'Walden'],
-  'Long evenings': ['Moby-Dick', 'Middlemarch', 'War and Peace', 'The Brothers Karamazov', 'Crime and Punishment', 'Cloud Atlas', 'Noaptea de Sânziene', 'Jane Eyre', 'Wuthering Heights', 'Pride and Prejudice'],
+  'Long evenings': ['Lincoln in the Bardo', 'Moby-Dick', 'Middlemarch', 'War and Peace', 'The Brothers Karamazov', 'Crime and Punishment', 'Cloud Atlas', 'Noaptea de Sânziene', 'Jane Eyre', 'Wuthering Heights', 'Pride and Prejudice'],
   'Other worlds': ['Solaris', 'His Master’s Voice', 'The Time Machine', 'The War of the Worlds', 'Invisible Cities', 'Piranesi', 'Cloud Atlas', 'Alice’s Adventures in Wonderland', 'Dracula', 'Frankenstein', 'Inferno', 'Dune'],
   'Out of doors': ['Walden', 'The Voyage of the Beagle', 'On the Origin of Species', 'Treasure Island', 'Robinson Crusoe', 'Three Men in a Boat', 'The Odyssey', 'The Iliad'],
   'Short and good': ['Dubliners', 'Heart of Darkness', 'The Death of Ivan Ilyich', 'Metamorphosis', 'The Trial', 'Mrs Dalloway', 'To the Lighthouse', 'A Room of One’s Own', 'Candide', 'The Symposium', 'Hamlet', 'A Study in Scarlet', 'The Sign of the Four', 'The Adventures of Sherlock Holmes', 'The Remains of the Day', 'Flights'],
@@ -88,6 +88,7 @@ const ROWS: Row[] = [
   { t: 'The Walking Man', a: 'Jirō Taniguchi', tags: 'Manga', k: 0, pages: 238, at: NOT_YET, in: 90, year: 1992 },
   { t: 'Solanin', a: 'Inio Asano', tags: 'Manga', k: 0, pages: 432, at: [0, 35, 100, 100], in: 95, year: 2005 },
   { t: 'scan_0417 final', a: '', tags: '', k: 12, at: NOT_YET, in: 33 },
+  { t: 'Lincoln in the Bardo', a: 'George Saunders', tags: 'Fiction, Literary, Historical', k: 66, at: LONG_AGO, in: 1000, year: 2017, mine: { verdict: 'loved' } },
 ]
 /** Book, where in it (0 to 1), the passage, what the reader wrote, the reading it first shows in, days ago. */
 const MARKED: [string, number, string, string, 0 | 1 | 2 | 3, number][] = [
@@ -157,6 +158,7 @@ const ABOUT: Record<string, string> = {
   'Leaves of Grass': 'One long song of himself and everybody else, rewritten for the whole of a life.',
   'Poems': 'Short, sudden verses found in a drawer, on bees, death and the light on winter afternoons.',
   'The Remains of the Day': 'A butler drives across England to see a former housekeeper, and goes over his years of service on the way.',
+  'Lincoln in the Bardo': 'A president visits his son’s crypt by night, and the dead of the cemetery all have something to say about it.',
   'Flights': 'Short pieces about people on the move, and about what is left of a body when it stops.',
   'Dune': 'A young heir is taken to a desert planet that everybody wants for its spice, and is betrayed there.',
   'Invisible Cities': 'Marco Polo describes fifty-five cities to Kublai Khan, who begins to suspect they are one.',
@@ -172,7 +174,7 @@ const ABOUT: Record<string, string> = {
   'Solanin': 'Two years out of college, a couple in Tokyo quits being sensible and goes back to the band.',
 }
 /** What Open Library would say of the newer ones, whose file has only the edition's year. Two it doesn't know. */
-const WRITTEN: Record<string, number> = { 'A Distant Neighborhood': 1998, 'Cloud Atlas': 2004, Piranesi: 2020, Sapiens: 2011, Solanin: 2005, 'The Walking Man': 1992, Dracula: 1897, Dune: 1965, Flights: 2007, 'The Remains of the Day': 1989 }
+const WRITTEN: Record<string, number> = { 'A Distant Neighborhood': 1998, 'Cloud Atlas': 2004, Piranesi: 2020, Sapiens: 2011, Solanin: 2005, 'The Walking Man': 1992, Dracula: 1897, Dune: 1965, Flights: 2007, 'Lincoln in the Bardo': 2017, 'The Remains of the Day': 1989 }
 /** When each of the four readings was, in days ago. */
 const READ_AT = [41, 12, 4, 0]
 /** What the example reader's Kobo shows at one of the four readings. */
@@ -237,8 +239,11 @@ export const DEMO_IDEAS: Record<string, { on: string; of: { key: string; title: 
   'Virginia Woolf': theirs('Virginia Woolf', ['Orlando', 1928], ['The Waves', 1931], ['Jacob’s Room', 1922], ['Flush', 1933]),
   'Stanisław Lem': theirs('Stanisław Lem', ['The Cyberiad', 1965], ['The Invincible', 1964], ['The Futurological Congress', 1971], ['Fiasco', 1986]),
   'Italo Calvino': theirs('Italo Calvino', ['The Baron in the Trees', 1957], ['Cosmicomics', 1965], ['If on a Winter’s Night a Traveler', 1979]),
+  'George Saunders': theirs('George Saunders', ['Tenth of December', 2013], ['CivilWarLand in Bad Decline', 1996], ['Liberation Day', 2022]),
   'Henry David Thoreau': theirs('Henry David Thoreau', ['The Maine Woods', 1864], ['Cape Cod', 1865]),
 }
+/** New since then, in the example. */
+export const DEMO_FRESH: typeof DEMO_IDEAS = { 'George Saunders': theirs('George Saunders', ['Vigil', 2026]) }
 /** What Open Library would say is like a book, in the example. */
 const like = (...of: [string, string, number, string][]) => ({ on: '', of: of.map(([title, author, year, why]) => ({ key: '', title, author, year, why })) })
 export const DEMO_ALIKE: Record<string, { on: string; of: { key: string; title: string; author: string; year: number; why: string }[] }> = {
@@ -253,6 +258,7 @@ export function buildDemo(now: Date): Library {
   const day = dayOf(now)
   return {
     ...lib,
+    goal: { of: 'books', n: 15, on: now.toISOString() },
     wants: WANTS.map(([title, author, why, ago], n) => ({ id: `demo-want-${n}`, title, author, why, on: dayOf(new Date(now.getTime() - ago * DAY)) })),
     books: lib.books.map((b) => ({ ...b, mine: { ...mine.get(`${b.title}|${b.author}`) }, unsent: undefined, ...(b.author ? { asked: { on: day, key: '/works/demo', ...(WRITTEN[b.title] ? { year: WRITTEN[b.title] } : {}) } } : {}) })),
     notes: lib.notes.map((n) => ({ ...n, unsent: undefined, ...(/true places|unvisited tombs|live deliberately/.test(n.text) ? { star: true as const } : {}) })),

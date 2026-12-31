@@ -29,7 +29,7 @@ export function MoreLike({ book: b, open }: { book: Book; open: (id: string) => 
           <h3>To look for</h3>
           {busy ? <p className={styles.quiet} role="status">{liking.busy ? 'Open Library is slow just now. Asking again.' : 'Asking Open Library…'} <button type="button" className={styles.link} onClick={stopAlike}>Stop</button></p>
             : !ideas ? <><p className={styles.quiet}>Open Library files books by what they’re about, so it can say what is close to this one.</p><p className={styles.actions}><button type="button" className={styles.plain} disabled={!online || !!liking} onClick={() => void lookAlike(b)}><Search size={18} aria-hidden /> Look on Open Library</button></p></>
-              : ideas.length ? <Ideas of={ideas} why={`It’s like ${b.title}`} /> : <p className={styles.quiet}>Open Library knows nothing close to it that you don’t have.</p>}
+              : ideas.length ? <Ideas by of={ideas} why={`It’s like ${b.title}`} /> : <p className={styles.quiet}>Open Library knows nothing close to it that you don’t have.</p>}
           {ideas && !busy && !demo && <p className={styles.authorsEnd}><span>From Open Library, {dayWords(asked!.on, today)}. <button type="button" className={styles.link} disabled={!online || !!liking} onClick={() => void lookAlike(b)}>Look again</button></span></p>}
         </div>
       )}

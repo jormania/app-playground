@@ -1,7 +1,7 @@
 /**
  * Holds Marginalia's prize winners (src/marginalia/data/prizes.ts) against what the prizes themselves say, and adds the
- * winners that have come since. Booker, International Booker and Hugo are read off the prizes' own sites. The Pulitzer's
- * site refuses to be read by a program, so there Wikidata and Wikipedia both have to say the same.
+ * winners that have come since. All are read off the prizes' own sites but the Pulitzer: that one refuses to be read by a
+ * program, so there Wikidata and Wikipedia both have to say the same.
  *
  *   node scripts/check-prizes.mjs           compares everything, and fails on any difference
  *   node scripts/check-prizes.mjs --write   also adds what is new, and the day it was checked
@@ -46,6 +46,26 @@ export function fromHugo(html) {
     return year && author ? [{ year, title: linesOf(title).join(' '), author }] : []
   })
 }
+/** A year of the Nebulas, by its own count: the year a book came out, and not the next one, when it is given. */
+export function fromNebula(html) {
+  const year = Number(/\b((?:19|20)\d\d) Nebula Award Winners/.exec(html)?.[1])
+  const novels = html.split(/<h2 class="winner-cluster-title">/).slice(1).find((x) => /^\s*Novel\s*</.test(x)) ?? ''
+  return novels.split('winner-entry-row').slice(1).flatMap((row) => {
+    const title = /work-title-link">([\s\S]*?)<\/a>/.exec(row)?.[1]
+    const authors = [...row.matchAll(/finalists\/\?author=[^>]*>([\s\S]*?)<\/a>/g)].map((m) => linesOf(m[1]).join(' '))
+    return year && title && authors.length ? [{ year, title: linesOf(title).join(' '), author: authors.join(', ') }] : []
+  })
+}
+/** The Women's Prize: the latest with their years on its front page, and a page for each winner that says which year it was. */
+export function fromWomens(html) {
+  const lines = linesOf(html)
+  const out = []
+  for (let i = lines.indexOf('Previous Winners') + 1; i > 0 && /^(19|20)\d\d:$/.test(lines[i] ?? ''); i += 3) out.push({ year: Number(lines[i].slice(0, 4)), title: lines[i + 1], author: lines[i + 2] })
+  return out
+}
+export const womensBooks = (html) => [...html.matchAll(/<a href="(https:\/\/womensprize\.com\/library\/[^"]+)">(?:(?!<\/a>)[\s\S])*?<h5>([\s\S]*?)<\/h5>\s*<p>([\s\S]*?)<\/p>/g)].map(([, at, title, author]) => ({ at, title: linesOf(title).join(' '), author: linesOf(author).join(' ') }))
+export const womensYear = (html) => Number(/Winner of the ((?:19|20)\d\d) Women['’]s Prize for Fiction/.exec(plain(html))?.[1])
+
 /** The Pulitzer's table on Wikipedia: the winners are the ones in bold, and two of one year share its cell. */
 export function fromWikipedia(text) {
   let year = 0
@@ -68,6 +88,8 @@ const get = async (url) => {
 }
 const BOOKER = 'https://thebookerprizes.com/the-booker-library/features/full-list-of-'
 const HUGO = 'https://www.thehugoawards.org/hugo-history/'
+const NEBULA = 'https://sfwa.org/nebulas/winners/'
+const WOMENS = 'https://womensprize.com/prizes/womens-prize-for-fiction/'
 /** It was the prize "for the Novel" until 1947, and is "for Fiction" since. */
 const PULITZER = ['Q1155483', 'Q833633']
 /** Who or what got them, by year: sometimes the book stands there, sometimes whoever wrote it. */
@@ -76,19 +98,21 @@ const wikidata = async (prizes) => {
   return JSON.parse(await get(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(q)}`)).results.bindings.map((x) => ({ year: Number(x.y.value), name: x.n.value }))
 }
 /** Every winner by the sources, for each prize. */
-async function read() {
-  const hugo = async () => {
-    const years = [...new Set([...(await get(HUGO)).matchAll(/hugo-history\/((?:19|20)\d\d)-hugo-awards(?:-\d)?\//g)].map((m) => m[0].slice(13, -1)))]
-    const out = []
-    for (let i = 0; i < years.length; i += 6) out.push(...(await Promise.all(years.slice(i, i + 6).map(async (y) => fromHugo(await get(`${HUGO}${y}/`))))).flat())
-    return out
+export async function read() {
+  const each = async (of, fn) => { const out = []; for (let i = 0; i < of.length; i += 6) out.push(...(await Promise.all(of.slice(i, i + 6).map(fn))).flat()); return out }
+  const hugo = async () => each([...new Set([...(await get(HUGO)).matchAll(/hugo-history\/((?:19|20)\d\d)-hugo-awards(?:-\d)?\//g)].map((m) => m[0].slice(13, -1)))], async (y) => fromHugo(await get(`${HUGO}${y}/`)))
+  const nebula = async () => each([...new Set([...(await get(NEBULA)).matchAll(/<option value="((?:19|20)\d\d)"/g)].map((m) => m[1]))], async (y) => fromNebula(await get(`${NEBULA}?yr=${y}`)))
+  const womens = async () => {
+    const [front, all] = await Promise.all([get(WOMENS).then(fromWomens), get(`${WOMENS}previous-prizes/`).then(womensBooks)])
+    const older = await each(all.filter((b) => !front.some((w) => bare(w.author) === bare(b.author) && bare(w.title) === bare(b.title))), async ({ at, title, author }) => [{ year: womensYear(await get(at)), title, author }])
+    return [...front, ...older.filter((w) => w.year && !front.some((x) => x.year === w.year))]
   }
   const pulitzer = async () => {
     const [facts, page] = await Promise.all([wikidata(PULITZER), get('https://en.wikipedia.org/w/index.php?title=Pulitzer_Prize_for_Fiction&action=raw').then(fromWikipedia)])
     return page.filter((w) => facts.some((f) => f.year === w.year && (bare(f.name) === bare(w.title) || bare(f.name) === bare(w.author) || surnames(f.name).some((n) => surnames(w.author).includes(n)))))
   }
-  const [booker, international, hugos, pulitzers] = await Promise.all([get(`${BOOKER}booker-prize-winners-shortlisted-and-longlisted-authors`).then(fromBooker), get(`${BOOKER}international-booker-prize-winners-shortlisted-authors-and-their-books`).then(fromBooker), hugo(), pulitzer()])
-  return { booker, international: international.filter((w) => w.year >= 2016), pulitzer: pulitzers, hugo: hugos }
+  const [booker, international, hugos, pulitzers, nebulas, women] = await Promise.all([get(`${BOOKER}booker-prize-winners-shortlisted-and-longlisted-authors`).then(fromBooker), get(`${BOOKER}international-booker-prize-winners-shortlisted-authors-and-their-books`).then(fromBooker), hugo(), pulitzer(), nebula(), womens()])
+  return { booker, international: international.filter((w) => w.year >= 2016), pulitzer: pulitzers, womens: women, hugo: hugos, nebula: nebulas }
 }
 const agrees = (w, x) => w.year === x.year && [w.title, ...(w.also ? [w.also] : [])].some((t) => { const [p, q] = [bare(t), bare(x.title)]; return p === q || (Math.min(p.length, q.length) > 7 && (p.startsWith(q) || q.startsWith(p))) }) && surnames(w.author).some((n) => surnames(x.author).includes(n))
 /** What is new, what a source has no more or otherwise, and what no source confirms. */

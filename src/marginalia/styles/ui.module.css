@@ -160,8 +160,12 @@
 .authors button > span > small { display: block; margin-top: 2px; font-size: 0.9375rem; font-weight: 400; line-height: 1.45; color: var(--color-muted); }
 .authors h4 { margin: 0 0 12px; font-size: 0.9375rem; font-weight: 600; }
 .authors h4:not(:first-child) { margin-top: 28px; }
+.goal { max-width: 560px; }
+.goal > p + span { margin: 14px 0 10px; }
 .ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 24px 20px; }
+.quiet + .ideas, .notice + .ideas, .actions + .ideas { margin-top: 22px; }
 .ideas li > a, .ideas li > div { display: block; color: inherit; text-decoration: none; }
+.ideas [data-by] { display: block; margin-top: 2px; font-size: 0.8125rem; line-height: 1.35; }
 .ideas b { display: block; margin-top: 10px; font-family: var(--font-read); font-size: 0.9375rem; font-weight: 500; line-height: 1.3; overflow-wrap: break-word; }
 .ideas a:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .ideas small { display: block; margin-top: 3px; font-size: 0.8125rem; line-height: 1.4; color: var(--color-muted); }

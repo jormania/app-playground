@@ -1,7 +1,7 @@
 # Marginalia's prize winners, held against what the prizes themselves say.
 #
-# On the 3rd of every month: scripts/check-prizes.mjs reads the Booker's, International Booker's and Hugo's own sites,
-# and Wikidata and Wikipedia for the Pulitzer. New winners are added to src/marginalia/data/prizes.ts, with the day it was
+# On the 3rd of every month: scripts/check-prizes.mjs reads the prizes' own sites, and Wikidata and Wikipedia
+# for the Pulitzer, whose site can't be read by a program. New winners are added to src/marginalia/data/prizes.ts, with the day it was
 # checked, and go live once Marginalia's tests pass. An old winner that no longer agrees, or a source that can't be read,
 # changes nothing and fails: that is how anybody finds out.
 name: Prize winners

@@ -2,6 +2,7 @@
 import type { Book, Library } from '../domain'
 import { PRIZES, type Prize, type Winner } from '../data/prizes'
 import { foldText } from '../../shared/text'
+import { list } from '../../shared/words'
 import { bareOf, bareTitle, isWork, letters, surnames, tailOf } from './openLibrary'
 import { everRead, statusOf } from './shelf'
 
@@ -41,14 +42,29 @@ export const wonBy = (all: Standing[], id: string): { prize: string; says: strin
 /** A winner and where it is with you. What you're in the middle of, or put down, is on the Kobo and not read. */
 export type Have = 'here' | 'read' | 'lacking'
 export const HAVE: Record<Have, string> = { read: 'Read', here: 'On Kobo', lacking: 'Don’t have' }
-export interface Entry { prize: Prize; won: Winner; have: Have; book?: Book }
-export const entriesOf = (all: Standing[]): Entry[] => all.flatMap(({ prize, read, waiting, lacking }): Entry[] => [
-  ...waiting.map((h): Entry => ({ prize, ...h, have: 'here' })), ...read.map((h): Entry => ({ prize, ...h, have: 'read' })), ...lacking.map((won): Entry => ({ prize, won, have: 'lacking' })),
-])
+export interface Win { prize: Prize; year: number }
+/** One book, with every prize it won: a good many have both the Hugo and the Nebula. */
+export interface Entry { key: string; wins: Win[]; won: Winner; have: Have; book?: Book }
+export function entriesOf(all: Standing[]): Entry[] {
+  const by = new Map<string, Entry>()
+  for (const { prize, read, waiting, lacking } of all) for (const [have, of] of [['here', waiting], ['read', read], ['lacking', lacking.map((won) => ({ won }))]] as [Have, { won: Winner; book?: Book }[]][]) for (const { won, book } of of) {
+    const key = `${keyOf(won.title)} ${surnames(won.author)[0] ?? ''}`
+    const e = by.get(key)
+    if (e) e.wins.push({ prize, year: won.year }); else by.set(key, { key, wins: [{ prize, year: won.year }], won, have, ...(book ? { book } : {}) })
+  }
+  return [...by.values()]
+}
 export const tally = (of: Entry[]): Record<Have, number> => { const n = { here: 0, read: 0, lacking: 0 }; for (const e of of) n[e.have] += 1; return n }
-export const wonWords = (e: Pick<Entry, 'prize' | 'won'>) => `Won the ${e.prize.name}, ${e.won.year}`
-/** What each of your books has won, by its id. */
-export const awards = (lib: Pick<Library, 'books'>): Map<string, { id: string; says: string }[]> => { const m = new Map<string, { id: string; says: string }[]>(); for (const s of standings(lib)) for (const h of [...s.read, ...s.waiting]) m.set(h.book.id, [...(m.get(h.book.id) ?? []), { id: s.prize.id, says: wonWords({ prize: s.prize, won: h.won }) }]); return m }
+/** Why it is worth finding: "Won the Booker Prize, 2018", or "Won the Hugo (1966) and the Nebula (1965)". */
+export const wonWords = (wins: Win[]) => (wins.length === 1 ? `Won the ${wins[0].prize.name}, ${wins[0].year}` : `Won ${list(wins.map((w) => `the ${w.prize.short} (${w.year})`))}`)
+/** The same under a title, where there is little room. */
+export const winsLine = (wins: Win[]) => (wins.length === 1 ? `${wins[0].prize.name}, ${wins[0].year}` : wins.map((w) => `${w.prize.short}, ${w.year}`).join(' · '))
+/** What each of your books has won, by its id: the prizes, and all of it in words. */
+export function awards(lib: Pick<Library, 'books'>): Map<string, { ids: string[]; says: string }> {
+  const wins = new Map<string, Win[]>()
+  for (const s of standings(lib)) for (const h of [...s.read, ...s.waiting]) wins.set(h.book.id, [...(wins.get(h.book.id) ?? []), { prize: s.prize, year: h.won.year }])
+  return new Map([...wins].map(([id, of]) => [id, { ids: of.map((w) => w.prize.id), says: wonWords(of) }]))
+}
 /** Other books of theirs you have: the one you loved, or liked, or read, or any. It is also how a winner under a name the app doesn't know is noticed. */
 export function knownBy(lib: Pick<Library, 'books'>): (e: Entry) => { says: string; w: number } | undefined {
   const by = new Map<string, { b: Book; w: number }>()
@@ -56,14 +72,17 @@ export function knownBy(lib: Pick<Library, 'books'>): (e: Entry) => { says: stri
   for (const b of lib.books) if (!b.dropped) for (const n of b.author.split(', ').map(letters)) { const x = by.get(n); if (n && w(b) > 0 && (!x || w(b) > x.w)) by.set(n, { b, w: w(b) }) }
   return (e) => { const x = by.get(letters(e.won.author)); return x && x.b.id !== e.book?.id ? { says: `You ${['', 'have', 'read', 'liked', 'loved'][x.w]} ${x.b.title}`, w: x.w } : undefined }
 }
-const decade = (e: Entry) => String(Math.floor(e.won.year / 10) * 10)
-export const decadesOf = (of: Entry[]): string[] => [...new Set(of.map(decade))].sort().reverse()
+const decade = (year: number) => String(Math.floor(year / 10) * 10)
+export const decadesOf = (of: Entry[]): string[] => [...new Set(of.flatMap((e) => e.wins.map((w) => decade(w.year))))].sort().reverse()
 export interface PrizeLook { query: string; have: Have | ''; /** The id of one. */ prize: string; decade: string; order: 'new' | 'old' | 'author' | 'known' }
 export const NO_PRIZE_LOOK: PrizeLook = { query: '', have: '', prize: '', decade: '', order: 'new' }
 const last = (e: Entry) => surnames(e.won.author)[0] ?? ''
 export function sift(of: Entry[], f: PrizeLook, known: (e: Entry) => { w: number } | undefined = () => undefined): Entry[] {
   const words = foldText(f.query).split(/\s+/).filter(Boolean)
-  return of.filter((e) => (!f.have || e.have === f.have) && (!f.prize || e.prize.id === f.prize) && (!f.decade || decade(e) === f.decade)
-    && (!words.length || ((hay) => words.every((w) => hay.includes(w)))(foldText(`${e.won.title} ${e.won.also ?? ''} ${e.won.author} ${e.won.year}`))))
-    .sort((a, b) => (f.order === 'known' ? (known(b)?.w ?? 0) - (known(a)?.w ?? 0) || b.won.year - a.won.year : f.order === 'author' ? last(a).localeCompare(last(b)) : f.order === 'old' ? a.won.year - b.won.year : b.won.year - a.won.year) || a.won.title.localeCompare(b.won.title))
+  // Only what was asked about counts: among the Hugos, *Dune* stands at its Hugo.
+  const asked = (e: Entry) => e.wins.filter((w) => (!f.prize || w.prize.id === f.prize) && (!f.decade || decade(w.year) === f.decade))
+  const year = (e: Entry) => Math.max(...asked(e).map((w) => w.year))
+  return of.filter((e) => (!f.have || e.have === f.have) && asked(e).length > 0
+    && (!words.length || ((hay) => words.every((w) => hay.includes(w)))(foldText(`${e.won.title} ${e.won.also ?? ''} ${e.won.author} ${e.wins.map((w) => w.year).join(' ')}`))))
+    .sort((a, b) => (f.order === 'known' ? (known(b)?.w ?? 0) - (known(a)?.w ?? 0) || year(b) - year(a) : f.order === 'author' ? last(a).localeCompare(last(b)) : f.order === 'old' ? year(a) - year(b) : year(b) - year(a)) || a.won.title.localeCompare(b.won.title))
 }

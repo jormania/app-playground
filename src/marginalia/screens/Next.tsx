@@ -8,6 +8,7 @@ import { useLibrary } from '../app/state'
 import { FirstFew, Section } from '../components/bits'
 import { ByAuthors } from '../components/ByAuthors'
 import { LikeOneYouLoved } from '../components/MoreLike'
+import { NewBooks } from '../components/NewBooks'
 import { Prizes } from '../components/Prizes'
 import { Tasters } from '../components/Tasters'
 import { Cover } from '../components/Cover'
@@ -38,7 +39,7 @@ export function Next({ open, given, taken, winners }: { winners: (look: Partial<
   const waitingIds = waiting.map((b) => b.id).join()
   const [types, genres, periods] = [TYPES.filter((t) => waiting.some((b) => kindOf(b).type === t)), GENRES.filter((g) => waiting.some((b) => kindOf(b).genres.includes(g))), PERIODS.map((p) => p.name).filter((p) => waiting.some((b) => periodFor(b) === p))]
   const shelves = [...new Set(waiting.flatMap((b) => b.shelves))].sort((a, b) => a.localeCompare(b))
-  const prizes = useMemo(() => { const won = awards(lib); return PRIZES.filter((p) => waiting.some((b) => won.get(b.id)?.some((x) => x.id === p.id))) }, [waitingIds]) // eslint-disable-line react-hooks/exhaustive-deps
+  const prizes = useMemo(() => { const won = awards(lib); return PRIZES.filter((p) => waiting.some((b) => won.get(b.id)?.ids.includes(p.id))) }, [waitingIds]) // eslint-disable-line react-hooks/exhaustive-deps
   // Asked for once and by now all read: left in, it would find nothing and show no reason why.
   const wish = useMemo(() => { const still = <T extends string>(of: readonly T[], x: T | ''): T | '' => (x && of.includes(x) ? x : ''); return { ...asked, type: still(types, asked.type), genre: still(genres, asked.genre), period: still(periods, asked.period), shelf: still(shelves, asked.shelf), prize: still(prizes.length ? ['any', ...prizes.map((p) => p.id)] : [], asked.prize) } }, [asked, waitingIds]) // eslint-disable-line react-hooks/exhaustive-deps
   const picks = useMemo(() => weighAll(lib, wish, today), [lib, wish, today])
@@ -73,7 +74,7 @@ export function Next({ open, given, taken, winners }: { winners: (look: Partial<
               { key: 'genre', label: 'Genre', value: wish.genre, set: (g) => setWish({ genre: g as Genre | '' }), options: genres.map((value) => ({ value, label: genreName(value) })) },
               ...(shelves.length ? [{ key: 'shelf', label: 'Collection', value: wish.shelf, set: (shelf: string) => setWish({ shelf }), options: shelves.map((value) => ({ value })) }] : []),
               { key: 'period', label: 'Period', value: wish.period, set: (p) => setWish({ period: p as Period | '' }), options: periods.map((value) => ({ value })) },
-              ...(prizes.length ? [{ key: 'prize', label: 'Prize', value: wish.prize, set: (prize: string) => setWish({ prize }), options: [{ value: 'any', label: 'Any of the four' }, ...prizes.map((p) => ({ value: p.id, label: p.name }))] }] : []),
+              ...(prizes.length ? [{ key: 'prize', label: 'Prize', value: wish.prize, set: (prize: string) => setWish({ prize }), options: [{ value: 'any', label: 'Any prize winner' }, ...prizes.map((p) => ({ value: p.id, label: p.name }))] }] : []),
             ]}
             found={picks.length ? `${plural(picks.length, 'book')} ${picks.length === 1 ? 'fits' : 'fit'}` : 'No book fits all of that'}
             tools={picks.length > 3 && <button type="button" className={styles.small} onClick={again}><Shuffle size={16} aria-hidden /> Show three others</button>}
@@ -113,6 +114,7 @@ export function Next({ open, given, taken, winners }: { winners: (look: Partial<
         </Section>
       )}
       <LikeOneYouLoved open={open} />
+      <NewBooks />
       <ByAuthors open={open} />
       {lib.books.length > 0 && <Prizes winners={winners} />}
       {looked && <LookInside book={looked} why={three.find((p) => p.book.id === looked.id)?.why ?? []} close={() => setInside(null)} open={open} />}

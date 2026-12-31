@@ -11,7 +11,7 @@ import { Figures } from '../components/bits'
 import { Cover, Jacket } from '../components/Cover'
 import { PrizeLines } from '../components/Prizes'
 import { PRIZES, PRIZES_READ_ON } from '../data/prizes'
-import { decadesOf, entriesOf, HAVE, knownBy, NO_PRIZE_LOOK, sift, standings, tally, wonWords, type Entry, type Have, type PrizeLook } from '../lib/prizes'
+import { decadesOf, entriesOf, HAVE, knownBy, NO_PRIZE_LOOK, sift, standings, tally, winsLine, wonWords, type Entry, type Have, type PrizeLook } from '../lib/prizes'
 import type { Wish } from '../lib/next'
 import { statusOf } from '../lib/shelf'
 import { wantIt } from '../lib/wants'
@@ -54,22 +54,22 @@ export function PrizeWinners({ back, open, seek }: { seek: (w: Partial<Wish>) =>
         clear={() => setLook({ ...NO_PRIZE_LOOK, order: look.order })}
       />
       <Finding query={look.query}>
-        {found.length ? <ul className={styles.won}>{found.slice(0, most).map((e) => <One key={`${e.prize.id}${e.won.year}${e.won.title}`} e={e} known={known(e)?.says} open={open} there={!e.book && !!onlyThere(e.won)} />)}</ul>
+        {found.length ? <ul className={styles.won}>{found.slice(0, most).map((e) => <One key={e.key} e={e} known={known(e)?.says} open={open} there={!e.book && !!onlyThere(e.won)} />)}</ul>
           : <p className={styles.empty}>{look.have === 'here' && !look.query ? 'None of these is on your Kobo. Choose “Don’t have” to see which to look for.' : look.have === 'read' && !look.query ? 'You haven’t read any of these yet.' : 'No winner matches. Try fewer words or filters.'}</p>}
       </Finding>
       {found.length > most && <button type="button" className={styles.plain} onClick={() => setMost(most + SOME)}>Show more ({found.length - most} left)</button>}
       <p className={`${styles.quiet} ${styles.sources}`}>
-        Checked {dayWords(PRIZES_READ_ON, today)} against the lists the prizes keep: <a href="https://thebookerprizes.com/the-booker-library/prize-years" target="_blank" rel="noopener noreferrer">Booker and International Booker</a>, <a href="https://www.thehugoawards.org/hugo-history/" target="_blank" rel="noopener noreferrer">Hugo</a>.
+        Checked {dayWords(PRIZES_READ_ON, today)} against the lists the prizes keep: <a href="https://thebookerprizes.com/the-booker-library/prize-years" target="_blank" rel="noopener noreferrer">Booker and International Booker</a>, <a href="https://womensprize.com/prizes/womens-prize-for-fiction/previous-prizes/" target="_blank" rel="noopener noreferrer">Women’s Prize</a>, <a href="https://www.thehugoawards.org/hugo-history/" target="_blank" rel="noopener noreferrer">Hugo</a> and <a href="https://sfwa.org/nebulas/winners/" target="_blank" rel="noopener noreferrer">Nebula</a>.
         {' '}The Pulitzer’s own site can’t be read by a program, so there <a href="https://en.wikipedia.org/wiki/Pulitzer_Prize_for_Fiction" target="_blank" rel="noopener noreferrer">Wikipedia</a> and <a href="https://www.wikidata.org/wiki/Q833633" target="_blank" rel="noopener noreferrer">Wikidata</a> have to agree. New winners are looked for every month.
       </p>
     </>
   )
 }
-const wantOf = (e: Entry) => ({ title: e.won.title, author: e.won.author, why: wonWords(e) })
+const wantOf = (e: Entry) => ({ title: e.won.title, author: e.won.author, why: wonWords(e.wins) })
 function One({ e, known, open, there }: { e: Entry; known?: string; open: (id: string) => void; there: boolean }) {
-  const { won, prize, book: b, have } = e
+  const { won, wins, book: b, have } = e
   const says = !b ? there && 'In Calibre, not on the Kobo' : have === 'read' ? 'Read' : statusOf(b) === 'reading' ? `${b.percent}% read` : statusOf(b) === 'dropped' ? 'You gave up on it' : 'Not started'
-  const words = <span><b><Found>{won.title}</Found></b><span><Found>{won.author}</Found></span><small>{prize.name}, {won.year}</small>{known && have !== 'read' && <small data-known="">{known}</small>}</span>
+  const words = <span><b><Found>{won.title}</Found></b><span><Found>{won.author}</Found></span><small>{winsLine(wins)}</small>{known && have !== 'read' && <small data-known="">{known}</small>}</span>
   return (
     <li data-have={have}>
       {b ? <button type="button" data-book={b.id} onClick={() => open(b.id)}><Cover book={b} />{words}</button> : <div><span className={objects.cover}><Jacket author={won.author} title={won.title} /></span>{words}</div>}

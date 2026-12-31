@@ -16,6 +16,7 @@ import { EmptyShelf } from '../components/EmptyShelf'
 import { LookUp } from '../components/LookUp'
 import { OpenBook } from '../components/OpenBook'
 import { Passage } from '../components/Passage'
+import { ReadingGoal } from '../components/ReadingGoal'
 import { WhatsNew } from '../components/WhatsNew'
 import type { Book, Trouble } from '../domain'
 import { another } from '../lib/again'
@@ -92,6 +93,7 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
             </> : <p className={styles.quiet}>From the next time the Kobo is read, you’ll see here what you’ve read, finished and marked since.</p>}
           </Section>
         )}
+        <ReadingGoal />
         <AskRating open={open} />
         {at && <Section title="Where you stopped" icon={BookOpen}>{now.length > 1 && <Among books={now} at={at.id} today={today} pick={(id) => { setPicked(id); setShow({ id }) }} />}<OpenBook key={at.id} book={at} notes={lib.notes.filter((n) => n.book === at.id)} open={open} pace={pace} by={by} alone={now.length === 1} /></Section>}
         {next.length > 0 && (
