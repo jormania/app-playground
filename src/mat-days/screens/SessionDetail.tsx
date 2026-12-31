@@ -145,7 +145,7 @@ export function SessionDetail({ id }: { id: string }) {
             {session.publishedDate && <span>Posted {formatDay(session.publishedDate)}</span>}
           </div>
 
-          <div className={s.spread} style={{ margin: 'var(--space-md) 0' }}>
+          <div style={{ display: 'grid', margin: 'var(--space-md) 0' }}>
             <span className={s.muted}>Practise it again?</span>
             <RepeatRating value={mine.rating} onChange={(r) => rate(session.id, r)} />
           </div>

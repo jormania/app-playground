@@ -82,11 +82,11 @@ export function Explore() {
           {filters.query && <button type="button" className={s.iconBtn} aria-label="Clear search" onClick={() => update({ query: '' })}><X size={16} /></button>}
         </label>
         <div className={s.toolRow}>
-          <button type="button" className={s.toolButton} aria-pressed={open} onClick={() => setOpen(true)}>
+          <button type="button" className={s.toolButton} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
             <SlidersHorizontal size={15} /> Filters {n > 0 && <span className={s.badge}>{n}</span>}
           </button>
           <button type="button" className={s.toolButton} aria-pressed={filters.favouritesOnly} onClick={() => update({ favouritesOnly: !filters.favouritesOnly })}>
-            <Heart size={15} /> Favourites
+            <Heart size={15} fill={filters.favouritesOnly ? 'currentColor' : 'none'} /> Favourites
           </button>
           <label className={s.sortLabel}>
             <span className="sf-visually-hidden">Sort</span>

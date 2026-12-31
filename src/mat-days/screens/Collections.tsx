@@ -4,7 +4,7 @@ import { Button, ConfirmModal, Field, Modal } from '../../ds'
 import { hrefOf, navigate } from '../app/router'
 import { useMatDays } from '../app/state'
 import { StartPractice } from '../components/StartPractice'
-import { Empty, LibraryTabs, YoursTag } from '../components/ui'
+import { Empty, LibraryTabs, Tick, YoursTag } from '../components/ui'
 import { cx } from '../../ds/lib/cx'
 import type { Session, UserCollection } from '../domain/types'
 import { fold } from '../lib/filter'
@@ -97,7 +97,7 @@ function AddSessions({ collection, onClose }: { collection: UserCollection; onCl
       <div className={s.picker}>
         {list.map((x) => (
           <button key={x.id} type="button" className={s.pick} aria-pressed={inIt.has(x.id)} onClick={() => toggle(x.id)}>
-            <span>{inIt.has(x.id) ? '✓ ' : ''}{x.title}</span><span className={s.muted}>{x.durationMinutes} min</span>
+            <Tick on={inIt.has(x.id)} /><span>{x.title}</span><span className={s.muted}>{x.durationMinutes} min</span>
           </button>
         ))}
       </div>

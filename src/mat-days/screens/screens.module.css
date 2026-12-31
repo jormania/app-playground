@@ -97,7 +97,7 @@
   padding: 0 var(--space-md);
   height: 46px;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-2);
   background: var(--color-surface);
   color: var(--color-muted);
 }
@@ -117,13 +117,13 @@
   height: 36px;
   padding: 0 14px;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-2);
   background: var(--color-surface);
   color: var(--color-ink);
   font-size: var(--text-sm);
   cursor: pointer;
 }
-.toolButton[aria-pressed='true'] { border-color: var(--color-accent); background: var(--sf-sage-soft); }
+.toolButton[aria-pressed='true'] { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); }
 .badge {
   min-width: 20px; height: 20px;
   padding: 0 6px;
@@ -136,7 +136,7 @@
 .select {
   height: 36px;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-2);
   background: var(--color-surface);
   color: var(--color-ink);
   padding: 0 12px;
@@ -150,7 +150,7 @@
   padding: 3px 6px 3px 10px;
   border-radius: var(--radius-pill);
   background: var(--sf-sage-soft);
-  border: 0;
+  border: 1px solid var(--color-accent);
   color: var(--color-ink);
   font-size: var(--text-xs);
   cursor: pointer;
@@ -209,7 +209,6 @@
   font-size: var(--text-sm);
   cursor: pointer;
 }
-.secondary[aria-pressed='true'] { border-color: var(--color-danger); color: var(--color-danger); }
 .meta { display: grid; gap: var(--space-md); }
 .metaRow { display: grid; grid-template-columns: 112px 1fr; gap: var(--space-sm); font-size: var(--text-sm); }
 .metaRow dt { color: var(--color-muted); }
@@ -258,7 +257,19 @@
   align-content: start;
   gap: 2px;
 }
-.mode[aria-pressed='true'] strong { color: var(--color-accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+/* One of these is chosen: a ring before each name, filled on the one it is. */
+.mode strong::before {
+  content: '';
+  display: inline-block;
+  box-sizing: border-box;
+  width: 14px; height: 14px;
+  margin-right: 8px;
+  border: 1px solid var(--color-border-2);
+  border-radius: 50%;
+  vertical-align: -1px;
+}
+.mode[aria-pressed='true'] strong::before { border: 4px solid var(--color-accent); }
+.mode[aria-pressed='true'] strong { color: var(--color-accent); font-weight: 600; }
 .mode strong { font-family: var(--font-display); font-weight: 400; font-size: 1.05rem; }
 .mode span { font-size: var(--text-sm); line-height: 1.4; color: var(--color-muted); }
 
@@ -290,7 +301,7 @@
   display: inline-flex; align-items: center; gap: 6px;
   min-height: 44px; padding: 0 var(--space-lg);
   border-radius: var(--radius-pill);
-  border: 1px solid var(--sf-lavender);
+  border: 1px solid var(--sf-lavender-ink);
   background: none;
   color: var(--sf-lavender-ink);
   cursor: pointer;
@@ -344,9 +355,10 @@
   border-radius: var(--radius-sm);
   color: var(--color-ink);
   cursor: pointer;
-  display: flex; justify-content: space-between; gap: var(--space-sm);
+  display: flex; align-items: center; gap: var(--space-sm);
   font-size: var(--text-sm);
 }
+.pick > :last-child { margin-left: auto; flex: none; }
 .pick:hover { background: var(--color-surface-2); }
 
 /* ── Collections ─────────────────────────────────────────────────────── */
@@ -430,7 +442,7 @@
   .reveal { animation: none; }
 }
 
-.iconBtn[aria-pressed='true'] { color: var(--color-accent); background: var(--sf-sage-soft); }
+.iconBtn[aria-pressed='true'], .iconBtn[aria-pressed='true']:hover { color: var(--color-on-accent); background: var(--color-accent); }
 .fileButton:focus-within { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: var(--radius-pill); }
 
 /* ── Series ──────────────────────────────────────────────────────────── */
@@ -478,10 +490,23 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.dayTile svg { display: none; }
+.dayTile { position: relative; }
+/* Done and skipped wear a small mark on the circle's edge, so neither is only a shade. */
+.dayTile svg {
+  box-sizing: border-box;
+  position: absolute;
+  top: -2px; left: calc(50% + 9px);
+  width: 18px; height: 18px;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  stroke-width: 3.5;
+}
+.daySkipped svg { background: var(--color-muted); color: var(--color-bg); }
 .dayTile:hover .dayNum { border-color: var(--color-accent); }
 .dayUnlinked .dayNum { border-style: dashed; color: var(--color-muted); }
-.dayDone .dayNum { background: var(--sf-soft); border-color: transparent; }
+.dayDone .dayNum { background: var(--sf-soft); border-color: var(--color-accent); }
 .dayNext .dayNum { border-color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent); color: var(--color-accent); }
 .dayNext .dayTheme { color: var(--color-accent); }
 /* One filled Start to a screen; the others are tinted. */
@@ -629,16 +654,17 @@ input.settingInput:not([type='number']) { text-align: left; }
   height: 72px;
   padding: 8px 0;
   border-radius: var(--sf-radius);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-2);
   background: var(--color-surface);
   color: var(--color-muted);
   cursor: pointer;
   transition: background var(--duration) var(--ease), border-color var(--duration) var(--ease);
 }
-.intensityBar { width: 10px; border-radius: 3px; background: var(--color-border-2); transition: background var(--duration) var(--ease); }
+.intensityBar { box-sizing: border-box; width: 10px; border-radius: 3px; border: 1px solid var(--color-border-2); transition: background var(--duration) var(--ease); }
 .intensityNum { font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
-.intensityOn .intensityBar { background: var(--color-accent); }
-.intensityChosen { border-color: var(--color-accent); background: var(--sf-sage-soft); color: var(--color-ink); }
+.intensityOn .intensityBar { background: var(--color-accent); border-color: var(--color-accent); }
+.intensityChosen { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); }
+.intensityChosen .intensityBar { background: var(--color-on-accent); border-color: var(--color-on-accent); }
 .intensityCaption { font-size: var(--text-sm); color: var(--color-muted); min-height: 1.4em; }
 
 /* ── Screen transitions ──────────────────────────────────────────────── */
@@ -696,7 +722,7 @@ input.settingInput:not([type='number']) { text-align: left; }
   place-items: center;
   transition: background 240ms var(--ease), border-color 240ms var(--ease);
 }
-.todayTimes button[aria-pressed='true'] { background: var(--sf-sage-soft); border-color: var(--sf-mid); }
+.todayTimes button[aria-pressed='true'] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
 
 
 /* Editor: the rarely-needed fields, folded away. */
@@ -736,6 +762,8 @@ input.settingInput:not([type='number']) { text-align: left; }
 .lvl1 { background: color-mix(in srgb, var(--sf-soft) 45%, transparent); color: var(--color-ink); }
 .lvl2 { background: var(--sf-soft); color: var(--color-ink); }
 .lvl3 { background: var(--sf-full); color: var(--color-ink); }
+/* The three shades say how long; the ring says you practised at all. */
+.lvl1, .lvl2, .lvl3 { box-shadow: inset 0 0 0 1px var(--color-accent); }
 .calendarToday { outline: 1.5px solid var(--color-accent); outline-offset: 1px; }
 
 /* Day sheet: Start, with a quiet tag to tick the day. */
@@ -752,8 +780,8 @@ input.settingInput:not([type='number']) { text-align: left; }
   cursor: pointer;
   transition: background 240ms var(--ease), color 240ms var(--ease), border-color 240ms var(--ease);
 }
-.dayTag:hover { border-color: var(--color-accent); color: var(--color-accent); }
-.dayTagOn { background: var(--sf-sage-soft); border-color: transparent; color: var(--color-accent); }
+@media (hover: hover) { .dayTag:hover { border-color: var(--color-accent); color: var(--color-accent); } }
+.dayTagOn, .dayTagOn:hover { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
 
 /* My Practice: which series and day a practice came from, above its title. */
 .entrySource {
@@ -766,8 +794,10 @@ input.settingInput:not([type='number']) { text-align: left; }
 /* Today's cards: Start and one quiet link, always on one row. */
 .todayActions { display: flex; align-items: center; gap: var(--space-md); flex-wrap: nowrap; min-width: 0; }
 .todayActions > * { flex: none; white-space: nowrap; }
+/* Except a series day with its two tags, which don't fit beside a Find button on a phone. */
+.todayActions:has(.tagRow) { flex-wrap: wrap; gap: var(--space-sm); }
 .todayActions > a:last-child { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
-.todayPlain { display: grid; gap: 4px; color: inherit; text-decoration: none; }
+.todayPlain, .todayPlain > span { display: grid; gap: 4px; color: inherit; text-decoration: none; }
 .todayPick .entrySource { margin-bottom: 0; }
 
 /* Series › Up next: the day's thumbnail beside its number and theme, as on Today. */
@@ -809,9 +839,9 @@ button.calendarDay { border: 0; padding: 0; font: inherit; font-size: var(--text
 .titleTag { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; }
 
 /* A day skipped by choice: settled but not practised. Quieter than done, never alarming. */
-.daySkipped .dayNum { border-color: transparent; background: var(--color-surface-2); color: var(--color-muted); }
+.daySkipped .dayNum { background: var(--color-surface-2); color: var(--color-muted); }
 .daySkipped .dayTheme { text-decoration: line-through; text-decoration-thickness: 1px; }
-.dayTagSkipped { color: var(--color-muted); }
+.dayTagSkipped, .dayTagSkipped:hover { background: var(--color-muted); border-color: var(--color-muted); color: var(--color-bg); }
 .tagRow { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-xs); }
 
 /* My Practice calendar: a day with only a skipped series day is outlined, not filled;
@@ -860,8 +890,11 @@ button.calendarDay { border: 0; padding: 0; font: inherit; font-size: var(--text
   font-size: var(--text-sm);
   cursor: pointer;
 }
-.toolBar button:hover { color: var(--color-ink); }
-.toolBar button[aria-pressed='true'] { color: var(--color-accent); }
+@media (hover: hover) { .toolBar button:hover { color: var(--color-ink); } }
+/* On, the icon sits in a filled pill; off, it's bare. */
+.toolBar svg { box-sizing: content-box; padding: 4px 14px; border-radius: var(--radius-pill); }
+.toolBar button[aria-pressed='true'] { color: var(--color-ink); font-weight: 600; }
+.toolBar button[aria-pressed='true'] svg { background: var(--color-accent); color: var(--color-on-accent); }
 
 /* Up next with its tags: they take the row under the thumbnail and Start. */
 .pickBeside:has(.tagRow) .pickBesideActions { display: contents; }

@@ -57,7 +57,7 @@ function IntensityPicker({ value, onChange }: { value: number; onChange: (v: num
             <button key={label} type="button" role="radio" aria-checked={value === n} aria-label={label}
               className={cx(s.intensityStep, value >= n && s.intensityOn, value === n && s.intensityChosen)}
               onClick={() => onChange(value === n ? 0 : n)}>
-              <span className={s.intensityBar} style={{ height: `${8 + n * 5}px` }} />
+              <span className={s.intensityBar} style={{ height: `${8 + n * 4}px` }} />
               <span className={s.intensityNum}>{n}</span>
             </button>
           )

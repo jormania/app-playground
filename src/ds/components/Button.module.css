@@ -61,7 +61,8 @@
 .outline {
   background: transparent;
   color: var(--color-ink, #1b1f24);
-  border-color: var(--color-border, #e3e6ea);
+  /* An app may state --button-edge in its palette for a firmer outline (Mat Days). */
+  border-color: var(--button-edge, var(--color-border, #e3e6ea));
 }
 .outline:hover:not(:disabled) {
   background: var(--color-surface-2, #f8f9fb);

@@ -90,6 +90,7 @@ function ReturnBanner() {
 export function Shell({ route, children }: { route: Route; children: ReactNode }) {
   const active = tabOf(route)
   const online = useOnline()
+  const inSettings = route.name === 'settings' || route.name === 'editor'
   return (
     <div className={styles.shell}>
       <aside className={styles.sidebar}>
@@ -102,7 +103,7 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
               <Icon size={18} strokeWidth={1.6} /> {label}
             </a>
           ))}
-          <a href="#/settings" className={cx(styles.side, route.name === 'settings' || route.name === 'editor' ? styles.on : undefined)}>
+          <a href="#/settings" className={cx(styles.side, inSettings && styles.on)} aria-current={inSettings ? 'page' : undefined}>
             <Settings size={18} strokeWidth={1.6} /> Settings
           </a>
         </nav>
@@ -110,7 +111,7 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
 
       <header className={styles.top}>
         <a href="#/" className={styles.brand}><Wordmark size="sm" /></a>
-        <a href="#/settings" className={styles.gear} aria-label="Settings"><Settings size={20} strokeWidth={1.6} /></a>
+        <a href="#/settings" className={styles.gear} aria-label="Settings" aria-current={inSettings ? 'page' : undefined}><Settings size={20} strokeWidth={1.6} /></a>
       </header>
 
       <main className={styles.main}>
