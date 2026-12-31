@@ -8,6 +8,7 @@ import { resizePhoto } from '../../shared/photo'
 import { readJson, writeJson } from '../../shared/storage'
 import { useConfirm, type OpenQuestion, type Question } from '../../shared/useConfirm'
 import { useDrive } from '../../shared/useDrive'
+import { useComeBack } from '../../shared/useComeBack'
 import { useOnline } from '../../shared/useOnline'
 import { useReadsItself } from '../../shared/useReadsItself'
 import { list, plural } from '../../shared/words'
@@ -146,6 +147,8 @@ export function useLibrary(): Marginalia { const v = useContext(Ctx); if (!v) th
 
 export interface ProviderProps { children: ReactNode; store?: KeyValueStore; now?: () => Date; link?: Link; /** How Open Library is asked, for tests. */ asking?: Asking }
 const message = (e: unknown) => (e instanceof Error && e.message ? e.message : 'Something went wrong.')
+/** How long the example stays as you left it. */
+const DEMO_DAYS = 30
 const SYNC_AFTER = 1500
 const oneTab = (fn: () => Promise<void>) => oneTabOf('marginalia:sync', fn)
 class Unplugged extends Error {}
@@ -208,6 +211,8 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
   }, [store, toast])
   const load = useCallback(async (s: Showing) => {
     let l = await store.get<Library>(keyOf(s))
+    // The example is about somebody reading now, so one from weeks ago is made anew.
+    if (s === 'demo' && l && nowRef.current().getTime() - Date.parse(l.reading?.at ?? '') > DEMO_DAYS * 86_400_000) l = undefined
     if (!l && s === 'demo') { l = buildDemo(nowRef.current()); await store.set(DEMO, l) }
     showingRef.current = s
     libRef.current = { ...EMPTY, ...l }
@@ -306,6 +311,8 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
   const unsent = useMemo(() => countUnsent(lib), [lib])
   useEffect(() => { if (!linked) setSync({ state: 'off', refused: [] }) }, [linked])
   useEffect(() => { if (ready && linked && online && showing === 'mine') void syncNow() }, [ready, linked, online, showing, syncNow])
+  // Left open for hours or days, as a phone does: today is another day, and the computer may have read the Kobo.
+  useComeBack(now, () => { if (ready && linked && online && showing === 'mine') void syncNow() })
   const stuck = sync.refused.length
   useEffect(() => {
     // What Notion refused is not sent again by itself. While books are being opened, one sending at the end does for all.

@@ -5,6 +5,7 @@ import { useBusy } from '../../shared/busy'
 import { indexedDbStore, type KeyValueStore } from '../../shared/kvStore'
 import { readJson, writeJson } from '../../shared/storage'
 import { useConfirm, type OpenQuestion, type Question } from '../../shared/useConfirm'
+import { useComeBack } from '../../shared/useComeBack'
 import { useOnline } from '../../shared/useOnline'
 import { useReadsItself } from '../../shared/useReadsItself'
 import { oneTab as oneTabOf } from '../../shared/oneTab'
@@ -272,6 +273,8 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
   const unsent = useMemo(() => countUnsent(lib), [lib])
   useEffect(() => { if (!linked) setSync({ state: 'off', refused: [] }) }, [linked])
   useEffect(() => { if (ready && linked && online && showing === 'mine') void syncNow() }, [ready, linked, online, showing, syncNow])
+  // Left open for hours or days, as a phone does: today is another day, and the computer may have read the player.
+  useComeBack(now, () => { if (ready && linked && online && showing === 'mine') void syncNow() })
   const stuck = sync.refused.length
   useEffect(() => {
     // What Notion refused is not sent again by itself.

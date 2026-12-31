@@ -2,7 +2,7 @@
  * Asking Open Library about many things, so that it can be interrupted anywhere: by a closed tab, a lost connection, a
  * book it chokes on, or Stop. Every answer is kept the moment it comes, and what has one is never asked about again.
  *
- * Books: what is left to ask is worked out from the library itself (`toAsk`), so there is no list to lose. A run that was
+ * Books: what it didn't know is asked again after half a year (`askAgain`). What is left to ask is worked out from the library itself (`toAsk`), so there is no list to lose. A run that was
  * cut short is remembered on this device and goes on by itself; one you stopped waits for you.
  * Authors (what else they wrote, and what they brought out lately): when one is opened, or by itself once you have asked for
  * your books to be looked up. What runs by itself gives way to what you press.
@@ -18,7 +18,8 @@ import { knowingOf } from '../lib/choose'
 import { dayOf } from '../lib/merge'
 import { likeThis } from '../lib/alike'
 import { newBy } from '../lib/fresh'
-import { answered, askAbout, askEach, moreBy, Unreachable, type Asking, type Idea } from '../lib/openLibrary'
+import { sinceThen } from '../lib/justOut'
+import { answered, askAbout, askAgain, askEach, moreBy, Unreachable, type Asking, type Idea } from '../lib/openLibrary'
 import type { Settings } from '../store/settings'
 
 /** Set while a run isn't finished. */
@@ -63,23 +64,27 @@ export function useOpenLibrary({ store, asking, online, free, mine, settings, li
     if (run.current) return
     const rest = some === 'rest'
     const where = showingRef.current
-    const books = rest ? toAsk(libRef.current) : some
+    const day = dayOf(nowRef.current())
+    const never = rest ? toAsk(libRef.current) : []
+    // Those never asked about go first. With none left, it is the turn of those it didn't know half a year ago.
+    const books = !rest ? some : never.length ? never : askable(libRef.current).filter((b) => askAgain(b.asked, day))
     if (!books.length) { if (rest) { setLeft(''); await store.del(LEFT).catch(() => {}) } return }
     const stop = new AbortController()
     run.current = stop
-    const day = dayOf(nowRef.current())
     let [done, found, full] = [0, 0, false]
-    const count = () => (rest ? { done: askable(libRef.current).length - toAsk(libRef.current).length, total: askable(libRef.current).length } : { done, total: books.length })
+    const count = () => (never.length ? { done: askable(libRef.current).length - toAsk(libRef.current).length, total: askable(libRef.current).length } : { done, total: books.length })
     const go = async () => {
       stop.signal.throwIfAborted()
       setLooking({ ...count(), name: books[0].title })
       const skipped = await askEach(books, async (b, how) => {
         const now = showingRef.current === where ? libRef.current.books.find((x) => x.id === b.id) : b
         // Another tab or device has asked meanwhile, or the book is gone.
-        if (!now || (rest && answered(now.asked))) return false
+        if (!now || (rest && answered(now.asked) && !askAgain(now.asked, day))) return false
         const say = (busy: boolean) => setLooking({ ...count(), name: now.title, busy })
         say(false)
-        const asked = where === 'demo' ? { on: day, key: '/works/demo', ...now.asked } : await askAbout(now, day, { ...how, onBusy: () => say(true) })
+        const said = where === 'demo' ? { on: day, key: '/works/demo', ...now.asked } : await askAbout(now, day, { ...how, onBusy: () => say(true) })
+        // What it knew before, it hasn't forgotten.
+        const asked = said.unknown && now.asked?.key ? { ...now.asked, on: day } : said
         stop.signal.throwIfAborted()
         // Not kept, not done: with the disk full, going on would ask for nothing.
         if (!(await change((l) => ({ ...l, books: l.books.map((x) => (x.id === b.id ? { ...x, asked, unsent: { ...x.unsent, facts: true as const } } : x)) }), where))) { full = true; stop.abort(); return true }
@@ -142,10 +147,15 @@ export function useOpenLibrary({ store, asking, online, free, mine, settings, li
   /** Goes up when what was kept has been fetched. */
   const [freshHad, setFreshHad] = useState(0)
   const authors = useRef<{ stop: AbortController; quiet: boolean; byHand?: true } | null>(null)
-  useEffect(() => { if (mine) { void store.get(HAD).then((x) => setIdeas(asKept(x))).catch(() => {}); void store.get(FRESH).then((x) => { setFresh(asKept(x)); setFreshHad((n) => n + 1) }).catch(() => {}) } }, [store, mine])
+  useEffect(() => { if (mine) void Promise.all([store.get(HAD), store.get(FRESH)]).then(([had, lately]) => { setIdeas(asKept(had)); setFresh(asKept(lately)); setFreshHad((n) => n + 1) }).catch(() => {}) }, [store, mine])
+  /** The day you last said Stop. */
+  const stopped = useRef('')
   /** False when it had to give way, so that whoever asked can ask again. */
   const lookAuthors = useCallback(async (some: Theirs[], quiet = false, what: 'all' | 'new' = 'all'): Promise<boolean> => {
     if (!some.length) return true
+    // You said Stop: what runs by itself takes that for today.
+    if (!quiet) stopped.current = ''
+    else if (stopped.current === dayOf(nowRef.current())) return true
     if (authors.current && (quiet || !authors.current.quiet)) return false
     authors.current?.stop.abort()
     const stop = new AbortController()
@@ -167,7 +177,7 @@ export function useOpenLibrary({ store, asking, online, free, mine, settings, li
         if (what === 'all' && some.length > 1) { done += 1; return true }
         const lately = await newBy(a.name, a.books, lang ?? 'en', Number(on.slice(0, 4)), with_)
         stop.signal.throwIfAborted()
-        setFresh(await store.update<Record<string, AskedOf>>(FRESH, (x) => ({ ...asKept(x), [a.name]: { on, of: lately } })))
+        setFresh(await store.update<Record<string, AskedOf>>(FRESH, (x) => ({ ...asKept(x), [a.name]: { on, of: sinceThen(asKept(x)[a.name], lately, on) } })))
         done += 1
         return true
       }, { ...asking, signal: stop.signal })
@@ -179,9 +189,11 @@ export function useOpenLibrary({ store, asking, online, free, mine, settings, li
   const halted = useRef(false)
   const lookAuthorsUp = useCallback(async (all: Theirs[], lately: Theirs[]) => {
     halted.current = false
+    // Asked for once, it is wanted from then on, unless you switched that off.
+    if (showingRef.current === 'mine' && !settings.askSaid) updateSettings({ askLibrary: true })
     if (await lookAuthors(all) && !halted.current) await lookAuthors(lately, false, 'new')
-  }, [lookAuthors])
-  const stopAuthors = useCallback(() => { halted.current = true; if (authors.current) { authors.current.byHand = true; authors.current.stop.abort() } }, [])
+  }, [lookAuthors, settings.askSaid, showingRef, updateSettings])
+  const stopAuthors = useCallback(() => { halted.current = true; stopped.current = dayOf(nowRef.current()); if (authors.current) { authors.current.byHand = true; authors.current.stop.abort() } }, [nowRef])
 
   /* ── what is like a book you liked ───────────────────────────────────── */
   const [alike, setAlike] = useState<Record<string, AskedOf>>({})

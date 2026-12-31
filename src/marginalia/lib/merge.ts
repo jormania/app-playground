@@ -25,8 +25,8 @@ export type Starts = Record<string, [string, number][]>
 /** `calibre` is the list Calibre left on the device, `library` Calibre's own, where the app may read it. */
 export interface Found { device: string; kobo: KoboLibrary; calibre: FromCalibre[]; library?: CalibreBook[]; starts: Starts }
 export const dayOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-/** How many readings are remembered. */
-export const KEEP = 60
+/** How many readings are remembered: a year and more of them, read every day. It was 60, two months' worth. */
+export const KEEP = 400
 
 const pathKey = (p: string) => p.normalize('NFC').replace(/\\/g, '/').replace(/^\/+/, '').toLowerCase()
 

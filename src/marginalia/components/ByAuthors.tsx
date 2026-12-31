@@ -1,22 +1,23 @@
 import { useMemo, useState } from 'react'
 import { Feather, Search } from 'lucide-react'
 import { dayWords, plural } from '../../shared/words'
+import { oldRest, useQuietly } from '../app/keepUp'
 import { useLibrary } from '../app/state'
 import { DEMO_IDEAS } from '../data/demo'
-import { apart, enjoyed, type Enjoyed } from '../lib/authors'
+import { apart, enjoyed, watched, type Enjoyed } from '../lib/authors'
 import type { Idea } from '../lib/openLibrary'
 import { statusOf } from '../lib/shelf'
 import { AddWant } from './AddWant'
 import { Section } from './bits'
 import { IdeaCover, ideaLink } from './Ideas'
-import { TheirList, ToLookFor, useFresh, useQuietly, useToLookFor } from './TheirBooks'
+import { TheirList, ToLookFor, useFresh, useToLookFor } from './TheirBooks'
 import { Twisty } from './Twisty'
 import styles from '../styles'
 
 /** How many authors at a time. */
 const SOME = 5
-/** How many are asked what they brought out lately, how many such books stand under a name, and after how many days it is asked again. */
-const [ASKED, EACH, DAYS] = [20, 2, 30]
+/** How many new books stand under a name. */
+const EACH = 2
 
 /**
  * The authors you enjoyed, those with a new book first. Beyond the Kobo: Open Library is asked when you open one, or for all
@@ -36,12 +37,11 @@ export function ByAuthors({ open }: { open: (id: string) => void }) {
     return [...all].sort((a, b) => year.get(b.name)! - year.get(a.name)!)
   }, [all, round, freshHad]) // eslint-disable-line react-hooks/exhaustive-deps
   const shown = order.slice(0, most)
-  const first = all.slice(0, ASKED)
+  const first = useMemo(() => watched(lib, today), [lib, today])
   const todo = shown.filter((a) => !ideas[a.name])
   const never = first.filter((a) => !fresh[a.name])
-  const old = (on = '') => !on || (Date.parse(today) - Date.parse(on)) / 86_400_000 > DAYS || on.slice(0, 4) !== today.slice(0, 4)
-  useQuietly(todo, 'all')
-  useQuietly(first.filter((a) => old(fresh[a.name]?.on)), 'new')
+  // What is new by them is asked by itself whichever page is open (app/keepUp.ts).
+  useQuietly(shown.filter((a) => oldRest(ideas[a.name]?.on, today)), 'all')
   if (!all.length) return null
   const since = Number(today.slice(0, 4)) - 1
   const oldest = [...shown.map((a) => ideas[a.name]?.on), ...first.map((a) => fresh[a.name]?.on)].filter(Boolean).sort()[0]

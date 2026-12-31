@@ -72,7 +72,7 @@ Any app, new or legacy, may import from `src/shared/`; it is separate from the
 `src/ds/` boundary. **Before writing a helper, look there, and extend what exists
 rather than copying an app's local copy.** Today it has: `notify/`, `installFlag`,
 `weather`, `photo`, `storage`, `kvStore`, `notionId`, `notionClient`, `notionShared`, `useWakeLock`, `theme`,
-`findings`, `share`, `startApp`, `notice`, `patient`, `SettingsLayout`, `anthropic`, `apiUsage`, `ApiSpend`, `claudeKey`, `ClaudePanel`, `spendLog`, `backup`, `BackupPanel`, `BackupReminder`, `GuideLink`, `UpdateNotice`, `busy`, `freshness`, `KeepData`, `NotionPanel`, `notionCopy`, `NotionCopyPanel`, `notionFiles`, `ReminderPanel`, `SyncBanner`, `useOnline`, `useConfirm`, `models`, `axisLockSlider`, `fullscreen`,
+`findings`, `share`, `startApp`, `notice`, `patient`, `SettingsLayout`, `anthropic`, `apiUsage`, `ApiSpend`, `claudeKey`, `ClaudePanel`, `spendLog`, `backup`, `BackupPanel`, `BackupReminder`, `GuideLink`, `UpdateNotice`, `busy`, `freshness`, `KeepData`, `NotionPanel`, `notionCopy`, `NotionCopyPanel`, `notionFiles`, `ReminderPanel`, `SyncBanner`, `useOnline`, `useComeBack`, `useConfirm`, `models`, `axisLockSlider`, `fullscreen`,
 `haptics`, `dictation`, `Dictated`, `mediaSession`, `qrCode`, `useSwipeAction`, `useSwipePager`, `useBackToClose`,
 `useDialog`, `text`, `words`, `lightDark`, `trail`, `drive`, `useDrive`, `DriveStatus`, `useReadsItself`, `useFolderWatch`, `FolderButton`, `connections`, `notionTables`, `oneTab`, `coverLight`, `coverLights`, `bookCover`, `kobo/`, `useWidth`, `usePhone`, `FilterBar`, `Found`, `useFullscreenOnTap`, `appMarks`, `appFlake`, `ice.css`, `CrashScreen`,
 `Medallion`. Several apps deliberately

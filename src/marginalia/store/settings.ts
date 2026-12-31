@@ -16,6 +16,8 @@ export interface Settings {
   autoRead: boolean
   /** Ask Open Library about new books by itself. Off until you have asked it once yourself. */
   askLibrary: boolean
+  /** You switched that on or off yourself, so nothing else does. */
+  askSaid: boolean
   /** The name of the library in Calibre, for a link to a book in it. '' gives none. */
   calibre: string
 }
@@ -26,6 +28,7 @@ export function loadSettings(): Settings {
     notionPage: typeof s.notionPage === 'string' ? parseNotionId(s.notionPage) || '' : '',
     autoRead: s.autoRead !== false,
     askLibrary: s.askLibrary === true,
+    askSaid: s.askSaid === true,
     calibre: typeof s.calibre === 'string' ? s.calibre : '',
   }
 }

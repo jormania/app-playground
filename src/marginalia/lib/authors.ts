@@ -6,7 +6,7 @@ import { list, plural } from '../../shared/words'
 import type { Book, Library } from '../domain'
 import { worth } from './next'
 import { bareTitle } from './openLibrary'
-import { everRead, statusOf } from './shelf'
+import { everRead, statusOf, tickedOff } from './shelf'
 
 /** An author, and what you have or had of theirs. */
 export interface Theirs { name: string; books: Book[] }
@@ -34,4 +34,13 @@ export function enjoyed(lib: Library): Enjoyed[] {
       : most >= 3 ? `You marked ${most} passages in ${bareTitle(read.find((b) => marks.get(b.id) === most)!.title)}` : `You finished ${titles(read)}`
     return [{ name, why, books, w, last: read[0].finished ?? '', waiting: books.filter((b) => !b.gone && statusOf(b) === 'unread') }]
   }).sort((a, b) => b.w - a.w || b.last.localeCompare(a.last) || a.name.localeCompare(b.name)).map(({ name, why, books, waiting }) => ({ name, why, books, waiting }))
+}
+
+/** How many of them the app keeps an eye on. */
+const WATCHED = 20
+/** Whose new books are looked for: those you enjoyed most, and everyone you finished a book by in the last twelve months, who may be too new to rank. */
+export function watched(lib: Library, today: string): Enjoyed[] {
+  const off = tickedOff(lib.books)
+  const lately = (b: Book) => !!b.finished && !off.has(b.id) && (Date.parse(today) - Date.parse(b.finished)) / 86_400_000 <= 365
+  return enjoyed(lib).filter((a, i) => i < WATCHED || a.books.some(lately))
 }

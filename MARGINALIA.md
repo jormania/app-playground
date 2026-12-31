@@ -132,6 +132,7 @@ you have, *Notes* is what you wrote in it, *Insights* is what it all says of you
 
 **Reading, the front page**, goes in Liner Notes' order: the shelf (`lib/row.ts` for the order, `components/Bookshelf.tsx`), one sentence, the search, then one
 matter each: *What's new*, *How was it?*, *Where you are*, *Up next* (`upNext`: your pile, and the volume after one you just finished), *Something you marked*, *Needs a look*, *The Kobo*. *Where you are*
+(`lib/where.ts`) shows the passage you marked last, by its day because a place can be missing, with the day over it; it was taken for the place in the book until it said so (2026-12-31). A chapter the Kobo doesn't name is worked out from the percentage and said as "around". It
 has every book you're in the middle of side by side, one press from the other (the owner switches between them, 2026-12-30), and
 follows the shelf while the book in front is one of them. On the shelf they all show their cover: the one opened last is in the centre (`around` in `lib/row.ts`), by the
 hour (`lastAt`; *Last read* in Notion carries the hour too), and the shelf goes back to it when a new reading says it's another book. The page says how far along you are and never how many books are left.
@@ -210,6 +211,7 @@ period are counted aloud (`unknownOf`) with a way to them, because on the owner'
 `app/openLibrary.ts` (the runs), `lib/openLibrary.ts` (the questions). A run can be cut short anywhere, and nothing answered is asked again:
 
 - Every answer is saved as it comes, in the book itself (`Book.asked`). What is left to ask is worked out from the library (`toAsk`), so there is no list to lose.
+- A book it didn't know, or not since when, is asked about again after half a year (`askAgain`), once the others are done.
 - A run that isn't finished is remembered on the device (`look:unfinished`) and goes on by itself: when the app is opened again, when the connection is back,
   or five minutes after Open Library stopped answering. *Stop* ends that. The count is of all books, so it doesn't start over either.
 - A book that gets no answer goes to a second round, as in Liner Notes. Three in a row, and the site is down. A question it won't take (`Refused`) is passed over.
@@ -257,9 +259,14 @@ The three stay while one is added to the pile; a new choice or *Show three other
 *To look for*. The last is Open Library's: asked when you open an author, or for all of those shown once you've had your books looked up there (`settings.askLibrary`). It drops what you have or have only in Calibre, and strays by
 another person of a like name. A book's own page has *More by* with the same.
 
-**What is new by them** (`lib/fresh.ts`; its own section until 2026-12-31, about the same people): what the 20 you enjoyed most brought out since the beginning of last year. One press asks for both (`lookAuthorsUp`), and after that it is asked by itself about once a month once
+**Staying fresh** (audit of 2026-12-31: what goes stale in a year of use). What is asked by itself has a date and is asked again: new books after 30 days and in a new year, what else an author wrote and what wasn't known after 180.
+A phone has its books from Notion, looked up already, so it takes the computer's yes to Open Library for its own unless the switch in Settings was touched there (`askSaid`). *Stop* holds for the day. An app left open draws itself anew
+and syncs when you come back to it or the day turns (`src/shared/useComeBack.ts`, Liner Notes too). After two weeks without the Kobo, *Reading* says how old it all is. 400 readings are kept (`KEEP`), and an example older than 30 days is made anew.
+
+**What is new by them** (`lib/fresh.ts`; its own section until 2026-12-31, about the same people): what the 20 you enjoyed most, and everyone you finished a book by in the last twelve months (`watched`), brought out since the beginning of last year. One press asks for both (`lookAuthorsUp`), and after that it is asked by itself about once a month once
 `settings.askLibrary` is on, and again in a new year. Open Library dates its entries, so a reprint looks new there and one name can be several people. `sortOut` therefore wants the same person whose book you have (by author key), named first, alive,
 in the language you read, and no older title like it. Tried on 59 of the owner's authors on 2026-12-31: it lost little and offered nothing wrong that was seen. What runs by itself gives way to what you press.
+It runs whichever page is open (`app/keepUp.ts`), and *Reading* says it under *What's new*: each book for a month from the day this device first heard of it (`lib/justOut.ts`), or until *Hide these*. New prize winners are said there the same way.
 Google Books and iTunes were no use as a source: the one has a quota without a key, the other refuses.
 
 To choose with open eyes, *Look inside*: all the reasons, the opening, what it is about, and what is good to know: the hours at your pace and rate, a

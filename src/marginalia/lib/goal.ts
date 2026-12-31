@@ -33,12 +33,13 @@ export function weekly(lib: Pick<Library, 'past' | 'reading' | 'elsewhere'>): { 
   const days = (Date.parse(seen) - Date.parse(from)) / DAY
   return days < ENOUGH ? null : { secs: Math.round((secs / days) * 7), days: Math.round(days) }
 }
-export interface Progress { /** How far, in books or in seconds. */ is: number | null; /** Of what. */ of: number; /** Where an even pace would have you by today. For books only. */ even?: number; days?: number }
+export interface Progress { /** How far, in books or in seconds. */ is: number | null; /** Of what. */ of: number; /** Where an even pace would have you by today. For books only. */ even?: number; days?: number; /** In January, what you finished in the whole of last year. */ last?: number }
 export function progress(lib: Library, goal: Goal, today: string): Progress {
   if (goal.of === 'hours') { const w = weekly(lib); return { is: w ? w.secs : null, of: goal.n * 3600, days: w?.days } }
   const year = Number(today.slice(0, 4))
   const [first, now, end] = [Date.UTC(year, 0, 1), Date.parse(`${today}T00:00Z`) + DAY, Date.UTC(year + 1, 0, 1)]
-  return { is: yearSoFar(lib, today).n, of: goal.n, even: Math.floor((goal.n * (now - first)) / (end - first)) }
+  const last = today.slice(5, 7) === '01' ? yearSoFar(lib, `${year - 1}-12-31`).n : 0
+  return { ...(last ? { last } : {}), is: yearSoFar(lib, today).n, of: goal.n, even: Math.floor((goal.n * (now - first)) / (end - first)) }
 }
 
 /** How it stands, and what puts that in proportion. */
@@ -48,9 +49,10 @@ export function goalWords(goal: Goal, p: Progress, today: string): { lead: strin
     : { lead: `${p.is < 60 ? 'No reading' : hours(p.is)} a week, of ${goal.n} h.`, more: `The average over the ${plural(p.days!, 'day')} before the Kobo was last read.` }
   const [n, year] = [p.is!, today.slice(0, 4)]
   const lead = `${n} of ${plural(goal.n, 'book')} in ${year}.`
-  if (n >= goal.n) return { lead, more: n > goal.n ? `That’s ${plural(n - goal.n, 'book')} more than you aimed for.` : 'You’ve reached your goal.' }
+  const last = p.last ? ` You finished ${p.last} in ${Number(year) - 1}.` : ''
+  if (n >= goal.n) return { lead, more: n > goal.n ? `That’s ${plural(n - goal.n, 'book')} more than you aimed for.${last}` : `You’ve reached your goal.${last}` }
   const gap = p.even! - n
-  return { lead, more: `${plural(goal.n - n, 'book')} to go${gap === goal.n - n ? '' : gap > 0 ? `, and ${plural(gap, 'book')} behind an even pace` : gap < 0 ? `, and ${plural(-gap, 'book')} ahead of an even pace` : ', right on pace'}.` }
+  return { lead, more: `${plural(goal.n - n, 'book')} to go${gap === goal.n - n ? '' : gap > 0 ? `, and ${plural(gap, 'book')} behind an even pace` : gap < 0 ? `, and ${plural(-gap, 'book')} ahead of an even pace` : ', right on pace'}.${last}` }
 }
 
 /* ── between devices ─────────────────────────────────────────────────────── */

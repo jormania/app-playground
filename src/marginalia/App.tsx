@@ -10,6 +10,7 @@ import { Shell } from '../collection/Shell'
 import { readJson, writeJson } from '../shared/storage'
 import { lightBy, useLights } from './app/lights'
 import { bookHash, keepFor, recall, useRoute, useSettled, type Screen } from './app/nav'
+import { useKeepUp } from './app/keepUp'
 import { LibraryProvider, useLibrary, type ProviderProps } from './app/state'
 import { useTheme } from './app/theme'
 import { Connected } from './components/bits'
@@ -51,6 +52,7 @@ const TITLE: Partial<Record<Screen, string>> = { settings: 'Settings', calibre: 
 function Screens() {
   const { lib, ready, showing, show, sync, toasts, question } = useLibrary()
   const { route, go, swap, back, settle } = useRoute()
+  useKeepUp()
   const [theme, setTheme] = useTheme()
   const [filter, setFilterState] = useState<Filter>(() => asFilter(recall('filter')))
   const setFilter = useCallback((f: Filter) => { setFilterState(f); keepFor('filter', f) }, [])

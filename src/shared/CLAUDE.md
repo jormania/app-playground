@@ -128,6 +128,8 @@ first app's tests prove the move was behaviour-preserving.
   asides, though its Undo takes the shared time. Fit Check's `useHeldDelete` sends a delete only once its Undo has gone.
 - [`patient.ts`](patient.ts) — Notion's 429 waited out: `patientProxy` for `notionProxy`'s callers, `patientFetch` for a
   client of its own (Sol Odyssey, Daily Stoic, Click Deck). Not for an app that already retries.
+- [`useComeBack.ts`](useComeBack.ts) — for an app left open for days: when you look at it again after half an hour, or the
+  day turns, it draws itself anew and runs what you give it (a sync). An app that says "today" needs it.
 - [`SyncBanner.tsx`](SyncBanner.tsx) and [`useOnline.ts`](useOnline.ts) — no connection, changes waiting, changes
   Notion refused: one line at the top. Each app keeps its own queue and says what each refusal means.
 - [`useConfirm.ts`](useConfirm.ts) — "Are you sure?" as a promise. **Only the mechanism is shared: each app draws the

@@ -112,6 +112,7 @@
 .by { color: var(--color-muted); font-size: 1.0625rem; }
 .by button { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: var(--color-border-2); text-underline-offset: 4px; }
 .where { font-family: var(--font-book); font-size: clamp(1.875rem, 4vw, 3rem); font-weight: 480; line-height: 1.04; letter-spacing: -0.018em; text-wrap: balance; overflow-wrap: break-word; }
+.marked .when { margin-bottom: 12px; font-family: var(--font-sans); font-size: 0.9375rem; color: var(--color-muted); }
 .marked blockquote { position: relative; margin: 0; padding-left: 24px; font-size: 1.125rem; line-height: 1.6; text-wrap: pretty; }
 .marked blockquote p + p { margin-top: 0.5em; }
 .hand { margin-top: 12px !important; padding-left: 24px; font-style: italic; line-height: 1.45; color: var(--pencil); }

@@ -176,6 +176,10 @@
 .goal { max-width: 560px; }
 .goal > p + span { margin: 14px 0 10px; }
 .ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 24px 20px; }
+/* Three and no more, so three in a row on the narrowest phone too. */
+.three .ideas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 16px; }
+@media (min-width: 640px) { .three .ideas { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); } }
+.outEnd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 28px; margin: -12px 0 0; }
 .quiet + .ideas, .notice + .ideas, .actions + .ideas { margin-top: 22px; }
 .ideas li > a, .ideas li > div { display: block; color: inherit; text-decoration: none; }
 .ideas [data-by] { display: block; margin-top: 2px; font-size: 0.8125rem; line-height: 1.35; }

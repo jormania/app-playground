@@ -32,7 +32,7 @@ describe('books a year', () => {
     expect(say(12, '2026-01-02', '2026-01-01').more).toBe('11 books to go, and 1 book ahead of an even pace.')
   })
   it('starts over with the year, owing nothing, and says when it is done', () => {
-    expect(say(12, '2027-01-01', '2026-12-31')).toEqual({ lead: '0 of 12 books in 2027.', more: '12 books to go, right on pace.' })
+    expect(say(12, '2027-01-01', '2026-12-31')).toEqual({ lead: '0 of 12 books in 2027.', more: '12 books to go, right on pace. You finished 1 in 2026.' })
     expect(say(1, '2026-12-31', '2026-05-05').more).toBe('You’ve reached your goal.')
     expect(say(1, '2026-12-31', '2026-05-05', '2026-06-05').more).toBe('That’s 1 book more than you aimed for.')
     expect(progress(finished(), { of: 'books', n: 12, on: '' }, '2026-12-31').even).toBe(12)

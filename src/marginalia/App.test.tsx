@@ -549,6 +549,38 @@ describe('new ways to choose', () => {
     expect(words(part)).toMatch(/Ana Weir.*You loved The Long Pier.*Harbour Lights.*New, 2026/)
     expect((await kept(store)).wants).toMatchObject([{ title: 'Harbour Lights', author: 'Ana Weir', why: 'New from Ana Weir, 2026' }])
   })
+  it('finds what is new by itself, on whatever page you are, and says so on the front page until you hide it', async () => {
+    mine()
+    localStorage.setItem('marginalia:settings', JSON.stringify({ askLibrary: true }))
+    const store = memoryStore()
+    await store.set(LIBRARY, { ...EMPTY, reading: { at: '2026-12-01T10:00:00Z', device: 'Kobo' }, books: [{ id: 'a', kobo: 'a', title: 'The Long Pier', author: 'Ana Weir', format: 'EPUB', status: 'finished', percent: 100, finished: '2026-03-01', secsRead: 9000, added: '2026-01-01', tags: [], shelves: [], mine: { verdict: 'loved' }, gone: null, hasCover: false }] } as unknown as Library)
+    const doc = (title: string, year: number) => ({ key: title, title, author_name: ['Ana Weir'], author_key: ['A1'], first_publish_year: year, edition_count: 5, language: ['eng'] })
+    const fetch = (async (u: string) => new Response(JSON.stringify({ docs: /authors/.test(u) ? [{ name: 'Ana Weir', work_count: 3 }] : [doc('The Long Pier', 2017), doc('Harbour Lights', 2026)] }))) as typeof globalThis.fetch
+    await open({ store, asking: { fetch, wait: async () => {} } })
+    const part = await screen.findByRole('region', { name: 'What’s new' })
+    expect(words(part)).toContain('Harbour Lights')
+    // Four weeks without the Kobo: that is said as well.
+    expect(words(part)).toContain('The Kobo was last read on 1 December. Connect it to bring this up to date.')
+    await press('Put Harbour Lights on your books to find', part)
+    expect((await kept(store)).wants).toMatchObject([{ title: 'Harbour Lights', why: 'New from Ana Weir, 2026' }])
+    await press('Hide this', part)
+    expect(page()).not.toContain('Harbour Lights')
+  })
+  it('looks for new books on a phone too, whose books were looked up on the computer, unless you switched it off there', async () => {
+    const books = [{ id: 'a', kobo: 'a', title: 'The Long Pier', author: 'Ana Weir', format: 'EPUB', status: 'finished', percent: 100, finished: '2026-03-01', secsRead: 9000, added: '2026-01-01', tags: [], shelves: [], mine: {}, gone: null, hasCover: false, asked: { on: '2026-12-01', key: 'k', year: 2017 } }]
+    const asks = async (settings: object) => {
+      mine()
+      localStorage.setItem('marginalia:settings', JSON.stringify(settings))
+      const store = memoryStore()
+      await store.set(LIBRARY, { ...EMPTY, elsewhere: { at: '2026-12-27T10:00:00Z' }, books } as unknown as Library)
+      await open({ store, asking: { fetch: (async () => new Response('{"docs":[]}')) as typeof globalThis.fetch, wait: async () => {} } })
+      return () => JSON.parse(localStorage.getItem('marginalia:settings')!).askLibrary
+    }
+    const on = await asks({ askLibrary: false })
+    await waitFor(() => expect(on()).toBe(true))
+    cleanup()
+    expect((await asks({ askLibrary: false, askSaid: true }))()).toBe(false)
+  })
   it('has two halves with an address each, and comes back to the one you were in', async () => {
     await open()
     await go('#/next')

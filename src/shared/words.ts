@@ -13,5 +13,7 @@ export function dayWords(day: string, today: string): string {
   if (n > 1 && n < 7) return `${n} days ago`
   return at(day).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', ...(day.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }) })
 }
+/** "on 18 December", but "yesterday" and "3 days ago". Takes what `dayWords` says. */
+export const onDay = (words: string) => (/^\d+ [A-Z]/.test(words) ? `on ${words}` : words)
 /** "a, b and c" */
 export const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`)

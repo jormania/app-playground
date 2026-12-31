@@ -169,9 +169,11 @@ export async function askAbout(b: Pick<Book, 'title' | 'author' | 'isbn'>, on: s
 }
 /** Asked, and really answered. */
 export const answered = (a: Asked | undefined): boolean => !!a && (!!a.key || !!a.unknown)
+/** It didn't know the book, or not since when it exists. The catalogue grows, so after half a year it is asked again. */
+export const askAgain = (a: Asked | undefined, today: string): boolean => !!a && answered(a) && (!!a.unknown || a.year === undefined) && (Date.parse(today) - Date.parse(a.on)) / 86_400_000 > 180
 /** The library's own codes for languages. */
 export const MARC: Record<string, string> = { en: 'eng', ro: 'rum', fr: 'fre', de: 'ger', es: 'spa', it: 'ita', pt: 'por', nl: 'dut', ru: 'rus', ja: 'jpn', pl: 'pol', hu: 'hun', el: 'gre', la: 'lat' }
-export interface Idea { key: string; title: string; author: string; year?: number; rating?: number; /** The number of its picture. */ cover?: number; /** Why it is here, in a few words. */ why?: string }
+export interface Idea { key: string; title: string; author: string; year?: number; rating?: number; /** The number of its picture. */ cover?: number; /** Why it is here, in a few words. */ why?: string; /** The day it was first heard of, for one that is new. */ since?: string }
 export const ideaCover = (i: Idea) => (i.cover ? `https://covers.openlibrary.org/b/id/${i.cover}-M.jpg` : null)
 /**
  * The same person, and not somebody who shares a surname: Edward Ashton is neither Clark Ashton Smith nor Edward Ashton

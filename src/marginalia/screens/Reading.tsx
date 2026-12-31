@@ -5,7 +5,7 @@ import { Start as First } from '../../collection/Start'
 import { BackupReminder } from '../../shared/BackupReminder'
 import { canRemember } from '../../shared/drive'
 import { FolderButton } from '../../shared/FolderButton'
-import { dayWords, hours, plural } from '../../shared/words'
+import { dayWords, hours, onDay, plural } from '../../shared/words'
 import { usePhone } from '../../shared/usePhone'
 import { useLibrary } from '../app/state'
 import { AskRating } from '../components/AskRating'
@@ -13,6 +13,7 @@ import { ReadButton, Section } from '../components/bits'
 import { Bookshelf } from '../components/Bookshelf'
 import { Cover } from '../components/Cover'
 import { EmptyShelf } from '../components/EmptyShelf'
+import { JustOut, useJustOut } from '../components/JustOut'
 import { LookUp } from '../components/LookUp'
 import { OpenBook } from '../components/OpenBook'
 import { Passage } from '../components/Passage'
@@ -50,6 +51,7 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
   // Open at the one you picked, here or on the shelf, or else at the one you opened last. The rest of the shelf doesn't change it.
   const at = now.find((b) => b.id === picked) ?? now[0]
   const seen = (id: string) => { if (now.some((b) => b.id === id)) setPicked(id) }
+  const out = useJustOut()
   const passages = useMemo(() => lib.notes.filter((n) => n.book !== at?.id), [lib.notes, at?.id])
   if (!lib.books.length) return <Start />
 
@@ -64,6 +66,8 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
   const [refused, ready] = [jobsIn(lib, 'refused').length, jobsIn(lib, 'ready').length]
   const [passage, more] = [another(passages, today, turn), another(passages, today, turn + 1)]
   const when = lib.elsewhere && lib.elsewhere.at > (lib.reading?.at ?? '') ? lib.elsewhere.at : lib.reading?.at
+  /** Everything here is as old as the last reading. After two weeks that is worth a word. */
+  const old = showing === 'mine' && when && (Date.parse(today) - Date.parse(dayOf(new Date(when)))) / 86_400_000 >= OLD ? `The Kobo was last read ${onDay(dayWords(dayOf(new Date(when)), today))}. Connect it${phone ? ' to your computer' : ''} to bring this up to date.` : ''
   const search = <SearchFor words="A book, an author, a subject" search={(query) => browse({ query })} />
   return (
     <>
@@ -83,18 +87,20 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
       <LookUp only="progress" />
 
       <div className={styles.bands}>
-        {(news || lib.past.length > 0) && (
+        {(news || out || lib.past.length > 0) && (
           <Section title="What’s new" icon={Sparkles}>
             {news ? <>
               <p className={styles.lead}>{news.quiet && `Nothing new when the Kobo was read ${onDay(dayWords(dayOf(new Date(news.quiet)), today))}. This is from the time before. `}{spanWords(news.recap, today, !!news.quiet)}</p>
               <WhatsNew of={news.recap} open={open} />
               {lib.past.length > 1 && <p className={styles.after}><a className={styles.go} href="#/history">Earlier updates <ArrowRight size={16} aria-hidden /></a></p>}
             </> : <p className={styles.quiet}>From the next time the Kobo is read, you’ll see here what you’ve read, finished and marked since.</p>}
+            {old && <p className={styles.notice}>{old}</p>}
+            {out && <JustOut of={out} open={open} />}
           </Section>
         )}
         <ReadingGoal />
         <AskRating open={open} />
-        {at && <Section title="Where you are" icon={BookOpen}>{now.length > 1 && <Among books={now} at={at.id} today={today} pick={(id) => { setPicked(id); setShow({ id }) }} />}<OpenBook key={at.id} book={at} notes={lib.notes.filter((n) => n.book === at.id)} open={open} pace={pace} by={by} alone={now.length === 1} /></Section>}
+        {at && <Section title="Where you are" icon={BookOpen}>{now.length > 1 && <Among books={now} at={at.id} today={today} pick={(id) => { setPicked(id); setShow({ id }) }} />}<OpenBook key={at.id} book={at} today={today} notes={lib.notes.filter((n) => n.book === at.id)} open={open} pace={pace} by={by} alone={now.length === 1} /></Section>}
         {next.length > 0 && (
           <Section title="Up next" icon={BookmarkCheck}>
             <ul className={styles.came} data-center="">{next.slice(0, 6).map(({ book: b, why }) => <li key={b.id}><button type="button" data-book={b.id} onClick={() => open(b.id)}><Cover book={b} /><span>{b.title}</span></button><small>{why}</small></li>)}</ul>
@@ -128,8 +134,8 @@ export function Reading({ open, browse }: { open: (id: string) => void; browse: 
     </>
   )
 }
-/** "on 18 December", but "yesterday" and "3 days ago". */
-const onDay = (d: string) => (/^\d+ [A-Z]/.test(d) ? `on ${d}` : d)
+/** After how many days without the Kobo that is said. */
+const OLD = 14
 /** How many stand in a line, so that several lines are as good as even: five are three and two, never four and one. */
 const inOneLine = (all: number, most: number) => Math.ceil(all / Math.ceil(all / most))
 /** Every book you are in the middle of, one press from the other. */
