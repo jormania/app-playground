@@ -292,7 +292,7 @@ export function Discover() {
           <p className={s.muted} style={{ marginBottom: 'var(--space-sm)' }}>Styles you’ve visited least. A small nudge towards variety.</p>
           <div className={s.row}>
             {quietStyles.map((st) => (
-              <Chip key={st} tone="lavender" onClick={() => explore({ styles: [st] })}>{st} <ArrowRight size={13} style={{ verticalAlign: '-2px' }} /></Chip>
+              <Chip key={st} onClick={() => explore({ styles: [st] })}>{st} <ArrowRight size={13} style={{ verticalAlign: '-2px' }} /></Chip>
             ))}
           </div>
         </>

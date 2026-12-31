@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Plus, Check } from 'lucide-react'
-import { Button, Field, Modal } from '../../ds'
+import { Plus } from 'lucide-react'
+import { Button, ChoiceChips, Field, Modal } from '../../ds'
 import { ModalFooter } from '../../ds/components/ModalFooter'
 import type { PracticeEntry, SeriesDef, Session } from '../domain/types'
 import { useMatDays } from '../app/state'
@@ -10,7 +10,7 @@ import { FEELS, GOOD_FOR_AREAS, GOOD_FOR_GOALS, learnFromPractice, shortTitle } 
 import { BreathLine } from './BreathLine'
 import { WeekDots } from './WeekDots'
 import { SpokenNote } from './SpokenNote'
-import { Chip, RepeatRating } from './ui'
+import { RepeatRating, Tick } from './ui'
 import styles from './Sheets.module.css'
 
 /** The running series this practice belongs to, before and after it: for the finish moment. */
@@ -59,6 +59,9 @@ function FinishMoment({ entry, step, line, onClose }: Finished & { onClose: () =
   )
 }
 
+/** Goals, then body areas, as one row of choices. */
+const GOOD_FOR = [...GOOD_FOR_GOALS, ...GOOD_FOR_AREAS.map((a) => ({ value: a, label: a }))]
+
 interface Finished { entry: PracticeEntry; step: SeriesStep | null; line: string }
 
 /** Mark as done, and editing an existing history entry. */
@@ -79,7 +82,6 @@ export function CompleteSheet({
   // The second time is when you know whether you'd come back to it.
   const timesBefore = history.filter((h) => h.sessionId === session.id && h.id !== entry?.id).length
   const askRating = !entry && !known && timesBefore >= 1
-  const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
 
   const save = () => {
     const today = localDate()
@@ -130,10 +132,11 @@ export function CompleteSheet({
         </fieldset>
         <fieldset className={styles.group}>
           <legend>Good for <span className={styles.optional}>optional</span></legend>
-          <div className={styles.chips}>
-            {GOOD_FOR_GOALS.map((g) => <Chip key={g.value} selected={goals.includes(g.value)} onClick={() => setGoals(toggle(goals, g.value))}>{g.label}</Chip>)}
-            {GOOD_FOR_AREAS.map((a) => <Chip key={a} tone="lavender" selected={areas.includes(a)} onClick={() => setAreas(toggle(areas, a))}>{a}</Chip>)}
-          </div>
+          <ChoiceChips mode="many" label="Good for" options={GOOD_FOR} value={[...goals, ...areas]}
+            onChange={(next) => {
+              setGoals(next.filter((v) => !GOOD_FOR_AREAS.includes(v)))
+              setAreas(next.filter((v) => GOOD_FOR_AREAS.includes(v)))
+            }} />
         </fieldset>
         <div className={askRating ? styles.ratingAsk : styles.rating}>
           <span>{askRating ? `Your ${nth(timesBefore + 1)} time with this one. Would you practise it again?` : 'Practise it again?'}</span>
@@ -183,7 +186,7 @@ export function CollectionSheet({ open, session, onClose }: { open: boolean; ses
               return (
                 <li key={c.id}>
                   <button type="button" className={styles.option} aria-pressed={has} onClick={() => toggle(c.id)}>
-                    <span className={styles.check}>{has && <Check size={16} />}</span>
+                    <Tick on={has} />
                     <span>{c.name}</span>
                     <span className={styles.count}>{c.sessionIds.length}</span>
                   </button>

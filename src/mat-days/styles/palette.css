@@ -19,7 +19,8 @@
   --color-surface:   #ffffff;
   --color-surface-2: #f0f4ee;
   --color-border:    #e6ebe4;
-  --color-border-2:  #d3dcd2;
+  /* The edge of anything you can press or type in: 3:1 on every ground (states.test.ts). */
+  --color-border-2:  #7f8f85;
 
   --color-ink:    #2f3a34;
   --color-muted:  #5f6c64;
@@ -28,6 +29,9 @@
   --color-accent:       #47715c;
   --color-accent-hover: #3c6250;
   --color-on-accent:    #ffffff;
+  /* Keyboard focus at full strength; the DS thins it to a third, which is under 3:1. */
+  --color-ring:         var(--color-accent);
+  --button-edge:        var(--color-border-2);
 
   --color-success: #47715c;
   --color-warning: #7d6533;
@@ -84,7 +88,7 @@
   --color-surface:   #1d2421;
   --color-surface-2: #232c28;
   --color-border:    #28322d;
-  --color-border-2:  #3a4740;
+  --color-border-2:  #6b7d73;
 
   --color-ink:    #e4ebe6;
   --color-muted:  #a6b3ab;

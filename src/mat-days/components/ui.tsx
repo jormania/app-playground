@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { Check } from 'lucide-react'
 import type { Session } from '../domain/types'
 import { INTENSITY_LABELS, REPEAT_LABELS, repeatLabel } from '../domain/vocabulary'
 import { ChoiceChips, ChoiceGroup } from '../../ds'
@@ -54,15 +55,14 @@ export function Thumb({ session, className }: { session: Session; className?: st
   )
 }
 
-export function Chip({
-  selected, onClick, children, tone = 'sage',
-}: { selected?: boolean; onClick?: () => void; children: ReactNode; tone?: 'sage' | 'lavender' }) {
-  return (
-    <button type="button" className={cx(styles.chip, selected && styles.chipOn, tone === 'lavender' && styles.lavender)}
-      aria-pressed={selected} onClick={onClick}>
-      {children}
-    </button>
-  )
+/** A one-shot shortcut: it goes somewhere and is never "on". A choice is a ChipGroup or ChoiceChips. */
+export function Chip({ onClick, children }: { onClick?: () => void; children: ReactNode }) {
+  return <button type="button" className={styles.chip} onClick={onClick}>{children}</button>
+}
+
+/** The box beside a row you can choose; the row itself carries `aria-pressed`. */
+export function Tick({ on }: { on: boolean }) {
+  return <span className={cx(styles.tick, on && styles.tickOn)} aria-hidden="true">{on && <Check size={16} strokeWidth={2.4} />}</span>
 }
 
 export function ChipGroup<T extends string | number>({
@@ -101,7 +101,7 @@ export function RepeatRating({ value, onChange, label = 'Repeat interest', showC
       <span className={styles.steps} role={onChange ? 'radiogroup' : 'img'} aria-label={onChange ? label : `${label}: ${repeatLabel(value)}`}>
         {[1, 2, 3, 4, 5].map((n) => {
           const on = (value ?? 0) >= n
-          const bar = <i className={cx(styles.step, on && styles.stepOn)} style={{ height: `${6 + n * 3}px` }} />
+          const bar = <i className={cx(styles.step, on && styles.stepOn)} style={{ height: `${8 + n * 4}px` }} />
           return onChange ? (
             <button key={n} type="button" role="radio" aria-checked={value === n} aria-label={`${n}: ${REPEAT_LABELS[n - 1]}`}
               className={styles.stepBtn} onClick={() => onChange(value === n ? undefined : n)}>

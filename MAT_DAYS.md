@@ -24,9 +24,23 @@ the space around a practice.
 - **Days are dots and circles.** The week (`WeekDots`), the year (`YearDots`), the calendar and a series'
   days: larger or fuller for a longer practice, never a solid block. Never a streak or a count of misses.
 - **Space before lines, lines before boxes.** No cards. Hairlines only between rows of a list.
-- **One filled button to a screen**, a pill; any other Start is tinted.
+- **One filled button to a screen**, a pill; any other Start is tinted. A chosen option is filled too: see below.
 - Alegreya at its lightest weight for reading, Inter for operating, labels in sentence case.
 - The figures under Practise for (`components/Pose.tsx`) suggest a posture and don't teach it.
+
+### Chosen or not
+
+*(Release 14.)* WCAG 2.2 AA, in both themes, held by `styles/states.test.ts`:
+
+- **What can be pressed or typed in has an edge at 3:1** on every ground: `--color-border-2`. `--color-border`
+  is only for hairlines between rows, never for a control.
+- **What is chosen is filled with the accent**, its words in `--color-on-accent`. The soft tints
+  (`--sf-sage-soft`, `--sf-lavender-soft`) are about 1.1:1 against the page, so they never say "on" by themselves.
+- **Where a fill would be too much, a shape says it as well as the colour**: a bar over the current tab, a full
+  ring beside a way to pick, a tick on a done day and a skip mark on a skipped one, a hollow or full bar, a full heart.
+- **A press shows while the finger is down** (`app.css`), and hover styles that could be taken for "on" are only
+  for a mouse, because a phone keeps the last tapped thing hovered.
+- `Chip` is a shortcut and has no "on"; anything you choose is `ChipGroup` or the DS `ChoiceChips`.
 
 ### Speaking the note
 
@@ -445,6 +459,13 @@ the last 30 days of history. Shared adjustments:
   `recommend.ts`); bulk edit and classification; optional
   YouTube Data API (env key, never required); instructor management UI.
 
+### Release 14 — 2026-12-31: chosen or not, plainly
+
+"Mark as done" was hard to read: a chosen "Calm" differed from its neighbours by 1.15:1, and the bars under
+"Practise it again?" could hardly be seen before they were set. The same tint said "on" across the app. Every
+toggle, tab, tick and picker now follows *Chosen or not*, above. The repeat bars are also twice as wide to tap.
+The week, the year and the breath line are pictures with their figures beside them, and stay soft.
+
 ### Release 13 — 2026-12-22: filters that mean it
 
 "Build strength" returned 199 of 779 sessions, many of them stretches. Since Release 8 any
@@ -514,4 +535,4 @@ A January journey is named only weeks before it starts, so it can't be in
   from the video's length. "Your notes" is gone; History shows each note on its
   own italic line instead.
 
-- Multi-choice chip rows (`ChipGroup` in `components/ui.tsx`: Filters, the session editor, Settings, Surprise Me) are the design system's `ChoiceChips` in `many` mode under a `ChoiceGroup` heading (R-064, 2026-12-14). The local `Chip` remains only for one-shot shortcuts and the Good-for sheet's sage/lavender toggles.
+- Multi-choice chip rows (`ChipGroup` in `components/ui.tsx`: Filters, the session editor, Settings, Surprise Me) are the design system's `ChoiceChips` in `many` mode under a `ChoiceGroup` heading (R-064, 2026-12-14). The local `Chip` remains only for one-shot shortcuts (the Good-for sheet moved to `ChoiceChips` in Release 14).
