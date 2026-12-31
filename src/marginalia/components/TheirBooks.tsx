@@ -1,0 +1,42 @@
+import { useEffect, useRef } from 'react'
+import { Search } from 'lucide-react'
+import { useLibrary } from '../app/state'
+import { DEMO_IDEAS } from '../data/demo'
+import type { Book } from '../domain'
+import type { Theirs } from '../lib/authors'
+import { haveIt } from '../lib/wants'
+import { Ideas } from './Ideas'
+import styles from '../styles'
+
+/** What else an author wrote that you don't have, as far as it was asked. */
+export function useToLookFor(name: string) {
+  const { lib, ideas, showing, onlyThere } = useLibrary()
+  // Neither what you have by now, nor what stands in Calibre and was never meant for the Kobo.
+  return (showing === 'demo' ? DEMO_IDEAS : ideas)[name]?.of.filter((i) => !haveIt(lib, i) && !onlyThere(i))
+}
+/** The books of theirs there are to look for, each with a button to add it. `now`: it was opened to be told, so it is asked at once. */
+export function ToLookFor({ of: a, now }: { of: Theirs; now?: boolean }) {
+  const { showing, online, author, lookAuthors, stopAuthors } = useLibrary()
+  const found = useToLookFor(a.name)
+  const demo = showing === 'demo'
+  const asked = useRef(false)
+  const free = !author
+  useEffect(() => {
+    if (!now || demo || found || !online || !free || asked.current) return
+    asked.current = true
+    void lookAuthors([a])
+  }, [now, demo, found, online, free, a, lookAuthors])
+  if (found) return found.length ? <Ideas of={found} /> : <p className={styles.quiet}>Open Library knows nothing else by them that you don’t have.</p>
+  if (demo) return <p className={styles.quiet}>With your own library, the app looks here for what else they wrote.</p>
+  if (author) return <p className={styles.quiet} role="status">{author.busy ? 'Open Library is slow just now. Asking again.' : `Asking Open Library about ${author.name}…`} <button type="button" className={styles.link} onClick={stopAuthors}>Stop</button></p>
+  return (
+    <>
+      <p className={styles.quiet}>{online ? 'Open Library can say what else they wrote.' : 'You’re offline. Once you’re back, Open Library can say what else they wrote.'}</p>
+      <p className={styles.actions}><button type="button" className={styles.plain} disabled={!online} onClick={() => void lookAuthors([a])}><Search size={18} aria-hidden /> Look on Open Library</button></p>
+    </>
+  )
+}
+/** Titles one under the other, or the words for none. */
+export const TheirList = ({ title, of, none, say, open }: { title: string; of: Book[]; none: string; say?: (b: Book) => string; open: (id: string) => void }) => (
+  <><h4>{title}</h4>{of.length ? <ul className={styles.bookLines}>{of.map((b) => <li key={b.id}><button type="button" className={styles.bookLink} data-book={b.id} onClick={() => open(b.id)}>{b.title}</button>{say?.(b) && <small>{say(b)}</small>}</li>)}</ul> : <p className={styles.quiet}>{none}</p>}</>
+)

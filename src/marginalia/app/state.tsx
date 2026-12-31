@@ -24,7 +24,7 @@ import { askedAt, doneWords, makeFix, newsWords as answerWords, settle, takeAnsw
 import { fileOf } from '../lib/kobo'
 import { applyCalibre, applyFile, clean, dayOf, looksWrong, mergeReading, type Starts } from '../lib/merge'
 import type { Asking } from '../lib/openLibrary'
-import type { Enjoyed } from '../lib/authors'
+import type { Theirs } from '../lib/authors'
 import { useOpenLibrary, type AskedOf, type Looking } from './openLibrary'
 import { CHANNEL, DB, LIBRARY } from '../store/backup'
 import { absorb, adopted, behind, countUnsent, discard, elsewhere, linkTo, markBook, markNote, markWant, pull, push, readSaid, sayRead, setUp, tell, type Ids, type Link, type Refused } from '../store/notion'
@@ -78,7 +78,7 @@ interface Marginalia {
   /** What else authors wrote, as far as it was asked. */
   ideas: Record<string, AskedOf>
   author: Looking | null
-  lookAuthors: (some: Enjoyed[]) => Promise<void>
+  lookAuthors: (some: Theirs[], quiet?: boolean) => Promise<void>
   stopAuthors: () => void
   /** What Open Library files beside a book you liked, by that book's id. */
   alike: Record<string, AskedOf>
@@ -95,6 +95,8 @@ interface Marginalia {
   forgetNotes: (ns: Note[]) => void
   /** Put a book on the list to find, change what is said of it, or take it off. */
   want: (w: Pick<Want, 'title' | 'author'> & Partial<Want>) => void
+  /** Several at once, with Undo. */
+  wantAll: (ws: (Pick<Want, 'title' | 'author'> & Partial<Want>)[], said: string) => void
   changeWant: (id: string, patch: Partial<Pick<Want, 'title' | 'author' | 'why' | 'link' | 'found'>>) => void
   unwant: (w: Want) => void
   /** Calibre's library, where the app may read it, and what is only there or only on the Kobo. */
@@ -477,6 +479,12 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
     toast(doneWords(done))
   }, [lib, ready, reading, sync.state, today, showing, change, toast])
   const want = useCallback((w: Pick<Want, 'title' | 'author'> & Partial<Want>) => { const next = newWant(w, dayOf(nowRef.current()), String(nowRef.current().getTime())); void change((l) => ({ ...l, wants: [...l.wants, next] })) }, [change])
+  const wantAll = useCallback((ws: (Pick<Want, 'title' | 'author'> & Partial<Want>)[], said: string) => {
+    const next = ws.map((w) => newWant(w, dayOf(nowRef.current()), String(nowRef.current().getTime())))
+    const ids = new Set(next.map((w) => w.id))
+    void change((l) => ({ ...l, wants: [...l.wants, ...next] }))
+    toast({ message: said, actionLabel: 'Undo', onAction: () => void change((l) => ({ ...l, wants: l.wants.map((x) => (ids.has(x.id) ? { ...x, dropped: true as const } : x)) })) })
+  }, [change, toast])
   const changeWant = useCallback((id: string, patch: Partial<Want>) => void change((l) => ({ ...l, wants: l.wants.map((w) => (w.id === id ? clean({ ...w, ...patch, unsent: true as const }) : w)) })), [change])
   const unwant = useCallback((w: Want) => {
     void change((l) => ({ ...l, wants: l.wants.map((x) => (x.id === w.id ? { ...x, dropped: true as const } : x)) }))
@@ -546,7 +554,7 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
   const onlyThere = useCallback((b: { title: string; author: string }) => !!aside?.(b), [aside])
   const value: Marginalia = {
     calibre, apart: setApart, calibreLink, onlyThere, record: numberOf, fine, putOn, askAgain, takeOff, work: showing === 'mine' ? work : null,
-    lib: shown, ready, today, showing, show, settings, updateSettings, readIt, pickIt, there, askThere, reading, stopReading, ...library, say, sayAll, changeNote, forget, forgetNotes, want, changeWant, unwant,
+    lib: shown, ready, today, showing, show, settings, updateSettings, readIt, pickIt, there, askThere, reading, stopReading, ...library, say, sayAll, changeNote, forget, forgetNotes, want, wantAll, changeWant, unwant,
     coverOf, coverNow, sync, syncNow, unsent: linked && showing === 'mine' ? unsent : 0, online, toast, toasts, ask, question, store, asking, reload, erase,
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

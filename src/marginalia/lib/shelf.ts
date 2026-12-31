@@ -24,6 +24,8 @@ export function tickedOff(books: Book[]): Set<string> {
 }
 /** Picked to read next: not started, or begun and left. Reading it takes it off (merge.ts). */
 export const onPile = (b: Book) => !b.gone && !!b.mine.next && (statusOf(b) === 'unread' || statusOf(b) === 'reading')
+/** The volume after this one, where it waits on the Kobo. With a gap between them it isn't what comes next. */
+export const nextVolume = (books: Book[], b: Book): Book | undefined => (b.series && b.seriesNo ? books.filter((x) => !x.gone && x.series === b.series && x.seriesNo! > b.seriesNo! && x.seriesNo! <= b.seriesNo! + 1 && statusOf(x) === 'unread').sort((x, y) => x.seriesNo! - y.seriesNo!)[0] : undefined)
 export const STATUS_NAME: Record<Status, string> = { reading: 'Reading', unread: 'Not started', finished: 'Finished', dropped: 'Gave up' }
 
 /** A page of print holds about this many words. */
@@ -139,7 +141,7 @@ export function foundIn(b: Book, query: string): string | undefined {
 }
 /** A long sentence from a little before the first of the words. */
 const around = (t: string, words: string[]) => { const at = Math.min(...words.map((w) => foldText(t).indexOf(w)).filter((i) => i >= 0)); const from = at > 40 ? t.lastIndexOf(' ', at - 24) + 1 : 0; return `${from ? '… ' : ''}${t.slice(from, from + 84).replace(/\s+\S*$/, '')} …` }
-export const isFiltered = (f: Filter) => !!(f.query || f.status || f.type || f.genre || f.period || f.shelf || f.only || f.left)
+export const isFiltered = (f: Filter) => !!(f.query || f.status || f.type || f.genre || f.period || f.shelf || f.only || f.trouble || f.left)
 
 /* ── counting ────────────────────────────────────────────────────────────── */
 export interface Tally<T extends string> { name: T; n: number; read: number }

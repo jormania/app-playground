@@ -37,11 +37,11 @@ export function FirstFew<T>({ of, first, children, what }: { of: readonly T[]; f
 
 /**
  * A row of lights: how far something is, or how many there are. `from`: how far it was before, turned down, so what was
- * gained stands out. `mine`: the first of them are your own hand's, in its colour. `tone` as in Levels.tsx.
+ * gained stands out. `then`: how many more come after it, turned down too. `mine`: the first of them are your own hand's, in its colour. `tone` as in Levels.tsx.
  */
-export function Leds({ part, from = 0, mine = 0, tone }: { part: number; from?: number; mine?: number; tone?: 'second' | 'third' | 'needs' }) {
+export function Leds({ part, from = 0, then = 0, mine = 0, tone }: { part: number; from?: number; then?: number; mine?: number; tone?: 'second' | 'third' | 'needs' }) {
   const lit = (a: number, b: number) => ({ clipPath: `inset(0 ${(100 - Math.min(1, b) * 100).toFixed(1)}% 0 ${(a * 100).toFixed(1)}%)` })
-  return <span className={useLook().leds} data-tone={tone}>{from > 0 && <span data-was="" style={lit(0, from)} />}<span style={lit(from, part)} />{mine > 0 && <span data-mine="" style={lit(0, mine)} />}</span>
+  return <span className={useLook().leds} data-tone={tone}>{from > 0 && <span data-was="" style={lit(0, from)} />}<span style={lit(from, part)} />{then > 0 && <span data-was="" style={lit(part, part + then)} />}{mine > 0 && <span data-mine="" style={lit(0, mine)} />}</span>
 }
 
 export function Back({ onClick }: { onClick: () => void }) {

@@ -1,8 +1,10 @@
-import { BookOpen, Bookmark, Clock, Highlighter, RotateCcw, Sparkles } from 'lucide-react'
+import { useMemo } from 'react'
+import { Award, BookOpen, Bookmark, Clock, Highlighter, RotateCcw, Sparkles } from 'lucide-react'
 import { Leds } from '../../collection/bits'
 import { useLibrary } from '../app/state'
 import type { News } from '../domain'
 import type { Figure } from '../lib/insights'
+import { awards } from '../lib/prizes'
 import type { Recap, Step } from '../lib/recap'
 import { hours, plural } from '../../shared/words'
 import { Figures, FirstFew } from './bits'
@@ -39,12 +41,13 @@ export function WhatsNew({ of: r, open, first, short }: { of: Recap; open: (id: 
 }
 function OneStep({ s, open }: { s: Step; open: (id: string) => void }) {
   const { lib } = useLibrary()
+  const won = useMemo(() => awards(lib).get(s.book)?.[0].says, [lib, s.book])
   const far = s.what === 'finished' || s.to === undefined ? undefined : s.from !== undefined && s.from !== s.to ? <>{s.from}%<span aria-hidden="true"> → </span><span className={styles.unseen}> to </span>{s.to}%</> : `${s.to}%`
   return (
     <BookRow
       book={lib.books.find((b) => b.id === s.book)} title={s.title} far={far} open={open}
       facts={[
-        s.added && [Sparkles, 'New on your Kobo'], s.what === 'started' && s.from === 0 && [BookOpen, 'Just started'], s.what === 'again' && [RotateCcw, 'Reading it again'], s.secs >= 60 && [Clock, `${hours(s.secs)} of reading`],
+        s.added && [Sparkles, 'New on your Kobo'], !!s.added && !!won && [Award, won], s.what === 'started' && s.from === 0 && [BookOpen, 'Just started'], s.what === 'again' && [RotateCcw, 'Reading it again'], s.secs >= 60 && [Clock, `${hours(s.secs)} of reading`],
         s.marks > 0 && [Highlighter, `${plural(s.marks, 'passage')} marked`], !!s.chapter && s.what !== 'finished' && [Bookmark, `Now in “${s.chapter}”`],
       ]}
     >{s.to !== undefined && <Leds part={s.to / 100} from={Math.min(s.from ?? 0, s.to) / 100} />}</BookRow>
@@ -53,10 +56,11 @@ function OneStep({ s, open }: { s: Step; open: (id: string) => void }) {
 /** Books that came or went, by their covers. */
 function Those({ of, open }: { of: News[]; open: (id: string) => void }) {
   const { lib } = useLibrary()
+  const won = useMemo(() => awards(lib), [lib])
   return (
     <FirstFew of={of} first={6} what="books">{(some) => (
       <ul className={styles.came}>
-        {some.map((n) => { const b = lib.books.find((x) => x.id === n.book); return <li key={n.book}>{b ? <button type="button" data-book={b.id} onClick={() => open(b.id)}><Cover book={b} /><span>{b.title}</span></button> : <b>{n.title}</b>}{(n.author || n.said) && <small>{n.said || n.author.split(', ')[0]}</small>}</li> })}
+        {some.map((n) => { const b = lib.books.find((x) => x.id === n.book); return <li key={n.book}>{b ? <button type="button" data-book={b.id} onClick={() => open(b.id)}><Cover book={b} /><span>{b.title}</span></button> : <b>{n.title}</b>}{(n.author || n.said) && <small>{n.said || n.author.split(', ')[0]}</small>}{b && !b.gone && won.has(n.book) && <small data-won=""><Award size={13} aria-hidden /> {won.get(n.book)![0].says}</small>}</li> })}
       </ul>
     )}</FirstFew>
   )

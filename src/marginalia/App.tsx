@@ -14,6 +14,8 @@ import { LibraryProvider, useLibrary, type ProviderProps } from './app/state'
 import { useTheme } from './app/theme'
 import { Connected } from './components/bits'
 import { asFilter, find, NO_FILTER, underWay, type Filter } from './lib/shelf'
+import { NO_WISH, type Wish } from './lib/next'
+import { NO_PRIZE_LOOK, type PrizeLook } from './lib/prizes'
 import { sharedWant } from './lib/wants'
 import { Again } from './screens/Again'
 import { BookPage } from './screens/BookPage'
@@ -24,6 +26,7 @@ import { Insights } from './screens/Insights'
 import { Next } from './screens/Next'
 import { Notes } from './screens/Notes'
 import { Rate } from './screens/Rate'
+import { PrizeWinners } from './screens/Prizes'
 import { Reading } from './screens/Reading'
 import { Settings } from './screens/Settings'
 import { Todo } from './screens/Todo'
@@ -36,10 +39,10 @@ const TABS = [
 ] as const
 const LAYOUT_KEY = 'marginalia:layout'
 /** Which tab a page belongs to. */
-const TAB: Record<Screen, (typeof TABS)[number]['screen'] | 'settings'> = { reading: 'reading', insights: 'insights', books: 'books', book: 'books', notes: 'notes', next: 'next', settings: 'settings', calibre: 'books', todo: 'reading', again: 'notes', history: 'reading', rate: 'reading' }
+const TAB: Record<Screen, (typeof TABS)[number]['screen'] | 'settings'> = { reading: 'reading', insights: 'insights', books: 'books', book: 'books', notes: 'notes', next: 'next', settings: 'settings', calibre: 'books', todo: 'reading', again: 'notes', history: 'reading', rate: 'reading', prizes: 'next' }
 /** Screens for reading rather than looking. */
 const NARROW = new Set<Screen>(['settings', 'notes', 'book', 'calibre', 'again', 'history', 'rate'])
-const TITLE: Partial<Record<Screen, string>> = { settings: 'Settings', calibre: 'Calibre', todo: 'To do', again: 'Reread a passage', history: 'History', rate: 'What did you think?' }
+const TITLE: Partial<Record<Screen, string>> = { settings: 'Settings', calibre: 'Calibre', todo: 'To do', again: 'Reread a passage', history: 'History', rate: 'What did you think?', prizes: 'Prize winners' }
 
 function Screens() {
   const { lib, ready, showing, show, sync, toasts, question } = useLibrary()
@@ -51,6 +54,12 @@ function Screens() {
   const setLayout = (l: Layout) => { setLayoutState(l); writeJson(LAYOUT_KEY, l) }
   const open = useCallback((id: string) => go(bookHash(id)), [go])
   const browse = (f: Partial<Filter>) => { setFilter({ ...NO_FILTER, ...f }); go('#/books', true) }
+
+  /** To Next, with something in mind already. */
+  const seek = (w: Partial<Wish>) => { keepFor('wish', { ...NO_WISH, ...w }); keepFor('dealt', []); keepFor('round', 0); go('#/next', true) }
+
+  /** To the prize winners, of one prize or all of them. */
+  const winners = (l: Partial<PrizeLook>) => { keepFor('prizes', { ...NO_PRIZE_LOOK, ...l }); go('#/prizes', true) }
 
   // A book shared from another app (public/marginalia.webmanifest) is put on the list to find, once you have looked at it.
   const [given, setGiven] = useState(() => sharedWant(location.search))
@@ -75,11 +84,12 @@ function Screens() {
   // The books before and after, in the list as it is filtered; one that isn't in it has its place among all of them.
   const beside = useMemo(() => {
     if (!book) return null
-    let of = find(lib, filter)
-    if (!of.includes(book)) of = find(lib, { ...NO_FILTER, sort: filter.sort, left: !!book.gone })
+    const covers = showing === 'mine'
+    let of = find(lib, filter, covers)
+    if (!of.includes(book)) of = find(lib, { ...NO_FILTER, sort: filter.sort, left: !!book.gone }, covers)
     const i = of.indexOf(book)
     return { at: i + 1, of: of.length, before: of[i - 1]?.id, after: of[i + 1]?.id }
-  }, [book, lib, filter])
+  }, [book, lib, filter, showing])
   useEffect(() => { document.title = `${book?.title ?? TITLE[screen] ?? TABS.find((t) => t.screen === tab)?.label ?? ''} · Marginalia` }, [book, screen, tab])
 
   return (
@@ -90,11 +100,12 @@ function Screens() {
       {screen === 'reading' && <Reading open={open} browse={browse} />}
       {screen === 'history' && <History back={() => back('#/reading')} open={open} />}
       {screen === 'rate' && <Rate back={() => back('#/reading')} open={open} />}
-      {screen === 'insights' && <Insights open={open} browse={browse} />}
-      {screen === 'books' && <Books filter={filter} setFilter={setFilter} layout={layout} setLayout={setLayout} open={open} />}
-      {screen === 'book' && book && <BookPage key={book.id} book={book} back={() => back('#/books')} beside={beside} step={(id) => swap(bookHash(id))} open={open} browse={browse} />}
+      {screen === 'insights' && <Insights open={open} browse={browse} seek={seek} />}
+      {screen === 'books' && <Books filter={filter} setFilter={setFilter} layout={layout} setLayout={setLayout} open={open} seek={seek} />}
+      {screen === 'book' && book && <BookPage key={book.id} book={book} back={() => back('#/books')} beside={beside} step={(id) => swap(bookHash(id))} open={open} browse={browse} winners={winners} />}
+      {screen === 'prizes' && <PrizeWinners back={() => back('#/next')} open={open} seek={seek} />}
       {screen === 'notes' && <Notes open={open} />}
-      {screen === 'next' && <Next open={open} given={given} taken={taken} />}
+      {screen === 'next' && <Next open={open} given={given} taken={taken} winners={winners} />}
       {screen === 'calibre' && <Calibre back={() => back('#/books')} open={open} />}
       {screen === 'todo' && <Todo back={() => back('#/reading')} open={open} />}
       {screen === 'again' && <Again back={() => back('#/notes')} open={open} />}

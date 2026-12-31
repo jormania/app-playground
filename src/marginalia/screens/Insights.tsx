@@ -10,16 +10,17 @@ import { ForeEdge } from '../components/ForeEdge'
 import { LookUp } from '../components/LookUp'
 import { dress } from '../components/Shelf'
 import type { Book } from '../domain'
-import { atAGlance, finishedOf, fullest, genreName, howYouRead, interestsOf, lasting, leftAlone, monthsOf, oneByOne, rateOf, standsOut, unknownOf, type By } from '../lib/insights'
+import { atAGlance, finishedOf, fullest, genreName, groupsOf, howYouRead, interestsOf, lasting, leftAlone, monthsOf, oneByOne, rateOf, standsOut, unknownOf, type By } from '../lib/insights'
+import type { Wish } from '../lib/next'
 import { unrated } from '../lib/rate'
-import { lastTouched, paceOf, pagesOf, roundTime, secsFor, tickedOff, underWay, type Filter } from '../lib/shelf'
+import { lastTouched, paceOf, pagesOf, roundTime, secsFor, statusOf, tickedOff, underWay, type Filter } from '../lib/shelf'
 import { BookRow } from '../components/BookRow'
 import { BookLines } from '../components/Twisty'
 import styles from '../styles'
 
-interface Going { open: (id: string) => void; browse: (f: Partial<Filter>) => void }
+interface Going { open: (id: string) => void; browse: (f: Partial<Filter>) => void; /** To Next, with something in mind already. */ seek: (w: Partial<Wish>) => void }
 /** What the years say of you as a reader: the numbers first, then what you finished, your interests and your taste, what you're in and your pace. What just happened is on Reading. */
-export function Insights({ open, browse }: Going) {
+export function Insights({ open, browse, seek }: Going) {
   const { lib, today } = useLibrary()
   const how = howYouRead(lib, today)
   if (!lib.books.length) return <><h1 className={styles.title}>Insights</h1><p className={styles.empty}>Read your Kobo first. Then you’ll see here what you’ve read, how far along you are and what you like most.</p></>
@@ -28,7 +29,7 @@ export function Insights({ open, browse }: Going) {
       <h1 className={styles.title}>Insights</h1>
       <Figures of={atAGlance(lib, today)} main />
       <Finished open={open} />
-      <Interests open={open} browse={browse} />
+      <Interests open={open} browse={browse} seek={seek} />
       <Taste open={open} />
       <UnderWay open={open} />
       {(how.figures.length > 0 || how.ends) && <Section title="Your pace" icon={Gauge}><Figures of={how.figures} />{how.ends && <p className={styles.lead}>{how.ends}</p>}</Section>}
@@ -120,10 +121,11 @@ const dayAhead = (day: string, today: string) => new Date(`${day}T12:00:00`).toL
 
 const BYS: Record<By, string> = { genre: 'genre', type: 'form', period: 'period' }
 /** What you finished, by genre, form or period. A press shows which books they were, right there. */
-function Interests({ open, browse }: Going) {
+function Interests({ open, browse, seek }: Going) {
   const { lib, today } = useLibrary()
   const [by, setBy] = useState<By>('genre')
   const xs = useMemo(() => interestsOf(lib, by), [lib, by])
+  const waits = useMemo(() => new Set(lib.books.filter((b) => !b.gone && statusOf(b) === 'unread').flatMap((b) => groupsOf(b, by))), [lib.books, by])
   const [read, unknown] = [finishedOf(lib).length, unknownOf(lib, by)]
   if (!read) return null
   return (
@@ -133,7 +135,7 @@ function Interests({ open, browse }: Going) {
         <Levels
           wide most={Math.max(...xs.map((x) => x.books.length))}
           of={some.map((x) => ({ id: x.name, name: by === 'genre' ? genreName(x.name) : x.name, n: x.books.length, aloud: plural(x.books.length, 'book'), mine: { n: x.loved, says: `${x.loved} loved` } }))}
-          inside={(name) => <BookLines books={xs.find((x) => x.name === name)!.books} open={open} say={(b) => { const on = b.finished && `finished ${dayWords(b.finished, today)}`; return [b.author.split(', ')[0], on].filter(Boolean).join(', ') }} />}
+          inside={(name) => <><BookLines books={xs.find((x) => x.name === name)!.books} open={open} say={(b) => { const on = b.finished && `finished ${dayWords(b.finished, today)}`; return [b.author.split(', ')[0], on].filter(Boolean).join(', ') }} />{waits.has(name) && <p className={styles.onward}><button type="button" className={styles.go} onClick={() => seek({ [by]: name })}>Find another one to read <ArrowRight size={16} aria-hidden /></button></p>}</>}
         />
       )}</FirstFew>
       {unknown > 0 && (read >= 5 || !xs.length) && (

@@ -1,0 +1,42 @@
+# Marginalia's prize winners, held against what the prizes themselves say.
+#
+# On the 3rd of every month: scripts/check-prizes.mjs reads the Booker's, International Booker's and Hugo's own sites,
+# and Wikidata and Wikipedia for the Pulitzer. New winners are added to src/marginalia/data/prizes.ts, with the day it was
+# checked, and go live once Marginalia's tests pass. An old winner that no longer agrees, or a source that can't be read,
+# changes nothing and fails: that is how anybody finds out.
+name: Prize winners
+
+on:
+  schedule:
+    - cron: '37 4 3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: prizes
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - run: node scripts/check-prizes.mjs --write
+      - run: npm ci
+      - run: npm test -- --run src/marginalia scripts/check-prizes.test.js
+      - run: npm run typecheck
+      - name: Keep what is new
+        run: |
+          git diff --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -qam 'Marginalia: prize winners checked'
+          git pull -q --rebase origin main
+          git push origin HEAD:main

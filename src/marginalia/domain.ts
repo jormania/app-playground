@@ -26,7 +26,7 @@ export interface When { period: Period; year?: number; how: How }
 /** Where a chapter starts, as a part of the book (0 to 1). `file` is its file in the book, to find a bookmark by. */
 export interface Chapter { title: string; at: number; file?: string }
 /** What Open Library said of a book, on the day it was asked. Without a `key` it didn't know the book. */
-export interface Asked { on: string; key?: string; /** It answered, and doesn't know the book. Without this or a key, it may only have failed to answer (before 2026-12-31). */ unknown?: true; year?: number; subjects?: string[]; pages?: number; /** What its readers give it, out of 5, and how many of them. */ rating?: number; raters?: number }
+export interface Asked { on: string; key?: string; /** It answered, and doesn't know the book. Without this or a key, it may only have failed to answer (before 2026-12-31). */ unknown?: true; /** The name the work itself goes by, where the book's is another: a translation. */ title?: string; year?: number; subjects?: string[]; pages?: number; /** What its readers give it, out of 5, and how many of them. */ rating?: number; raters?: number }
 
 /** What can be wrong with a book (lib/checks.ts). */
 export const TROUBLES = ['file', 'cover', 'title', 'author', 'series', 'twice', 'sort', 'year', 'language', 'about', 'shelf'] as const

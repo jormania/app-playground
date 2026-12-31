@@ -92,7 +92,7 @@ export function oneByOne(books: Book[], wpm: number, rate: number | null, today:
 /* ── where your interest is ──────────────────────────────────────────────── */
 export type By = 'genre' | 'type' | 'period'
 export interface Interest { name: string; /** The ones you finished, the last first. */ books: Book[]; loved: number; marks: number; secs: number }
-const groupsOf = (b: Book, by: By): string[] => (by === 'genre' ? kindOf(b).genres : by === 'type' ? [kindOf(b).type ?? ''] : [periodFor(b) ?? '']).filter(Boolean)
+export const groupsOf = (b: Book, by: By): string[] => (by === 'genre' ? kindOf(b).genres : by === 'type' ? [kindOf(b).type ?? ''] : [periodFor(b) ?? '']).filter(Boolean)
 /**
  * What you finished, by genre, form or period. What is still to be read is counted nowhere: this is about your reading and
  * not about the shelf (the owner, 2026-12-30). Most read first: by books, then by the time and the pencil you gave them.

@@ -165,8 +165,6 @@
 .ideas b { display: block; margin-top: 10px; font-family: var(--font-read); font-size: 0.9375rem; font-weight: 500; line-height: 1.3; overflow-wrap: break-word; }
 .ideas a:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .ideas small { display: block; margin-top: 3px; font-size: 0.8125rem; line-height: 1.4; color: var(--color-muted); }
-.ideas li > button { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; }
-.ideas li > button:disabled { opacity: 1; text-decoration: none; font-weight: 400; color: var(--color-muted); cursor: default; }
 .authorsEnd { display: flex; flex-wrap: wrap; gap: 6px 28px; margin-top: 32px; font-size: 0.9375rem; color: var(--color-muted); }
 
 /* ── insights ──────────────────────────────────────────────────────────── */
@@ -222,6 +220,9 @@
 /* What came since last time. */
 .came { display: flex; flex-wrap: wrap; gap: 24px 20px; }
 .came li { width: 104px; text-align: left; }
+.came[data-center] { justify-content: center; }
+.came[data-center] li { text-align: center; }
+.came[data-center] button { text-align: center; }
 .came button { width: 100%; padding: 0; border: 0; background: none; font: inherit; font-family: var(--font-read); font-size: 0.875rem; line-height: 1.3; color: inherit; text-align: left; overflow-wrap: break-word; cursor: pointer; }
 .came button > span:last-child { display: block; margin-top: 8px; }
 .came button:hover > span:last-child { text-decoration: underline; text-underline-offset: 3px; }
@@ -348,15 +349,27 @@
 .choose button[aria-pressed='true']::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 2px; background: var(--lamp); box-shadow: 0 0 12px 1px var(--lamp); }
 .chosen { margin-top: 14px; animation: dealt 320ms var(--out) both; }
 .chosen cite { font-family: var(--font-read); font-style: normal; font-weight: 600; }
-.prize { display: grid; gap: 28px; }
-.prize h4 { margin: 0 0 10px; font-size: 0.9375rem; font-weight: 600; }
-.winners { display: grid; gap: 2px; }
-.winners li { display: grid; grid-template-columns: 2.6em minmax(0, 1fr) auto; align-items: baseline; gap: 4px 14px; padding: 7px 0; }
-.winners i { font-style: normal; font-size: 0.875rem; font-variant-numeric: tabular-nums; color: var(--color-muted); }
-.winners b { font-family: var(--font-read); font-weight: 500; }
-.winners small { display: block; margin: 2px 0 0; font-size: 0.875rem; color: var(--color-muted); }
-.winners li > button { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; white-space: nowrap; }
-.winners li > button:disabled { opacity: 1; text-decoration: none; font-weight: 400; color: var(--color-muted); cursor: default; }
+.prizeLines { margin: 34px 0 30px; }
+.prizeCount .figures { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 640px; }
+.won + .plain { margin-top: 26px; }
+.addWant { align-self: center; white-space: nowrap; }
+.addWant[aria-pressed='true'] { background: none; box-shadow: inset 0 0 0 1px var(--color-border-2); font-weight: 500; }
+.ideas .addWant { margin-top: 10px; padding: 0 12px; }
+.won { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 64px; }
+@media (min-width: 900px) { .won { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.won > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; padding: 12px 0; }
+.won > li > button:first-child, .won > li > div { display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: center; gap: 16px; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; }
+.won > li > button:first-child { cursor: pointer; }
+.won > li > button:first-child:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.won b { display: block; font-family: var(--font-read); font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
+.won b + span { display: block; margin-top: 2px; font-size: 0.9375rem; line-height: 1.35; }
+.won small { display: block; margin-top: 2px; font-size: 0.8125rem; line-height: 1.4; color: var(--color-muted); }
+.won small[data-known] { font-weight: 560; color: var(--color-ink); }
+.came small[data-won] { color: var(--color-ink); }
+.came small[data-won] svg { vertical-align: -2px; }
+.won em { font-size: 0.875rem; font-style: normal; color: var(--color-muted); white-space: nowrap; }
+.won > li[data-have='read'] em { font-weight: 600; color: var(--color-ink); }
+.sources { margin-top: 44px; }
 
 /* ── by collection ─────────────────────────────────────────────────────── */
 .collected + .collected { margin-top: 56px; }

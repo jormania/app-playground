@@ -61,6 +61,7 @@ To be looked at on the owner's Kobo the first time, and struck off here:
 - [ ] *First lines* holds openings and no small print (tried on 100 of the owner's: 61 kept, 53 good enough to choose by).
 - [ ] The `book-library` skill on the laptop: one small job, then `undo`. Does Calibre's *send again* keep the place and highlights when only the cover or
   the description changed, and what does the Kobo keep under a new title?
+- [ ] The monthly check of the prizes runs on GitHub's machines (first on 3 January 2027): a prize's site may refuse them.
 - [ ] On the phone, sharing a book's page to Marginalia opens *Books to find* with the title filled in.
 
 ## Calibre
@@ -128,7 +129,7 @@ books the same form and genres. The screens say *form*; the column in Notion is 
 you have, *Notes* is what you wrote in it, *Insights* is what it all says of you over the years.
 
 **Reading, the front page**, goes in Liner Notes' order: the shelf (`lib/row.ts` for the order, `components/Bookshelf.tsx`), one sentence, the search, then one
-matter each: *What's new*, *How was it?*, *Where you stopped*, *Something you marked*, *The Kobo*. *Where you stopped*
+matter each: *What's new*, *How was it?*, *Where you stopped*, *Up next* (`upNext`: your pile, and the volume after one you just finished), *Something you marked*, *The Kobo*. *Where you stopped*
 has every book you're in the middle of side by side, one press from the other (the owner switches between them, 2026-12-30), and
 follows the shelf while the book in front is one of them. On the shelf they all show their cover: the one opened last is in the centre (`around` in `lib/row.ts`), by the
 hour (`lastAt`; *Last read* in Notion carries the hour too), and the shelf goes back to it when a new reading says it's another book. The page says how far along you are and never how many books are left.
@@ -212,7 +213,7 @@ period are counted aloud (`unknownOf`) with a way to them, because on the owner'
 - No answer, half an answer or an error page is never kept as "doesn't know it". What it really doesn't know has `asked.unknown` (*not known* in Notion). Until 2026-12-31 the two
   were one (*not found*), so each device asks about those once more by itself (`look:rechecked`), and an answered one from another device wins over them.
 - `Retry-After` is respected up to a minute, and a question left hanging is dropped after 20 seconds.
-- What else authors wrote is kept author by author, and goes on while you're on another screen.
+- What else authors wrote is kept author by author, and goes on while you're on another screen. One that got no answer is asked again on the next visit, or when you press.
 
 ## Next
 
@@ -227,8 +228,16 @@ otherwise offers to go through the rest one at a time. *Not now* is quiet for a 
 **First lines** (`lib/openings.ts`, `components/Tasters.tsx`): three unread books by how they begin, with no name on them until asked. An opening is never small print, thanks or somebody else's motto,
 and as a taster it mustn't name its own title or author either. `openingIn` is used wherever a beginning is shown.
 
-**Prize winners** (`data/prizes.ts`, `lib/prizes.ts`): Booker, International Booker (since 2016, when it went to single books), Pulitzer for Fiction, Hugo for best novel. The lists are Wikipedia's, read on the day in `PRIZES_READ_ON`,
-and are added to by hand once a year. Title and author must both agree.
+**Prize winners** (`lib/prizes.ts`, `components/Prizes.tsx`): Booker, International Booker (since 2016, when it went to single books), Pulitzer for Fiction, Hugo for best novel. *Next* has the four in short; `#/prizes`
+(`screens/Prizes.tsx`) is all their books, sifted by whether you've read them, have them or don't, by prize, by decade and by words. A book counts only when title and author both agree.
+Nothing is kept: it's worked out from the library each time, so a book that comes later, or a new winner, is matched at once. `isWork` also knows it by what stands after a colon (*Wolf Hall: Bring Up the Bodies*), by the volume
+it is in (`also` in the list) and, translated, by the work's own title, which Open Library gives (`Asked.title`). A new book that won one says so in *What's new*; a prize counts a little in *Next*, which can be narrowed to them.
+A winner you don't have says which other book of its author you do, so one the app failed to recognise is easy to spot.
+The list (`data/prizes.ts`) is held against the Booker's, International Booker's and Hugo's own sites. The Pulitzer's refuses programs, so there Wikipedia and Wikidata have to agree. `node scripts/check-prizes.mjs`
+does it, and `.github/workflows/prizes.yml` runs it with `--write` on the 3rd of each month: new winners go in, are tested and go live. A winner that no longer agrees, or a source that can't be read, changes nothing and fails the run.
+
+**Every book named that you don't have has an Add** (the owner, 2026-12-31): `components/AddWant.tsx`, the one button for it, with *See the list* after. It keeps why ("Won the Booker Prize, 2018"), and *Next* says that
+again once the book has turned up. Anything new that recommends a book uses it.
 
 **More like one you loved** (`lib/alike.ts`, `components/MoreLike.tsx`), here and on a book's page: first what waits on the Kobo, by the uncommon subjects the two share, then genre, then your own collection; and on a press, what Open Library files under
 those subjects. The reason is always shown. It is as good as Open Library's subjects are, which varies.
@@ -237,14 +246,20 @@ those subjects. The reason is always shown. It is as good as Open Library's subj
 
 The three stay while one is added to the pile; a new choice or *Show three others* changes them. 
 
-*More by authors you enjoyed* (`lib/authors.ts`, `components/ByAuthors.tsx`): the authors of what you loved, liked or finished, and what else they wrote. It asks Open Library only when
-pressed, drops what you have, want, or have only in Calibre, and strays by another person of a like name. The owner wants it to grow.
+*More by authors you enjoyed* (`lib/authors.ts`, `components/ByAuthors.tsx`, `TheirBooks.tsx`): the authors of what you loved, liked or finished. Each opens to the same three, empty ones too: *You've read*, *On your Kobo, not read*,
+*To look for*. The last is Open Library's: asked when you open an author, or for all of those shown once you've had your books looked up there (`settings.askLibrary`). It drops what you have or have only in Calibre, and strays by
+another person of a like name. A book's own page has *More by* with the same.
 
 To choose with open eyes, *Look inside*: all the reasons, the opening, what it is about, and what is good to know: the hours at your pace and rate, a
 volume you skipped, a length or a genre you tend to put down, readers' rating. Reasons are for a book; *Good to know* may speak against it.
 
 **Books to find** (`lib/wants.ts`) is what you want and don't have. A book gets there by hand, from an idea of Open Library's, or shared from another
 app (`share_target` in the manifest, a first guess to put right, always on your own list). It is ticked off when the same work turns up on the Kobo.
+
+## From one page to the next
+
+Each page hands over to the one that goes on from it: *Reading* to *Next* (*Up next*) and to *Notes*; *Books*, filtered, to *Next* (*Suggest one of these*); *Insights* to *Next* (*Find another one to read*, by form, genre or period) and to *Rate*;
+an award on a book's page to that prize; an added book to the list it went on. `seek` and `winners` in `App.tsx` carry the choice along. *Next* drops a remembered choice that nothing on the Kobo fits any more.
 
 ## Links to other things
 

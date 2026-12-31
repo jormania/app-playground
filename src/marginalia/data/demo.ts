@@ -17,9 +17,9 @@ interface Row { t: string; a: string; tags: string; k: number; at: Steps; /** Da
 const SHELVES: Record<string, string[]> = {
   'Always here': ['Essays', 'Letters from a Stoic', 'Poems', 'Meditations', 'The Pillow Book', 'Leaves of Grass', 'Walden'],
   'Long evenings': ['Moby-Dick', 'Middlemarch', 'War and Peace', 'The Brothers Karamazov', 'Crime and Punishment', 'Cloud Atlas', 'Noaptea de Sânziene', 'Jane Eyre', 'Wuthering Heights', 'Pride and Prejudice'],
-  'Other worlds': ['Solaris', 'His Master’s Voice', 'The Time Machine', 'The War of the Worlds', 'Invisible Cities', 'Piranesi', 'Cloud Atlas', 'Alice’s Adventures in Wonderland', 'Dracula', 'Frankenstein', 'Inferno'],
+  'Other worlds': ['Solaris', 'His Master’s Voice', 'The Time Machine', 'The War of the Worlds', 'Invisible Cities', 'Piranesi', 'Cloud Atlas', 'Alice’s Adventures in Wonderland', 'Dracula', 'Frankenstein', 'Inferno', 'Dune'],
   'Out of doors': ['Walden', 'The Voyage of the Beagle', 'On the Origin of Species', 'Treasure Island', 'Robinson Crusoe', 'Three Men in a Boat', 'The Odyssey', 'The Iliad'],
-  'Short and good': ['Dubliners', 'Heart of Darkness', 'The Death of Ivan Ilyich', 'Metamorphosis', 'The Trial', 'Mrs Dalloway', 'To the Lighthouse', 'A Room of One’s Own', 'Candide', 'The Symposium', 'Hamlet', 'A Study in Scarlet', 'The Sign of the Four', 'The Adventures of Sherlock Holmes'],
+  'Short and good': ['Dubliners', 'Heart of Darkness', 'The Death of Ivan Ilyich', 'Metamorphosis', 'The Trial', 'Mrs Dalloway', 'To the Lighthouse', 'A Room of One’s Own', 'Candide', 'The Symposium', 'Hamlet', 'A Study in Scarlet', 'The Sign of the Four', 'The Adventures of Sherlock Holmes', 'The Remains of the Day', 'Flights'],
   'True stories': ['If This Is a Man', 'Sapiens', 'The Souls of Black Folk'],
   Manga: ['A Distant Neighborhood', 'The Walking Man', 'Solanin'],
 }
@@ -72,6 +72,9 @@ const ROWS: Row[] = [
   { t: 'Robinson Crusoe', a: 'Daniel Defoe', tags: 'Fiction, Adventure', k: 121, at: [0, 0, '-', '-'], in: 900, year: 1719 },
   { t: 'Leaves of Grass', a: 'Walt Whitman', tags: 'Poetry', k: 121, at: NOT_YET, in: 340, year: 1855 },
   { t: 'Poems', a: 'Emily Dickinson', tags: 'Poetry', k: 34, at: [40, 40, 40, 40], in: 500 },
+  { t: 'The Remains of the Day', a: 'Kazuo Ishiguro', tags: 'Fiction, Literary', k: 69, at: LONG_AGO, in: 1100, year: 1989, mine: { verdict: 'liked' } },
+  { t: 'Flights', a: 'Olga Tokarczuk', tags: 'Fiction, Literary, Travel', k: 102, at: NOT_YET, in: 190, year: 2007 },
+  { t: 'Dune', a: 'Frank Herbert', tags: 'Science fiction', k: 188, at: NOT_YET, in: 410, year: 1965 },
   { t: 'Invisible Cities', a: 'Italo Calvino', tags: 'Fiction, Literary, Travel', k: 33, at: LONG_AGO, in: 230, year: 1972, mine: { verdict: 'loved' } },
   { t: 'Solaris', a: 'Stanisław Lem', tags: 'Fiction, Science fiction', k: 66, at: LONG_AGO, in: 270, year: 1961, mine: { verdict: 'loved' } },
   { t: 'His Master’s Voice', a: 'Stanisław Lem', tags: 'Fiction, Science fiction, Philosophy', k: 78, at: NOT_YET, in: 60, year: 1968 },
@@ -153,6 +156,9 @@ const ABOUT: Record<string, string> = {
   'Robinson Crusoe': 'Twenty-eight years on an island, told by a man who counts everything he has.',
   'Leaves of Grass': 'One long song of himself and everybody else, rewritten for the whole of a life.',
   'Poems': 'Short, sudden verses found in a drawer, on bees, death and the light on winter afternoons.',
+  'The Remains of the Day': 'A butler drives across England to see a former housekeeper, and goes over his years of service on the way.',
+  'Flights': 'Short pieces about people on the move, and about what is left of a body when it stops.',
+  'Dune': 'A young heir is taken to a desert planet that everybody wants for its spice, and is betrayed there.',
   'Invisible Cities': 'Marco Polo describes fifty-five cities to Kublai Khan, who begins to suspect they are one.',
   'Solaris': 'A psychologist arrives at a station above a living ocean and is met by his dead wife.',
   'His Master’s Voice': 'Scientists in the desert try to read a message from the stars, and find mostly themselves.',
@@ -166,7 +172,7 @@ const ABOUT: Record<string, string> = {
   'Solanin': 'Two years out of college, a couple in Tokyo quits being sensible and goes back to the band.',
 }
 /** What Open Library would say of the newer ones, whose file has only the edition's year. Two it doesn't know. */
-const WRITTEN: Record<string, number> = { 'A Distant Neighborhood': 1998, 'Cloud Atlas': 2004, Piranesi: 2020, Sapiens: 2011, Solanin: 2005, 'The Walking Man': 1992, Dracula: 1897 }
+const WRITTEN: Record<string, number> = { 'A Distant Neighborhood': 1998, 'Cloud Atlas': 2004, Piranesi: 2020, Sapiens: 2011, Solanin: 2005, 'The Walking Man': 1992, Dracula: 1897, Dune: 1965, Flights: 2007, 'The Remains of the Day': 1989 }
 /** When each of the four readings was, in days ago. */
 const READ_AT = [41, 12, 4, 0]
 /** What the example reader's Kobo shows at one of the four readings. */

@@ -15,6 +15,7 @@ import { Bookcase } from '../components/Shelf'
 import { GENRES, PERIODS, TROUBLES, TYPES, type Book, type Status } from '../domain'
 import { genreName } from '../lib/insights'
 import { kindOf, periodFor, whenOf, whenWords } from '../lib/kinds'
+import type { Wish } from '../lib/next'
 import { everRead, find, foundIn, isFiltered, NO_FILTER, pagesOf, SORTS, STATUS_NAME, statusOf, type Filter, type Sort } from '../lib/shelf'
 import styles from '../styles'
 
@@ -39,7 +40,7 @@ export function byShelf(books: Book[], only = ''): { name: string; books: Book[]
   return [...by].map(([name, of]) => ({ name, books: of })).sort((a, b) => Number(!a.name) - Number(!b.name) || a.name.localeCompare(b.name))
 }
 
-export function Books({ filter, setFilter, layout: chosen, setLayout, open }: { filter: Filter; setFilter: (f: Filter) => void; layout: Layout; setLayout: (l: Layout) => void; open: (id: string) => void }) {
+export function Books({ filter, setFilter, layout: chosen, setLayout, open, seek }: { filter: Filter; setFilter: (f: Filter) => void; layout: Layout; setLayout: (l: Layout) => void; open: (id: string) => void; seek: (w: Partial<Wish>) => void }) {
   const { lib, showing } = useLibrary()
   const books = useMemo(() => find(lib, filter, showing === 'mine'), [lib, filter, showing])
   const open_ = useMemo(() => openIn(lib.books, showing === 'mine'), [lib.books, showing])
@@ -49,6 +50,9 @@ export function Books({ filter, setFilter, layout: chosen, setLayout, open }: { 
   const here = lib.books.filter((b) => !b.gone)
   const shelves = [...new Set(here.flatMap((b) => b.shelves))].sort()
   const phone = usePhone()
+  // What Next can be asked for as well: a kind of book, or a collection, with a few in it you haven't begun.
+  const { type, genre, period, shelf } = filter
+  const choose = (type || genre || period || shelf) && !filter.query && !filter.only && !filter.left && (!filter.status || filter.status === 'unread') && books.filter((b) => statusOf(b) === 'unread').length > 1 && { type, genre, period, shelf }
   const layout = chosen === 'shelves' && !shelves.length ? 'covers' : chosen
   const left = lib.books.length - here.length
   const used = <T extends string>(all: readonly T[], of: (b: (typeof here)[number]) => T[]) => { const s = new Set(here.flatMap(of)); return all.filter((x) => s.has(x)) }
@@ -74,7 +78,7 @@ export function Books({ filter, setFilter, layout: chosen, setLayout, open }: { 
         sort={{ label: 'Order', value: filter.sort, set: (sort) => set({ sort: sort as Sort }), options: Object.entries(SORTS).map(([value, label]) => ({ value, label })) }}
         side={<ShowAs ways={shelves.length ? LAYOUTS : LAYOUTS.filter((l) => l.id !== 'shelves')} value={layout} set={setLayout} />}
         found={plural(books.length, 'book')}
-        tools={!isFiltered(filter) ? <>{looks > 0 && <a href="#/todo">{looks} {looks === 1 ? 'needs' : 'need'} a look</a>}{lib.reading && <a href="#/calibre">What’s in Calibre</a>}</> : filter.trouble && <a href="#/todo">Put them right</a>}
+        tools={!isFiltered(filter) ? <>{looks > 0 && <a href="#/todo">{looks} {looks === 1 ? 'needs' : 'need'} a look</a>}{lib.reading && <a href="#/calibre">What’s in Calibre</a>}</> : filter.trouble ? <a href="#/todo">Put them right</a> : choose && <button type="button" onClick={() => seek(choose)}>Suggest one of these</button>}
         clear={() => setFilter({ ...NO_FILTER, sort: filter.sort })}
       />
       <Finding query={filter.query}>

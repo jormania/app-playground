@@ -40,9 +40,9 @@ export const TABLES: Tables<Which> = {
 
 const contents = (cs: Chapter[] = []) => cs.map((c) => `${(c.at * 100).toFixed(1)}% ${c.title.replace(/\s+/g, ' ')}`).join('\n')
 const contentsFrom = (s: string): Chapter[] => s.split('\n').flatMap((l) => { const m = /^([\d.]+)% (.+)$/.exec(l); return m ? [{ at: Number(m[1]) / 100, title: m[2] }] : [] })
-const askedLine = (b: Book) => (b.asked ? [b.asked.on, b.asked.key || (b.asked.unknown ? 'not listed' : 'not found'), b.asked.year ?? '', b.asked.rating ? `rated ${b.asked.rating} by ${b.asked.raters}` : ''].filter((x) => x !== '').join(' ') : '')
+const askedLine = (b: Book) => (b.asked ? [b.asked.on, b.asked.key || (b.asked.unknown ? 'not listed' : 'not found'), b.asked.year ?? '', b.asked.rating ? `rated ${b.asked.rating} by ${b.asked.raters}` : '', b.asked.title ? `titled ${b.asked.title.replace(/\s+/g, ' ')}` : ''].filter((x) => x !== '').join(' ') : '')
 /** "not known" is what an earlier version wrote, which asked in a way that missed many: those are asked about again. */
-const askedFrom = (s: string): Book['asked'] => { const m = /^(\d{4}-\d\d-\d\d) (\/\S+|not found|not known|not listed)(?: (-?\d+))?(?: rated ([\d.]+) by (\d+))?$/.exec(s); return m ? clean({ on: m[1], key: m[2].startsWith('/') ? m[2] : undefined, unknown: m[2] === 'not listed' ? true as const : undefined, year: m[3] ? Number(m[3]) : undefined, rating: m[4] ? Number(m[4]) : undefined, raters: m[5] ? Number(m[5]) : undefined }) : undefined }
+const askedFrom = (s: string): Book['asked'] => { const m = /^(\d{4}-\d\d-\d\d) (\/\S+|not found|not known|not listed)(?: (-?\d+))?(?: rated ([\d.]+) by (\d+))?(?: titled (.+))?$/.exec(s); return m ? clean({ on: m[1], key: m[2].startsWith('/') ? m[2] : undefined, unknown: m[2] === 'not listed' ? true as const : undefined, year: m[3] ? Number(m[3]) : undefined, rating: m[4] ? Number(m[4]) : undefined, raters: m[5] ? Number(m[5]) : undefined, title: m[6] }) : undefined }
 
 /** With the hour where it is known, so that the phone too can tell which of two books read on one day was the last. */
 const lastProp = (b: Book) => wDate(b.lastAt && dayOf(new Date(b.lastAt)) === b.lastRead ? b.lastAt : b.lastRead)
