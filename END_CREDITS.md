@@ -45,7 +45,8 @@ Undocumented, read from Stremio's open source (`stremio-core`). `POST https://ap
 - Each title has one last date, and marking an episode by hand may set it to the day it came out. So Stremio's dates never become
   viewings by themselves: *Watched there, not in your diary* lists them, and the owner adds them.
 - It counts as seen from 70% on. Which ticked episode is which only its catalogue knows, so ticks are counted and not named.
-- Posters are links to Stremio's image host, kept as links. Without one, the app draws its own (`components/Poster.tsx`).
+- Posters are links to Stremio's image host (`images.metahub.space`), kept as links. It lets a page show them and not read their
+  colours (no CORS header), so the lights keep to the app's own colours for a title. Without one, the app draws its own (`components/Poster.tsx`).
 
 ## Data
 
@@ -77,7 +78,7 @@ Tried so far with the real export against a stand-in for Notion, and with an inv
 - [ ] The first import into the real Notion: how long, and that a closed laptop half way picks up where it was.
 - [ ] The phone, connected to the same page, shows the same diary.
 - [ ] Signing in to Stremio from the live site, by password and by key.
-- [ ] Posters come up, and the lights take their colour from them.
+- [x] Posters come up from Stremio's image host (1 January 2027).
 - [ ] After Stremio is read, whether enough running times are known for hours to appear.
 - [ ] A second export some weeks on adds only what is new.
 
