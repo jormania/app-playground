@@ -106,7 +106,7 @@ export function takeStremio(lib: Library, items: StremioItem[], since?: string):
   const used = new Set(viewings.filter((v) => !v.gone).map((v) => v.title))
   const there = new Set<string>()
   let added = 0
-  for (const { played: _, going: __, ...i } of items) {
+  for (const { going: _, ...i } of items) {
     const had = find(i)
     // Something you once opened for a minute is no part of a collection.
     if (!had && !i.stremio.library && !i.stremio.watched && !i.stremio.ticked && !i.stremio.percent) continue

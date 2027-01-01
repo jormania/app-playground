@@ -139,7 +139,7 @@ export function reviewOf(all: Seen[], items: Item[], year: string, today: string
   const count = new Map<string, { t: Title; n: number; secs: number }>()
   for (const s of eps) { const c = count.get(s.t.id) ?? { t: s.t, n: 0, secs: 0 }; c.n += 1; c.secs += (s.t.minutes ?? 0) * 60; count.set(s.t.id, c) }
   const series = [...count.values()].sort((a, b) => b.n - a.n || a.t.title.localeCompare(b.t.title))
-  const ended = items.filter((i) => i.t.kind === 'series' && i.state === 'seen' && (ever || i.last?.startsWith(year))).sort((a, b) => a.last!.localeCompare(b.last!))
+  const ended = items.filter((i) => i.t.kind === 'series' && i.state === 'seen' && i.last && (ever || i.last?.startsWith(year))).sort((a, b) => a.last!.localeCompare(b.last!))
   const { secs, known } = timeOfAll(seen)
   const span = Math.max(1, daysApart(from, to) + 1)
   // Against the year before, if the diary has all of that one.

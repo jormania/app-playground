@@ -39,7 +39,7 @@ export const COLOUR: Record<string, string> = { [STANDS.seen]: 'gray', [STANDS.b
 
 /* ── writing ─────────────────────────────────────────────────────────────── */
 const told = (marks: Record<string, Mark> = {}) => Object.entries(marks).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true })).map(([k, m]) => `${k} ${m}`).join(', ')
-const stremioWords = (s?: OnStremio) => (s ? [s.library ? 'in library' : 'not in library', s.added && `added ${s.added}`, s.last && `last ${s.last}`, s.at && `at ${s.at}`, s.percent && `${s.percent}%`, s.watched && 'watched', s.ticked && `${s.ticked} ticked`, s.ticks && `ticks ${s.ticks}`, s.plays && `${s.plays} played`, `asked ${s.on}`].filter(Boolean).join('; ') : '')
+const stremioWords = (s?: OnStremio) => (s ? [s.library ? 'in library' : 'not in library', s.added && `added ${s.added}`, s.last && `last ${s.last}`, s.at && `at ${s.at}`, s.percent && `${s.percent}%`, s.watched && 'watched', s.ticked && `${s.ticked} ticked`, s.ticks && `ticks ${s.ticks}`, s.plays && `${s.plays} played`, s.resume && 'to continue', s.through && 'played through', `asked ${s.on}`].filter(Boolean).join('; ') : '')
 /** The part that is yours. */
 export const mineProps = (t: Title): Props => ({ 'You say': wSel(t.mine.says ? SAYS[t.mine.says] : ''), Note: wText(t.mine.note ?? ''), 'You told': wText(told(t.mine.marks)) })
 const detailProps = (d?: Details): Props => ({
@@ -80,6 +80,7 @@ function stremioFrom(s: string): OnStremio | undefined {
     on, library: !/not in library/.test(s), added: /added (\d{4}-\d\d-\d\d)/.exec(s)?.[1], last: /last (\d{4}-\d\d-\d\dT[\d:.]+Z)/.exec(s)?.[1],
     at: /\bat (\d+x\d+)/.exec(s)?.[1], percent: Number(/(\d+)%/.exec(s)?.[1]) || undefined, watched: /(^|; )watched(;|$)/.test(s) || undefined, ticked: Number(/(\d+) ticked/.exec(s)?.[1]) || undefined,
     ticks: /ticks (\d+x[\d,-]+ at \d+)/.exec(s)?.[1], plays: Number(/(\d+) played/.exec(s)?.[1]) || undefined,
+    resume: /(^|; )to continue(;|$)/.test(s) || undefined, through: /(^|; )played through(;|$)/.test(s) || undefined,
   })
 }
 const some = (xs: string[]) => (xs.length ? xs : undefined)

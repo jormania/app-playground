@@ -80,8 +80,10 @@ export async function itemFrom(x: any, today: string): Promise<StremioItem | nul
       on: today, library: !x.removed && !x.temp, added: added && dayKey(new Date(added)), last: moment(s.lastWatched),
       percent: part > 0.01 && part < SEEN ? Math.round(part * 100) : undefined, at: kind === 'series' && place ? epKey(Number(place[1]), Number(place[2])) : undefined,
       watched: watched || undefined, ticked: ticked?.ticked || undefined, ticks: ticked?.ticks, plays: plays > 0 ? plays : undefined,
+      // Its own rule (`is_in_continue_watching`). After an episode it moves on to the next, which then stands at its very beginning.
+      resume: ((!x.removed || x.temp) && Number(s.timeOffset) > 0) || undefined, through: (kind === 'film' && Number(s.flaggedWatched) > 0) || undefined,
     }),
-    played: kind === 'film' && Number(s.flaggedWatched) > 0 ? true as const : undefined, going: part > 0.01 ? true as const : undefined,
+    going: part > 0.01 ? true as const : undefined,
   })
 }
 export async function readStremio(authKey: string, today: string, ask: Ask = askStremio): Promise<StremioItem[]> {

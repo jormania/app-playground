@@ -74,8 +74,9 @@ export function itemOf(t: Title, all: Viewing[], today: string): Item {
   const look = !!t.left && t.left.percent < A_LOOK
   const base = { t, viewings, last, quiet }
   if (t.kind === 'film') {
-    const state: State = viewings.length ? 'seen' : t.mine.says === 'dropped' ? 'dropped' : t.left && !look ? 'left' : 'waiting'
-    return { ...base, state, seasons: [], seen: 0, filled: [], before: 0, stopped: viewings.length || look ? undefined : t.left, part: viewings.length ? 1 : t.left ? t.left.percent / 100 : undefined }
+    // Seen, if only Stremio knows of it.
+    const state: State = viewings.length ? 'seen' : t.mine.says === 'dropped' ? 'dropped' : t.stremio?.watched ? 'seen' : t.left && !look ? 'left' : 'waiting'
+    return { ...base, state, seasons: [], seen: 0, filled: [], before: 0, stopped: state === 'seen' || look ? undefined : t.left, part: state === 'seen' ? 1 : t.left ? t.left.percent / 100 : undefined }
   }
   const seasons = seasonsOf(t, viewings)
   const cells = seasons.filter((s) => s.n > 0).flatMap((s) => s.cells)
@@ -85,13 +86,16 @@ export function itemOf(t: Title, all: Viewing[], today: string): Item {
   const far = done.at(-1)
   const next = loose ? undefined : far && after(t, [far.season, far.episode])
   const through = loose ? done.length : cells.length
-  const ended = !!far && !!t.aired && (t.details?.seasons && !loose ? !next : through >= t.aired)
+  // Nothing in the diary, and episodes ticked at Stremio: watched, on days nobody knows.
+  const ticked = viewings.length ? 0 : t.stremio?.ticked ?? 0
+  const seen = Math.max(done.length, Math.min(ticked, t.aired ?? ticked))
+  const ended = ticked ? !!t.aired && ticked >= t.aired : !!far && !!t.aired && (t.details?.seasons && !loose ? !next : through >= t.aired)
   // A place you passed since, or only looked at, says nothing any more.
   const stopped = t.left && !look && !(far && t.left.season !== undefined && (t.left.season < far.season || (t.left.season === far.season && t.left.episode! <= far.episode))) ? t.left : undefined
-  const state: State = t.mine.says === 'dropped' ? 'dropped' : !viewings.length ? (stopped ? 'left' : 'waiting') : ended ? 'seen' : t.mine.says === 'watching' || quiet! < QUIET_DAYS ? 'watching' : 'left'
+  const state: State = t.mine.says === 'dropped' ? 'dropped' : !viewings.length && !ticked ? (stopped ? 'left' : 'waiting') : ended ? 'seen' : t.mine.says === 'watching' || (quiet ?? QUIET_DAYS) < QUIET_DAYS ? 'watching' : 'left'
   return {
-    ...base, at, state, seasons, seen: done.length, filled: cells.filter((c) => c.state === 'filled'), before: cells.filter((c) => c.state === 'before').length, stopped, next,
-    upToDate: ended && !!t.details?.running, part: t.aired ? Math.min(1, done.length / t.aired) : undefined,
+    ...base, at, state, seasons, seen, filled: cells.filter((c) => c.state === 'filled'), before: cells.filter((c) => c.state === 'before').length, stopped, next,
+    upToDate: ended && !!t.details?.running, part: t.aired ? Math.min(1, seen / t.aired) : undefined,
   }
 }
 export function itemsOf(lib: Library, today: string): Item[] {
@@ -105,7 +109,7 @@ export const STATE_NAME: Record<State, string> = { watching: 'Watching', seen: '
 export function standing(i: Item): string {
   const { t, state, seen } = i
   if (t.kind === 'film') return state === 'seen' ? (i.viewings.length > 1 ? `Seen ${i.viewings.length} times` : 'Seen') : state === 'waiting' ? (t.left ? 'Only looked at' : 'Not seen yet') : `${state === 'dropped' ? 'Dropped' : 'Stopped'}${i.stopped ? ` at ${i.stopped.percent}%` : ''}`
-  if (!i.viewings.length) return state === 'dropped' ? 'Dropped' : i.stopped?.season !== undefined ? `Stopped ${i.stopped.percent}% into ${epWords(i.stopped.season, i.stopped.episode!)}` : t.left ? 'Only looked at' : 'Not started'
+  if (!i.viewings.length && !seen) return state === 'dropped' ? 'Dropped' : i.stopped?.season !== undefined ? `Stopped ${i.stopped.percent}% into ${epWords(i.stopped.season, i.stopped.episode!)}` : t.left ? 'Only looked at' : 'Not started'
   const of = t.aired ? `${seen} of ${t.aired} episodes` : `${seen} ${seen === 1 ? 'episode' : 'episodes'}`
   return state === 'seen' && seen >= (t.aired ?? Infinity) ? (i.upToDate ? `Up to date, ${t.aired} episodes` : `All ${t.aired} episodes`) : of
 }

@@ -67,6 +67,16 @@ describe('what was watched at Stremio since', () => {
     expect(said(then([await film('2026-04-02', { timesWatched: 1, flaggedWatched: 1, lastWatched: '2026-04-01T20:10:00Z' })], was))).toEqual(['2026-04-01T20:10:00.000Z'])
     expect(then([await film('2026-04-02', { timesWatched: 1, lastWatched: '2026-04-01T20:10:00Z' })], was).viewings).toEqual([])
   })
+  it('adds a film Stremio had from before, on its day, once, and not from before the diary', async () => {
+    const diary: Library = { titles: [{ id: 'x', kind: 'film', title: 'Low Tide', mine: {} }], viewings: [{ id: 'v', title: 'x', at: '2026-03-01', by: 'trakt' }] }
+    const played = (lastWatched: string) => film('2026-04-02', { timesWatched: 1, flaggedWatched: 1, lastWatched }, { removed: true })
+    const got = then([await played('2026-04-01T20:10:00Z')], diary)
+    expect(said(got)).toEqual(['2026-03-01', '2026-04-01T20:10:00.000Z'])
+    // Taken out, it stays out.
+    expect(said(then([await played('2026-04-01T20:10:00Z')], { ...got, viewings: diary.viewings }))).toEqual(['2026-03-01'])
+    expect(said(then([await played('2026-01-20T20:10:00Z')], diary))).toEqual(['2026-03-01'])
+    expect(said(then([await film('2026-04-02', { timesWatched: 1, lastWatched: '2026-04-01T20:10:00Z' })], diary))).toEqual(['2026-03-01'])
+  })
   it('knows a title that came to the library since from one that was merely put back', async () => {
     const was = then([await film('2026-04-01', {})])
     const state = { lastWatched: '2026-04-01T18:00:00Z', video_id: 'tt100001:1:3' }

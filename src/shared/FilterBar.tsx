@@ -40,8 +40,8 @@ export interface FilterBarProps {
   tools?: ReactNode
   /** Said by an app that keeps its search or its quick choice outside the bar, so *Clear all* still shows. */
   narrowed?: boolean
-  /** Takes away the search, the quick choice and every filter. The order stays. */
-  clear: () => void
+  /** Takes away the search, the quick choice and every filter. The order stays. Left out where `quick` is all there is: its first answer does that. */
+  clear?: () => void
   /** The app's class: it sets the --fb- properties at the head of filterBar.module.css. */
   className?: string
 }
@@ -90,11 +90,11 @@ export function FilterBar({ search, quick, lead, fields = [], sort, side, found,
           {quick.options.map((o) => <button key={o.value} type="button" aria-pressed={quick.value === o.value} onClick={() => quick.set(o.value)}>{o.label}{o.count !== undefined && <small> {o.count.toLocaleString('en-GB')}</small>}</button>)}
         </div>
       )}
-      {(found || tools || side || narrowed) && (
+      {(found || tools || side || (narrowed && clear)) && (
         <div className={styles.found}>
           {found && <p role="status">{found}</p>}
           <Chosen fields={used} className={styles.chip} />
-          {narrowed && <button type="button" className={styles.clear} onClick={clear}>Clear all</button>}
+          {narrowed && clear && <button type="button" className={styles.clear} onClick={clear}>Clear all</button>}
           {tools && <div className={styles.tools}>{tools}</div>}
           {side && <div className={styles.side}>{side}</div>}
         </div>

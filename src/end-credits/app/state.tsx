@@ -187,8 +187,13 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
   const link = useMemo(() => givenLink ?? linkTo(settings.notionToken, settings.notionPage), [givenLink, settings.notionToken, settings.notionPage])
   const running = useRef<Promise<boolean> | null>(null)
   const again = useRef(false)
+  /** What Notion has is known by now in this round, though what is new here may still be on its way there. */
+  const heard = useRef(false)
+  const listening = useRef<((known: boolean) => void)[]>([])
+  const tellAll = (known: boolean) => { heard.current = known; for (const f of listening.current.splice(0)) f(known) }
   const round = useCallback(async () => {
     const mine = async (fn: (l: Library) => Library) => { if (!(await change(fn, 'mine'))) throw new Error('This device has no room left to work in.') }
+    heard.current = false
     await catchUp()
     setSync((s) => ({ state: 'busy', refused: s.refused, adrift: s.adrift }))
     const { ids, said } = await setUp(link)
@@ -202,6 +207,7 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
     const kept = async () => (showingRef.current === 'mine' ? libRef.current : (await store.get<Library>(LIBRARY)) ?? EMPTY)
     const got = await pull(link, ids, await kept())
     await mine((l) => settle(absorb(l, got)))
+    tellAll(true)
     await discard(link, got.twins)
     // Another diary may have been opened meanwhile: what is sent is read from where it is kept.
     let now_ = await kept()
@@ -228,11 +234,19 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
         try { await oneTab(round); fine = true } catch (e) { fine = false; setSync((s) => ({ state: 'failed', error: message(e), refused: s.refused, adrift: s.adrift })) }
       } while (again.current && fine)
       running.current = null
+      tellAll(false)
       return fine
     }
     running.current = run()
     return running.current
   }, [round])
+  /** True as soon as what Notion has is known here. Sending can take minutes, and nobody who only wants to read should wait for it. */
+  const hearing = useCallback((): Promise<boolean> => {
+    if (running.current && heard.current) return Promise.resolve(true)
+    const known = new Promise<boolean>((f) => { listening.current.push(f) })
+    if (!running.current) void syncing().then((fine) => { if (!fine) tellAll(false) })
+    return known
+  }, [syncing])
   const syncNow = useCallback(async () => { if (showingRef.current === 'mine') await syncing() }, [syncing])
 
   const unsent = useMemo(() => countUnsent(lib), [lib])
@@ -396,7 +410,7 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
     try {
       if (workingRef.current) throw new Error('Your export is still going to Notion. Ask again when it’s done.')
       // First what Notion has: another device may have asked since, and added what it found.
-      if (!(await syncing())) throw new Error('Notion can’t be reached, so Stremio wasn’t asked.')
+      if (!(await hearing())) throw new Error('Notion can’t be reached, so Stremio wasn’t asked.')
       const items = await readStremio(k, dayKey(nowRef.current()), askS)
       if (!items.length && libRef.current.titles.filter((t) => t.stremio).length > 5) { setAsking({ busy: false, error: 'Stremio says that your library is empty. That’s unlikely, so nothing was changed.' }); return }
       const since = await store.get<string>(ASKED)
@@ -408,7 +422,7 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
       if (caught.length) toast({ message: `Added from Stremio: ${inWords(caught, libRef.current)}.`, actionLabel: 'See', onAction: () => { location.hash = '#/diary' } })
       else if (!quiet) toast(`${plural(items.length, 'title')} read from Stremio.${added ? ` ${added} new here.` : ''}${left ? ` ${left} no longer there.` : ''}`)
     } catch (e) { askedAt.current = 0; setAsking({ busy: false, error: message(e) }) } finally { reading.current = false }
-  }, [askS, change, mayChange, store, syncing, toast])
+  }, [askS, change, mayChange, store, hearing, toast])
   const connectStremio = useCallback(async (by: { email: string; password: string } | { key: string }) => {
     setAsking({ busy: true })
     try {
