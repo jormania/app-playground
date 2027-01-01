@@ -80,6 +80,11 @@ export function reactionLabel(r?: Reaction): string | undefined {
   return REACTIONS.find((x) => x.value === r)?.label
 }
 
+export function wantMoreLabel(m?: WantMore): string | undefined {
+  // "Maybe" answers a question the line no longer shows, so alone it says what it was about.
+  return m === 'maybe' ? 'Maybe more' : WANT_MORE.find((x) => x.value === m)?.label
+}
+
 /** Two notes with the same words, whatever their case, spacing or closing stop. */
 export function sameWords(a: string, b: string): boolean {
   const fold = (x: string) => x.trim().replace(/[.!…]+$/, '').replace(/\s+/g, ' ').toLowerCase()
@@ -96,6 +101,29 @@ export function latestFeedback(all: Feedback[], targetId: string): { reaction?: 
     // The same words twice (a chip tapped again, or said once more) are one note (26 December 2026).
     if (f.note && !out.notes.some((n) => sameWords(n, f.note!))) out.notes.push(f.note)
     if (f.known !== undefined) out.known = f.known
+  }
+  return out
+}
+
+/**
+ * Something was said of how it landed: a reaction, a wish for more or less, or words. Having known a work, and
+ * why it was skipped, are kept in the same records and are neither.
+ */
+export const says = (f: Feedback): boolean => Boolean(f.reaction || f.more || f.note)
+
+/** Has anything been said of how any of these landed? */
+export const saidAbout = (all: Feedback[], targetIds: string[]): boolean => all.some((f) => says(f) && targetIds.includes(f.target.id))
+
+/**
+ * The notes on a target as `latestFeedback` shows them, oldest first, each with every record that holds it: the
+ * same words said twice are one note, so mending it must mend both, or the old words come back.
+ */
+export function notesOn(all: Feedback[], targetId: string): { ids: string[]; note: string }[] {
+  const out: { ids: string[]; note: string }[] = []
+  for (const f of all.filter((x) => x.target.id === targetId && x.note).sort((a, b) => a.at.localeCompare(b.at))) {
+    const same = out.find((n) => sameWords(n.note, f.note!))
+    if (same) same.ids.push(f.id)
+    else out.push({ ids: [f.id], note: f.note! })
   }
   return out
 }

@@ -7,7 +7,7 @@ import { buildContext } from './context'
 import { threadDigest } from './continuity'
 import { weekOf } from '../domain/week'
 import { pendingFeedback } from './taste'
-import { knownWorkIds } from '../domain/listening'
+import { knownWorkIds, latestFeedback, notesOn } from '../domain/listening'
 import { creditLine } from '../domain/identity'
 import { AlreadyKept } from '../domain/going'
 
@@ -358,12 +358,42 @@ describe('listening and feedback', () => {
     const first = p.sections[0].items[0]
     const fb = await j.giveFeedback({ target: { type: 'recording', id: first.recordingId }, programmeId: p.id, reaction: 'interesting', note: 'At yhr same time it was sad' })
     await repo.feedback.put({ ...fb, interpretedAt: '2026-12-29T10:00:00Z' })
-    const mended = await j.correctNote(first.recordingId, 'At yhr same time it was sad', '  At the same time it was sad ')
-    expect(mended?.id).toBe(fb.id)
+    const target = { type: 'recording' as const, id: first.recordingId }
+    expect(await j.reviseFeedback({ target, notes: [{ ids: [fb.id], note: '  At the same time it was sad ' }] })).toBeUndefined()
     const all = await repo.feedback.all()
     expect(all).toHaveLength(1)
     expect(all[0]).toMatchObject({ note: 'At the same time it was sad', reaction: 'interesting', at: fb.at, interpretedAt: '2026-12-29T10:00:00Z' })
-    expect(await j.correctNote(first.recordingId, 'x', '   ')).toBeUndefined()
+  })
+
+  it('edits what was said as one: a new reaction said anew, one taken back gone from every record, an emptied note removed (1 January 2027)', async () => {
+    const j = journey(fakeCurator({}).client)
+    const target = { type: 'recording' as const, id: 'r1' }
+    const at = (n: number) => `2025-12-2${n}T20:00:00Z`
+    const other = { id: 'other', at: at(1), target: { type: 'recording' as const, id: 'r2' }, reaction: 'loved' as const }
+    await repo.feedback.putMany([
+      { id: 'a', at: at(1), target, reaction: 'liked', note: 'the horns' },
+      { id: 'b', at: at(2), target, reaction: 'loved' },
+      { id: 'c', at: at(3), target, note: 'The horns.' },
+      { id: 'k', at: at(4), target, reaction: 'loved', known: true },
+      other,
+    ])
+    const said = async () => latestFeedback(await repo.feedback.all(), 'r1')
+    const horns = async () => notesOn(await repo.feedback.all(), 'r1')
+    // The same words said twice are one note, and both records are mended, or the old words would come back.
+    expect(await horns()).toEqual([{ ids: ['a', 'c'], note: 'the horns' }])
+    await j.reviseFeedback({ target, notes: [{ ids: ['a', 'c'], note: 'the low horns' }] })
+    expect((await said()).notes).toEqual(['the low horns'])
+
+    const anew = await j.reviseFeedback({ target, programmeId: 'p1', reaction: 'interesting' })
+    expect(anew).toMatchObject({ target, programmeId: 'p1', reaction: 'interesting' })
+    expect(anew).not.toHaveProperty('note')
+    expect((await said()).reaction).toBe('interesting')
+
+    // Taken back: no older "Loved it" or "Liked it" shows through, and having known it is untouched.
+    await j.reviseFeedback({ target, reaction: null, notes: [{ ids: ['a', 'c'], note: ' ' }] })
+    expect(await said()).toEqual({ notes: [], known: true })
+    expect((await repo.feedback.all()).map((f) => f.id).sort()).toEqual(['k', 'other'])
+    expect(await repo.feedback.get('other')).toEqual(other)
   })
 })
 

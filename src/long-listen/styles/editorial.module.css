@@ -1595,6 +1595,47 @@
   font-style: italic;
 }
 
+/* What was said, kept (1 January 2027): the words at the left, Edit at the right end of their first line, and
+   room before "Add a thought", so neither button crowds the words or the other. */
+.saidBlock {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: var(--space-sm);
+}
+.saidWords {
+  flex: 1;
+  min-width: 0;
+}
+.saidWords > p:first-child {
+  margin-top: 0;
+}
+.saidWords q {
+  overflow-wrap: anywhere;
+}
+.saidEdit {
+  flex: none;
+}
+/* The row runs the full width wherever the panel stands, a card's column or Stats' row of buttons. */
+.saidPanel {
+  width: 100%;
+}
+/* One of two being edited: the other stands clear of its buttons. */
+.feedback + .saidBlock {
+  margin-top: var(--space-lg);
+}
+.saidWord {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--color-ink);
+}
+.saidFate {
+  margin: var(--space-2xs) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
 /* ── comparisons ────────────────────────────────────────────────────────── */
 
 .comparison {
@@ -5063,6 +5104,8 @@
 :global(:root[data-look="stage"]) .textButton:not(.inlineButton)::after,
 :global(:root[data-look="stage"]) .searchLink::after,
 :global(:root[data-look="stage"]) .concertLook > a::after { inset: -4px -2px; }
+/* Edit ends its row: its pill meets the page's right edge, with no gap kept for a neighbour. */
+:global(:root[data-look="stage"]) .saidBlock > .saidEdit.textButton { margin-right: 0; }
 :global(:root[data-look="stage"]) .textButton:disabled { opacity: 0.55; color: var(--color-faint); }
 @media (hover: hover) {
   :global(:root[data-look="stage"]) .textButton:not(.inlineButton):not(:disabled):hover,

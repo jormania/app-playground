@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ComposerLink } from './Composer'
 import type { ProgrammeItem } from '../domain/types'
 import { creditLine } from '../domain/identity'
-import { listeningState } from '../domain/listening'
+import { listeningState, saidAbout } from '../domain/listening'
 import { useLoad, useServices } from '../app/services'
 import { currentRoom, type Room } from '../app/room'
 
@@ -382,7 +382,7 @@ export function ListenModeScreen({ programmeId, itemId }: { programmeId: string;
   }
 
   // Something already said about this work or the recording that plays: the panel opens folded on a return visit.
-  const saidSomething = Boolean(data && data.feedback.some((f) => (f.reaction || f.note) && (f.target.id === (data.recording?.id ?? data.item.recordingId) || f.target.id === data.item.workId)))
+  const saidSomething = Boolean(data && saidAbout(data.feedback, [data.recording?.id ?? data.item.recordingId, data.item.workId]))
 
   const started = () => { void journey.markListening(played, 'play-started', programme.id, 'app').then(bump, (e: unknown) => say(messageOf(e), 'danger')) }
   const nowIndex = playback.at?.index ?? null

@@ -9,7 +9,7 @@ import { Check, Printer } from 'lucide-react'
 import type {
   Comparison, Explanation, Feedback, ListeningEvent, Programme, ProgrammeItem, ProgrammeOption, Recording, Resource, Theme, ThemeExploration, WeekRecord, Work,
 } from '../domain/types'
-import { latestFeedback, listeningState } from '../domain/listening'
+import { latestFeedback, listeningState, saidAbout } from '../domain/listening'
 import { useKept } from '../app/kept'
 import { isoDateIn, sinceWords, weekFromKey } from '../domain/week'
 import { INTERVAL_MINUTES, clockWords, intervalBefore, parseClock, sittingLengthWords, startTimes } from '../domain/sittings'
@@ -814,8 +814,9 @@ function ItemView({ item, number, at = null, b, comparison, askingWhy = false, o
   const standIn = comparison?.standIn ? comparison : undefined
   // What is reacted to is the recording that plays: the stand-in's own, where Spotify lacks the curator's.
   const playedId = standIn && !isConfirmed(recording) && standIn.perspectives[1] ? standIn.perspectives[1].recordingId : item.recordingId
-  // Heard, and nothing said yet about the recording that played: the question is put, open.
-  const feedbackPending = state === 'heard' && !b.feedback.some((f) => f.target.id === playedId)
+  // Heard, and nothing said yet about the recording that played or the work itself: the question is put, open.
+  const said = saidAbout(b.feedback, [playedId, item.workId])
+  const feedbackPending = state === 'heard' && !said
 
   const standInShown = Boolean(standIn) && !isConfirmed(recording)
   // Only where the work has no list of its own: written for the same music, the stand-in's line said again
@@ -928,7 +929,7 @@ function ItemView({ item, number, at = null, b, comparison, askingWhy = false, o
             </div>
             <input id={`knew-${item.id}`} type="checkbox" role="switch" className={s.switch} checked={knewIt} onChange={() => void toggleKnown()} />
           </div>}
-          {(state === 'heard' || state === 'listening' || b.feedback.some((f) => (f.reaction || f.note) && (f.target.id === playedId || f.target.id === item.workId))) && (
+          {(state === 'heard' || state === 'listening' || said) && (
             <div className={s.workFeedback}>
               <FeedbackPanel
                 key={`${item.id}-${state}`}

@@ -1,4 +1,4 @@
-import { listeningState } from './listening'
+import { listeningState, saidAbout } from './listening'
 import { heardAs } from './standIns'
 import type { Feedback, ListeningEvent, Programme, ProgrammeItem } from './types'
 
@@ -49,7 +49,7 @@ export function nextToAsk(
     const ids = [...new Set([e.recordingId, ...heardAs(at.item, at.programme.id, standIns)])]
     // The listener's later word wins: a work since marked skipped (or reset) isn't asked about.
     if (listeningState(events, ids) !== 'heard') continue
-    const said = feedback.some((f) => (ids.includes(f.target.id) || f.target.id === e.workId) && (f.reaction || f.note || f.more))
+    const said = saidAbout(feedback, [...ids, e.workId])
     if (said) continue
     return { ...at, heardAt: e.playedUntil ?? e.at, recordingId: e.recordingId }
   }

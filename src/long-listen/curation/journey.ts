@@ -11,7 +11,7 @@ import { AlreadyKept, ConcertRefused, PREPARE_DAYS, goingKey, whenWords, type Go
 import { stillWaiting } from '../domain/leftovers'
 import { setAsideProgrammes } from '../domain/library'
 import { sameEvening, type LiveEvent } from '../live/live'
-import { listeningState, latestFeedback } from '../domain/listening'
+import { listeningState, latestFeedback, says } from '../domain/listening'
 import { DEFAULT_TIME_ZONE, isoDateIn, weekAfter, weekFromKey, weekOf, weeksBetween, type ListeningWeek } from '../domain/week'
 import { emptyShape, shapeBasis, shapeKey, shapeSaysSomething, shapedBrief, shapedSlots, staleSlots, type Sketch, type WeekShape } from '../domain/shaping'
 import { NotFound, type Repo } from '../store/repo'
@@ -1212,20 +1212,44 @@ export class Journey {
   }
 
   /**
-   * A typo mended (29 December 2026, the owner's ask): the latest note said about `targetId` is rewritten in
-   * place, its reaction, its day and its reading into taste kept. A correction mends the words; a change of
-   * mind is a new thought. Returns the note as kept, or undefined when there was none to mend.
+   * What was said about `target`, edited as one (1 January 2027; a note alone since 29 December 2026). A note is
+   * mended in place, its day and its reading into taste kept: a correction mends the words. Left empty, it goes. A new reaction or wish is
+   * said anew, so the curator reads the change and the latest word wins; `null` takes it back, out of every
+   * record, or an older one would show through. Left out, a part stays as it is. A record left with nothing in
+   * it goes too. Returns what was said anew, if anything was.
    */
-  async correctNote(targetId: string, was: string, note: string): Promise<Feedback | undefined> {
-    const words = note.trim()
-    if (!words) return undefined
-    // The record holding the words shown: the latest with them, or the latest note when none matches exactly.
-    const notes = (await this.repo.feedback.all()).filter((f) => f.target.id === targetId && f.note).sort((a, b) => b.at.localeCompare(a.at))
-    const latest = notes.find((f) => f.note!.trim() === was.trim()) ?? notes[0]
-    if (!latest) return undefined
-    const mended: Feedback = { ...latest, note: words }
-    await this.repo.feedback.put(mended)
-    return mended
+  async reviseFeedback(input: {
+    target: { type: FeedbackTargetType; id: string }
+    programmeId?: string
+    reaction?: Reaction | null
+    more?: WantMore | null
+    /** Each note changed, by the records that hold it (domain/listening.ts, `notesOn`). */
+    notes?: { ids: string[]; note: string }[]
+  }): Promise<Feedback | undefined> {
+    const words = new Map((input.notes ?? []).flatMap((n) => n.ids.map((id) => [id, n.note.trim()] as const)))
+    const kept: Feedback[] = []
+    const emptied: string[] = []
+    for (const f of await this.repo.feedback.all()) {
+      if (f.target.id !== input.target.id) continue
+      const next = { ...f }
+      if (input.reaction === null) delete next.reaction
+      if (input.more === null) delete next.more
+      const note = words.get(f.id)
+      if (note) next.note = note
+      else if (note === '') delete next.note
+      if (next.reaction === f.reaction && next.more === f.more && next.note === f.note) continue
+      if (says(next) || next.known !== undefined || next.skip) kept.push(next)
+      else emptied.push(f.id)
+    }
+    const anew: Feedback | undefined = input.reaction || input.more
+      ? {
+          id: newId('fb'), at: this.stamp(), target: input.target, programmeId: input.programmeId,
+          ...(input.reaction ? { reaction: input.reaction } : {}), ...(input.more ? { more: input.more } : {}),
+        }
+      : undefined
+    if (kept.length || anew) await this.repo.feedback.putMany(anew ? [...kept, anew] : kept)
+    for (const id of emptied) await this.repo.feedback.delete(id)
+    return anew
   }
 
   /**
