@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Feather, Search } from 'lucide-react'
 import { dayWords, plural } from '../../shared/words'
 import { oldRest, useQuietly } from '../app/keepUp'
+import { recall } from '../app/nav'
 import { useLibrary } from '../app/state'
 import { DEMO_IDEAS } from '../data/demo'
 import { apart, enjoyed, watched, type Enjoyed } from '../lib/authors'
@@ -36,7 +37,9 @@ export function ByAuthors({ open }: { open: (id: string) => void }) {
     const year = new Map(all.map((a) => [a.name, Math.max(0, ...(lately(a.name) ?? []).map((i) => i.year ?? 0))]))
     return [...all].sort((a, b) => year.get(b.name)! - year.get(a.name)!)
   }, [all, round, freshHad]) // eslint-disable-line react-hooks/exhaustive-deps
-  const shown = order.slice(0, most)
+  // Come from Recently published on Today: every recent book is in sight.
+  const [every] = useState(() => recall('every-recent') === true)
+  const shown = order.slice(0, every ? Math.max(most, order.filter((a) => lately(a.name)?.length).length) : most)
   const first = useMemo(() => watched(lib, today), [lib, today])
   const todo = shown.filter((a) => !ideas[a.name])
   const never = first.filter((a) => !fresh[a.name])
@@ -50,17 +53,17 @@ export function ByAuthors({ open }: { open: (id: string) => void }) {
   const missing = todo.length > 0 || never.length > 0
   const none = !demo && !missing && !author && !first.some((a) => lately(a.name)?.length)
   return (
-    <Section title="Authors you enjoyed" icon={Feather}>
+    <Section title="Authors you enjoyed" icon={Feather} id="authors">
       <p className={styles.quiet}>Open one to see what you’ve read, what’s on your Kobo, and what else they wrote. {none ? `Open Library knows of no book by them since the start of ${since} that you don’t have.` : 'A book shown under a name came out recently, and you don’t have it yet.'} Open Library doesn’t know every book.</p>
       {author ? <p className={styles.notice} role="status">{author.busy ? 'Open Library is slow just now. Asking again about' : `${author.fresh ? 'Looking for recent books: ' : ''}${author.done} of ${plural(author.total, 'author')}${author.fresh ? '' : ' looked up'}. Now`} {author.name}. <button type="button" className={styles.link} onClick={stopAuthors}>Stop</button></p> : !demo && missing && (
         <p className={styles.actions}><button type="button" className={styles.plain} disabled={!online} onClick={() => void lookAuthorsUp(todo, never)}><Search size={18} aria-hidden /> {!todo.length ? 'Look for recent books by them' : todo.length === shown.length ? 'Look them up on Open Library' : `Look up ${todo.length === 1 ? todo[0].name : `the other ${plural(todo.length, 'author')}`}`}</button></p>
       )}
       <ul className={`${styles.twisties} ${styles.authors}`}>
-        {shown.map((a) => <Author key={a.name} a={a} open={open} />)}
+        {shown.map((a) => <Author key={a.name} a={a} open={open} every={every} />)}
       </ul>
-      {(all.length > most || (oldest && !demo && !missing)) && (
+      {(all.length > shown.length || (oldest && !demo && !missing)) && (
         <p className={styles.authorsEnd}>
-          {all.length > most && <button type="button" className={styles.link} onClick={() => setMost(most + SOME)}>Show {Math.min(SOME, all.length - most)} more {all.length - most === 1 ? 'author' : 'authors'}</button>}
+          {all.length > shown.length && <button type="button" className={styles.link} onClick={() => setMost(shown.length + SOME)}>Show {Math.min(SOME, all.length - shown.length)} more {all.length - shown.length === 1 ? 'author' : 'authors'}</button>}
           {oldest && !demo && !missing && <span>From Open Library, {dayWords(oldest, today)}. <button type="button" className={styles.link} disabled={!!author || !online} onClick={() => void lookAuthorsUp(again(shown, ideas), again(first, fresh))}>Look again</button></span>}
         </p>
       )}
@@ -69,9 +72,9 @@ export function ByAuthors({ open }: { open: (id: string) => void }) {
 }
 
 /** Always the same three: what you've read of theirs, what waits, and what you don't have. A new book stands under the name, with its Add. */
-function Author({ a, open }: { a: Enjoyed; open: (id: string) => void }) {
+function Author({ a, open, every }: { a: Enjoyed; open: (id: string) => void; every: boolean }) {
   const ideas = useToLookFor(a.name)
-  const recent = useFresh()(a.name)?.slice(0, EACH) ?? []
+  const recent = useFresh()(a.name)?.slice(0, every ? undefined : EACH) ?? []
   const { read, here } = apart(a.books)
   const there = [here.length > 0 && `${here.length} on your Kobo`, !!ideas?.length && `${ideas.length} to look for`].filter(Boolean).join(', ')
   return (

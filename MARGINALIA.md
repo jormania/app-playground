@@ -288,7 +288,8 @@ app (`share_target` in the manifest, a first guess to put right, always on your 
 ## From one page to the next
 
 Each page hands over to the one that goes on from it: *Today* to *Next* (between books, and *Recently published*); *Books*, filtered, to *Next* (*Suggest one of these*); *Insights* to *Next* (*Find another one to read*, by form, genre or period) and to *Rate*;
-an award on a book's page to that prize; an added book to the list it went on. `seek` and `winners` in `App.tsx` carry the choice along. *Next* drops a remembered choice that nothing on the Kobo fits any more.
+an award on a book's page to that prize; an added book to the list it went on. A link that names one part of a page leads to that part (`lead` in `src/shared/trail.ts`), wherever the page was left:
+*See all* under *Recently published* opens *Authors you enjoyed* with every recent book in sight, and its number is the number there. `seek` and `winners` in `App.tsx` carry the choice along. *Next* drops a remembered choice that nothing on the Kobo fits any more.
 
 ## Links to other things
 

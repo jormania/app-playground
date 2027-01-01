@@ -1,5 +1,6 @@
 import { ArrowRight, FolderOpen } from 'lucide-react'
 import { dayWords, plural } from '../../shared/words'
+import { lead } from '../app/nav'
 import { useLibrary } from '../app/state'
 import { newThere } from '../lib/calibre'
 import { Section } from './bits'
@@ -19,7 +20,7 @@ export function CameToCalibre() {
       <ul className={`${styles.wants} ${styles.lately}`}>{of.slice(0, FIRST).map(({ c }) => (
         <li key={c.id}><div><b>{c.title}</b>{c.author && <span>{c.author}</span>}<small>Added {dayWords(c.added!, today)}</small></div><InCalibre book={c} className={styles.link}>Open in Calibre</InCalibre></li>
       ))}</ul>
-      <p className={styles.after}><a className={styles.go} href="#/calibre">{of.length > FIRST ? `See all ${of.length}` : 'What’s in Calibre'} <ArrowRight size={16} aria-hidden /></a></p>
+      <p className={styles.after}><button type="button" className={styles.go} onClick={() => lead('#/calibre', 'only-there')}>{of.length > FIRST ? `See all ${of.length}` : 'What’s in Calibre'} <ArrowRight size={16} aria-hidden /></button></p>
     </Section>
   )
 }

@@ -1,16 +1,12 @@
 import { Check, Plus } from 'lucide-react'
+import { lead } from '../app/nav'
 import { useLibrary } from '../app/state'
 import type { Want } from '../domain'
 import { wantIt } from '../lib/wants'
 import styles from '../styles'
 
 /** To the list itself, wherever you are. */
-export function seeList() {
-  const to = () => document.getElementById('to-find')?.scrollIntoView?.({ block: 'start' })
-  if (location.hash === '#/next/find') return to()
-  location.hash = '#/next/find'
-  setTimeout(to, 200)
-}
+export const seeList = () => lead('#/next/find', 'to-find')
 /** On every book the app names that you don't have: one press puts it on your books to find, and another takes it off. */
 export function AddWant({ w }: { w: Pick<Want, 'title' | 'author'> & Partial<Want> }) {
   const { lib, want, unwant, toast } = useLibrary()

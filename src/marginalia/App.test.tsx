@@ -606,6 +606,29 @@ describe('new ways to choose', () => {
     await press('Hide this', part)
     expect(page()).not.toContain('Harbour Lights')
   })
+  it('leads from Recently published to the authors in Next, with as many books there as it says', async () => {
+    mine()
+    const names = ['Ada Ash', 'Ben Birch', 'Cy Cedar', 'Di Dale', 'Ed Elm', 'Flo Fir', 'Gus Gorse']
+    const store = memoryStore()
+    await store.set(LIBRARY, { ...EMPTY, reading: { at: '2026-12-20T10:00:00Z', device: 'Kobo' }, books: names.map((author, i) => ({ id: `b${i}`, kobo: `b${i}`, title: `Old ${i}`, author, format: 'EPUB', status: 'finished', percent: 100, finished: '2026-03-01', secsRead: 9000, added: '2026-01-01', tags: [], shelves: [], mine: {}, gone: null, hasCover: false })) } as unknown as Library)
+    const idea = (author: string, title: string) => ({ key: title, title, author, year: 2026 })
+    await store.set('fresh', Object.fromEntries(names.map((n, i) => [n, { on: '2026-12-28', of: i ? [idea(n, `New ${i}`)] : ['One', 'Two', 'Three'].map((x) => idea(n, `New ${x}`)) }])))
+    const seen: string[] = []
+    Element.prototype.scrollIntoView = function (this: Element) { seen.push(this.querySelector('h2')?.textContent ?? '') }
+    try {
+      await open({ store })
+      await press(/^What’s new/)
+      await press('See all 9', await screen.findByRole('region', { name: 'Recently published' }))
+      const part = await screen.findByRole('region', { name: 'Authors you enjoyed' })
+      expect(location.hash).toBe('#/next/find')
+      expect(seen).toEqual(['Authors you enjoyed'])
+      expect(within(part).getAllByRole('button', { name: /^Add New/ })).toHaveLength(9)
+      // On an ordinary visit it starts short again.
+      await go('#/today/news')
+      await go('#/next/find')
+      expect(within(await screen.findByRole('region', { name: 'Authors you enjoyed' })).getAllByRole('button', { name: /^Add New/ }).length).toBeLessThan(9)
+    } finally { delete (Element.prototype as Partial<Element>).scrollIntoView }
+  })
   it('looks for new books on a phone too, whose books were looked up on the computer, unless you switched it off there', async () => {
     const books = [{ id: 'a', kobo: 'a', title: 'The Long Pier', author: 'Ana Weir', format: 'EPUB', status: 'finished', percent: 100, finished: '2026-03-01', secsRead: 9000, added: '2026-01-01', tags: [], shelves: [], mine: {}, gone: null, hasCover: false, asked: { on: '2026-12-01', key: 'k', year: 2017 } }]
     const asks = async (settings: object) => {

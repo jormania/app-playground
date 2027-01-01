@@ -29,7 +29,7 @@ export function Calibre({ back, open }: { back: () => void; open: (id: string) =
       {shelf && !lib.books.length && <p className={styles.notice}>Read your Kobo too, and you’ll see here which books are only in one place.</p>}
       {shelf && apart && lib.books.length > 0 && (
         <>
-          <Section title="In Calibre, not on the Kobo" icon={FolderOpen}>
+          <Section title="In Calibre, not on the Kobo" icon={FolderOpen} id="only-there">
             <p className={styles.quiet}>{apart.only.length ? `${plural(apart.only.length, 'book')}, newest first. They’re only listed here: the app doesn’t count or suggest them.` : 'Everything in Calibre is also on the Kobo.'}</p>
             <Some of={apart.only} row={({ c, left }) => (
               <li key={c.id}>

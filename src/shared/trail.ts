@@ -67,6 +67,12 @@ export function trail<S extends string>({ key: VISIT, screens, home, item, list,
   const place = (): number | undefined => (history.state as { at?: number } | null)?.at
   const mark = (at: number, hash?: string) => history.replaceState({ ...(history.state ?? {}), at }, '', hash)
 
+  /** The part of a page a link leads to, until that page is drawn. */
+  let aim = ''
+  const show = (id: string) => { const el = document.getElementById(id); (el?.closest('section') ?? el)?.scrollIntoView?.({ block: 'start', behavior: 'instant' }) }
+  /** To one part of a page, by its id, wherever that page was left. */
+  const lead = (hash: string, id: string) => { if (location.hash === hash) return show(id); aim = id; location.hash = hash }
+
   function useRoute() {
     const [route, setRoute] = useState(() => parse(location.hash))
     const here = useRef(route)
@@ -112,6 +118,7 @@ export function trail<S extends string>({ key: VISIT, screens, home, item, list,
       const top = fresh.current ? 0 : places.current[placeOf(r)] ?? 0
       fresh.current = false
       window.scrollTo?.({ top: r.screen === item ? 0 : top })
+      if (aim) { const id = aim; aim = ''; last.current = null; return show(id) }
       if (r.screen !== list || !last.current) return
       const { id, at } = last.current
       last.current = null
@@ -131,5 +138,5 @@ export function trail<S extends string>({ key: VISIT, screens, home, item, list,
   function useSettled(route: Route, ready: boolean, settle: (r: Route) => void) {
     useLayoutEffect(() => { if (ready) settle(route) }, [route, ready, settle])
   }
-  return { parse, itemHash, recall, keepFor, useRoute, useSettled }
+  return { parse, itemHash, recall, keepFor, lead, useRoute, useSettled }
 }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, BookPlus, Trophy } from 'lucide-react'
 import { readJson, writeJson } from '../../shared/storage'
+import { keepFor, lead } from '../app/nav'
 import { useLibrary } from '../app/state'
 import { DEMO_FRESH } from '../data/demo'
 import { enjoyed } from '../lib/authors'
@@ -10,6 +11,7 @@ import { seeList } from './AddWant'
 import { Section } from './bits'
 import { Cover } from './Cover'
 import { Ideas, whyRecent } from './Ideas'
+import { useFresh } from './TheirBooks'
 import styles from '../styles'
 
 const [KNOWN, AWAY] = ['marginalia:winners-known', 'marginalia:news-away']
@@ -32,19 +34,26 @@ export function useJustOut() {
 }
 export type Out = ReturnType<typeof useJustOut>
 const toFind = <button type="button" className={styles.link} onClick={seeList}>books to find</button>
+/** All of them stand under their authors in Next, which opens there with every one in sight (ByAuthors.tsx). */
+const EVERY = 'every-recent'
+const seeRecent = () => { keepFor(EVERY, true); lead('#/next/find', 'authors') }
 const hide = (n: number, go: () => void) => <button type="button" className={styles.link} onClick={go}>Hide {n === 1 ? 'this' : 'these'}</button>
 
 /** Recent books by the authors you enjoyed. It says first that you don't have them: "new from" was taken for books already on the Kobo (the owner, 2026-12-31). */
 export function JustPublished({ of: { books, hideBooks } }: { of: Out }) {
-  const { apart } = useLibrary()
+  const { lib, apart } = useLibrary()
+  const lately = useFresh()
+  useEffect(() => keepFor(EVERY, false), [])
   if (!books.length) return null
+  // What the link leads to, so its number is the number you find there: with those you hid or added before.
+  const there = new Set(enjoyed(lib).flatMap((a) => (lately(a.name) ?? []).map(ideaKey))).size
   const one = books.length === 1
   return (
     <Section title="Recently published" icon={BookPlus}>
       <p className={styles.quiet}>{one ? 'By an author you enjoyed. You don’t have it' : 'By authors you enjoyed. You don’t have them'} {apart ? 'on your Kobo or in Calibre' : 'on your Kobo'}. <b>Add</b> puts a book on your {toFind}.</p>
       <div className={styles.three}><Ideas by of={books.slice(0, FIRST)} why={whyRecent} /></div>
       <p className={styles.outEnd}>
-        {books.length > FIRST && <a className={styles.go} href="#/next/find">See all {books.length} <ArrowRight size={16} aria-hidden /></a>}
+        {there > Math.min(books.length, FIRST) && <button type="button" className={styles.go} onClick={seeRecent}>See all {there} <ArrowRight size={16} aria-hidden /></button>}
         {hide(books.length, hideBooks)}
       </p>
     </Section>
