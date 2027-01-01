@@ -103,7 +103,7 @@ function AtStremio() {
     <Panel title="Your Stremio" icon={Tv}>
       {stremio.error && <p className={styles.warn}>{stremio.error}</p>}
       <p className={styles.quiet} role="status">{stremio.busy ? 'Asking Stremio what you’ve watched…' : on ? `${[half && `${half} part way`, waits && `${waits} waiting`].filter(Boolean).join(' and ') || 'Nothing part way or waiting'}, as of ${dayWords(on, today)}.` : 'Connect it, and what you watch there is added each time you open the app.'}</p>
-      <div className={styles.actions}><a className={styles.plain} href="#/stremio">{stremio.on ? 'See what’s there now' : 'Connect Stremio'}</a></div>
+      <div className={styles.actions}><a className={styles.plain} href="#/stremio">{on || stremio.on ? 'See what’s there' : 'Connect Stremio'}</a></div>
     </Panel>
   )
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { CalendarDays, Clapperboard, Clock, Film, Globe, ListVideo, MapPin, Shapes, Sparkles, Users } from 'lucide-react'
+import { ChevronLeft, ChevronRight, CalendarDays, Clapperboard, Clock, Film, Globe, ListVideo, MapPin, Shapes, Sparkles, Users } from 'lucide-react'
 import { Levels } from '../../collection/Levels'
 import { dayWords, hours, list, plural } from '../../shared/words'
 import { lightBy, useLights } from '../app/lights'
@@ -7,6 +7,7 @@ import { useDiary } from '../app/state'
 import { Columns } from '../components/Columns'
 import { Figures, FirstFew, Halves, Panel, PosterCard } from '../components/bits'
 import { eveningWords } from '../components/Month'
+import { SPANS } from './Diary'
 import { daysIn, longDay, monthName } from '../lib/days'
 import type { Filter, Seen } from '../lib/view'
 import { ALL, byHour, byMonth, byWeekday, countriesOf, genresOf, lookedUp, only, peopleOf, reviewOf, yearsOf, type Count, type Of } from '../lib/year'
@@ -15,20 +16,24 @@ import styles from '../styles'
 const two = (n: number) => String(n).padStart(2, '0')
 const KINDS: { id: Of; name: string }[] = [{ id: 'everything', name: 'Everything' }, { id: 'film', name: 'Films' }, { id: 'series', name: 'Series' }]
 /** One year, or all of them, looked back on: the numbers, every evening as a light, when, what kind, by whom, then the films and the series. */
-export function Year({ year: asked, turn, open, browse }: { year: string; turn: (y: string) => void; open: (id: string) => void; browse: (f: Partial<Filter>) => void }) {
+export function Year({ year: asked, turn, months, open, browse }: { year: string; turn: (y: string) => void; months: () => void; open: (id: string) => void; browse: (f: Partial<Filter>) => void }) {
   const { seen, items, today } = useDiary()
   const years = useMemo(() => yearsOf(seen), [seen])
   // In the first weeks of January the year to look back on is the one that has ended.
   const usual = today.slice(5) < '02-01' && years.includes(String(Number(today.slice(0, 4)) - 1)) ? String(Number(today.slice(0, 4)) - 1) : years[0]
   const year = years.includes(asked) || (asked === ALL && years.length > 1) ? asked : usual
   const ever = year === ALL
+  const go = (y: string) => { setDay(null); turn(y) }
+  // The latest first.
+  const [after, before] = year ? [years[years.indexOf(year) - 1], years[years.indexOf(year) + 1]] : []
   const r = useMemo(() => (year ? reviewOf(seen, items, year, today) : null), [seen, items, year, today])
   const [day, setDay] = useState<string | null>(null)
   const [of, setOf] = useState<Of>('everything')
   const lights = useLights()
   const top = r?.films.at(-1)?.t ?? r?.series[0]?.t
   useEffect(() => { lightBy(top) }, [top, lights])
-  if (!r || !year) return <><h1 className={styles.title}>Year</h1><p className={styles.empty}>Once there’s something in your diary, you can look back on the year here.</p></>
+  const head = <><div className={styles.head}><h1 className={styles.title}>Diary</h1></div><Halves of={SPANS} at="year" turn={months} label="How much at once" /></>
+  if (!r || !year) return <>{head}<p className={styles.empty}>Once there’s something in your diary, you can look back on the year here.</p></>
   const dropped = items.filter((i) => i.state === 'dropped' && (ever || (i.last ?? i.t.left?.at ?? '').startsWith(year)))
   const most = Math.max(...[...r.days.values()].map((d) => d.length))
   const picked = day && (ever || day.startsWith(year)) ? r.days.get(day) : undefined
@@ -39,8 +44,15 @@ export function Year({ year: asked, turn, open, browse }: { year: string; turn: 
   const on = (s: Seen) => { const w = dayWords(s.day, near); return ever ? w : w.replace(` ${year}`, '') }
   return (
     <>
-      <h1 className={styles.title}>{ever ? 'All the years' : year}</h1>
-      {years.length > 1 && <Halves of={[...years.map((y) => ({ id: y, name: y })), { id: ALL, name: 'All' }]} at={year} turn={(y) => { setDay(null); turn(y) }} label="Which year" />}
+      {head}
+      <div className={styles.monthHead}>
+        <h2 aria-live="polite">{ever ? 'All the years' : year}</h2>
+        {years.length > 1 && <nav aria-label="Years">
+          <button type="button" className={styles.small} onClick={() => go(ever ? usual! : ALL)}>{ever ? `Only ${usual}` : 'All of them'}</button>
+          {!ever && <><button type="button" className={styles.icon} aria-label="The year before" title="The year before" disabled={!before} onClick={() => before && go(before)}><ChevronLeft size={22} aria-hidden /></button>
+            <button type="button" className={styles.icon} aria-label="The next year" title="The next year" disabled={!after} onClick={() => after && go(after)}><ChevronRight size={22} aria-hidden /></button></>}
+        </nav>}
+      </div>
       {!r.whole && <p className={styles.quiet}>{ever ? `Since ${longDay(r.from)} ${r.from.slice(0, 4)}, when your diary begins.` : r.from > `${year}-01-01` ? `Your diary begins on ${longDay(r.from)}, so this is only part of the year.` : 'The year so far.'}</p>}
       <Figures of={r.figures} />
       {!ever && <Panel title="Every evening" icon={CalendarDays}>

@@ -20,7 +20,7 @@ export async function testNotion({ token, page }: Record<string, string>) {
   return { ok: true, message: found.titles && found.diary ? 'Connected. Both databases are there.' : found.titles || found.diary ? 'Connected. The app adds the missing database when you save.' : 'Connected. The app adds its two databases when you save.' }
 }
 export function Settings({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t: ThemeChoice) => void }) {
-  const { settings, updateSettings, uncovered, showing, show, sync, syncNow, store, reload, erase, ask, toast, stremio, linked, unsent } = useDiary()
+  const { settings, updateSettings, uncovered, showing, show, sync, syncNow, store, reload, erase, ask, toast, stremio, forgetStremio, linked, unsent } = useDiary()
   const source = useMemo(() => backupSource(store, async () => { show('mine'); await reload() }), [store, reload, show])
   const on = connected(settings)
   return (
@@ -56,6 +56,7 @@ export function Settings({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t
           <ChooseExport>Add an export</ChooseExport>
           <SettingsToggle label="Look titles up" hint="Genres, countries, people, posters and days of broadcast, from Stremio’s open catalogue. It’s only asked by IMDb number, and doesn’t know who asks." checked={settings.lookUp} onChange={(e) => updateSettings({ lookUp: e.target.checked })} />
           <p className={styles.quiet}>{stremio.on ? 'Stremio is connected on this device, for reading only. What you watch there is added when you open the app.' : 'Connect Stremio, and what you watch there is added when you open the app.'} <a href="#/stremio">{stremio.on ? 'See what’s there' : 'Set it up'}</a></p>
+          {stremio.on && <button type="button" className={styles.small} onClick={async () => { if (await ask({ title: 'Disconnect Stremio?', message: 'This device forgets the key. What was read stays in your diary, and nothing changes at Stremio.', yes: 'Disconnect' })) forgetStremio() }}>Disconnect Stremio</button>}
         </section>}
       </SettingsLayout>
     </div>

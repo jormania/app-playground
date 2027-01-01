@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { RotateCw } from 'lucide-react'
 import { Field } from '../../ds'
 import { dayWords, plural } from '../../shared/words'
 import { useDiary } from '../app/state'
-import { Back, FirstFew, More, Panel, PosterCard } from '../components/bits'
+import { FirstFew, Halves, More, PosterCard } from '../components/bits'
+import { OpenStremio } from '../components/OpenStremio'
+import { Poster } from '../components/Poster'
 import { dayOf } from '../lib/days'
 import { keyIn } from '../lib/stremio'
 import { keyWords } from '../lib/names'
@@ -10,35 +13,71 @@ import { shelves, unnoted } from '../lib/shelf'
 import type { Item } from '../lib/view'
 import styles from '../styles'
 
-/** What you have at Stremio just now. Only ever read. */
-export function Stremio({ back, open }: { back: () => void; open: (id: string) => void }) {
-  const { items, today, showing, show, linked, online, stremio: s, readStremioNow, lookAtStremio, forgetStremio, ask } = useDiary()
-  const mine = showing === 'mine'
+export const PARTS = [{ id: 'half', name: 'Part way' }, { id: 'waits', name: 'Waiting' }, { id: 'unsaid', name: 'Not in your diary' }, { id: 'rest', name: 'The rest' }] as const
+export type Part = (typeof PARTS)[number]['id']
+export const asPart = (x: unknown): Part | null => PARTS.find((p) => p.id === x)?.id ?? null
+const WORDS: Record<Part, [some: string, none: string]> = {
+  half: ['What you stopped in the middle of. Say you’ve dropped one, and it leaves this list. Nothing changes at Stremio.', 'Nothing is part way.'],
+  waits: ['In your library, and not begun.', 'Nothing in your library is waiting to be begun.'],
+  unsaid: ['Stremio has these as watched, but not on which day, so the app doesn’t add them by itself. Open one to add it.', 'Everything Stremio has as watched is in your diary.'],
+  rest: ['What else is in your library: watched, going on or dropped.', 'Nothing else is in your library.'],
+}
+/** What you have at Stremio just now, a part at a time. Only ever read. */
+export function Stremio({ part, turn, open }: { part: Part | null; turn: (p: Part) => void; open: (id: string) => void }) {
+  const { items, today, showing, show, linked, online, stremio: s, readStremioNow, lookAtStremio } = useDiary()
   useEffect(() => lookAtStremio(), [lookAtStremio])
-  const { there, shelf, half, waits, unsaid, rest } = useMemo(() => shelves(items), [items])
-  const on = there.map((i) => i.t.stremio!.on).sort().at(-1)
+  const of = useMemo(() => shelves(items), [items])
+  const on = of.there.map((i) => i.t.stremio!.on).sort().at(-1)
+  // Unless you chose one, the first with something in it.
+  const at = part ?? PARTS.find((p) => of[p.id].length)?.id ?? 'half'
+  const title = <h1 className={styles.title}>Stremio</h1>
+  if (showing !== 'mine') return <>{title}<p className={styles.lead}>The demo has no Stremio. <button type="button" className={styles.link} onClick={() => show('mine')}>Show my diary</button></p></>
+  if (!linked) return <>{title}<p className={styles.lead}>What Stremio says is kept in Notion with the rest. <a href="#/settings">Connect Notion first</a>.</p></>
   return (
     <>
-      <Back onClick={back} />
-      <h1 className={styles.title}>Your Stremio</h1>
-      {!mine ? <p className={styles.lead}>The demo has no Stremio. <button type="button" className={styles.link} onClick={() => show('mine')}>Show my diary</button></p>
-        : !linked ? <p className={styles.lead}>What Stremio says is kept in Notion with the rest. <a href="#/settings">Connect Notion first</a>.</p>
-          : !s.on ? <Connect /> : <>
-            <p className={styles.lead} role="status">{s.busy ? 'Asking Stremio…' : on ? `${plural(shelf.length, 'title')} in your library, as of ${dayWords(on, today)}.` : 'Connected.'}</p>
-            {s.error && <p className={styles.warn}>{s.error}</p>}
-            <div className={styles.actions}><button type="button" className={styles.main} disabled={s.busy || !online} onClick={() => void readStremioNow()}>{s.busy ? 'Asking…' : 'Ask again'}</button>
-              <button type="button" className={styles.plain} onClick={async () => { if (await ask({ title: 'Disconnect Stremio?', message: 'This device forgets the key. What was read stays in your diary, and nothing changes at Stremio.', yes: 'Disconnect' })) forgetStremio() }}>Disconnect</button></div>
-            {half.length > 0 && <Panel title="Part way" count={half.length}><Row open={open} of={half} under={(i) => [i.t.stremio!.at && keyWords(i.t.stremio!.at), `${i.t.stremio!.percent}%`, i.t.stremio!.last && dayWords(dayOf(i.t.stremio!.last), today)].filter(Boolean).join(', ')} /></Panel>}
-            {waits.length > 0 && <Panel title="Waiting for you" count={waits.length}><Row open={open} of={waits} under={(i) => (i.t.stremio!.added ? `Added ${dayWords(i.t.stremio!.added, today)}` : '')} /></Panel>}
-            {unsaid.length > 0 && <Panel title="Watched there, not in your diary" count={unsaid.length}><p className={styles.quiet}>Stremio has these as watched, but not on which day, so the app doesn’t add them by itself. Open one to add it.</p><Row open={open} of={unsaid} under={(i) => (i.viewings.length ? first(unnoted(i)) : i.t.stremio!.ticked ? plural(i.t.stremio!.ticked, 'episode') : i.t.stremio!.last ? dayWords(dayOf(i.t.stremio!.last), today) : 'Marked as watched')} /></Panel>}
-            {rest.length > 0 && <Panel title="The rest of your library" count={rest.length}><Row open={open} of={rest} under={(i) => (i.state === 'dropped' ? 'Dropped' : i.last ? `Watched ${dayWords(i.last, today)}` : '')} /></Panel>}
-          </>}
+      <div className={styles.head}>{title}{s.on && <button type="button" className={styles.small} disabled={s.busy || !online} onClick={() => void readStremioNow()}><RotateCw size={15} aria-hidden /> {s.busy ? 'Asking…' : 'Ask again'}</button>}</div>
+      {s.on ? <p className={styles.quiet} role="status">{s.busy ? 'Asking Stremio…' : on ? `${plural(of.shelf.length, 'title')} in your library, as of ${dayWords(on, today)}.` : 'Connected.'}</p> : <Connect />}
+      {s.on && s.error && <p className={styles.warn}>{s.error}</p>}
+      {/* Another device may have read it, and that came with the diary. */}
+      {of.there.length > 0 && <div className={styles.parts}>
+        {!s.on && <p className={styles.quiet}>Until then, this is what another device read {on && dayWords(on, today)}.</p>}
+        <Halves of={PARTS.map((p) => ({ id: p.id, name: of[p.id].length ? `${p.name} ${of[p.id].length}` : p.name }))} at={at} turn={turn} label="Which part" />
+        <p className={styles.quiet}>{WORDS[at][of[at].length ? 0 : 1]}</p>
+        {at === 'half' ? <PartWay of={of.half} open={open} /> : <FirstFew key={at} of={of[at]} first={12} what="titles">{(some) => <ul className={styles.posters}>{some.map((i) => (
+          <li key={i.t.id} className={styles.withPlay}><PosterCard title={i.t} open={open} under={under[at](i, today)} part={i.t.stremio!.percent && i.t.stremio!.percent / 100} /><i><OpenStremio item={i} on /></i></li>
+        ))}</ul>}</FirstFew>}
+      </div>}
     </>
   )
 }
+const capital = (s: string) => s && s[0].toUpperCase() + s.slice(1)
+const under: Record<Exclude<Part, 'half'>, (i: Item, today: string) => string> = {
+  waits: (i, today) => (i.t.stremio!.added ? `Added ${dayWords(i.t.stremio!.added, today)}` : ''),
+  unsaid: (i, today) => (i.viewings.length ? first(unnoted(i)) : i.t.stremio!.ticked ? plural(i.t.stremio!.ticked, 'episode') : i.t.stremio!.last ? capital(dayWords(dayOf(i.t.stremio!.last), today)) : 'Marked as watched'),
+  rest: (i, today) => (i.state === 'dropped' ? 'Dropped' : i.last ? `Watched ${dayWords(i.last, today)}` : ''),
+}
 /** "S2 E3, S2 E5 and 4 more". */
 const first = (keys: string[]) => (keys.length > 3 ? `${keys.slice(0, 2).map(keyWords).join(', ')} and ${keys.length - 2} more` : keys.map(keyWords).join(', '))
-const Row = ({ of, under, open }: { of: Item[]; under: (i: Item) => string; open: (id: string) => void }) => <FirstFew of={of} first={12} what="titles">{(some) => <ul className={styles.posters}>{some.map((i) => <li key={i.t.id}><PosterCard title={i.t} open={open} under={under(i)} part={i.t.stremio!.percent && i.t.stremio!.percent / 100} /></li>)}</ul>}</FirstFew>
+
+/** What you stopped in the middle of: how far, when, and what becomes of it now. */
+function PartWay({ of, open }: { of: Item[]; open: (id: string) => void }) {
+  const { today, say, toast } = useDiary()
+  const drop = ({ t }: Item) => { say(t.id, { says: 'dropped' }); toast({ message: `${t.title} is dropped`, actionLabel: 'Undo', onAction: () => say(t.id, { says: t.mine.says }) }) }
+  return (
+    <FirstFew of={of} first={12} what="titles">{(some) => <ul className={styles.rows} data-two="">{some.map((i) => {
+      const s = i.t.stremio!
+      return (
+        <li key={i.t.id} className={styles.row}>
+          <button type="button" className={styles.rowMain} onClick={() => open(i.t.id)} data-title={i.t.id}>
+            <Poster title={i.t} />
+            <span><b>{i.t.title}</b><span>{s.at ? `${keyWords(s.at)}, ` : ''}{s.percent}% in</span><small>{s.last ? capital(dayWords(dayOf(s.last), today)) : ''}</small><span className={styles.far}><i style={{ width: `${s.percent}%` }} /></span></span>
+          </button>
+          <div className={styles.rowActs}><OpenStremio item={i} on /><button type="button" className={styles.small} onClick={() => drop(i)}>I’ve dropped it</button></div>
+        </li>
+      )
+    })}</ul>}</FirstFew>
+  )
+}
 
 function Connect() {
   const { connectStremio, stremio: s, online } = useDiary()

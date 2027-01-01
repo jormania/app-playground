@@ -1,8 +1,9 @@
 import { SameName } from '../../collection/SameName'
 import { PageHead } from '../../collection/bits'
+import { Entry, Particulars } from '../../collection/Entry'
 import { Checklist, Sticker } from '../../collection/Checks'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Award, Clock, AlignLeft, ClipboardList, BookCheck, Bookmark, BookmarkPlus, BookOpen, BookX, CalendarDays, Copy, Feather, Folder, LibraryBig, Lightbulb, PencilLine, ShoppingBag, Telescope, TriangleAlert, Unplug } from 'lucide-react'
+import { Clock, AlignLeft, ClipboardList, BookCheck, Bookmark, BookmarkPlus, BookOpen, BookX, CalendarDays, Copy, Feather, LibraryBig, Lightbulb, PencilLine, Telescope, TriangleAlert, Unplug } from 'lucide-react'
 import { Dictated } from '../../shared/Dictated'
 import { copyRich } from '../../shared/share'
 import { dayWords, hours, plural } from '../../shared/words'
@@ -71,34 +72,36 @@ export function BookPage({ book: b, back, beside, step, open, browse, winners }:
   const state: (Fact | false | undefined)[] = [
     status === 'reading' && [BookOpen, `${b.percent}% read`], status === 'reading' && !!b.chapter && [Bookmark, b.chapter], status === 'reading' && !!b.lastRead && [CalendarDays, `Last opened ${dayWords(b.lastRead, today)}`],
     status === 'finished' && [BookCheck, b.finished && !ticked ? `Finished ${dayWords(b.finished, today)}` : 'Finished'], status === 'dropped' && [BookX, `You gave up at ${b.percent}%`], status === 'unread' && [BookOpen, 'Not started'], status === 'unread' && b.secsRead >= 1800 && [Clock, `${hours(b.secsRead)} spent in it before`],
-    !!wanted && [ShoppingBag, `Why you wanted it: ${wanted.why}`],
-    ...won.map((w): Fact => [Award, <button key={w.says} type="button" className={styles.factLink} onClick={() => winners({ prize: w.prize })}>{w.says}</button>]),
-    ...b.shelves.map((shelf): Fact => [Folder, <button key={shelf} type="button" className={styles.factLink} aria-label={`The collection ${shelf}`} onClick={() => browse({ shelf })}>{shelf}</button>]),
     !!b.gone && [Unplug, `Left the Kobo ${dayWords(b.gone, today)}`],
   ]
   return (
     <>
       <PageHead back={back} beside={beside} step={step} what="book" />
       <article className={styles.book}>
-        <Held book={b} />
-        <div className={styles.bookMain}>
-          <h1>{b.title}</h1>
-          <p className={styles.bookBy}>{b.author ? <button type="button" onClick={() => browse({ query: b.author })}>{b.author}</button> : 'Author unknown'}{b.series && <span>{b.series}{b.seriesNo ? `, book ${b.seriesNo}` : ''}</span>}</p>
-          <p className={styles.bookKind}>
-            {k.type ? <button type="button" onClick={() => browse({ type: k.type! })}>{k.type}</button> : <span>Not sorted yet</span>}
-            {k.genres.map((g) => <button key={g} type="button" onClick={() => browse({ genre: g })}>{genreName(g)}</button>)}
-            {w && (isSure(w) ? <button type="button" onClick={() => browse({ period: w.period })}>{whenWords(w)}</button> : <span>{w.year ? `This edition is from ${yearWords(w.year)}` : w.period}</span>)}
-            <button type="button" data-edit="" onClick={() => setEditing(true)}>Edit details</button>
-          </p>
-          <div className={styles.bookState}><Facts of={state} /></div>
-          {wrong.length > 0 && <p className={styles.stickers}>{wrong.map((c) => <Sticker key={c.id} state={TROUBLE[c.id].state}>{TROUBLE[c.id].filter}</Sticker>)}</p>}
+        <Entry
+          picture={<Held book={b} />}
+          name={<h1>{b.title}</h1>}
+          by={<p className={styles.bookBy}>{b.author ? <button type="button" onClick={() => browse({ query: b.author })}>{b.author}</button> : 'Author unknown'}{b.series && <span>{b.series}{b.seriesNo ? `, book ${b.seriesNo}` : ''}</span>}</p>}
+          state={<div className={styles.bookState}><Facts of={state} />{wrong.length > 0 && <p className={styles.stickers}>{wrong.map((c) => <Sticker key={c.id} state={TROUBLE[c.id].state}>{TROUBLE[c.id].filter}</Sticker>)}</p>}</div>}
+        >
           {(notes.length > 0 || status === 'reading' || !!b.chapters?.length) && <ForeEdge book={b} notes={notes} to={to} />}
+          <div>
+            <Particulars of={[
+              ['Kind', <>{k.type ? <button type="button" onClick={() => browse({ type: k.type! })}>{k.type}</button> : 'Not sorted yet'}</>],
+              ['Genre', k.genres.length > 0 && k.genres.map((g) => <button key={g} type="button" onClick={() => browse({ genre: g })}>{genreName(g)}</button>)],
+              ['Written', w && (isSure(w) ? <button type="button" onClick={() => browse({ period: w.period })}>{whenWords(w)}</button> : w.year ? `This edition is from ${yearWords(w.year)}` : w.period)],
+              ['Why you wanted it', wanted?.why],
+              ['Prizes', won.length > 0 && won.map((x) => <button key={x.says} type="button" onClick={() => winners({ prize: x.prize })}>{x.says}</button>)],
+              ['On the Kobo in', b.shelves.length > 0 && b.shelves.map((shelf) => <button key={shelf} type="button" aria-label={`The collection ${shelf}`} onClick={() => browse({ shelf })}>{shelf}</button>)],
+            ]} />
+            <button type="button" className={styles.link} onClick={() => setEditing(true)}>Edit details</button>
+          </div>
           <div className={styles.bookSay}>
             {status !== 'unread' && <VerdictPicker book={b} />}
             {!b.gone && (status === 'unread' || onPile(b) || leftAlone(b, today)) && <button type="button" className={styles.plain} aria-pressed={!!b.mine.next} onClick={() => say(b.id, { next: b.mine.next ? undefined : true })}><BookmarkPlus size={18} aria-hidden /> {b.mine.next ? 'On your pile' : 'Add to your pile'}</button>}
           </div>
           <Mine key={b.id} b={b} save={(note) => say(b.id, { note: note || undefined })} />
-        </div>
+        </Entry>
       </article>
       {showing === 'mine' && <SameName title={b.title} me="books" />}
       {(wrong.length > 0 || listed) && (
@@ -128,14 +131,12 @@ export function BookPage({ book: b, back, beside, step, open, browse, winners }:
       )}
       {b.about && <Section title="What it’s about" icon={AlignLeft}><About text={b.about} /></Section>}
       <More words="More about this book" less="Hide the details">
-        <dl className={styles.facts}>
-          {([
+        <Particulars of={([
             ['Length', [pages && plural(pages, 'page'), secs && status !== 'finished' && `about ${hours(roundTime(secs))}${status === 'reading' ? ' left' : ''}`].filter(Boolean).join(', ')],
             ['Time spent', b.secsRead >= 60 ? hours(b.secsRead) : ''], ['Added', dayWords(b.added, today)], ['Started', b.started && dayWords(b.started, today)], [ticked ? 'Marked finished' : 'Finished', b.finished && dayWords(b.finished, today)],
             ['Language', languageName(languageOf(b))], ['Publisher', b.publisher], ['Format', b.format], ['Tags', b.tags.slice(0, 12).join(', ')],
             ['First published', b.asked?.year !== undefined ? yearWords(b.asked.year) : ''],
-          ] as [string, string | undefined][]).filter(([, v]) => v).map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{v}</dd></div>)}
-        </dl>
+          ] as const)} />
         {b.asked?.rating && <p className={styles.quiet}>{ratingWords(b) || `Rated ${b.asked.rating.toFixed(1)} out of 5 on Open Library, by only ${plural(b.asked.raters ?? 1, 'reader')}`}.</p>}
         {!b.gone && <p><InCalibre book={b} className={styles.go} /></p>}
         {b.asked?.key && showing === 'mine' ? <a className={styles.go} href={`https://openlibrary.org${b.asked.key}`} target="_blank" rel="noopener noreferrer">See it on Open Library</a>
