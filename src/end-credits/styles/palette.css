@@ -1,0 +1,98 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   End Credits — the app's own palette.
+
+   The third of the collection, after Liner Notes, its parent, and Marginalia. The
+   frame, the words, the sections, the buttons, the filters and the light behind the
+   page come from src/collection/ and are changed there. What is said here is what
+   makes this one the app for films and series:
+
+   - The ground is the dark of a cinema, with a breath of green in it, and by day the
+     grey-green of its foyer. Liner Notes is cooler, Marginalia warmer. The light
+     comes from the poster in front.
+   - One colour is the app's: the yellow of a subtitle, and it has one meaning,
+     something here is missing. An episode the diary doesn't have, a row Notion
+     wouldn't take. It is never decoration and never a button, and no poster lights
+     the room in it (app/lights.ts leans those to amber or green).
+   - Archivo throughout, as in Liner Notes.
+   - Films are hinted at, never staged: posters in a row with the one in front in the
+     light, an evening as a small light in its month, an episode as one light in its
+     season. No clapperboards, reels, sprocket holes, curtains or popcorn.
+   - Posters are two by three, with sharp corners.
+   - Nothing is put in a box, and things move when you touch them or arrive once.
+
+   Unlayered on purpose, so it states over src/ds/tokens.css's layered defaults.
+   Held by palette.test.ts, and with its sisters' by src/collection/collection.test.ts.
+   ───────────────────────────────────────────────────────────────────────── */
+
+:root {
+  color-scheme: light;
+  --font-display: 'Archivo Variable', system-ui, sans-serif;
+  --font-sans:    'Archivo Variable', system-ui, sans-serif;
+
+  /* The lamp, until there is a poster in front. */
+  --h: 165; --c: 0.03; --h2: 200; --c2: 0.02;
+
+  --color-bg:        #f0f4f1;
+  --color-bg-sunken: #e3e9e5;
+  --color-surface:   #fafdfb;
+  --color-surface-2: #e4eae6;
+  --color-border:    #cfd7d2;
+  --color-border-2:  #77837c;
+
+  --color-ink:   #0f1512;
+  --color-muted: #39433e;
+  --color-faint: #414b46;
+
+  --color-accent:       #0f1512;
+  --color-accent-hover: #2f3a34;
+  --color-on-accent:    #ffffff;
+  --color-success:      #0f1512;
+  --color-warning:      #5f4700;
+  /* The subtitle: its fill, and the ink on it. Words of the same meaning are --color-warning. */
+  --sticker:    #e6b400;
+  --on-sticker: #0f1512;
+  --color-danger:       #5f4700;
+  --color-on-danger:    #ffffff;
+  --color-ring:  #0f1512;
+  --color-scrim: rgba(12, 20, 16, 0.45);
+
+  --wash:   rgba(15, 21, 18, 0.07);
+  --wash-2: rgba(15, 21, 18, 0.13);
+  /* A light that is off: an evening with nothing in it, an episode you skipped. */
+  --off:    rgba(15, 21, 18, 0.1);
+  --poster-shade: 0 2px 5px rgba(12, 20, 16, 0.18), 0 18px 34px -16px rgba(12, 20, 16, 0.5);
+
+  --shadow-lg: 0 30px 80px -20px rgba(12, 20, 16, 0.45);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg:        #090d0b;
+  --color-bg-sunken: #050807;
+  --color-surface:   #151b18;
+  --color-surface-2: #222a26;
+  --color-border:    #313a35;
+  --color-border-2:  #7f8a84;
+
+  --color-ink:   #f2f6f3;
+  --color-muted: #c8d0cb;
+  --color-faint: #b8c1bc;
+
+  --color-accent:       #f2f6f3;
+  --color-accent-hover: #d3dad6;
+  --color-on-accent:    #090d0b;
+  --color-success:      #f2f6f3;
+  --color-warning:      #ffdd57;
+  --sticker:    #ffd633;
+  --on-sticker: #0f1512;
+  --color-danger:       #ffdd57;
+  --color-on-danger:    #090d0b;
+  --color-ring:  #f2f6f3;
+  --color-scrim: rgba(3, 5, 4, 0.7);
+
+  --wash:   rgba(242, 246, 243, 0.09);
+  --wash-2: rgba(242, 246, 243, 0.16);
+  --off:    rgba(242, 246, 243, 0.11);
+  --poster-shade: 0 2px 5px rgba(0, 0, 0, 0.5), 0 20px 36px -14px rgba(0, 0, 0, 0.85);
+  --shadow-lg: 0 30px 90px -20px rgba(0, 0, 0, 0.9);
+}

@@ -11,6 +11,7 @@ a few are self-contained static HTML pages. Either way they run entirely in your
 
 | App | Tags | Entry file |
 | --- | --- | --- |
+| [End Credits](https://coneofcold.vercel.app/end-credits-react.html) | writing · notion | `end-credits-react.html` |
 | [Marginalia](https://coneofcold.vercel.app/marginalia-react.html) | writing · curation · notion | `marginalia-react.html` |
 | [Liner Notes](https://coneofcold.vercel.app/liner-notes-react.html) | music · notion | `liner-notes-react.html` |
 | [InFlow](https://coneofcold.vercel.app/inflow-react.html) | money · notion | `inflow-react.html` |

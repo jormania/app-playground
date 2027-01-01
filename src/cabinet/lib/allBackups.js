@@ -63,6 +63,7 @@ export const PARTS = [
       }
     },
   },
+  { id: 'end-credits', title: 'End Credits', what: 'what you watched, and what you said of it', open: async () => (await import('../../end-credits/store/backup.ts')).deviceBackup() },
   { id: 'marginalia', title: 'Marginalia', what: 'your books, your notes and what you said of them', open: async () => (await import('../../marginalia/store/backup.ts')).deviceBackup() },
   { id: 'liner-notes', title: 'Liner Notes', what: 'what is on the player, your notes and the list', open: async () => (await import('../../liner-notes/store/backup.ts')).deviceBackup() },
   {

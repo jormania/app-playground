@@ -1,0 +1,121 @@
+import { clean, type Left, type Library, type OnStremio, type Title, type Viewing } from '../domain'
+import { dayOf, daysApart } from './days'
+import { nameKey } from './names'
+import type { Export, FromTrakt } from './trakt'
+import type { StremioItem } from './stremio'
+
+/** Stopped in the evening and finished the next day, a thing is noted twice. So close together it is one viewing. */
+export const SPLIT_DAYS = 3
+export interface Brought { viewings: number; films: number; episodes: number; /** Noted twice, and taken for one. */ joined: number; titles: number; from?: string; to?: string; undated: number; odd: number }
+
+const facts = (t: Title): Title => ({ ...t, unsent: { ...t.unsent, facts: true } })
+/** The title this is: by its id, by its number on IMDb, or, for one you added by hand, by its name. */
+function finder(titles: Title[]) {
+  const [byId, byImdb] = [new Map(titles.map((t) => [t.id, t])), new Map(titles.flatMap((t) => (t.imdb ? [[t.imdb, t] as const] : [])))]
+  const own = new Map(titles.filter((t) => !t.imdb && t.id.startsWith('own-')).map((t) => [`${t.kind} ${nameKey(t.title)}`, t]))
+  return (x: { id: string; imdb?: string; kind: Title['kind']; title: string; year?: number }): Title | undefined => {
+    const t = byId.get(x.id) ?? (x.imdb ? byImdb.get(x.imdb) : undefined)
+    if (t) return t
+    const named = own.get(`${x.kind} ${nameKey(x.title)}`)
+    // A year apart is a festival's year against a release's; more is another film.
+    return named && (!named.year || !x.year || Math.abs(named.year - x.year) <= 1) ? named : undefined
+  }
+}
+const sameThing = (v: Viewing, title: string, season?: number, episode?: number) => v.title === title && v.season === season && v.episode === episode
+const isSeen = (vs: Viewing[], id: string, l: Left) => vs.some((v) => !v.out && !v.gone && sameThing(v, id, l.season, l.episode))
+
+/** An export brought into what is here. The same one a second time changes nothing, and nothing you said is touched. */
+export function takeExport(lib: Library, x: Export): { library: Library; brought: Brought } {
+  const titles = new Map(lib.titles.map((t) => [t.id, t]))
+  const find = finder(lib.titles)
+  const idOf = new Map<string, string>()
+  let fresh = 0
+  const put = (f: FromTrakt) => {
+    const had = find(f)
+    idOf.set(f.id, had?.id ?? f.id)
+    if (!had) { fresh += 1; titles.set(f.id, { ...f, mine: {}, unsent: { facts: true, mine: true } }); return }
+    const now = titles.get(had.id)!
+    const next = clean({ ...now, title: f.title, year: f.year ?? now.year, aired: Math.max(f.aired ?? 0, now.aired ?? 0) || undefined, imdb: f.imdb ?? now.imdb, gone: undefined })
+    if (next.title !== now.title || next.year !== now.year || next.aired !== now.aired || next.imdb !== now.imdb || now.gone) titles.set(had.id, facts(next))
+  }
+  x.titles.forEach(put)
+
+  const viewings = [...lib.viewings]
+  const known = new Set(viewings.flatMap((v) => v.trakt ?? []))
+  const touched = new Set<string>()
+  const made = new Set<string>()
+  const at = new Map<string, number[]>()
+  const key = (title: string, s?: number, e?: number) => `${title} ${s ?? ''} ${e ?? ''}`
+  viewings.forEach((v, i) => { const k = key(v.title, v.season, v.episode); at.set(k, [...(at.get(k) ?? []), i]) })
+  let joined = 0
+  for (const p of x.plays) {
+    if (known.has(p.id)) continue
+    const title = idOf.get(p.title)
+    if (!title) continue
+    const k = key(title, p.season, p.episode)
+    const near = (at.get(k) ?? []).find((i) => !viewings[i].gone && Math.abs(daysApart(dayOf(viewings[i].at), dayOf(p.at))) <= SPLIT_DAYS)
+    if (near !== undefined) {
+      const v = viewings[near]
+      viewings[near] = clean({ ...v, trakt: [...(v.trakt ?? []), p.id].sort((a, b) => a - b), name: v.name ?? p.name, unsent: true })
+      joined += 1
+      continue
+    }
+    const v: Viewing = clean({ id: `t${p.id}`, title, at: p.at, season: p.season, episode: p.episode, name: p.name, by: 'trakt', trakt: [p.id], unsent: true })
+    at.set(k, [...(at.get(k) ?? []), viewings.length])
+    viewings.push(v)
+    touched.add(title); made.add(v.id)
+  }
+  // Where you stopped: the latest place, unless you went on to finish it. One that Trakt has forgotten since is kept.
+  for (const l of [...x.left].sort((a, b) => a.at.localeCompare(b.at))) {
+    const id = idOf.get(l.title)
+    const t = id ? titles.get(id) : undefined
+    if (!t) continue
+    const { title: _, ...place } = l
+    const next = clean(place)
+    if (isSeen(viewings, t.id, next) || (t.left && t.left.at >= next.at)) continue
+    titles.set(t.id, facts({ ...t, left: next }))
+  }
+  const done = new Map([...titles].map(([id, t]) => [id, t.left && isSeen(viewings, id, t.left) ? facts(clean({ ...t, left: undefined })) : t]))
+  // How far you are stands on the title's row too.
+  for (const id of touched) done.set(id, facts(done.get(id)!))
+  const news = viewings.filter((v) => made.has(v.id))
+  const days = news.map((v) => dayOf(v.at)).sort()
+  return {
+    library: { titles: [...done.values()], viewings },
+    brought: { viewings: news.length, films: news.filter((v) => v.season === undefined).length, episodes: news.filter((v) => v.season !== undefined).length, joined, titles: fresh, from: days[0], to: days.at(-1), undated: x.undated, odd: x.odd },
+  }
+}
+
+const sameStremio = (a?: OnStremio, b?: OnStremio) => JSON.stringify(a && Object.entries({ ...a, on: '' }).sort()) === JSON.stringify(b && Object.entries({ ...b, on: '' }).sort())
+/** Only Stremio knew of it, and no longer does: nothing holds it here. */
+const empty = (t: Title, used: Set<string>) => !used.has(t.id) && !t.stremio && !t.left && !t.mine.says && !t.mine.note
+
+/** What Stremio has now. It brings running times, posters and what waits in your library there; it never makes a viewing. */
+export function takeStremio(lib: Library, items: StremioItem[]): { library: Library; added: number; left: number } {
+  const titles = new Map(lib.titles.map((t) => [t.id, t]))
+  const find = finder(lib.titles)
+  const used = new Set(lib.viewings.filter((v) => !v.gone).map((v) => v.title))
+  const there = new Set<string>()
+  let added = 0
+  for (const i of items) {
+    const had = find(i)
+    // Something you once opened for a minute is no part of a collection.
+    if (!had && !i.stremio.library && !i.stremio.watched && !i.stremio.ticked && !i.stremio.percent) continue
+    const id = had?.id ?? i.id
+    there.add(id)
+    if (!had) { added += 1; titles.set(id, { ...i, mine: {}, unsent: { facts: true, mine: true } }); continue }
+    const now = titles.get(id)!
+    const next = clean({ ...now, imdb: now.imdb ?? i.imdb, year: now.year ?? i.year, poster: i.poster ?? now.poster, minutes: now.minutes ?? i.minutes, stremio: i.stremio, gone: undefined })
+    const news = !sameStremio(now.stremio, next.stremio) || now.imdb !== next.imdb || now.year !== next.year || now.poster !== next.poster || now.minutes !== next.minutes || now.gone
+    titles.set(id, news ? facts(next) : { ...next, stremio: now.stremio })
+  }
+  let left = 0
+  const all = [...titles.values()].map((t): Title => {
+    if (!t.stremio || there.has(t.id)) return t
+    const next = facts(clean({ ...t, stremio: undefined }))
+    if (!empty(next, used)) return next
+    left += 1
+    return { ...next, gone: true }
+  })
+  return { library: { ...lib, titles: all.filter((t) => !t.gone || t.notionId) }, added, left }
+}

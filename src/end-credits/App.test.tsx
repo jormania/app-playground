@@ -1,0 +1,173 @@
+// @vitest-environment happy-dom
+import { act, cleanup, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fakeTables } from '../shared/fakeNotionTables'
+import { memoryStore, type KeyValueStore } from '../shared/kvStore'
+import App from './App'
+import type { ProviderProps } from './app/state'
+import type { Library } from './domain'
+import { anExport, ep, HARBOUR, HISTORY } from './lib/fixtures/trakt'
+import { LIBRARY } from './store/backup'
+
+configure({ asyncUtilTimeout: 6000 })
+vi.setConfig({ testTimeout: 20000 })
+const now = () => new Date('2026-04-01T12:00:00')
+beforeEach(() => {
+  localStorage.clear(); sessionStorage.clear()
+  location.hash = ''
+  vi.stubGlobal('fetch', async () => new Response(null, { status: 404 }))
+})
+afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+
+const words = (el: Element) => (el.textContent ?? '').replace(/\s+/g, ' ')
+const page = () => words(screen.getByRole('main'))
+const go = async (hash: string) => { await act(async () => { location.hash = hash; window.dispatchEvent(new HashChangeEvent('hashchange')) }) }
+const press = async (name: string | RegExp, in_: HTMLElement = document.body) => { const b = await within(in_).findByRole('button', { name }); await act(async () => { fireEvent.click(b) }) }
+const open = async (props: Omit<ProviderProps, 'children'> = {}) => { render(<App store={memoryStore()} now={now} {...props} />); await screen.findByRole('heading', { level: 1 }) }
+const mine = () => localStorage.setItem('end-credits:showing', '"mine"')
+const add = async (file: File) => { const input = (await screen.findAllByLabelText(/Choose the ZIP|Add an export/))[0]; await act(async () => { fireEvent.change(input, { target: { files: [file] } }) }) }
+const kept = async (store: KeyValueStore) => (await store.get<Library>(LIBRARY))!
+
+describe('the demo', () => {
+  it('opens on what was watched last, and keeps nothing on the device', async () => {
+    const store = memoryStore()
+    await open({ store })
+    expect(words(screen.getByRole('heading', { level: 1 }))).toMatch(/^This week, 1 film and \d+ episodes\. You’re in the middle of \d series\./)
+    expect(screen.getByRole('slider').getAttribute('aria-valuetext')).toMatch(/Derry Girls/)
+    expect(await store.keys()).toEqual([])
+  })
+  it('has every place, each with a name of its own', async () => {
+    await open()
+    for (const [hash, name] of [['#/diary', 'Diary'], ['#/progress', 'Progress'], ['#/titles', 'Titles'], ['#/year', /^202/], ['#/stremio', 'Your Stremio'], ['#/settings', 'Settings']] as const) {
+      await go(hash)
+      expect(await screen.findByRole('heading', { level: 1, name })).toBeTruthy()
+    }
+  })
+  it('settles missing episodes, one by one or all at once, and can take it back', async () => {
+    await open()
+    await go('#/progress/missing')
+    const row = () => screen.getByRole('button', { name: /^Dark/ }).closest('li')!
+    expect(words(row())).toMatch(/S2 E4 and S2 E5/)
+    await press('I skipped them', row())
+    expect(screen.queryByRole('button', { name: /^Dark/ })).toBeNull()
+    await press('Undo')
+    expect(words(row())).toMatch(/S2 E4 and S2 E5/)
+    await go('#/title/demo-dark')
+    await press('S2 E4, not in the diary')
+    if (!screen.queryByRole('button', { name: 'I watched it' })) await press('S2 E4, not in the diary')
+    await press('I watched it')
+    expect(screen.getByRole('button', { name: 'S2 E4, watched, you said' })).toBeTruthy()
+  })
+  it('opens a day of the calendar, and the year', async () => {
+    await open()
+    await go('#/diary/2026-03')
+    expect(screen.getByRole('heading', { name: 'March 2026' })).toBeTruthy()
+    const day = screen.getAllByRole('button', { name: /^\w+ \d+ March: / })[0]
+    await act(async () => { fireEvent.click(day) })
+    expect(page()).toMatch(/Only this day/)
+    await go('#/year/2025')
+    expect(page()).toMatch(/Every evening.*Films/)
+  })
+})
+
+describe('without Notion', () => {
+  it('takes nothing in: no export, and nothing by hand', async () => {
+    mine()
+    const store = memoryStore()
+    await open({ store })
+    expect(words(screen.getByRole('heading', { level: 1 }))).toBe('Every film and every episode, kept in Notion.')
+    expect(screen.queryByLabelText(/Choose the ZIP/)).toBeNull()
+    expect(screen.queryByRole('button', { name: /Add one/ })).toBeNull()
+    await go('#/diary')
+    await press('Add one')
+    const dialog = screen.getByRole('dialog')
+    fireEvent.change(within(dialog).getByLabelText('Title'), { target: { value: 'A Cold Coast' } })
+    await press('Add it', dialog)
+    expect(await screen.findByText(/kept in Notion. Connect it first/)).toBeTruthy()
+    expect((await store.get<Library>(LIBRARY))?.titles ?? []).toEqual([])
+  })
+})
+
+describe('an export', () => {
+  it('is done only once every row is in Notion, and another device then has it all', async () => {
+    mine()
+    const n = fakeTables()
+    const store = memoryStore()
+    await open({ store, link: n.link })
+    await screen.findByText(/Notion is connected/)
+    await add(anExport())
+    await screen.findByText('Everything is in Notion.')
+    const lib = await kept(store)
+    expect([n.rows(/titles/i).length, n.rows(/diary/i).length]).toEqual([lib.titles.length, lib.viewings.length])
+    expect(lib.viewings.every((v) => v.notionId && !v.unsent)).toBe(true)
+    cleanup()
+    const phone = memoryStore()
+    await open({ store: phone, link: n.link })
+    await waitFor(async () => expect((await kept(phone))?.viewings.length).toBe(lib.viewings.length))
+    await screen.findByText(/Last added/)
+    // The same export again, on the phone: nothing in it is new.
+    await add(anExport([...HISTORY, ep(99, '2026-03-20T20:00:00.000Z', HARBOUR, 1, 6)]))
+    await screen.findByText('Everything is in Notion.')
+    expect(page()).toMatch(/1 viewing: 1 episode/)
+    expect(n.rows(/diary/i).length).toBe(lib.viewings.length + 1)
+  })
+  it('says what is left when Notion stops halfway, and goes on from there', async () => {
+    mine()
+    const n = fakeTables()
+    await open({ link: n.link })
+    await screen.findByText(/Notion is connected/)
+    let left = 3
+    n.refuseWhen((path, body) => (path === 'pages' && body.parent && left-- <= 0 ? 500 : null))
+    await add(anExport())
+    await screen.findByText(/Not finished: \d+ rows still to go/)
+    expect(screen.queryByText('Everything is in Notion.')).toBeNull()
+    n.refuseWhen(null)
+    if (screen.queryByRole('button', { name: 'Send the rest' })) await press('Send the rest')
+    await screen.findByText('Everything is in Notion.')
+  })
+  it('refuses a file that isn’t one', async () => {
+    mine()
+    await open({ link: fakeTables().link })
+    await screen.findByText(/Notion is connected/)
+    await add(new File(['hello'], 'photo.zip'))
+    await waitFor(() => expect(page()).toMatch(/isn’t|not a|couldn’t/i))
+  })
+})
+
+describe('Stremio', () => {
+  const ITEM = { _id: 'tt9000001', name: 'A Cold Coast', type: 'movie', removed: false, temp: false, _ctime: '2026-03-01T10:00:00.000Z', _mtime: '2026-03-02T10:00:00.000Z', poster: 'https://images.metahub.space/p.jpg', state: { timeOffset: 1_200_000, duration: 6_000_000, lastWatched: '2026-03-02T10:00:00.000Z', timesWatched: 0, flaggedWatched: 0, video_id: 'tt9000001' } }
+  it('is signed in to, read, and forgotten, and its key goes nowhere else', async () => {
+    mine()
+    const n = fakeTables()
+    const asked: [string, Record<string, unknown>][] = []
+    const stremio: ProviderProps['stremio'] = async (method: string, body: unknown) => { asked.push([method, body as Record<string, unknown>]); return method === 'login' ? { authKey: 'SECRET-KEY' } : method === 'datastoreGet' ? [ITEM] : {} }
+    await open({ link: n.link, stremio })
+    await go('#/stremio')
+    fireEvent.change(screen.getByLabelText(/Your Stremio email/), { target: { value: 'a@b.c' } })
+    fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: 'pass' } })
+    await press('Connect')
+    await screen.findByRole('heading', { name: /Part way/ })
+    expect(page()).toMatch(/A Cold Coast/)
+    await waitFor(() => expect(n.rows(/titles/i).length).toBe(1))
+    expect(JSON.stringify(n.rows(/./))).not.toMatch(/SECRET-KEY|pass"/)
+    // Only ever asked, never told.
+    expect([...new Set(asked.map(([m]) => m))]).toEqual(['login', 'datastoreGet'])
+    await press('Disconnect')
+    await press('Disconnect', screen.getByRole('dialog'))
+    expect(localStorage.getItem('end-credits:stremio')).toBeNull()
+  })
+})
+
+it('a cinema visit added by hand is in the diary with its place, and in Notion', async () => {
+  mine()
+  const n = fakeTables()
+  await open({ link: n.link })
+  await go('#/diary')
+  await press('Add one')
+  const d = screen.getByRole('dialog')
+  fireEvent.change(within(d).getByLabelText(/^Title/), { target: { value: 'A Cold Coast' } })
+  fireEvent.change(within(d).getByLabelText(/^Where/), { target: { value: 'Cinema Aurora' } })
+  await press('Add it', d)
+  await waitFor(() => expect(page()).toMatch(/A Cold Coast.*Cinema Aurora/))
+  await waitFor(() => expect(n.rows(/diary/i).length).toBe(1))
+})

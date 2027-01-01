@@ -245,6 +245,8 @@ first app's tests prove the move was behaviour-preserving.
   the drive is connected, never the first time and not within half an hour.
 - [`useFolderWatch.ts`](useFolderWatch.ts) — look into a folder every few seconds while the app is open. What it looks for is the caller's: Liner Notes'
   music folder, Marginalia's Calibre library.
+- [`zip.ts`](zip.ts) — what is in a zip, read a part at a time, so a large one isn't held in memory: Marginalia's EPUBs, End Credits' Trakt export.
+  `fakeZip.ts` makes one for tests.
 - [`notionTables.ts`](notionTables.ts) — an app's databases on one page, found by name, made when missing, read and written a row at a time;
   `fakeNotionTables.ts` is the Notion its tests talk to. How two devices agree is each app's own. [`oneTab.ts`](oneTab.ts): one tab sends at a time.
 - [`FilterBar.tsx`](FilterBar.tsx) — search, filters and order above a list. On the screen: the search, at most one row of choices (`quick`) or one

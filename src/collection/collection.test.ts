@@ -7,7 +7,8 @@ const read = (f: string) => readFileSync(join(root, f), 'utf8').replace(/\/\*[\s
 type RGB = number[]
 const tokens = (block: string) => Object.fromEntries([...block.matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]))
 const [ours, oursDark] = read('collection/collection.css').split(':root[data-theme="dark"]')
-const palettes = ['liner-notes', 'marginalia'].flatMap((app) => {
+const APPS = ['end-credits', 'liner-notes', 'marginalia']
+const palettes = APPS.flatMap((app) => {
   const [day, night] = read(`${app}/styles/palette.css`).split(':root[data-theme="dark"]')
   const light = { ...tokens(ours), ...tokens(day) }
   return [[`${app}, light`, light], [`${app}, dark`, { ...light, ...tokens(oursDark), ...tokens(night) }]] as [string, Record<string, string>][]
@@ -27,7 +28,7 @@ const HUES = Array.from({ length: 24 }, (_, i) => i * 15)
 /** The strongest colour a cover gives (src/shared/coverLight.ts). */
 const STRONGEST = 0.17
 
-describe('the look the two apps share', () => {
+describe('the look the apps share', () => {
   it.each(palettes)('can be read in the light of any cover: %s', (_, t) => {
     const lit = (name: string, h: number): RGB => { const m = /^oklch\(([\d.]+) calc\(var\(--c\) \* ([\d.]+)\) var\(--h\)\)$/.exec(t[name]); return m ? oklch(Number(m[1]), STRONGEST * Number(m[2]), h) : hex(t[name]) }
     const glow = (n: 1 | 2) => (h: number) => oklch(Number(t[`glow-l${n}`]), STRONGEST * Number(t[`glow-c${n}`]), h)
@@ -44,7 +45,7 @@ describe('the look the two apps share', () => {
     expect(ratio(hex(t['color-on-accent']), hex(t['color-accent']))).toBeGreaterThan(4.5)
   })
   it('keeps green and red for the dot in the bar', () => {
-    const all = read('collection/collection.module.css') + ['liner-notes', 'marginalia'].map((a) => readdirSync(join(root, a, 'styles')).filter((f) => f.endsWith('.module.css')).map((f) => read(`${a}/styles/${f}`)).join('')).join('')
+    const all = read('collection/collection.module.css') + APPS.map((a) => readdirSync(join(root, a, 'styles')).filter((f) => f.endsWith('.module.css')).map((f) => read(`${a}/styles/${f}`)).join('')).join('')
     expect(all.match(/var\(--plug-\w+\)/g)).toEqual(['var(--plug-in)', 'var(--plug-out)'])
   })
   it('leaves a link that is a button the colour of its words', () => {
@@ -55,15 +56,15 @@ describe('the look the two apps share', () => {
     const css = read('collection/collection.module.css')
     expect([...css.matchAll(/([^{}]+)\{[^}]*[;\s]border:\s*(?=[^\s0])[^;}]+/g)].map((m) => m[1].trim())).toEqual([])
   })
-  it('is changed here: neither app draws the frame, the menu or a button again', () => {
-    for (const app of ['liner-notes', 'marginalia']) {
+  it('is changed here: no app draws the frame, the menu or a button again', () => {
+    for (const app of APPS) {
       const own = read(`${app}/styles/ui.module.css`)
       expect([...own.matchAll(/^\.(levels|timeline|header|brand|tabs|tag|there|title|main|plain|small|icon|link|back|leds|beside|sisters|page|sticker|stickers|counts|checks|passed|jobs|job|acts|path_|handover|doneList|labelled|note)\s*\{/gm)].map((m) => `${app}: .${m[1]}`)).toEqual([])
     }
   })
-  it('is used by these two and nobody else', () => {
+  it('is used by these and nobody else', () => {
     const files = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? files(p) : [p] })
     const users = files(root).filter((p) => /\.(jsx?|tsx?)$/.test(p) && !p.includes(join('src', 'collection')) && /from '[./]+\/collection\/|import '[./]+\/collection\//.test(readFileSync(p, 'utf8'))).map((p) => p.slice(root.length + 1).split('/')[0])
-    expect([...new Set(users)].sort()).toEqual(['liner-notes', 'marginalia'])
+    expect([...new Set(users)].sort()).toEqual(APPS)
   })
 })

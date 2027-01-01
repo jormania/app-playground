@@ -1,0 +1,9 @@
+/* The app's one object: a poster, two by three, its corners sharp. The rules of the look are at the head of palette.css. */
+.poster { position: relative; display: block; width: 100%; aspect-ratio: 2 / 3; overflow: hidden; background: var(--color-surface-2); box-shadow: var(--poster-shade); container-type: inline-size; }
+.poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 260ms ease; }
+.poster img[data-here] { opacity: 1; }
+/* Drawn by the app, until there is a picture. Its words are measured by the poster, so a small one reads like a large one. */
+.drawn { position: absolute; inset: 0; display: block; container-type: inline-size; background: var(--paper); color: var(--ink); }
+.drawn svg { position: absolute; inset: 0 0 30%; width: 100%; height: 70%; }
+.drawn b { position: absolute; inset: auto 8cqw 8cqw; font-size: var(--size); font-weight: 720; font-stretch: 88%; line-height: 1.04; letter-spacing: -0.01em; text-align: left; overflow-wrap: break-word; }
+@media (prefers-reduced-motion: reduce) { .poster img { transition: none; } }

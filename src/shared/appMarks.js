@@ -31,6 +31,12 @@ const rect = (x, y, w, h, rx, extra = '') =>
 const SOLID = 'fill="currentColor" stroke="none"'
 
 const MARKS = {
+  // End Credits — a screen: two lines of names, and a subtitle under them
+  'end-credits-react.html': g(
+    rect(2.8, 4.6, 18.4, 14.8, '.6'),
+    path('M9.6 8.6h4.8M8 11.4h8'),
+    path('M6.8 15.6h10.4', 'stroke-width="2.4"'),
+  ),
   // Marginalia — an open book, with the pencil's line down its margin
   'marginalia-react.html': g(
     path('M12 6.2C9.8 4.6 6.7 4.2 3.5 4.7v13.6c3.2-.5 6.3-.1 8.5 1.5 2.2-1.6 5.3-2 8.5-1.5V4.7c-3.2-.5-6.3-.1-8.5 1.5zM12 6.2v13.6'),

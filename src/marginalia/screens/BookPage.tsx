@@ -1,3 +1,4 @@
+import { SameName } from '../../collection/SameName'
 import { PageHead } from '../../collection/bits'
 import { Checklist, Sticker } from '../../collection/Checks'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -99,6 +100,7 @@ export function BookPage({ book: b, back, beside, step, open, browse, winners }:
           <Mine key={b.id} b={b} save={(note) => say(b.id, { note: note || undefined })} />
         </div>
       </article>
+      {showing === 'mine' && <SameName title={b.title} me="books" />}
       {(wrong.length > 0 || listed) && (
         <Section title={wrong.length ? 'What needs a look' : 'On your to-do list'} icon={wrong.length ? TriangleAlert : ClipboardList} tone={wrong.length ? 'needs' : undefined}>
           {wrong.length > 0 && <Checklist checks={checks} action={(c) => (c.state === 'ok' ? null : (

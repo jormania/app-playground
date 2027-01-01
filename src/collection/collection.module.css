@@ -1,4 +1,4 @@
-/* What Liner Notes and Marginalia have in common, taken from Liner Notes: the frame round every screen, the words, the
+/* What Liner Notes, Marginalia and End Credits have in common, taken from Liner Notes: the frame round every screen, the words, the
    sections, the buttons, the line under a title. The rules are in CLAUDE.md here. An app adds to a class by giving its own
    module one of the same name (styled.ts): both are then on the element, the app's last. */
 
@@ -307,6 +307,15 @@ label:is(.main, .plain):has(:focus-visible) { outline: 2px solid var(--color-rin
 .sisters > * { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; font-size: 0.9375rem; font-weight: 600; color: var(--color-muted); text-decoration: none; }
 .sisters > a:hover { color: var(--color-ink); text-decoration: underline; text-underline-offset: 4px; }
 .sisters > [aria-current] { color: var(--color-ink); }
+
+/* On the page of one thing: what goes by its name in the others (SameName.tsx). */
+.kin { display: flex; flex-wrap: wrap; align-items: start; gap: 10px 30px; margin-top: 44px; }
+.kin > span { flex: 1 0 100%; font-size: 0.875rem; color: var(--color-muted); }
+.kin > a { display: inline-flex; align-items: start; gap: 11px; min-height: 44px; text-decoration: none; }
+.kin > a > svg { flex: none; margin-top: 2px; }
+.kin b { font-weight: 640; }
+.kin small { display: block; font-size: 0.875rem; color: var(--color-muted); }
+@media (hover: hover) { .kin > a:hover b { text-decoration: underline; text-underline-offset: 3px; } }
 
 /* ── arriving, and going from page to page ─────────────────────────────── */
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }

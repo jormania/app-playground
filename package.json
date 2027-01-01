@@ -30,6 +30,7 @@
     "gen:mat-days-icons": "node scripts/generate-mat-days-icons.mjs",
     "gen:inflow-icons": "node scripts/generate-inflow-icons.mjs",
     "gen:liner-notes-icons": "node scripts/generate-liner-notes-icons.mjs",
+    "gen:end-credits-icons": "node scripts/generate-end-credits-icons.mjs",
     "gen:marginalia-icons": "node scripts/generate-marginalia-icons.mjs",
     "gen:kobo-fixture": "node scripts/generate-kobo-sample-db.mjs",
     "gen:where-it-went-demo-data": "node scripts/generate-where-it-went-demo-data.mjs"
