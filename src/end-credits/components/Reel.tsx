@@ -6,6 +6,7 @@ import { dayWords } from '../../shared/words'
 import { useWidth } from '../../shared/useWidth'
 import { colourOf, lightBy, useLights } from '../app/lights'
 import { keepFor, recall } from '../app/nav'
+import { partOf } from '../lib/shelf'
 import { latestFirst, standing, type Item } from '../lib/view'
 import { Poster } from './Poster'
 import look from '../styles'
@@ -25,12 +26,12 @@ export function stand(d: number, size: number): { transform: string; opacity: st
 /** What you watched, as it came, the latest in front; after it, what waits in your library at Stremio, the newest first. */
 export function inARow(items: Item[]): { row: Item[]; now: number } {
   const seen = items.filter((i) => i.last && i.state !== 'dropped').sort(latestFirst).slice(0, BACK).reverse()
-  const waits = items.filter((i) => i.state === 'waiting' && i.t.stremio?.library).sort((a, b) => (b.t.stremio!.added ?? '').localeCompare(a.t.stremio!.added ?? '')).slice(0, AHEAD)
+  const waits = items.filter((i) => partOf(i) === 'unwatched').sort((a, b) => (b.t.stremio!.added ?? '').localeCompare(a.t.stremio!.added ?? '')).slice(0, AHEAD)
   return { row: [...seen, ...waits], now: Math.max(0, seen.length - 1) }
 }
 const tall = (i: Item) => (i.viewings.length ? Math.min(1, 0.34 + Math.log2(1 + i.viewings.length) * 0.13) : 0.26)
 
-/** Liner Notes' crate, for films and series: posters to flick through, and under them a bar each, as tall as you spent evenings on it and filled as far as you got. */
+/** Liner Notes' crate, for movies and series: posters to flick through, and under them a bar each, as tall as you spent evenings on it and filled as far as you got. */
 export function Reel({ items, today, open }: { items: Item[]; today: string; open: (id: string) => void }) {
   const [box, width] = useWidth<HTMLDivElement>(360)
   const { row, now: latest } = useMemo(() => inARow(items), [items])
@@ -53,7 +54,7 @@ export function Reel({ items, today, open }: { items: Item[]; today: string; ope
   const bars = useMemo(() => row.map((i, n): Bar => ({ id: i.t.id, tall: tall(i), part: i.state === 'waiting' ? 0 : i.part ?? 1, colour: colourOf(i.t), gap: n && i.state === 'waiting' && row[n - 1].last ? 2 : 0 })), [row, lights]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!now) return null
   const from = Math.max(0, at - EACH_SIDE)
-  const when = now.last ? `${now.t.kind === 'film' ? 'Watched' : 'Last watched'} ${dayWords(now.last, today)}` : 'On your list at Stremio'
+  const when = now.last ? `${now.t.kind === 'film' ? 'Watched' : 'Last watched'} ${dayWords(now.last, today)}` : 'In your library, not watched'
   const line = [now.t.kind === 'series' && now.last && standing(now), when].filter(Boolean).join('. ')
   return (
     <div className={styles.reel} style={{ '--size': `${size}px` } as CSSProperties}>
@@ -67,10 +68,10 @@ export function Reel({ items, today, open }: { items: Item[]; today: string; ope
       </div>
       <button type="button" className={look.caption} onClick={() => open(now.t.id)} data-title={now.t.id}>
         <b>{now.t.title}</b>
-        <span>{[now.t.kind === 'film' ? 'Film' : 'Series', now.t.year].filter(Boolean).join(', ')}</span>
+        <span>{[now.t.kind === 'film' ? 'Movie' : 'Series', now.t.year].filter(Boolean).join(', ')}</span>
         <span>{line}{'\u00a0'}<ArrowRight size={16} aria-hidden /></span>
       </button>
-      <Fader bars={bars} at={at} to={to} open={() => open(now.t.id)} label="What you watched, and what waits" says={`${now.t.title}. ${line}`} />
+      <Fader bars={bars} at={at} to={to} open={() => open(now.t.id)} label="What you’ve watched, and what’s next" says={`${now.t.title}. ${line}`} />
     </div>
   )
 }

@@ -32,7 +32,7 @@ describe('a series', () => {
     const vs = [V(1, 1), V(1, 4)]
     const i = itemOf(T({ aired: 4, mine: { marks: { '1x2': 'seen', '1x3': 'skipped' } } }), vs, '2026-03-10')
     expect([i.filled.length, i.seen, i.state]).toEqual([0, 3, 'seen'])
-    expect(standing(i)).toBe('3 of 4 episodes')
+    expect(standing(i)).toBe('3 of 4 episodes watched')
   })
   it('leaves the specials out of the count', () => { expect(itemOf(T(), [V(0, 7), V(0, 2), V(1, 1)], '2026-03-10')).toMatchObject({ seen: 1, filled: [] }) })
   it('is being watched, then left open once it is quiet, unless you say otherwise', () => {
@@ -72,7 +72,7 @@ describe('the diary', () => {
     const r = reviewOf(diaryOf(LIB), itemsOf(LIB, '2026-05-01'), '2026', '2026-05-01')
     expect(r.figures.map((f) => f.n)).toEqual(['2', '9', '3'])
     expect([r.from, r.to, r.whole]).toEqual(['2026-01-01', '2026-05-01', false])
-    expect(r.says.join(' ')).toContain('You went back to Apă rece.')
+    expect(r.says.join(' ')).toContain('You rewatched Apă rece.')
     expect(r.places).toEqual([{ where: 'Cinema Aurora', n: 1 }])
   })
   it('doesn’t take what it filled in for a full evening', () => {

@@ -55,13 +55,16 @@ export function learnt(meta: any, kind: Title['kind'], today: string): Learnt | 
   }
 }
 
+const LENGTHS_RIGHT = '2027-01-02'
 /** Which are to be asked about: each once, and a series again while it may go on. */
 export function toAsk(lib: Library, today: string): Title[] {
   const held = new Set(lib.viewings.filter((v) => !v.gone).map((v) => v.title))
   return lib.titles.filter((t) => {
-    if (!t.imdb || t.gone || (!held.has(t.id) && !t.left && !t.stremio?.library)) return false
+    if (!t.imdb || t.gone || (!held.has(t.id) && !t.left && !t.stremio?.library && !t.stremio?.watched && !t.stremio?.ticked && !t.stremio?.percent && !t.stremio?.plays)) return false
     if (!t.details) return true
     const age = daysApart(t.details.on, today)
+    // Until then a series could have the length of one episode of it, as Stremio gave it. From the day after on, so that one answer is enough.
+    if (t.kind === 'series' && t.details.on <= LENGTHS_RIGHT && today > LENGTHS_RIGHT) return true
     return t.kind === 'series' ? age >= (t.details.running ? 3 : 90) : !t.details.genres && age >= 30
   })
 }
@@ -90,7 +93,7 @@ export function learn(lib: Library, of: Map<string, Learnt | null>, today: strin
     const seasons = cut(l, t.aired, (seen.get(t.id) ?? []).filter((v) => v.by !== 'app'), today)
     const began = seasons && Array.from(seasons, (_, n) => l.began[n])
     const details = clean({ ...l.details, seasons, began: began?.every(Boolean) ? began : undefined, next: seasons ? l.details.next : undefined })
-    const next = clean({ ...t, details, minutes: t.minutes ?? l.minutes, poster: t.poster ?? l.poster, aired: seasons ? seasons.reduce((a, b) => a + b, 0) : t.aired })
+    const next = clean({ ...t, details, minutes: t.kind === 'series' ? l.minutes ?? t.minutes : t.minutes ?? l.minutes, poster: t.poster ?? l.poster, aired: seasons ? seasons.reduce((a, b) => a + b, 0) : t.aired })
     const news = !same({ ...next.details, on: 0 }, { ...t.details, on: 0 }) || next.minutes !== t.minutes || next.poster !== t.poster || next.aired !== t.aired
     return news ? { ...next, unsent: { ...t.unsent, facts: true } } : { ...next, details: { ...next.details!, on: today } }
   })

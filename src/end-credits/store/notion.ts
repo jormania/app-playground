@@ -4,8 +4,8 @@ import { describe, discard, findTables, itsOwnFault, late, linkTo, rows, setUpTa
 import { dayKey, dayOf } from '../lib/days'
 import { epKey, epWords } from '../lib/names'
 import { beganOn, nextDays } from '../lib/infer'
-import { itemOf } from '../lib/view'
-import { BEFORE, COLOUR, COLUMNS, DATABASES, factProps, mineProps, sumProps, titleFromPage, viewingFromPage, viewingProps, type Which } from './schema'
+import { itemOf, itemsOf } from '../lib/view'
+import { BEFORE, COLOUR, COLUMNS, DATABASES, factProps, mineProps, sumProps, sumsHold, titleFromPage, viewingFromPage, viewingProps, type Which } from './schema'
 
 /**
  * Notion is the record: a row for every film and series, and a row for every time you watched one. What is on a device is a
@@ -46,7 +46,10 @@ export async function pull(link: Link, ids: Ids, held?: Library): Promise<Pulled
     return [{ ...v, title, ...(v.id ? {} : { id: `n${hash(v.notionId)}` }), ...(!v.id || lost.has(v.title) || !idOf.has(v.title) ? { unsent: true as const } : {}) }]
   })
   const diary = oneEach(seen, (v) => v.id, (v) => (v.where || v.out ? 0 : 1))
-  return { titles, viewings: diary.stay, twins: [...twins, ...diary.twins], adrift }
+  // What the app makes of it stands on the row too, for whoever looks there. Where that has changed, it is written again.
+  const page = new Map(a.map((p) => [p.id, p]))
+  const stale = new Set(itemsOf({ titles, viewings: diary.stay }, dayKey(new Date())).filter((i) => !sumsHold(page.get(i.t.notionId!)!, i)).map((i) => i.t.id))
+  return { titles: titles.map((t) => (stale.has(t.id) && !t.unsent ? { ...t, unsent: { facts: true as const } } : t)), viewings: diary.stay, twins: [...twins, ...diary.twins], adrift }
 }
 /** The same thing in two rows, from two devices that sent it at the same moment. What a person added says which stays, then the id, so that every device picks the same one. */
 function oneEach<T extends { notionId?: string }>(all: T[], id: (x: T) => string, rank: (x: T) => number): { stay: T[]; twins: string[] } {

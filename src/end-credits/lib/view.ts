@@ -1,5 +1,6 @@
 import { foldText } from '../../shared/text'
 import type { Left, Library, Title, Viewing } from '../domain'
+import { ticksOf } from './caught'
 import { dayOf, daysApart } from './days'
 import { anyOrder } from './infer'
 import { epKey, epOf, epWords } from './names'
@@ -10,7 +11,7 @@ export const QUIET_DAYS = 60
 export const A_LOOK = 10
 
 export type State = 'watching' | 'seen' | 'left' | 'dropped' | 'waiting'
-export interface Cell { season: number; episode: number; key: string; /** `before`: you were further on when the diary began. `missing`: between two that were watched, and not filled in. */ state: 'seen' | 'filled' | 'told' | 'skipped' | 'before' | 'missing'; viewings: Viewing[] }
+export interface Cell { season: number; episode: number; key: string; /** `before`: you were further on when the diary began. `missing`: between two that were watched, and not filled in. `ticked`: marked as watched in Stremio, on a day nobody knows. */ state: 'seen' | 'filled' | 'told' | 'ticked' | 'skipped' | 'before' | 'missing'; viewings: Viewing[] }
 export interface Season { n: number; cells: Cell[] }
 /** A title with everything that follows from its viewings. */
 export interface Item {
@@ -42,6 +43,9 @@ function seasonsOf(t: Title, vs: Viewing[]): Season[] {
   const at = (s: number) => { if (!by.has(s)) by.set(s, new Map()); return by.get(s)! }
   for (const v of vs) if (v.season !== undefined && v.episode !== undefined) at(v.season).set(v.episode, [...(at(v.season).get(v.episode) ?? []), v])
   for (const [s, e] of Object.keys(marks).map(epOf)) if (!at(s).has(e)) at(s).set(e, [])
+  const ticks = ticksOf(t.stremio?.ticks)
+  const ticked = new Set(ticks?.eps.map((e) => epKey(ticks.season, e)))
+  for (const e of ticks?.eps ?? []) if (!at(ticks!.season).has(e)) at(ticks!.season).set(e, [])
   const loose = anyOrder(t, vs)
   const known = [...by.keys()].filter((n) => n > 0).sort((a, b) => a - b)
   const [first, last] = [known[0], known.at(-1)]
@@ -53,10 +57,10 @@ function seasonsOf(t: Title, vs: Viewing[]): Season[] {
     const end = Math.max(seen.at(-1) ?? 0, n < (last ?? 0) ? t.details?.seasons?.[n - 1] ?? 0 : 0)
     // Specials have no order to be watched in.
     const list = n === 0 || loose ? seen : Array.from({ length: end }, (_, i) => i + 1)
-    const from = n < first! ? Infinity : n === first ? Math.min(...vs.filter((v) => v.season === n).map((v) => v.episode!), Infinity) : 0
+    const from = n < first! ? Infinity : n === first ? Math.min(...vs.filter((v) => v.season === n).map((v) => v.episode!), ...(ticks?.season === n ? ticks.eps : []), Infinity) : 0
     return { n, cells: list.map((e): Cell => {
       const [key, v] = [epKey(n, e), eps.get(e) ?? []]
-      return { season: n, episode: e, key, viewings: v, state: v.length ? (v.every((x) => x.by === 'app') ? 'filled' : 'seen') : marks[key] === 'seen' ? 'told' : marks[key] === 'skipped' ? 'skipped' : e < from ? 'before' : 'missing' }
+      return { season: n, episode: e, key, viewings: v, state: v.length ? (v.every((x) => x.by === 'app') ? 'filled' : 'seen') : marks[key] === 'seen' ? 'told' : marks[key] === 'skipped' ? 'skipped' : ticked.has(key) ? 'ticked' : e < from ? 'before' : 'missing' }
     }) }
   }).filter((s) => s.cells.length)
 }
@@ -86,13 +90,15 @@ export function itemOf(t: Title, all: Viewing[], today: string): Item {
   const far = done.at(-1)
   const next = loose ? undefined : far && after(t, [far.season, far.episode])
   const through = loose ? done.length : cells.length
-  // Nothing in the diary, and episodes ticked at Stremio: watched, on days nobody knows.
-  const ticked = viewings.length ? 0 : t.stremio?.ticked ?? 0
+  // Of the seasons before its latest Stremio only says how many episodes were watched, and not which.
+  const ticked = t.stremio?.ticked ?? 0
   const seen = Math.max(done.length, Math.min(ticked, t.aired ?? ticked))
-  const ended = ticked ? !!t.aired && ticked >= t.aired : !!far && !!t.aired && (t.details?.seasons && !loose ? !next : through >= t.aired)
+  // Marked there as a whole: it has it under Watched, without a single episode.
+  const whole = !viewings.length && !seen && !!t.stremio?.plays && !t.stremio.percent && !t.left
+  const ended = whole || (ticked > 0 && !!t.aired && ticked >= t.aired) || !!far && !!t.aired && (t.details?.seasons && !loose ? !next : through >= t.aired)
   // A place you passed since, or only looked at, says nothing any more.
   const stopped = t.left && !look && !(far && t.left.season !== undefined && (t.left.season < far.season || (t.left.season === far.season && t.left.episode! <= far.episode))) ? t.left : undefined
-  const state: State = t.mine.says === 'dropped' ? 'dropped' : !viewings.length && !ticked ? (stopped ? 'left' : 'waiting') : ended ? 'seen' : t.mine.says === 'watching' || (quiet ?? QUIET_DAYS) < QUIET_DAYS ? 'watching' : 'left'
+  const state: State = t.mine.says === 'dropped' ? 'dropped' : !viewings.length && !seen && !whole ? (stopped ? 'left' : 'waiting') : ended ? 'seen' : t.mine.says === 'watching' || (quiet ?? QUIET_DAYS) < QUIET_DAYS ? 'watching' : 'left'
   return {
     ...base, at, state, seasons, seen, filled: cells.filter((c) => c.state === 'filled'), before: cells.filter((c) => c.state === 'before').length, stopped, next,
     upToDate: ended && !!t.details?.running, part: t.aired ? Math.min(1, seen / t.aired) : undefined,
@@ -104,14 +110,19 @@ export function itemsOf(lib: Library, today: string): Item[] {
   return lib.titles.filter((t) => !t.gone).map((t) => itemOf(t, by.get(t.id) ?? [], today))
 }
 export const latestFirst = (a: Item, b: Item) => (b.last ?? '').localeCompare(a.last ?? '') || (b.at?.at ?? '').localeCompare(a.at?.at ?? '') || a.t.title.localeCompare(b.t.title)
-export const STATE_NAME: Record<State, string> = { watching: 'Watching', seen: 'Seen', left: 'Left open', dropped: 'Dropped', waiting: 'Not started' }
-/** How far you are, in words. */
+/** How it stands with you, in words. The same everywhere it is said. */
 export function standing(i: Item): string {
-  const { t, state, seen } = i
-  if (t.kind === 'film') return state === 'seen' ? (i.viewings.length > 1 ? `Seen ${i.viewings.length} times` : 'Seen') : state === 'waiting' ? (t.left ? 'Only looked at' : 'Not seen yet') : `${state === 'dropped' ? 'Dropped' : 'Stopped'}${i.stopped ? ` at ${i.stopped.percent}%` : ''}`
-  if (!i.viewings.length && !seen) return state === 'dropped' ? 'Dropped' : i.stopped?.season !== undefined ? `Stopped ${i.stopped.percent}% into ${epWords(i.stopped.season, i.stopped.episode!)}` : t.left ? 'Only looked at' : 'Not started'
+  const { t, state, seen, stopped: p } = i
+  const into = p?.season !== undefined ? ` of ${epWords(p.season, p.episode!)}` : ''
+  if (t.kind === 'film' || !seen) {
+    if (state === 'seen') return i.viewings.length > 1 ? `Watched ${i.viewings.length} times` : 'Watched'
+    if (state === 'dropped') return p ? `Dropped at ${p.percent}%${into}` : 'Dropped'
+    return p ? `${p.percent}%${into} watched` : 'Not watched'
+  }
   const of = t.aired ? `${seen} of ${t.aired} episodes` : `${seen} ${seen === 1 ? 'episode' : 'episodes'}`
-  return state === 'seen' && seen >= (t.aired ?? Infinity) ? (i.upToDate ? `Up to date, ${t.aired} episodes` : `All ${t.aired} episodes`) : of
+  if (state === 'dropped') return `Dropped after ${of}`
+  if (state === 'seen' && seen >= (t.aired ?? Infinity)) return i.upToDate ? `Up to date, ${t.aired} episodes watched` : t.aired === 1 ? 'Watched' : `All ${t.aired} episodes watched`
+  return `${of} watched`
 }
 
 /* ── the diary, day by day ───────────────────────────────────────────────── */
@@ -152,8 +163,8 @@ export const ENOUGH = 0.6
 
 /* ── finding ─────────────────────────────────────────────────────────────── */
 export type Sort = 'recent' | 'title' | 'most' | 'year'
-export interface Filter { query: string; kind: '' | 'film' | 'series'; state: '' | State; where: string; genre: string; only: '' | 'filled' | 'stremio' | 'again'; sort: Sort }
-export const NO_FILTER: Filter = { query: '', kind: '', state: '', where: '', genre: '', only: '', sort: 'recent' }
+export interface Filter { query: string; kind: '' | 'film' | 'series'; where: string; genre: string; only: '' | 'filled' | 'again'; sort: Sort }
+export const NO_FILTER: Filter = { query: '', kind: '', where: '', genre: '', only: '', sort: 'recent' }
 export const asFilter = (x: unknown): Filter => (x && typeof x === 'object' ? { ...NO_FILTER, ...(x as Partial<Filter>) } : NO_FILTER)
 /** The same thing on two evenings or more. */
 export const again = (i: Item) => (i.t.kind === 'film' ? i.viewings.length > 1 : i.seasons.some((s) => s.cells.some((c) => c.viewings.length > 1)))
@@ -161,11 +172,9 @@ export function find(items: Item[], f: Filter): Item[] {
   const words = foldText(f.query).split(/\s+/).filter(Boolean)
   const hit = items.filter((i) => {
     if (f.kind && i.t.kind !== f.kind) return false
-    if (f.state && i.state !== f.state) return false
     if (f.where && !i.viewings.some((v) => v.where === f.where)) return false
     if (f.genre && !i.t.details?.genres?.includes(f.genre)) return false
     if (f.only === 'filled' && !i.filled.length) return false
-    if (f.only === 'stremio' && !i.t.stremio?.library) return false
     if (f.only === 'again' && !again(i)) return false
     if (!words.length) return true
     const hay = foldText([i.t.title, i.t.year, i.t.mine.note, ...(i.t.details?.genres ?? []), ...(i.t.details?.countries ?? []), ...(i.t.details?.by ?? []), ...(i.t.details?.cast ?? []), ...i.viewings.flatMap((v) => [v.name, v.where])].filter(Boolean).join(' '))

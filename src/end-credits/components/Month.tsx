@@ -42,7 +42,7 @@ export function Month({ month, days, soon, chosen, choose, today, last }: { mont
           const inside = day.startsWith(month)
           const what = inside ? inEvenings(days.get(day) ?? []) : []
           const next = inside ? soon.get(day) ?? [] : []
-          const words = [what.length && eveningWords(days.get(day)!), next.length && `${list(next.map((c) => `${c.t.title} ${c.ep}`))} ${next.length === 1 ? 'comes' : 'come'} out`].filter(Boolean).join('. ')
+          const words = [what.length && eveningWords(days.get(day)!), next.length && `${list(next.map((c) => `${c.t.title} ${c.ep}`))} upcoming`].filter(Boolean).join('. ')
           const marks = [...what.filter((x) => x.t.kind === 'film'), ...what.filter((x) => x.t.kind === 'series')].slice(0, MOST)
           return (
             <button key={day} type="button" data-day={day} className={styles.day} data-out={!inside || undefined} data-week={w.includes(today) || undefined} data-today={day === today || undefined} data-lit={marks.length > 0 || undefined} disabled={day > last}

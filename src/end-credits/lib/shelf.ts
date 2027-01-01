@@ -1,15 +1,10 @@
-import { ABOUT_DAYS, ticksOf } from './caught'
+import { ABOUT_DAYS } from './caught'
 import { dayOf, daysApart } from './days'
-import { epKey } from './names'
-import type { Item } from './view'
+import { keyWords } from './names'
+import { find, standing, type Filter, type Item } from './view'
 
-/** Ticked at Stremio, and neither in the diary nor settled by you. */
-export function unnoted(i: Item): string[] {
-  const k = ticksOf(i.t.stremio?.ticks)
-  if (!k) return []
-  const had = new Set(i.seasons.flatMap((s) => s.cells.filter((c) => c.state !== 'missing').map((c) => c.key)))
-  return k.eps.map((e) => epKey(k.season, e)).filter((e) => !had.has(e))
-}
+/** Marked as watched in Stremio, on a day nobody knows. */
+export const undated = (i: Item): string[] => i.seasons.flatMap((s) => s.cells.filter((c) => c.state === 'ticked').map((c) => c.key))
 /**
  * In Stremio's *Continue watching*, and that still says something. Stremio never hears what you drop or finish elsewhere:
  * so not what you dropped, nor what the diary says you've come to the end of since.
@@ -29,20 +24,44 @@ export const upNext = (i: Item): string | undefined => {
 }
 /** How far into it you stopped, in hundredths, where you haven't finished that since. */
 export const partWay = (i: Item): number | undefined => (continuing(i) && (i.t.kind === 'film' || (i.t.stremio!.at && !has(i, i.t.stremio!.at))) ? i.t.stremio!.percent : undefined)
-/** The last day it was on, by the diary or by Stremio. */
-export const lastOn = (i: Item) => [i.last ?? '', i.t.stremio?.last ? dayOf(i.t.stremio.last) : ''].sort().at(-1) || undefined
+/** The last day it was on, by the diary, by Stremio or by where Trakt saw you stop. */
+export const lastOn = (i: Item) => [i.last, i.t.stremio?.last && dayOf(i.t.stremio.last), i.stopped && dayOf(i.stopped.at)].filter((d): d is string => !!d).sort().at(-1)
 
-/** What is at Stremio in the sections it has itself, each title in one: what you're in the middle of, have watched, or haven't. */
-export function shelves(items: Item[]) {
-  const there = items.filter((i) => i.t.stremio)
-  const played = ({ viewings, t: { stremio: s } }: Item) => viewings.length > 0 || !!s!.watched || !!s!.ticked
-  const byDay = (of: (i: Item) => string | undefined) => (a: Item, b: Item) => (of(b) ?? '').localeCompare(of(a) ?? '') || a.t.title.localeCompare(b.t.title)
-  const going = there.filter(continuing).sort(byDay((i) => i.t.stremio!.last))
-  const rest = there.filter((i) => !going.includes(i))
-  return {
-    there, library: there.filter((i) => i.t.stremio!.library), going,
-    // Whether it is in the library or not: what you looked up and watched is watched too.
-    watched: rest.filter(played).sort(byDay(lastOn)),
-    unwatched: rest.filter((i) => i.t.stremio!.library && !played(i)).sort((a, b) => Number(a.state === 'dropped') - Number(b.state === 'dropped') || byDay((i) => i.t.stremio!.added)(a, b)),
-  }
+/** Its standing, and for a movie you're in the middle of, how far that is. */
+export const saying = (i: Item): string => { const far = partWay(i); return continuing(i) && !i.seen ? (i.t.kind === 'film' && far ? `${far}% watched` : 'Just started') : standing(i) }
+/** Where you go on: "S2 E4, 24% watched", "Next: S5 E1", "66% watched". */
+export const goingWords = (i: Item): string => { const [ep, far] = [upNext(i), partWay(i)]; return ep ? (far ? `${keyWords(ep)}, ${far}% watched` : `Next: ${keyWords(ep)}`) : i.seen ? standing(i) : saying(i) }
+/** Marked there by hand and never played to the end: the day is when you marked it, not when you watched it. */
+export const onlyMarked = (i: Item) => !i.viewings.length && i.state === 'seen' && !i.t.stremio?.through
+
+/** The library's sections: Stremio's own, by its own names (the owner: "inherit from Stremio, don't try to be very inventive"), and what you dropped, which it doesn't know. */
+export const PARTS = [{ id: 'going', name: 'Continue watching' }, { id: 'watched', name: 'Watched' }, { id: 'unwatched', name: 'Not watched' }, { id: 'dropped', name: 'Dropped' }] as const
+export type Part = (typeof PARTS)[number]['id']
+export const asPart = (x: unknown): Part | null => PARTS.find((p) => p.id === x)?.id ?? null
+/**
+ * Where it stands. Stremio's word goes for what you're in the middle of. Of a series you watched lately, or said you still watch, yours does;
+ * and the diary's alone for what Stremio never heard of. None, for what you once looked at and have in no library.
+ */
+export function partOf(i: Item): Part | null {
+  const s = i.t.stremio
+  if (i.state === 'dropped') return 'dropped'
+  if (continuing(i) || i.state === 'watching' || (i.state === 'left' && !s)) return 'going'
+  if (i.viewings.length || i.state === 'seen' || s?.ticked) return 'watched'
+  return s?.library ? 'unwatched' : null
+}
+const byDay = (of: (i: Item) => string | undefined) => (a: Item, b: Item) => (of(b) ?? '').localeCompare(of(a) ?? '') || a.t.title.localeCompare(b.t.title)
+export function shelves(items: Item[]): Record<Part, Item[]> {
+  const of: Record<Part, Item[]> = { going: [], watched: [], unwatched: [], dropped: [] }
+  for (const i of items) { const p = partOf(i); if (p) of[p].push(i) }
+  for (const p of ['going', 'watched', 'dropped'] as const) of[p].sort(byDay(lastOn))
+  of.unwatched.sort(byDay((i) => i.t.stremio!.added))
+  return of
+}
+/** A search, or something asked for by name, goes through all there is, whatever section it stands in. */
+export const everywhere = (f: Filter) => !!f.query.trim() || !!f.only
+/** What the library shows, in its order; also what a title's page steps through. */
+export function listOf(items: Item[], f: Filter, part: Part): Item[] {
+  const hit = find(items, f)
+  if (everywhere(f)) return hit
+  return f.sort === 'recent' ? shelves(hit)[part] : hit.filter((i) => partOf(i) === part)
 }

@@ -6,7 +6,7 @@ import { nameKey } from '../lib/names'
 import { placesOf } from '../lib/view'
 import styles from '../styles'
 
-/** One you saw somewhere Trakt doesn't look: at the cinema, on a plane, at a friend's. `title` where it is known which. */
+/** One you saw where Stremio can't know of it: at the cinema, on a plane, at a friend's. `title` where it is known which. */
 export function AddVisit({ title: t, day, close, open }: { title?: Title; day?: string; close: () => void; open?: (id: string) => void }) {
   const { lib, items, today, addVisit, toast } = useDiary()
   const [kind, setKind] = useState<Kind>(t?.kind ?? 'film')
@@ -32,16 +32,16 @@ export function AddVisit({ title: t, day, close, open }: { title?: Title; day?: 
     toast({ message: `${v.title.trim()} is in your diary`, ...(open && !t ? { actionLabel: 'See it', onAction: () => open(made) } : {}) })
   }
   return (
-    <Modal open onClose={close} title={t ? `You watched ${t.title}` : 'Add something you watched'}>
+    <Modal open onClose={close} title={t ? `Add a viewing of ${t.title}` : 'Add something you watched'}>
       <form className={styles.form} onSubmit={save} noValidate>
-        {!t && <><SegmentedControl label="What it is" value={kind} onChange={(k) => { setKind(k as Kind); setWrong({}) }} options={[{ value: 'film', label: 'A film' }, { value: 'series', label: 'An episode' }]} />
-          <Field label={kind === 'film' ? 'Title' : 'Series'} value={v.title} onChange={set('title')} error={wrong.title} autoComplete="off" hint={same ? `${same.t.title}${same.t.year ? ` (${same.t.year})` : ''} is here already, so this is added to it.` : undefined} />
-          {!same && <Field label="Year" value={v.year} onChange={set('year')} error={wrong.year} inputMode="numeric" autoComplete="off" hint="So it can be told from another by that name. You can leave it empty." />}</>}
+        {!t && <><SegmentedControl label="Type" value={kind} onChange={(k) => { setKind(k as Kind); setWrong({}) }} options={[{ value: 'film', label: 'A movie' }, { value: 'series', label: 'An episode' }]} />
+          <Field label={kind === 'film' ? 'Title' : 'Series'} value={v.title} onChange={set('title')} error={wrong.title} autoComplete="off" hint={same ? `${same.t.title}${same.t.year ? ` (${same.t.year})` : ''} is already here, so this is added to it.` : undefined} />
+          {!same && <Field label="Year" value={v.year} onChange={set('year')} error={wrong.year} inputMode="numeric" autoComplete="off" hint="Optional. Helps when two share a title." />}</>}
         {kind === 'series' && <div className={styles.pair}><Field label="Season" value={v.season} onChange={set('season')} error={wrong.season} inputMode="numeric" autoComplete="off" /><Field label="Episode" value={v.episode} onChange={set('episode')} error={wrong.episode} inputMode="numeric" autoComplete="off" /></div>}
-        <Field label="When" type="date" max={today} value={v.day} onChange={set('day')} error={wrong.day} />
-        <Field label="Where" value={v.where} onChange={set('where')} list={`${id}places`} autoComplete="off" placeholder="The cinema it was in" hint="Leave it empty if it was at home." />
+        <Field label="Date" type="date" max={today} value={v.day} onChange={set('day')} error={wrong.day} />
+        <Field label="Where" value={v.where} onChange={set('where')} list={`${id}places`} autoComplete="off" placeholder="Cinema name" hint="Leave empty if you were at home." />
         <datalist id={`${id}places`}>{places.map((p) => <option key={p} value={p} />)}</datalist>
-        <ModalFooter onCancel={close} saveLabel="Add it" />
+        <ModalFooter onCancel={close} saveLabel="Add" />
       </form>
     </Modal>
   )

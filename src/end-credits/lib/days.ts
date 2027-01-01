@@ -1,3 +1,5 @@
+import { dayWords } from '../../shared/words'
+
 /** What ends before four in the morning belongs to the evening before. */
 export const NIGHT = 4
 const two = (n: number) => String(n).padStart(2, '0')
@@ -6,6 +8,8 @@ export const dayKey = (d: Date) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-
 export const dayOf = (at: string): string => (at.length === 10 ? at : dayKey(new Date(Date.parse(at) - NIGHT * 3_600_000)))
 /** "21:40", or nothing where only the day is known. */
 export const timeOf = (at: string): string => { if (at.length === 10) return ''; const d = new Date(at); return `${two(d.getHours())}:${two(d.getMinutes())}` }
+/** "Today, 21:40" of something the app did, by the clock and not by the evening. */
+export const clockWords = (at: string, today: string): string => `${dayWords(dayKey(new Date(at)), today)}, ${timeOf(at)}`
 /** A moment as it comes back from Notion, which keeps no seconds. */
 export const toMinute = (iso: string): string => `${new Date(iso).toISOString().slice(0, 16)}:00.000Z`
 const noon = (day: string) => new Date(`${day}T12:00:00`)
