@@ -629,6 +629,23 @@ describe('new ways to choose', () => {
       expect(within(await screen.findByRole('region', { name: 'Authors you enjoyed' })).getAllByRole('button', { name: /^Add New/ }).length).toBeLessThan(9)
     } finally { delete (Element.prototype as Partial<Element>).scrollIntoView }
   })
+  it('leads from New in Calibre to the books that are only there, all of them', async () => {
+    mine()
+    const store = memoryStore()
+    await store.set(LIBRARY, { ...EMPTY, reading: { at: '2026-12-20T10:00:00Z', device: 'Kobo' }, books: [{ id: 'a', kobo: 'a', title: 'The Long Pier', author: 'Ana Weir', format: 'EPUB', status: 'unread', percent: 0, secsRead: 0, added: '2026-01-01', tags: [], shelves: [], mine: {}, gone: null, hasCover: false }] } as unknown as Library)
+    await store.set('calibre:library', { sig: '1', name: 'Shelf', at: '2026-12-28T10:00:00Z', books: Array.from({ length: 45 }, (_, id) => ({ id, uuid: `u${id}`, title: `Arrival ${id}`, author: `Writer ${id}`, tags: [], added: id < 40 ? '2026-12-20' : '2026-03-01' })) })
+    const seen: string[] = []
+    Element.prototype.scrollIntoView = function (this: Element) { seen.push(this.querySelector('h2')?.textContent ?? '') }
+    try {
+      await open({ store })
+      await press(/^What’s new/)
+      await press('See all 40', await screen.findByRole('region', { name: 'New in Calibre' }))
+      const part = await screen.findByRole('region', { name: 'In Calibre, not on the Kobo' })
+      expect(location.hash).toBe('#/calibre')
+      expect(seen).toEqual(['In Calibre, not on the Kobo'])
+      expect(words(part).match(/Arrival \d+/g)).toHaveLength(40)
+    } finally { delete (Element.prototype as Partial<Element>).scrollIntoView }
+  })
   it('looks for new books on a phone too, whose books were looked up on the computer, unless you switched it off there', async () => {
     const books = [{ id: 'a', kobo: 'a', title: 'The Long Pier', author: 'Ana Weir', format: 'EPUB', status: 'finished', percent: 100, finished: '2026-03-01', secsRead: 9000, added: '2026-01-01', tags: [], shelves: [], mine: {}, gone: null, hasCover: false, asked: { on: '2026-12-01', key: 'k', year: 2017 } }]
     const asks = async (settings: object) => {

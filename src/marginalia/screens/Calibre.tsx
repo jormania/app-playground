@@ -8,6 +8,7 @@ import { dayWords, plural } from '../../shared/words'
 import { useLibrary } from '../app/state'
 import { Section } from '../components/bits'
 import { InCalibre } from '../components/InCalibre'
+import { newThere } from '../lib/calibre'
 import { dayOf } from '../lib/merge'
 import styles from '../styles'
 
@@ -31,7 +32,7 @@ export function Calibre({ back, open }: { back: () => void; open: (id: string) =
         <>
           <Section title="In Calibre, not on the Kobo" icon={FolderOpen} id="only-there">
             <p className={styles.quiet}>{apart.only.length ? `${plural(apart.only.length, 'book')}, newest first. They’re only listed here: the app doesn’t count or suggest them.` : 'Everything in Calibre is also on the Kobo.'}</p>
-            <Some of={apart.only} row={({ c, left }) => (
+            <Some of={apart.only} least={newThere(apart, today).length} row={({ c, left }) => (
               <li key={c.id}>
                 <div><b>{c.title}</b>{c.author && <span>{c.author}{c.series && `, ${c.series}${c.seriesNo !== undefined ? ` ${c.seriesNo}` : ''}`}</span>}<small>{left ? `Was on the Kobo until ${dayWords(left, today)}` : c.added && `Added to Calibre ${dayWords(c.added, today)}`}</small></div>
                 <InCalibre book={c} className={styles.link}>Open in Calibre</InCalibre>
@@ -47,8 +48,9 @@ export function Calibre({ back, open }: { back: () => void; open: (id: string) =
     </>
   )
 }
-function Some<T>({ of, row }: { of: T[]; row: (x: T) => ReactNode }) {
-  const [most, setMost] = useState(SOME)
+/** `least`: what has to be in sight at once. Today's "See all" counts the new ones, and they come first. */
+function Some<T>({ of, row, least = 0 }: { of: T[]; row: (x: T) => ReactNode; least?: number }) {
+  const [most, setMost] = useState(Math.max(SOME, least))
   return <>{of.length > 0 && <ul className={styles.wants}>{of.slice(0, most).map(row)}</ul>}{of.length > most && <button type="button" className={styles.plain} onClick={() => setMost(most + 100)}>Show more ({of.length - most} left)</button>}</>
 }
 
