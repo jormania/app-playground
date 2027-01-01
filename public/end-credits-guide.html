@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>End Credits — Guide</title>
-<meta name="description" content="How End Credits keeps your diary of films and series in Notion, how to fill it from Trakt, and how to look into your Stremio library." />
+<meta name="description" content="How End Credits keeps your diary of movies and series in Notion, and how to fill it from Stremio and Trakt." />
 <meta name="theme-color" content="#f0f4f1" />
 <script>
   // Follow the app's theme (shared localStorage key) before first paint.
@@ -72,13 +72,13 @@
 <nav aria-label="Contents">
   <ol>
     <li><a href="#notion">Connect Notion</a></li>
-    <li><a href="#trakt">Fill it from Trakt</a></li>
+    <li><a href="#stremio">Connect Stremio</a></li>
+    <li><a href="#trakt">Add a Trakt export</a></li>
     <li><a href="#now">Now and the diary</a></li>
-    <li><a href="#progress">Series</a></li>
+    <li><a href="#library">Library</a></li>
     <li><a href="#filled">What it fills in</a></li>
-    <li><a href="#year">Your year</a></li>
-    <li><a href="#cinema">At the cinema</a></li>
-    <li><a href="#stremio">Stremio</a></li>
+    <li><a href="#insights">Insights</a></li>
+    <li><a href="#cinema">Watched elsewhere</a></li>
     <li><a href="#limits">Good to know</a></li>
   </ol>
 </nav>
@@ -92,79 +92,90 @@
   <li>On the page, open the <strong>•••</strong> menu, then Connections, and add that integration.</li>
   <li>In the app’s Settings, paste the secret and the page’s link, then press <strong>Test and connect</strong>.</li>
 </ol>
-<p>The app makes two databases on that page. <strong>Titles</strong> has a row for each film and series, with how far you are and what you said of it. <strong>Diary</strong> has a row for each time you watched something.</p>
+<p>The app makes two databases on that page. <strong>Titles</strong> has a row for each movie and series, with how far you are and your notes. <strong>Diary</strong> has a row for each time you watched something.</p>
 <p>Each title’s row also gets its poster, its genres, its countries and who made it. The posters come last, one by one, while the app is open.</p>
 <p>You can change these in Notion too: <em>You say</em> and <em>Note</em> in Titles, and <em>Where</em> and <em>Counts</em> in the Diary. A row you add there yourself turns up in the app, as long as it has a title and a date. Delete a Diary row in Notion and it’s gone from the app as well.</p>
 <p>On a second device, connect the same page and everything is there. If you use the Cabinet, you can connect all your apps in one go under <strong>All my apps</strong>.</p>
 </section>
 
+<section id="stremio">
+<h2>Connect Stremio</h2>
+<p>In Settings, sign in under <strong>Stremio</strong>. From then on the app checks Stremio each time you open it, or come back to it after five minutes, and adds what you’ve watched since. It only reads, and never changes anything there. The first time, it adds the movies you’ve watched since your diary began. For series it notes how far you are.</p>
+<p>Stremio keeps one date for each title, the last time you played it. So the latest episode gets its day and time. Earlier ones get that day too if you’d opened the app earlier the same day, and an approximate date if it was up to three days before. After longer than that they’re listed on the series’ page without a date, unless a later episode gives them one.</p>
+<p>Your password is sent once, straight to Stremio, and isn’t kept. The key that Stremio gives back opens your whole account, because it has none that can only read. The app keeps that key on this device and nowhere else, so each device signs in for itself. <strong>Disconnect Stremio</strong> in Settings removes it.</p>
+<p>If you sign in to Stremio with Facebook or Apple, Settings shows how to copy the key from Stremio’s website on a computer. Signing out there ends that key as well.</p>
+</section>
+
 <section id="trakt">
-<h2>Fill it from Trakt</h2>
+<h2>Add a Trakt export</h2>
+<p>This is optional. With Stremio connected, the app keeps up by itself. An export adds what Stremio doesn’t keep: older history, anything you watched a second time, and exact dates when you hadn’t opened the app for a while. If you let Stremio go on sending your plays to Trakt, you can add one now and then.</p>
 <ol>
   <li>In Trakt, open <a href="https://trakt.tv/settings/data" target="_blank" rel="noopener">Settings, Data</a> and export your data. You get a ZIP.</li>
-  <li>In the app, press <strong>Choose the ZIP</strong>. You don’t need to unpack it, and it works on a phone too.</li>
+  <li>In the app, press <strong>Choose the ZIP</strong>, or <strong>Add an export</strong> in Settings. You don’t need to unpack it, and it works on a phone too.</li>
   <li>Leave the app open while it writes. Notion takes about two rows a second, so a year of watching needs several minutes.</li>
 </ol>
-<p>It says <strong>Everything is in Notion</strong> only when every row is there. If you close the app halfway, it goes on from that point when you next open it on the same device.</p>
-<p>You can add a newer export whenever you like. What’s already in the diary stays as it is, with your notes and your corrections, and only what’s new goes in.</p>
-<p>If the same film or episode was noted twice within three days, it counts once. That’s usually one film watched over two evenings. An episode noted again with nothing else of the series in between counts once too, for up to 30 days.</p>
+<p>It says <strong>Everything is in Notion</strong> only when every row is there. If you close the app halfway, it continues from that point when you next open it on the same device.</p>
+<p>You can add a newer export whenever you like. What’s already in the diary stays as it is, with your notes and your corrections, and only what’s new is added.</p>
+<p>If the same movie or episode was logged twice within three days, it counts once. That’s usually one movie watched over two evenings. An episode logged again with nothing else of the series in between counts once too, for up to 30 days.</p>
 </section>
 
 <section id="now">
 <h2>Now and the diary</h2>
-<p><strong>Now</strong> is a row of posters, in the order you watched them, with the latest in front. Drag it, press a poster, or slide the fader underneath. Each has a bar: the taller it is, the more evenings you gave it, and it’s filled as far as you got. After the latest come the titles waiting in your Stremio library, if you’ve connected it.</p>
-<p><strong>Diary</strong> is a small calendar with one day beside it, or below it on a phone. It opens on today. An upright mark is a film and a round one is a series. An open ring is an episode still to come. Press a day to see what was on it, or <strong>Show the whole month</strong> to see them all from the first to the last. Swipe or use the arrows to change the month. Something you finished after midnight belongs to the evening before, up to four in the morning.</p>
+<p><strong>Now</strong> opens on a row of posters, in the order you watched them, with the latest in front. Drag it, tap a poster, or slide the fader underneath. Each title has a bar: the taller it is, the more evenings you gave it, and it’s filled as far as you got. After the latest come the titles in your Stremio library that you haven’t watched. Below are the ones to <strong>continue watching</strong> and the <strong>upcoming</strong> episodes.</p>
+<p><strong>Diary</strong> is a small calendar with one day beside it, or below it on a phone. It opens on today. An upright mark is a movie and a round one is a series. An open ring is an upcoming episode. Tap a day to see what you watched, or <strong>Show the whole month</strong> to see them all. Swipe or use the arrows to change the month. Something you finished after midnight belongs to the evening before, up to four in the morning.</p>
 </section>
 
-<section id="progress">
-<h2>Series</h2>
-<p><strong>Progress</strong> sorts your series into what’s going on, left open, dropped and finished. A series counts as left open after 60 days without an episode. You can say you’re still watching it, or that you’ve dropped it. Films you stopped part way are there too.</p>
-<p>In each series every episode is a small light. Open a series and press an episode to see when you watched it, or to say that you didn’t. Dim ones came out before the first episode in your diary. They count as watched, and have no day.</p>
-<p>Where the next episode’s day is known, it’s under <strong>Coming up</strong> on the front page and in the calendar.</p>
+<section id="library">
+<h2>Library</h2>
+<p>Every title is in one of four sections. The first three are Stremio’s own:</p>
+<ul>
+  <li><strong>Continue watching</strong>: what you’ve started, with the next episode or how far you got.</li>
+  <li><strong>Watched</strong>: everything you’ve watched, whether or not it’s in your Stremio library.</li>
+  <li><strong>Not watched</strong>: what’s in your Stremio library and you haven’t started.</li>
+  <li><strong>Dropped</strong>: what you gave up on. Stremio has no word for this, so you say it here, on the title’s page or under Continue watching.</li>
+</ul>
+<p>Choose <strong>All</strong>, <strong>Movies</strong> or <strong>Series</strong>, and your choice stays as you go from one section to another. A search looks in all four.</p>
+<p>If you’d rather not see what you’ve dropped, turn on <strong>Hide what I’ve dropped</strong> in Settings. Those titles then disappear from the library, the diary, Insights and search. Nothing is deleted, so turning it off brings them back.</p>
+<p>The round button with the triangle opens a title in Stremio, and so does <strong>Open in Stremio</strong> on its own page. For a series it goes to your next episode. An Android phone opens the Stremio app, and anywhere else you get its website.</p>
+<p>On a series’ page every episode is a small light. Tap one to see when you watched it, or to say that you didn’t. Some count as watched without a date: those you marked as watched in Stremio, and those from before your diary began.</p>
 </section>
 
 <section id="filled">
 <h2>What it fills in</h2>
-<p>Players don’t note everything. If you watched episodes 2 and 4, you almost certainly watched 3, so the app puts it in your diary on the day of the next one you watched. In the app its light is only an outline, and in Notion the row says <em>Filled in</em>.</p>
-<p><strong>Progress</strong>, then <strong>Filled in</strong>, lists them all. Press <strong>I skipped it</strong> if you did, and it goes and stays out. Deleting its row in Notion does the same. If it was another day, change the date in Notion, and the app keeps yours.</p>
-<p>It also puts right what can’t be true. An episode noted before it was broadcast gets the number that fits, and the series’ page says what it was noted as. When two things are noted minutes apart, both keep the day and lose the time.</p>
+<p>Some plays get lost on the way. If you watched episodes 2 and 4, you almost certainly watched 3, so the app adds it to your diary with the date of the next one you watched. In the app its light is only an outline, and in Notion the row says <em>Filled in</em>.</p>
+<p>In the Library, open Filters and choose <strong>With episodes filled in</strong> to see them all. Tap <strong>I skipped it</strong> on the series’ page if you did, and it’s removed for good. Deleting its row in Notion does the same. If it was another day, change the date in Notion, and the app keeps yours.</p>
+<p>It also corrects what can’t be true. An episode logged before it was broadcast gets the number that fits, and the series’ page says what it was logged as. When two things are logged minutes apart, both keep the day and lose the time.</p>
 <p>The first episodes of a season are filled in too, if it only came out after your diary began.</p>
-<p>Where it can’t be sure, it asks. <strong>Do you remember?</strong> on the front screen has a short question for each: a series your diary joins midway, a season left one or two episodes short, something paused well past the middle, or a jump over a whole season. Answer once and it’s settled on all your devices.</p>
+<p>Where it can’t be sure, it asks. <strong>Did you watch these?</strong> on the front screen has a short question for each: a series your diary joins midway, a season left one or two episodes short, something paused well past the middle, or a jump over a whole season. Answer once and it’s settled on all your devices.</p>
 <p>It doesn’t guess at specials, at talk shows, at anthologies you watch out of order, or at anything after the last episode you watched.</p>
 </section>
 
-<section id="year">
-<h2>Your year</h2>
-<p>Press <strong>Years</strong> at the top of the diary. Every evening is a light, brighter the more you watched. Press one to see what it was. Below are the days that stand out, the months, weekdays and hours you watch in, the genres and countries, the people you met more than once, the films, the series, and where you went to see them. <strong>All of them</strong> puts every year together.</p>
-<p>Press a genre or a country to see its titles.</p>
-<p>In January it opens on the year that has just ended.</p>
+<section id="insights">
+<h2>Insights</h2>
+<p>Choose a year, or all of them. In January it opens on the year that has just ended.</p>
+<ul>
+  <li><strong>Summary</strong>: how much you watched, and the highlights.</li>
+  <li><strong>When</strong>: every day as a light, brighter the more you watched, then the months, weekdays and hours. Tap a day to see what it was.</li>
+  <li><strong>Genres and cast</strong>: genres, countries, and the directors and actors you’ve seen more than once. Tap any of them to see the titles.</li>
+  <li><strong>Titles</strong>: the movies and the series of that year.</li>
+</ul>
 </section>
 
 <section id="cinema">
-<h2>At the cinema</h2>
-<p>Trakt only knows what you watched at home. For the rest, press <strong>Add one you saw at the cinema</strong>, and give it a day and a place. The app remembers the places, and you can filter your titles by them. If Trakt later reports the same film within three days, it isn’t counted again.</p>
+<h2>Watched elsewhere</h2>
+<p>Stremio only knows what you played there. For the cinema, a friend’s house or the television, tap <strong>Add something you watched elsewhere</strong>, and give it a date and a place. The app remembers the places, and you can filter your library by them. If Trakt later has the same movie within three days, it isn’t counted again.</p>
 <p>Each title has room for what you thought of it, typed or spoken.</p>
-</section>
-
-<section id="stremio">
-<h2>Stremio</h2>
-<p>Open <strong>Stremio</strong>, the last of the five places, and sign in. At the top are Stremio’s own sections: <strong>Continue watching</strong>, <strong>Watched</strong> and <strong>Not watched</strong>. What you’ve dropped, or finished since, isn’t listed under Continue watching. Watched has everything you’ve watched there, in your library or not. Under that, choose <strong>Everything</strong>, <strong>Films</strong> or <strong>Series</strong>; your choice stays as you go from one section to another.</p>
-<p>The round button with the triangle opens a title in Stremio, and so does <strong>Open in Stremio</strong> on its own page. For a series it goes to the episode you’d watch next. An Android phone is asked for the Stremio app, and anywhere else you get its website.</p>
-<p>From then on, the app asks Stremio each time you open it, or come back to it after five minutes, and adds what you’ve played since. It only reads, and never changes anything there. The first time, it adds the films you’ve watched since your diary began, and for series it only notes where things stand.</p>
-<p>Stremio keeps one date for each title, the last time you played it. So the latest episode gets its day and time. Others get that day too if you’d opened the app earlier the same day, and <em>Around</em> that day if it was up to three days before. After longer than that, the app can’t tell the day, so it names them on the series’ own page, unless a later episode gives them its day. A film you watch again isn’t noticed, because Stremio doesn’t count it. Trakt does, so adding an export now and then fills in the rest and corrects the times.</p>
-<p>Your password is sent once, straight to Stremio, and isn’t kept. The key that Stremio gives back opens your whole account, because it has no kind that can only read. The app keeps that key on this device and nowhere else, so each device signs in for itself. <strong>Disconnect Stremio</strong> in Settings makes it forget the key.</p>
-<p>If you sign in to Stremio with Facebook or Apple, the same page shows how to copy the key from Stremio’s website on a computer. Signing out there ends that key as well.</p>
 </section>
 
 <section id="limits">
 <h2>Good to know</h2>
 <ul>
-  <li><strong>It can’t follow Trakt by itself.</strong> What only Trakt knows arrives with the next export you add.</li>
+  <li><strong>A second viewing isn’t noticed on Stremio</strong>, which doesn’t count it. Add it yourself, or with a Trakt export.</li>
   <li><strong>Trakt remembers what you stopped part way for about six months.</strong> Older ones may not be in an export. Once they’re in your diary, they stay.</li>
-  <li><strong>Genres, people, posters and running times come from Stremio’s open catalogue.</strong> The app asks it by IMDb number, and it isn’t told who’s asking. You don’t need a Stremio account for that, and <strong>Look titles up</strong> in Settings turns it off.</li>
-  <li><strong>Finished means every episode that had aired</strong> so far. A new season opens it again.</li>
+  <li><strong>Genres, people, posters and running times come from Stremio’s open catalogue.</strong> The app asks it by IMDb number, and it isn’t told who’s asking. You don’t need a Stremio account for that, and <strong>Look up details</strong> in Settings turns it off.</li>
+  <li><strong>A series is up to date when you’ve watched every episode that has aired.</strong> A new season brings it back.</li>
   <li><strong>Posters in the app are loaded from Stremio’s image site</strong>, so that site sees the request. Where it has none, the app draws one. If one is wrong, paste the address of a better picture in the title’s <em>Poster</em> in Notion, and put the picture itself in <em>Cover</em>.</li>
-  <li><strong>The same name isn’t always the same work.</strong> On a film’s page you may see a book or an album called the same in Marginalia or Liner Notes. The app compares names and nothing else.</li>
+  <li><strong>The same name isn’t always the same work.</strong> On a movie’s page you may see a book or an album called the same in Marginalia or Liner Notes. The app compares names and nothing else.</li>
   <li><strong>There are no ratings, and no AI.</strong></li>
 </ul>
 </section>

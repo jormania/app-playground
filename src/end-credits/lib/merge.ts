@@ -14,12 +14,14 @@ const facts = (t: Title): Title => ({ ...t, unsent: { ...t.unsent, facts: true }
 function finder(titles: Title[]) {
   const [byId, byImdb] = [new Map(titles.map((t) => [t.id, t])), new Map(titles.flatMap((t) => (t.imdb ? [[t.imdb, t] as const] : [])))]
   const own = new Map(titles.filter((t) => !t.imdb && t.id.startsWith('own-')).map((t) => [`${t.kind} ${nameKey(t.title)}`, t]))
+  /** Stremio has some films twice, the second time by a number that isn't IMDb's. Those go by name and year. */
+  const named = (a: { imdb?: string; year?: number; title: string; kind: Title['kind'] }) => titles.find((t) => t.kind === a.kind && !!a.year && !!t.year && Math.abs(t.year - a.year) <= 1 && (!a.imdb || !t.imdb) && nameKey(t.title) === nameKey(a.title))
   return (x: { id: string; imdb?: string; kind: Title['kind']; title: string; year?: number }): Title | undefined => {
     const t = byId.get(x.id) ?? (x.imdb ? byImdb.get(x.imdb) : undefined)
     if (t) return t
-    const named = own.get(`${x.kind} ${nameKey(x.title)}`)
+    const mine = own.get(`${x.kind} ${nameKey(x.title)}`)
     // A year apart is a festival's year against a release's; more is another film.
-    return named && (!named.year || !x.year || Math.abs(named.year - x.year) <= 1) ? named : undefined
+    return mine && (!mine.year || !x.year || Math.abs(mine.year - x.year) <= 1) ? mine : named(x)
   }
 }
 const sameThing = (v: Viewing, title: string, season?: number, episode?: number) => v.title === title && v.season === season && v.episode === episode
@@ -99,22 +101,26 @@ const empty = (t: Title, used: Set<string>) => !used.has(t.id) && !t.stremio && 
 /** What Stremio has now: running times, posters, what waits in your library there, and what you watched since it was last asked. */
 export function takeStremio(lib: Library, items: StremioItem[], since?: string): { library: Library; added: number; left: number; seen: Viewing[] } {
   const titles = new Map(lib.titles.map((t) => [t.id, t]))
-  const find = finder(lib.titles)
+  const known = [...lib.titles]
+  const find = finder(known)
   const seen = caught(lib, items, find, since)
   const viewings = [...lib.viewings, ...seen]
   const fresh = new Set(seen.map((v) => v.title))
   const used = new Set(viewings.filter((v) => !v.gone).map((v) => v.title))
   const there = new Set<string>()
   let added = 0
-  for (const { going: _, ...i } of items) {
+  // Of a film that is there twice, the one with IMDb's number speaks for both.
+  for (const { going: _, ...i } of [...items].sort((a, b) => Number(!a.imdb) - Number(!b.imdb))) {
     const had = find(i)
+    if (had && there.has(had.id)) continue
     // Something you once opened for a minute is no part of a collection.
     if (!had && !i.stremio.library && !i.stremio.watched && !i.stremio.ticked && !i.stremio.percent) continue
     const id = had?.id ?? i.id
     there.add(id)
-    if (!had) { added += 1; titles.set(id, { ...i, mine: {}, unsent: { facts: true, mine: true } }); continue }
+    if (!had) { added += 1; const t: Title = { ...i, ...(i.kind === 'series' ? { minutes: undefined } : {}), mine: {}, unsent: { facts: true, mine: true } }; known.push(t); titles.set(id, t); continue }
     const now = titles.get(id)!
-    const next = clean({ ...now, imdb: now.imdb ?? i.imdb, year: now.year ?? i.year, poster: i.poster ?? now.poster, minutes: now.minutes ?? i.minutes, stremio: i.stremio, gone: undefined })
+    // Of a series it only says how long the episode was that you played last, and that can be a double one: the catalogue knows better.
+    const next = clean({ ...now, imdb: now.imdb ?? i.imdb, year: now.year ?? i.year, poster: i.poster ?? now.poster, minutes: now.minutes ?? (i.kind === 'film' ? i.minutes : undefined), stremio: i.stremio, gone: undefined })
     const news = !sameStremio(now.stremio, next.stremio) || now.imdb !== next.imdb || now.year !== next.year || now.poster !== next.poster || now.minutes !== next.minutes || now.gone
     titles.set(id, news ? facts(next) : { ...next, stremio: now.stremio })
   }

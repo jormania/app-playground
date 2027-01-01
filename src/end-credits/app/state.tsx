@@ -38,11 +38,14 @@ export type SyncState = { state: 'off' | 'idle' | 'busy' | 'failed'; error?: str
 /** An export on its way: read, brought in, then written to Notion. `done` is only said once Notion has every row. */
 export interface Bringing { step: 'reading' | 'asking' | 'looking' | 'writing' | 'done' | 'waiting' | 'failed'; brought?: Brought; error?: string; /** Looked up so far, of how many. */ done?: number; total?: number }
 export interface Visit { title: string; kind: Kind; year?: number; day: string; where?: string; season?: number; episode?: number; /** The title it is, where it is known already. */ id?: string }
-export interface StremioState { on: boolean; busy: boolean; error?: string }
+export interface StremioState { on: boolean; busy: boolean; error?: string; /** When this device last heard from it. */ at?: string }
 
 interface Diary {
   lib: Library
+  /** Every title, without those you dropped if you hide them. */
   items: Item[]
+  /** How many you dropped, hidden or not. */
+  dropped: number
   byId: Map<string, Item>
   seen: Seen[]
   ready: boolean
@@ -139,7 +142,7 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
       await store.update<Library>(LIBRARY, (l) => fn(l ?? EMPTY))
       channel.current?.postMessage('changed')
       return true
-    } catch (e) { toast({ message: `That couldn’t be kept: ${message(e)}`, tone: 'danger' }); return false }
+    } catch (e) { toast({ message: `Couldn’t save that: ${message(e)}`, tone: 'danger' }); return false }
   }, [store, toast])
   /** What is kept, with what another tab has put there. */
   const catchUp = useCallback(async () => {
@@ -315,7 +318,7 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
   /* ── the export from Trakt ───────────────────────────────────────────── */
   const mayChange = useCallback(() => {
     if (showingRef.current === 'demo' || linkedRef.current) return true
-    toast({ message: 'Your diary is kept in Notion. Connect it first.', actionLabel: 'Connect', onAction: () => { location.hash = '#/settings' } })
+    toast({ message: 'Your diary is kept in Notion. Connect Notion first.', actionLabel: 'Connect', onAction: () => { location.hash = '#/settings' } })
     return false
   }, [toast])
   const bring = useCallback(async (file: File) => {
@@ -380,14 +383,14 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
     if (v.by === 'app') {
       const k = epKey(v.season!, v.episode!)
       mark(v.title, [k], 'skipped')
-      toast({ message: 'Taken out of the diary', actionLabel: 'Undo', onAction: () => mark(v.title, [k], null) })
+      toast({ message: 'Removed from your diary', actionLabel: 'Undo', onAction: () => mark(v.title, [k], null) })
       return
     }
     // Only marked: its row in Notion goes at the next sync, and Undo takes the mark off. A title nothing else holds goes along.
     const alone = (l: Library) => { const t = l.titles.find((x) => x.id === v.title); return !!t && t.id.startsWith('own-') && !t.mine.note && !l.viewings.some((x) => x.title === v.title && x.id !== v.id && !x.gone) }
     void change((l) => { const last = alone(l); const next = withTitle({ ...l, viewings: l.viewings.map((x) => (x.id === v.id ? { ...x, gone: true as const } : x)) }, v.title); return last ? { ...next, titles: next.titles.map((t) => (t.id === v.title ? { ...t, gone: true as const } : t)) } : next })
     const own = libRef.current.titles.find((t) => t.id === v.title)
-    toast({ message: 'Taken out of the diary', actionLabel: 'Undo', onAction: () => void change((l) => {
+    toast({ message: 'Removed from your diary', actionLabel: 'Undo', onAction: () => void change((l) => {
       const row = l.viewings.find((x) => x.id === v.id)
       const back: Viewing = { ...v, notionId: row?.notionId, gone: undefined, unsent: true }
       const titles = l.titles.some((t) => t.id === v.title) || !own ? l.titles : [...l.titles, { ...own, notionId: undefined, unsent: { facts: true as const, mine: true as const } }]
@@ -397,6 +400,7 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
 
   /* ── Stremio, which is only ever read ────────────────────────────────── */
   const askedAt = useRef(0)
+  useEffect(() => { if (key) void store.get<string>(ASKED).then((at) => { if (at) setAsking((was) => (was.at ? was : { ...was, at })) }) }, [key, store])
   const reading = useRef(false)
   const workingRef = useRef(working)
   workingRef.current = working
@@ -406,25 +410,25 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
     const at = nowRef.current()
     reading.current = true
     askedAt.current = at.getTime()
-    setAsking({ busy: true })
+    setAsking((was) => ({ at: was.at, busy: true }))
     try {
-      if (workingRef.current) throw new Error('Your export is still going to Notion. Ask again when it’s done.')
+      if (workingRef.current) throw new Error('Your export is still being sent to Notion. Try again when it’s done.')
       // First what Notion has: another device may have asked since, and added what it found.
-      if (!(await hearing())) throw new Error('Notion can’t be reached, so Stremio wasn’t asked.')
+      if (!(await hearing())) throw new Error('Notion can’t be reached, so Stremio wasn’t checked.')
       const items = await readStremio(k, dayKey(nowRef.current()), askS)
-      if (!items.length && libRef.current.titles.filter((t) => t.stremio).length > 5) { setAsking({ busy: false, error: 'Stremio says that your library is empty. That’s unlikely, so nothing was changed.' }); return }
+      if (!items.length && libRef.current.titles.filter((t) => t.stremio).length > 5) { setAsking((was) => ({ at: was.at, busy: false, error: 'Stremio returned an empty library. That’s probably a glitch, so nothing was changed.' })); return }
       const since = await store.get<string>(ASKED)
       const { added, left, seen: caught } = takeStremio(libRef.current, items, since)
       if (showingRef.current !== 'mine') return
-      if (!(await change((l) => settle(takeStremio(l, items, since).library), 'mine'))) { setAsking({ busy: false }); return }
+      if (!(await change((l) => settle(takeStremio(l, items, since).library), 'mine'))) { setAsking((was) => ({ at: was.at, busy: false })); return }
       await store.set(ASKED, at.toISOString())
-      setAsking({ busy: false })
+      setAsking({ busy: false, at: at.toISOString() })
       if (caught.length) toast({ message: `Added from Stremio: ${inWords(caught, libRef.current)}.`, actionLabel: 'See', onAction: () => { location.hash = '#/diary' } })
-      else if (!quiet) toast(`${plural(items.length, 'title')} read from Stremio.${added ? ` ${added} new here.` : ''}${left ? ` ${left} no longer there.` : ''}`)
-    } catch (e) { askedAt.current = 0; setAsking({ busy: false, error: message(e) }) } finally { reading.current = false }
+      else if (!quiet) toast(`${plural(items.length, 'title')} updated from Stremio.${added ? ` ${added} new.` : ''}${left ? ` ${left} no longer there.` : ''}`)
+    } catch (e) { askedAt.current = 0; setAsking((was) => ({ at: was.at, busy: false, error: message(e) })) } finally { reading.current = false }
   }, [askS, change, mayChange, store, hearing, toast])
   const connectStremio = useCallback(async (by: { email: string; password: string } | { key: string }) => {
-    setAsking({ busy: true })
+    setAsking((was) => ({ at: was.at, busy: true }))
     try {
       const k = 'key' in by ? by.key : await signIn(by.email, by.password, askS)
       if (!k) throw new Error('There’s no key in what you pasted.')
@@ -434,7 +438,7 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
       saveKey(kept); setKey(kept)
       await readWith(k)
       return true
-    } catch (e) { setAsking({ busy: false, error: message(e) }); return false }
+    } catch (e) { setAsking((was) => ({ at: was.at, busy: false, error: message(e) })); return false }
   }, [askS, readWith])
   const forgetStremio = useCallback(() => {
     // The key stops working too. Not a pasted one: the window it came from would be signed out with it.
@@ -460,11 +464,13 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
   useEffect(() => { let here = true; void lightUp(showing === 'mine' ? store : null, [], () => '', () => here); return () => { here = false } }, [showing, store])
 
   // What is only waiting to be taken out of Notion is no longer on any screen.
-  const items = useMemo(() => itemsOf(lib, today), [lib, today])
-  const byId = useMemo(() => new Map(items.map((i) => [i.t.id, i])), [items])
-  const seen = useMemo(() => diaryOf(lib), [lib])
+  const all = useMemo(() => itemsOf(lib, today), [lib, today])
+  const items = useMemo(() => (settings.hideDropped ? all.filter((i) => i.state !== 'dropped') : all), [all, settings.hideDropped])
+  const byId = useMemo(() => new Map(all.map((i) => [i.t.id, i])), [all])
+  const dropped = useMemo(() => all.filter((i) => i.state === 'dropped').length, [all])
+  const seen = useMemo(() => { const of = diaryOf(lib); return settings.hideDropped ? of.filter((s) => byId.get(s.t.id)?.state !== 'dropped') : of }, [lib, byId, settings.hideDropped])
   const value: Diary = {
-    lib, items, byId, seen, ready, today, showing, show, settings, updateSettings, linked, bring, bringing, lastExport, say, mark, addVisit, setViewing, dropViewing, watched, asNoted,
+    lib, items, dropped, byId, seen, ready, today, showing, show, settings, updateSettings, linked, bring, bringing, lastExport, say, mark, addVisit, setViewing, dropViewing, watched, asNoted,
     stremio: { on: !!key, ...asking }, connectStremio, forgetStremio, readStremioNow, lookAtStremio, sync, syncNow, uncovered: uncoveredNow, unsent: linked && showing === 'mine' ? unsent : 0, online, toast, toasts, ask, question, store, reload, erase,
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

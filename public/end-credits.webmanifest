@@ -1,7 +1,7 @@
 {
   "name": "End Credits",
   "short_name": "End Credits",
-  "description": "The films and series you watched, when, and how far you got. Filled from your Trakt export, and kept in your own Notion.",
+  "description": "The movies and series you watched, when, and how far you got. Filled from Stremio or a Trakt export, and kept in your own Notion.",
   "id": "/end-credits-react.html",
   "start_url": "/end-credits-react.html",
   "scope": "/end-credits-react.html",
@@ -42,8 +42,8 @@
       ]
     },
     {
-      "name": "Progress",
-      "url": "/end-credits-react.html#/progress",
+      "name": "Continue watching",
+      "url": "/end-credits-react.html#/library/going",
       "icons": [
         {
           "src": "/coneofcold-icon-192.png",
@@ -53,8 +53,8 @@
       ]
     },
     {
-      "name": "Titles",
-      "url": "/end-credits-react.html#/titles",
+      "name": "Library",
+      "url": "/end-credits-react.html#/library/watched",
       "icons": [
         {
           "src": "/coneofcold-icon-192.png",
@@ -64,8 +64,8 @@
       ]
     },
     {
-      "name": "Year",
-      "url": "/end-credits-react.html#/year",
+      "name": "Insights",
+      "url": "/end-credits-react.html#/insights",
       "icons": [
         {
           "src": "/coneofcold-icon-192.png",

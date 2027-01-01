@@ -40,18 +40,18 @@ export function doubtsOf(items: Item[], since: string | undefined, today: string
     const s = seasons.find((x) => x.cells.some((c) => c.viewings.length))
     const first = s?.cells.find((c) => c.viewings.length)
     const before = s?.cells.filter((c) => c.state === 'before') ?? []
-    if (first && before.length && since && daysApart(since, dayOf(noted(first)!.at)) >= EARLY) { const day = dayOf(noted(first)!.at); add('first', before.map(at), day, `Your diary begins with ${epWords(...at(first))}, ${onDay(day, today)}. Did you watch ${runWords(before.map(at))}?`) }
+    if (first && before.length && since && daysApart(since, dayOf(noted(first)!.at)) >= EARLY) { const day = dayOf(noted(first)!.at); add('first', before.map(at), day, `Your diary starts with ${epWords(...at(first))}, ${onDay(day, today)}. Did you watch ${runWords(before.map(at))}?`) }
     // A jump no rule dares to fill.
     const cells = seasons.flatMap((x) => x.cells)
     for (let n = 0; n < cells.length; n++) if (cells[n].state === 'missing') {
       let z = n
       while (cells[z + 1]?.state === 'missing') z++
       const next = cells.slice(z + 1).find((c) => c.viewings.length)
-      if (next) { const day = dayOf(noted(next)!.at); add('jump', cells.slice(n, z + 1).map(at), day, `${runWords(cells.slice(n, z + 1).map(at))} ${z > n ? 'aren’t' : 'isn’t'} in your diary, and it’s too big a jump to be sure. Did you watch ${z > n ? 'them' : 'it'}?`) }
+      if (next) { const day = dayOf(noted(next)!.at); add('jump', cells.slice(n, z + 1).map(at), day, `${runWords(cells.slice(n, z + 1).map(at))} ${z > n ? 'aren’t' : 'isn’t'} in your diary. Did you watch ${z > n ? 'them' : 'it'}?`) }
       n = z
     }
     // One or two short of the end of a season, and not gone on with.
-    const far = cells.filter((c) => c.viewings.length || c.state === 'told').at(-1)
+    const far = cells.filter((c) => c.viewings.length || c.state === 'told' || c.state === 'ticked').at(-1)
     const long = far && t.details?.seasons?.[far.season - 1]
     if (!paused && far && long && i.state === 'left' && far.episode < long && long - far.episode <= NEARLY && far.episode > NEARLY) {
       const rest = Array.from({ length: long - far.episode }, (_, k): [number, number] => [far.season, far.episode + 1 + k])

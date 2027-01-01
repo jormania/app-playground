@@ -116,7 +116,7 @@ ol.says { list-style: decimal; padding-left: 1.3em; font-size: 1rem; }
 .strip { display: flex !important; flex-wrap: wrap; gap: 5px 12px; margin-top: 9px; }
 .strip > span { display: flex; flex-wrap: wrap; gap: 3px; }
 .strip i { width: 7px; height: 13px; border-radius: 1.5px; background: var(--off); }
-.strip i:is([data-state='seen'], [data-state='told']) { background: var(--lamp); }
+.strip i:is([data-state='seen'], [data-state='told'], [data-state='ticked']) { background: var(--lamp); }
 .strip i[data-state='filled'] { background: none; box-shadow: inset 0 0 0 1.5px var(--lamp); }
 .strip i[data-state='before'] { background: color-mix(in srgb, var(--lamp) 42%, var(--off)); }
 .strip i[data-state='missing'] { background: var(--sticker); }
@@ -125,7 +125,7 @@ ol.says { list-style: decimal; padding-left: 1.3em; font-size: 1rem; }
 .season h3 small { font-size: 0.875rem; font-weight: 450; color: var(--color-muted); }
 .eps { display: flex; flex-wrap: wrap; gap: 6px; }
 .eps button { position: relative; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 6px; background: var(--off); font: inherit; font-size: 0.9375rem; font-variant-numeric: tabular-nums; color: var(--color-muted); cursor: pointer; }
-.eps button:is([data-state='seen'], [data-state='told']) { background: var(--lamp-soft); font-weight: 640; color: var(--color-ink); }
+.eps button:is([data-state='seen'], [data-state='told'], [data-state='ticked']) { background: var(--lamp-soft); font-weight: 640; color: var(--color-ink); }
 .eps button[data-state='filled'] { background: none; box-shadow: inset 0 0 0 2px var(--lamp); font-weight: 640; color: var(--color-ink); }
 .eps button[data-state='before'] { background: color-mix(in srgb, var(--lamp-soft) 45%, var(--off)); }
 .eps button[data-state='skipped'] { text-decoration: line-through; }
@@ -193,3 +193,9 @@ ol.says { list-style: decimal; padding-left: 1.3em; font-size: 1rem; }
 .connect form > :not(button) { width: 100%; }
 /* In a band everything stands in the middle. */
 .bands .progress { justify-self: center; justify-items: center; }
+
+/* The year stands still from one section to the next: what is only asked in some of them comes after it. */
+div.years { --fb-line: var(--color-border-2); --fb-mark: var(--lamp); display: flex; flex-direction: column-reverse; gap: 4px; margin-bottom: 16px; }
+
+/* How fresh it is, with room before the sections. */
+.asOf { margin: 0 0 20px; }

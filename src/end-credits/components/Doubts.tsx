@@ -17,12 +17,12 @@ export function Doubts({ open }: { open: (id: string) => void }) {
     const marked = (m: 'seen' | 'skipped', message: string) => () => { mark(d.t.id, d.keys, m); done(message, () => mark(d.t.id, d.keys, null)) }
     const saw = () => { const undo = watched(d.t.id, d.keys, d.day); if (undo) done('added to your diary', undo) }
     const says = (s: 'watching' | 'dropped', message: string) => () => { const was = d.t.mine.says; say(d.t.id, { says: s }); done(message, () => say(d.t.id, { says: was })) }
-    if (d.why === 'first') return [['Yes, just before', saw], ['Yes, long before', marked('seen', 'watched before your diary')], ['No', marked('skipped', 'skipped')]]
+    if (d.why === 'first') return [['Yes, around then', saw], ['Yes, long ago', marked('seen', 'watched, without a date')], ['No', marked('skipped', 'skipped')]]
     if (d.why === 'jump') return [['Yes', marked('seen', 'added to your diary')], ['No', marked('skipped', 'skipped')]]
-    return [['Yes', saw], ['Not yet', says('watching', 'still to be finished')], ['I’ve dropped it', says('dropped', 'dropped')]]
+    return [['Yes', saw], ['Still watching', says('watching', 'still watching')], ['I’ve dropped it', says('dropped', 'dropped')]]
   }
   return (
-    <Panel title="Do you remember?" icon={CircleHelp} tone="needs" count={of.length}>
+    <Panel title="Did you watch these?" icon={CircleHelp} tone="needs" count={of.length}>
       <FirstFew of={of} first={3} what="questions">{(some) => <ul className={`${styles.rows} ${styles.doubts}`}>{some.map((d) => (
         <li key={d.id} className={styles.row}>
           <button type="button" className={styles.rowMain} onClick={() => open(d.t.id)} data-title={d.t.id}><Poster title={d.t} /><span><b>{d.t.title}</b><span>{d.ask}</span></span></button>

@@ -1,6 +1,7 @@
 import { clean, type Details, type Left, type Mark, type Mine, type OnStremio, type Title, type Viewing } from '../domain'
 import { toMinute } from '../lib/days'
 import { epKey, epOf, epWords } from '../lib/names'
+import { continuing } from '../lib/shelf'
 import type { Item } from '../lib/view'
 import { chosen, date, fileUrl, names, text, title, wDate, wMulti, wNum, wRel, wSel, wText, wTick, wTitle, type Column, type Page, type Props } from '../../shared/notionTables'
 
@@ -53,7 +54,7 @@ export const factProps = (t: Title): Props => ({
 })
 /** What follows from the diary, for a person who looks in Notion. The app never reads these back. */
 export const sumProps = (i: Item): Props => ({
-  Status: wSel(i.state === 'dropped' ? STANDS.dropped : i.state === 'seen' ? STANDS.seen : i.state === 'waiting' ? STANDS.waiting : STANDS.begun),
+  Status: wSel(i.state === 'dropped' ? STANDS.dropped : i.state === 'seen' ? STANDS.seen : i.state === 'waiting' && !continuing(i) ? STANDS.waiting : STANDS.begun),
   'Last watched': wDate(i.last), 'Times watched': wNum(i.viewings.length), 'Episodes seen': wNum(i.t.kind === 'series' ? i.seen : null), 'Filled in': wText(i.filled.map((c) => epWords(c.season, c.episode)).join(', ')),
 })
 export const viewingProps = (v: Viewing, t: Title): Props => ({
@@ -62,6 +63,12 @@ export const viewingProps = (v: Viewing, t: Title): Props => ({
   'Put right': wText(v.sure ? AS_NOTED : v.was ? `was ${epWords(...epOf(v.was))}` : ''), 'Came out': wDate(v.released),
   'Trakt ID': wText((v.trakt ?? []).join(', ')), 'App ID': wText(v.id),
 })
+
+/** Whether the row still says what follows from the diary: a later version of the app may see a thing differently, and Notion is to say the same. */
+export const sumsHold = (page: Page, i: Item): boolean => {
+  const [is, has] = [sumProps(i), page.properties]
+  return chosen(has.Status) === (is.Status as any).select?.name && (num(has['Times watched']) ?? 0) === i.viewings.length && (i.t.kind === 'film' || (num(has['Episodes seen']) ?? 0) === i.seen)
+}
 
 /* ── reading ─────────────────────────────────────────────────────────────── */
 const num = (p: any): number | undefined => (typeof p?.number === 'number' ? p.number : undefined)
