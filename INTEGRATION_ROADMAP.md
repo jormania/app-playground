@@ -29,7 +29,8 @@ Cabinet only reads them, and calls neither Notion nor Claude.
 
 **Now.** Radar-B, Marquee and Wanderlist hand each other the day, the kind and the event
 ([`src/city/handoff.js`](src/city/handoff.js)). Marginalia hands a passage to **Silva** and a book to get to **Loom**, and takes a
-shared book itself (2026-12-29, [`MARGINALIA.md`](MARGINALIA.md)). Nothing else does.
+shared book itself (2026-12-29, [`MARGINALIA.md`](MARGINALIA.md)). Liner Notes, Marginalia and **End Credits**
+show, on the page of an album, a book or a film, what goes by the same name in the other two, as links ([`src/collection/kin.ts`](src/collection/kin.ts), 2027-01-01). Nothing else does.
 
 **The idea.** Four more, each useful on its own, in this order of worth:
 - Wanderlist → **The Long Listen**: a concert on the list becomes "prepare for this concert".

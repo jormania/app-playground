@@ -1,3 +1,4 @@
+import { SameName } from '../../collection/SameName'
 import { PageHead } from '../../collection/bits'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AudioLines, Check, ExternalLink, ListMusic, PenLine, RotateCw, TriangleAlert } from 'lucide-react'
@@ -142,6 +143,7 @@ export function AlbumPage({ album: a, back, beside, step }: { album: Album; back
       <Panel title={<label htmlFor="note">Your note</label>} icon={PenLine}>
         <Note key={a.id} a={a} save={(t) => setNote(a.id, t)} />
       </Panel>
+      {showing === 'mine' && <SameName title={a.title} me="music" />}
       </div>
       <div>
       <Panel title="Tracks" icon={ListMusic} count={a.tracks.length}>

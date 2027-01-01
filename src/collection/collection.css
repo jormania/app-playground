@@ -1,4 +1,4 @@
-/* What the two apps' palettes share. Each palette gives the page its ground, its ink and its typefaces; this gives both the
+/* What the apps' palettes share. Each palette gives the page its ground, its ink and its typefaces; this gives all of them the
    light of the cover in front, the dot in the top bar, the shapes, and the look of the design system's controls.
    Load it after src/ds/tokens.css and before the app's palette.css. Held by collection.test.ts. */
 
@@ -18,6 +18,7 @@
   /* The one touch of colour in each app's mark. */
   --mark-music: #ff5a1f;
   --mark-books: #b01c3a;
+  --mark-films: #c99700;
 
   --radius-sm: 6px;
   --radius-md: 12px;
@@ -39,6 +40,7 @@
   --plug-out: #ff5a64;
   --mark-music: #ff6a33;
   --mark-books: #ff8f97;
+  --mark-films: #ffd84a;
 }
 
 html { background: var(--color-bg); }

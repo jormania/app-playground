@@ -34,5 +34,5 @@
        so the JS modules alongside them are unaffected. */
     "types": ["vitest/globals", "node"]
   },
-  "include": ["src/sol-odyssey", "src/daily-stoic", "src/ds", "src/shared", "src/fit-check", "src/lexi5/lib", "src/silva", "src/keypath", "src/long-listen", "src/mat-days", "src/inflow", "src/collection", "src/liner-notes", "src/marginalia"]
+  "include": ["src/sol-odyssey", "src/daily-stoic", "src/ds", "src/shared", "src/fit-check", "src/lexi5/lib", "src/silva", "src/keypath", "src/long-listen", "src/mat-days", "src/inflow", "src/collection", "src/end-credits", "src/liner-notes", "src/marginalia"]
 }

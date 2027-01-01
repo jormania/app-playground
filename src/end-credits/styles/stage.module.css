@@ -1,0 +1,11 @@
+/* The row on the front page: posters to flick through, the one in front in the light. */
+.reel { position: relative; width: 100vw; margin-left: calc(50% - 50vw); display: grid; justify-items: center; }
+.stage { width: 100%; overflow: hidden; -webkit-mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
+.floor { position: relative; height: calc(var(--size) * 1.78); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.floor:active { cursor: grabbing; }
+.card { position: absolute; left: 50%; top: calc(var(--size) * 0.08); width: var(--size); margin-left: calc(var(--size) / -2); will-change: transform; }
+/* Before there is anything: a few drawn ones, standing still. */
+.still { display: flex; justify-content: center; align-items: center; gap: clamp(8px, 2vw, 18px); width: 100%; margin-bottom: 30px; }
+.still > span { position: relative; flex: 0 1 132px; aspect-ratio: 2 / 3; overflow: hidden; box-shadow: var(--poster-shade); }
+.still > span:is(:first-child, :last-child) { opacity: 0.55; transform: scale(0.84); }
+.still > span:is(:nth-child(2), :nth-child(4)) { opacity: 0.8; transform: scale(0.92); }

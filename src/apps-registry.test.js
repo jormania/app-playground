@@ -3,6 +3,7 @@ import { APPS } from './apps-registry'
 
 const REACT_VITE_TITLES = [
   'Marginalia',
+  'End Credits',
   'Liner Notes',
   'Law of the Day',
   'Tempo',

@@ -1,0 +1,78 @@
+{
+  "name": "End Credits",
+  "short_name": "End Credits",
+  "description": "The films and series you watched, when, and how far you got. Filled from your Trakt export, and kept in your own Notion.",
+  "id": "/end-credits-react.html",
+  "start_url": "/end-credits-react.html",
+  "scope": "/end-credits-react.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f0f4f1",
+  "theme_color": "#f0f4f1",
+  "icons": [
+    {
+      "src": "/coneofcold-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/coneofcold-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/coneofcold-icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Diary",
+      "url": "/end-credits-react.html#/diary",
+      "icons": [
+        {
+          "src": "/coneofcold-icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Progress",
+      "url": "/end-credits-react.html#/progress",
+      "icons": [
+        {
+          "src": "/coneofcold-icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Titles",
+      "url": "/end-credits-react.html#/titles",
+      "icons": [
+        {
+          "src": "/coneofcold-icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Year",
+      "url": "/end-credits-react.html#/year",
+      "icons": [
+        {
+          "src": "/coneofcold-icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

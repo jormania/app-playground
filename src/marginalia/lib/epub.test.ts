@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
 import { book, zip } from './fixtures/epub'
-import { readFile, wordsIn, zipOf } from './epub'
+import { zipOf } from '../../shared/zip'
+import { readFile, wordsIn } from './epub'
 
 describe('what a book’s own file says', () => {
   it('has its subjects, its length, and where each chapter begins', async () => {

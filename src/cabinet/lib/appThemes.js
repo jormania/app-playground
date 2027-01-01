@@ -83,6 +83,7 @@ const jsonMode = (key) => ({ get: () => known(readJson(key, 'system')), set: (mo
 
 export const THEMED = [
   { title: 'Daily Stoic', ...word('daily-stoic:theme') },
+  { title: 'End Credits', ...jsonMode('end-credits:theme') },
   { title: 'Fit Check', ...field('fitCheck_config', { blank: true }) },
   { title: 'InFlow', ...inflow },
   { title: 'Journal of Delights', ...palettes('jod_theme', SOLARIZED_PAIRS, 'solarized-dark') },

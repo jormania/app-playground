@@ -1,0 +1,56 @@
+/** What End Credits keeps: titles, and the times you watched them. Notion has all of it; what is on the device is a working copy. */
+export type Kind = 'film' | 'series'
+/** An episode the diary doesn't have: you did see it, or you skipped it. */
+export type Mark = 'seen' | 'skipped'
+
+/** What you say of a title. Nothing that is read anywhere ever writes here. */
+export interface Mine { says?: 'dropped' | 'watching'; note?: string; /** By episode, "1x4". */ marks?: Record<string, Mark> }
+/** Begun and stopped, by Trakt's word. */
+export interface Left { percent: number; at: string; season?: number; episode?: number }
+/** What Stremio said of it when it was last asked. Only ever one date, and none of it is a diary. */
+export interface OnStremio {
+  /** The day it was asked. */ on: string
+  /** In your library there, and not only something you once played. */ library: boolean
+  added?: string
+  last?: string
+  percent?: number
+  /** The episode it stands at, "1x4". */ at?: string
+  /** Seen whole, by its own count or your mark there. */ watched?: boolean
+  /** Series: how many episodes are ticked there. */ ticked?: number
+}
+export interface Title {
+  id: string
+  imdb?: string
+  kind: Kind
+  title: string
+  year?: number
+  /** Episodes that have been broadcast, by Trakt. */ aired?: number
+  /** A film's running time, or an episode's. */ minutes?: number
+  poster?: string
+  left?: Left
+  stremio?: OnStremio
+  mine: Mine
+  notionId?: string
+  /** What Notion doesn't have yet. */ unsent?: { facts?: true; mine?: true }
+  /** Waiting to be taken out of Notion. */ gone?: true
+}
+/** One time you watched one thing. */
+export interface Viewing {
+  id: string
+  title: string
+  /** A moment, or only a day for one you added yourself. */ at: string
+  season?: number
+  episode?: number
+  name?: string
+  /** A cinema, a friend's sofa. */ where?: string
+  by: 'trakt' | 'hand'
+  /** Trakt's own numbers for it: several where one viewing was noted twice. */ trakt?: number[]
+  /** You said it doesn't count. It stays, so that the next export doesn't bring it back. */ out?: true
+  notionId?: string
+  unsent?: true
+  gone?: true
+}
+export interface Library { titles: Title[]; viewings: Viewing[] }
+export const EMPTY: Library = { titles: [], viewings: [] }
+/** Without the keys that hold nothing, so that two of the same look the same. */
+export const clean = <T extends object>(x: T): T => Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined)) as T

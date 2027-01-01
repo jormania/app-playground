@@ -115,6 +115,7 @@ const FINDINGS = '41c42bc4dfb543f49051810b3c5880fe'
 export const CONNECTIONS = [
   { id: 'click-deck', title: 'Click Deck', links: [db('games', 'Games'), db('studios', 'Followed Studios', optional)], ...separate('cd_notion_token', { games: 'cd_notion_db', studios: 'cd_studios_db_id' }) },
   { id: 'daily-stoic', title: 'Daily Stoic', links: [db('reflections', 'Reflections'), db('page', 'Daily Stoic page', { optional: true, page: true, fill: true })], ...separate('daily-stoic:notion-token', { reflections: 'daily-stoic:notion-db', page: 'daily-stoic:copy-page' }), data: 'Its journal is on this device until it is connected.' },
+  { id: 'end-credits', title: 'End Credits', links: [db('page', 'End Credits page', { page: true })], ...inside('end-credits:settings', 'notionToken', { page: 'notionPage' }), queued: async () => (await import('../../end-credits/store/backup.ts')).unsentHere() },
   { id: 'fit-check', title: 'Fit Check', links: [db('garments', 'Garments'), db('wardrobes', 'Wardrobes', optional), db('outfits', 'Outfits', optional)], ...inside('fitCheck_config', 'notionToken', { garments: 'garmentsDbId', wardrobes: 'wardrobesDbId', outfits: 'outfitsDbId' }) },
   { id: 'inflow', title: 'InFlow', links: [db('income', 'Income')], ...inFlow, data: 'It would show what is in Notion instead of what is on this device.' },
   { id: 'journal', title: 'Journal of Delights', links: [db('journal', 'Journal', { builtIn: 'cf04e03098294448a206d9a4e66f7187' })], ...separate('jod_token', { journal: 'jod_database' }), queued: queuedUnder('jod_outbox:') },
