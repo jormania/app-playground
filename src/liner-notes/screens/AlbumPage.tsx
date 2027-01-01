@@ -3,6 +3,7 @@ import { PageHead } from '../../collection/bits'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AudioLines, Check, ExternalLink, ListMusic, PenLine, RotateCw, TriangleAlert } from 'lucide-react'
 import { Modal } from '../../ds'
+import { Entry, Particulars } from '../../collection/Entry'
 import { Dictated } from '../../shared/Dictated'
 import { useNotes } from '../app/state'
 import { Checklist, EveryFile, Panel, setWide, Sticker } from '../components/bits'
@@ -94,20 +95,20 @@ export function AlbumPage({ album: a, back, beside, step }: { album: Album; back
   return (
     <article className={styles.album}>
       <PageHead back={back} beside={beside} step={step} what="album" />
-      <header>
-        <div className={styles.deck}>
+      <Entry
+        picture={<div className={styles.deck}>
           <Record album={{ ...a, missing: gaps.map((g) => g.key) }} label={<Sleeve album={a} />} chosen={chosen} choose={setChosen} />
           <button type="button" className={styles.enlarge} aria-label="The cover, larger" onClick={() => setLarge(true)}><Sleeve album={a} shared /></button>
-        </div>
-        <div>
-          <h1 style={setWide(a.title)}>{a.title}</h1>
-          <p className={styles.by}>{[a.artist, a.year].filter(Boolean).join(', ')}</p>
-          <p className={styles.format}>{formatOf(a.tracks)}</p>
-          {open.length > 0 && <p className={styles.stickers}>{open.map((c) => <Sticker key={c.id} id={c.id} />)}</p>}
-          <p className={styles.quiet}>{plural(a.tracks.length, 'track')}, {hours(totalSecs(a))}, {gb(a.bytes)}{a.genre && `. ${a.genre}`}</p>
-          <p className={styles.quiet}>{older ? `It was there the first time, ${dayWords(a.firstSeen, today)}. The files are from ${dayWords(a.filesFrom!, today)}.` : `On the player since ${dayWords(a.firstSeen, today)}.`}</p>
-        </div>
-      </header>
+        </div>}
+        name={<h1 style={setWide(a.title)}>{a.title}</h1>}
+        by={<b>{[a.artist, a.year].filter(Boolean).join(', ')}</b>}
+        state={open.length > 0 && <p className={styles.stickers}>{open.map((c) => <Sticker key={c.id} id={c.id} />)}</p>}
+      >
+        <Particulars of={[
+          ['Sound', formatOf(a.tracks)], ['Length', `${plural(a.tracks.length, 'track')}, ${hours(totalSecs(a))}`], ['Size', gb(a.bytes)], ['Genre', a.genre],
+          ['On the player', older ? `Since before ${dayWords(a.firstSeen, today)}, when it was first read. The files are from ${dayWords(a.filesFrom!, today)}` : `Since ${dayWords(a.firstSeen, today)}`],
+        ]} />
+      </Entry>
 
       <div className={styles.columns}>
       <div>

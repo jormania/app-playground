@@ -61,16 +61,14 @@
 }
 
 /* ── one album ─────────────────────────────────────────────────────────── */
-.album header:has(.deck) { display: grid; gap: 26px; align-items: center; margin: 10px 0 14px; }
-.album header:has(.deck) > div:last-child { display: grid; gap: 5px; min-width: 0; }
 .album h1 { font-size: clamp(2.125rem, 8vw, 4rem); font-weight: 640; line-height: 1.02; letter-spacing: -0.035em; overflow-wrap: anywhere; text-wrap: balance; }
-.album .by { font-size: 1.1875rem; font-weight: 560; margin: 6px 0; }
+.entryBy b { font-weight: 560; }
 .deck { position: relative; width: 100%; max-width: 560px; aspect-ratio: 1.56; }
 .deck > div { position: absolute; right: 0; top: 2%; width: auto; height: 96%; }
 .enlarge { position: absolute; left: 0; top: 0; height: 100%; aspect-ratio: 1; padding: 0; border: 0; background: none; cursor: zoom-in; }
 .enlarge .sleeve { box-shadow: var(--sleeve-shade), 10px 0 26px -8px rgba(0, 0, 0, 0.6); }
-@media (max-height: 520px) and (min-width: 600px) { .album header:has(.deck) { grid-template-columns: min(82vh, 48%) minmax(0, 1fr); gap: 28px; } .album header:has(.deck) h1 { font-size: 2rem; } }
-@media (min-width: 900px) and (min-height: 521px) { .album header:has(.deck) { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 44px; } }
+@media (max-height: 520px) and (min-width: 600px) { .album .entry { grid-template-columns: min(82vh, 48%) minmax(0, 1fr); gap: 16px 28px; } .album h1 { font-size: 2rem; } }
+@media (min-width: 760px) and (min-height: 521px) { .album .entry { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 20px 44px; } .album .entryWords { padding-top: 12px; } }
 .groove { width: 100%; }
 .groove svg { display: block; }
 .groove g { cursor: pointer; transition: opacity 160ms ease; }

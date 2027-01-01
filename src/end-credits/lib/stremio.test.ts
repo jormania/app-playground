@@ -1,6 +1,6 @@
 import { deflateSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
-import { itemFrom, keyIn, readStremio, signIn, StremioSaid, ticksIn, type Ask } from './stremio'
+import { inStremio, itemFrom, keyIn, readStremio, signIn, StremioSaid, ticksIn, type Ask } from './stremio'
 
 const packed = (bytes: number[]) => deflateSync(Uint8Array.from(bytes)).toString('base64')
 describe('Stremio', () => {
@@ -26,4 +26,12 @@ describe('Stremio', () => {
     expect(asked).toEqual(['login', 'datastoreGet'])
     await expect(readStremio('k', '2026-04-01', async () => ({}))).rejects.toThrow(StremioSaid)
   })
+})
+
+it('opens the app itself on an Android phone, with the site to fall back on, and the site elsewhere', () => {
+  expect(inStremio({ kind: 'film' }, undefined, false)).toBeNull()
+  expect(inStremio({ kind: 'series', imdb: 'tt1' }, [2, 3], false)).toBe('https://web.stremio.com/#/detail/series/tt1/tt1%3A2%3A3')
+  const phone = inStremio({ kind: 'film', imdb: 'tt1' }, undefined, true)!
+  expect(phone).toMatch(/^intent:\/\/\/detail\/movie\/tt1#Intent;scheme=stremio;/)
+  expect(decodeURIComponent(phone.match(/S\.browser_fallback_url=([^;]*);end$/)![1])).toBe('https://web.stremio.com/#/detail/movie/tt1')
 })

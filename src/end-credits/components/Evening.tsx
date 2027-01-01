@@ -1,12 +1,14 @@
+import type { ReactNode } from 'react'
 import { MapPin } from 'lucide-react'
 import { dayWords } from '../../shared/words'
+import type { Coming } from '../lib/coming'
 import { longDay, timeOf } from '../lib/days'
 import { inEvenings, runOf, type Seen } from '../lib/view'
 import { Poster } from './Poster'
 import styles from '../styles'
 
-/** One day, and what you watched on it: a film a line, and episodes that follow one another on one. */
-export function Evening({ day, of, today, open }: { day: string; of: Seen[]; today: string; open: (id: string) => void }) {
+/** One day, and what you watched on it: a film a line, and episodes that follow one another on one. Then what comes out on it. */
+export function Evening({ day, of, soon = [], today, open, children }: { day: string; of: Seen[]; soon?: Coming[]; today: string; children?: ReactNode; open: (id: string) => void }) {
   const near = dayWords(day, today)
   return (
     <section className={styles.evening}>
@@ -28,7 +30,9 @@ export function Evening({ day, of, today, open }: { day: string; of: Seen[]; tod
             </li>
           )
         })}
+        {soon.map((c) => <li key={`${c.t.id} ${c.ep}`}><button type="button" className={styles.soon} onClick={() => open(c.t.id)}><b>{c.t.title}</b> {c.ep} comes out</button></li>)}
       </ul>
+      {children}
     </section>
   )
 }

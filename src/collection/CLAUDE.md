@@ -13,6 +13,8 @@ and series you watched. They read as siblings, as the three in `src/city/` do. O
 - `bits.tsx`: `Panel` (a section: its sign, a name and air, never a box), `More`, `FirstFew`, `Leds`, `PageHead` (back, and the neighbours in the list), `ShowAs`, `Halves` (two sides of one page, for a page that has come to answer two questions), `Ask`.
 - `Levels.tsx`: how many of each, as a name, a number and a row of lights (*Quality*, *Your interests*, *Prize winners*). A row leads somewhere or opens
   in place, never both. `then` lights a second part, turned down (read, then waiting), `under` is a line below, and `on` marks the one chosen. `Timeline.tsx`: *History*, what each reading of the device brought. `Start.tsx`: the front page before there is anything.
+- `Entry.tsx`: the head of the page of an album, a book or a title, in one order: the picture, its name, by whom and when, how it stands with you, the one thing you most likely came to do; then
+  `Particulars` (what is known of it, each thing under its name) and what else you can do. A record and a book on its stand fill a phone's width and have the words under them. A poster doesn't, so they stand `beside` it.
 - `collection.module.css`: the classes of all that, and the words, buttons and links. `collection.css`: tokens, and how `src/ds/`'s fields, choices, toasts and dialogs look here.
 - Search and filters are `src/shared/FilterBar.tsx`: search, *Filters*, *Order*, then what was found with *Show as* at the right.
 - `checks.ts` and `Checks.tsx`: what is wrong with a thing you own and how it is put right. `Sticker`, `Checklist` (on its own page), `NeedsALook` (on Liner Notes' front page; Marginalia has it in one line), `Stations`

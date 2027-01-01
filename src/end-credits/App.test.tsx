@@ -38,7 +38,7 @@ describe('the demo', () => {
   })
   it('has every place, each with a name of its own', async () => {
     await open()
-    for (const [hash, name] of [['#/diary', 'Diary'], ['#/progress', 'Progress'], ['#/titles', 'Titles'], ['#/year', /^202/], ['#/stremio', 'Your Stremio'], ['#/settings', 'Settings']] as const) {
+    for (const [hash, name] of [['#/diary', 'Diary'], ['#/progress', 'Progress'], ['#/titles', 'Titles'], ['#/year', 'Diary'], ['#/stremio', 'Stremio'], ['#/settings', 'Settings']] as const) {
       await go(hash)
       expect(await screen.findByRole('heading', { level: 1, name })).toBeTruthy()
     }
@@ -76,8 +76,15 @@ describe('the demo', () => {
     expect(screen.getByRole('heading', { name: 'March 2026' })).toBeTruthy()
     const day = screen.getByRole('main').querySelector('button[data-lit]')!
     await act(async () => { fireEvent.click(day) })
-    expect(page()).toMatch(/Only \w+ \d+ March\. Show the whole month/)
-    expect(screen.getByRole('main').querySelectorAll('section h3')).toHaveLength(1)
+    const shown = () => [...screen.getByRole('main').querySelectorAll('section h3')].map(words)
+    expect(shown()).toHaveLength(1)
+    // The whole month runs from its first day to its last.
+    await press('Show the whole month')
+    const dates = shown().map((d) => Number(d.match(/(\d+) March/)![1]))
+    expect(dates.length).toBeGreaterThan(1)
+    expect(dates).toEqual([...dates].sort((a, b) => a - b))
+    await press('Show one day')
+    expect(shown()).toHaveLength(1)
     await go('#/year/all')
     expect(page()).toMatch(/By day of the week.*What kind.*Where it was made/)
     await press(/^Comedy/)
@@ -200,13 +207,25 @@ describe('Stremio', () => {
     fireEvent.change(screen.getByLabelText(/Your Stremio email/), { target: { value: 'a@b.c' } })
     fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: 'pass' } })
     await press('Connect')
-    await screen.findByRole('heading', { name: /Part way/ })
+    await screen.findByRole('button', { name: 'Part way 1' })
+    expect(screen.getByRole('link', { name: 'Open A Cold Coast in Stremio' }).getAttribute('href')).toBe('https://web.stremio.com/#/detail/movie/tt9000001')
     expect(page()).toMatch(/A Cold Coast/)
     await waitFor(() => expect(n.rows(/titles/i).length).toBe(1))
+    // Dropped, it is no longer part way, though Stremio goes on saying so.
+    await press(/A Cold Coast/, screen.getByRole('main'))
+    await screen.findByRole('heading', { level: 1, name: 'A Cold Coast' })
+    expect(page()).toMatch(/Part way: 20%/)
+    await press('I’ve dropped it')
+    await go('#/stremio')
+    await press('The rest 1')
+    expect(page()).toMatch(/A Cold Coast Dropped|A Cold CoastDropped/)
+    await press('Part way')
+    expect(page()).toMatch(/Nothing is part way/)
     expect(JSON.stringify(n.rows(/./))).not.toMatch(/SECRET-KEY|pass"/)
     // Only ever asked, never told.
     expect([...new Set(asked.map(([m]) => m))]).toEqual(['login', 'datastoreGet'])
-    await press('Disconnect')
+    await go('#/settings')
+    await press('Disconnect Stremio')
     await press('Disconnect', screen.getByRole('dialog'))
     expect(localStorage.getItem('end-credits:stremio')).toBeNull()
   })
@@ -233,6 +252,19 @@ describe('Stremio', () => {
     await go('#/diary')
     await waitFor(() => expect(page()).toMatch(/A Cold Coast/))
     expect(n.rows(/diary/i).length).toBe(1)
+  })
+  it('opens on the day it is, and what comes out later stands on its own day', async () => {
+    mine()
+    const [T, V] = [{ id: 'tt9000002', imdb: 'tt9000002', kind: 'series' as const, title: 'Harbour Lights', mine: {}, details: { on: '2026-04-01', next: { key: '1x3', day: '2026-04-08' } } }, { title: 'tt9000002', season: 1, by: 'hand' as const }]
+    const store = memoryStore({ [LIBRARY]: { titles: [T], viewings: [{ ...V, id: 'a', episode: 1, at: '2026-04-01' }, { ...V, id: 'b', episode: 2, at: '2026-04-01' }] } })
+    await open({ store })
+    await go('#/diary')
+    await screen.findAllByText('Harbour Lights')
+    expect(page()).not.toMatch(/comes out$|S1 E3 comes out/)
+    const on8 = screen.getByRole('main').querySelector('[data-day="2026-04-08"]')!
+    await act(async () => { fireEvent.click(on8) })
+    expect(page()).toMatch(/S1 E3 comes out/)
+    expect(page()).not.toMatch(/S1 E1/)
   })
   it('isn’t asked while Notion can’t be reached', async () => {
     mine()

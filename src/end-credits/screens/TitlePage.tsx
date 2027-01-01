@@ -1,21 +1,28 @@
-import { useEffect, useRef, useState } from 'react'
-import { CalendarClock, CalendarDays, CalendarPlus, ExternalLink, History, Hourglass, ListVideo, PenLine, Tv } from 'lucide-react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { CalendarDays, CalendarPlus, Info, ListVideo, PenLine } from 'lucide-react'
+import { Entry, Particulars, widest } from '../../collection/Entry'
 import { SameName } from '../../collection/SameName'
 import { Dictated } from '../../shared/Dictated'
 import { dayWords, hours, plural } from '../../shared/words'
 import { useDiary } from '../app/state'
 import { AddVisit } from '../components/AddVisit'
 import { PageHead, Panel, type Beside } from '../components/bits'
+import { OpenStremio } from '../components/OpenStremio'
 import { Poster } from '../components/Poster'
 import { Seasons } from '../components/Seasons'
 import type { OnStremio, Viewing } from '../domain'
 import { dayOf, longDay, timeOf } from '../lib/days'
 import { epOf, epWords, keyWords } from '../lib/names'
+import { halfway } from '../lib/shelf'
 import { standing, STATE_NAME, type Filter, type Item } from '../lib/view'
-import { inStremio } from '../lib/stremio'
 import styles from '../styles'
 
-const stremioWords = (s: OnStremio, today: string) => [s.library ? `In your library${s.added ? ` since ${dayWords(s.added, today)}` : ''}` : 'Not in your library, but played there', s.last && `last played ${dayWords(dayOf(s.last), today)}`, s.at && `at ${keyWords(s.at)}`, s.percent && `${s.percent}% in`, s.watched && 'marked as watched', s.ticked && `${plural(s.ticked, 'episode')} ticked`].filter(Boolean).join(', ')
+/** What Stremio says of it, the telling things first. */
+const stremioWords = (s: OnStremio, today: string) => capital([
+  s.percent && `${s.percent}% in${s.at ? ` ${keyWords(s.at)}` : ''}`, s.watched && 'marked as watched', s.ticked && `${plural(s.ticked, 'episode')} ticked`, s.last && `last played ${dayWords(dayOf(s.last), today)}`,
+  !s.library ? 'not in your library' : !s.last && `in your library${s.added ? ` since ${dayWords(s.added, today)}` : ''}`,
+].filter(Boolean).join(', '))
+const capital = (s: string) => s && s[0].toUpperCase() + s.slice(1)
 /** One title: how it stands, when you watched it, what you thought, and for a series every episode. */
 export function TitlePage({ item: i, back, beside, step, browse }: { item: Item; back: () => void; beside: Beside | null; step: (id: string) => void; browse: (f: Partial<Filter>) => void }) {
   const { lib, today, say, showing, setViewing, dropViewing } = useDiary()
@@ -25,7 +32,9 @@ export function TitlePage({ item: i, back, beside, step, browse }: { item: Item;
   const d = t.details
   const seek = (query: string) => browse({ query })
   const next = d?.next && d.next.day >= today ? d.next : undefined
-  const link = inStremio(t)
+  // Begun at Stremio, which the diary only hears of at the end.
+  const begun = !i.viewings.length && i.state !== 'dropped' && halfway(i) && t.stremio
+  const how = begun ? `Part way: ${begun.percent}%${begun.at ? ` into ${keyWords(begun.at)}` : ''}` : (series && i.state === 'seen' ? (i.upToDate ? 'Up to date' : 'Seen to the end') : STATE_NAME[i.state]) + (series && i.viewings.length > 0 ? (i.upToDate ? `, ${plural(i.seen, 'episode')}` : `. ${standing(i)}`) : '') + (!series && (i.state === 'left' || i.state === 'dropped') && i.stopped ? ` at ${i.stopped.percent}%` : '')
   const out = lib.viewings.filter((v) => v.title === t.id && v.out && !v.gone)
   const spent = t.minutes ? t.minutes * 60 * i.viewings.length : 0
   useEffect(() => {
@@ -43,31 +52,30 @@ export function TitlePage({ item: i, back, beside, step, browse }: { item: Item;
     <>
       <PageHead back={back} beside={beside} step={step} what="title" />
       <article className={styles.titlePage}>
-        <div className={styles.titlePoster}><Poster title={t} shared /></div>
-        <div>
-          <h1>{t.title}</h1>
-          <p className={styles.titleKind}>{[series ? 'Series' : 'Film', t.year, t.minutes && `${hours(t.minutes * 60)}${series ? ' an episode' : ''}`].filter(Boolean).join(', ')}</p>
-          {d && (d.genres || d.countries || d.by || d.cast) && <dl className={styles.credits}>
-            {([['Genre', d.genres, (genre: string) => browse({ genre })], ['From', d.countries, seek], [series ? 'By' : 'Directed by', d.by, seek], ['With', d.cast, seek]] as const).map(([name, of, go]) => of && <div key={name}><dt>{name}</dt><dd>{of.map((x) => <button key={x} type="button" onClick={() => go(x)}>{x}</button>)}</dd></div>)}
-          </dl>}
-          <ul className={styles.facts}>
-            <li><Tv size={18} aria-hidden /> {series && i.state === 'seen' ? (i.upToDate ? 'Up to date' : 'Seen to the end') : STATE_NAME[i.state]}{series && i.viewings.length > 0 && (i.upToDate ? `, ${plural(i.seen, 'episode')}` : `. ${standing(i)}`)}{series && i.state !== 'seen' && i.next && `, next ${epWords(...epOf(i.next))}`}{!series && (i.state === 'left' || i.state === 'dropped') && i.stopped ? ` at ${i.stopped.percent}%` : ''}</li>
-            {i.last && <li><CalendarDays size={18} aria-hidden /> {series ? 'Last watched' : 'Watched'} {dayWords(i.last, today)}</li>}
-            {series && spent > 0 && <li><Hourglass size={18} aria-hidden /> About {hours(Math.round(spent / 3600) * 3600 || spent)} with it</li>}
-            {i.before > 0 && <li><History size={18} aria-hidden /> {plural(i.before, 'episode')} from before your diary, taken as watched</li>}
-            {next && <li><CalendarClock size={18} aria-hidden /> {epWords(...epOf(next.key))} comes out {dayWords(next.day, today)}</li>}
-            {i.stopped && series && i.stopped.season !== undefined && <li><Hourglass size={18} aria-hidden /> Stopped {i.stopped.percent}% into {epWords(i.stopped.season, i.stopped.episode!)}, {dayWords(dayOf(i.stopped.at), today)}</li>}
-            {t.stremio && <li><ExternalLink size={18} aria-hidden /> Stremio, as of {dayWords(t.stremio.on, today)}: {stremioWords(t.stremio, today).replace(/^./, (c) => c.toLowerCase())}</li>}
-          </ul>
+        <Entry
+          beside
+          picture={<Poster title={t} shared />}
+          name={<h1 style={{ '--word': widest(t.title) } as CSSProperties}>{t.title}</h1>}
+          by={<p>{[series ? 'Series' : 'Film', t.year, t.minutes && `${hours(t.minutes * 60)}${series ? ' an episode' : ''}`].filter(Boolean).join(', ')}</p>}
+          state={<p><b>{how}</b></p>}
+          act={<OpenStremio item={i} />}
+        >
+          <Particulars of={[
+            [series ? 'Last watched' : 'Watched', i.last && capital(dayWords(i.last, today))],
+            ['Next', series && i.state !== 'seen' && i.next && epWords(...epOf(i.next))],
+            ['Comes out', next && `${epWords(...epOf(next.key))}, ${dayWords(next.day, today)}`],
+            ['Stopped', i.stopped && series && i.stopped.season !== undefined && `${i.stopped.percent}% into ${epWords(i.stopped.season, i.stopped.episode!)}, ${dayWords(dayOf(i.stopped.at), today)}`],
+            ['Time with it', series && spent > 0 && `About ${hours(Math.round(spent / 3600) * 3600 || spent)}`],
+            ['Before your diary', i.before > 0 && `${plural(i.before, 'episode')}, taken as watched`],
+            ['At Stremio', t.stremio && stremioWords(t.stremio, today)],
+          ]} />
           <div className={styles.actions}>
             <button type="button" className={styles.plain} onClick={() => setAdding(true)}><CalendarPlus size={18} aria-hidden /> Add a viewing</button>
             {i.state !== 'seen' && <button type="button" className={styles.plain} aria-pressed={t.mine.says === 'dropped'} onClick={() => say(t.id, { says: t.mine.says === 'dropped' ? undefined : 'dropped' })}>{t.mine.says === 'dropped' ? 'Not dropped after all' : 'I’ve dropped it'}</button>}
             {series && (i.state === 'left' || t.mine.says === 'watching') && <button type="button" className={styles.plain} aria-pressed={t.mine.says === 'watching'} onClick={() => say(t.id, { says: t.mine.says === 'watching' ? undefined : 'watching' })}>{t.mine.says === 'watching' ? 'Not watching it any more' : 'Still watching it'}</button>}
-            {link && showing === 'mine' && <a className={styles.go} href={link} target="_blank" rel="noopener noreferrer">Open in Stremio</a>}
           </div>
-        </div>
+        </Entry>
       </article>
-      {showing === 'mine' && <SameName title={t.title} me="films" />}
       {series && i.seasons.length > 0 && <Panel title="Episodes" icon={ListVideo} count={i.seen}><Seasons key={t.id} item={i} /></Panel>}
       {!series && i.viewings.length > 0 && (
         <Panel title={i.viewings.length === 1 ? 'When you watched it' : `${i.viewings.length} times`} icon={CalendarDays}>
@@ -77,6 +85,11 @@ export function TitlePage({ item: i, back, beside, step, browse }: { item: Item;
       )}
       {out.length > 0 && <p className={styles.quiet} data-over="">{plural(out.length, 'viewing')} {out.length === 1 ? 'doesn’t' : 'don’t'} count, as you said. <button type="button" className={styles.link} onClick={() => out.forEach((v) => setViewing(v.id, { out: undefined }))}>Count {out.length === 1 ? 'it' : 'them'} again</button></p>}
       <Panel title={<label htmlFor="mine">What you thought</label>} icon={PenLine} className={styles.thoughts}><Thoughts key={t.id} kept={t.mine.note ?? ''} save={(note) => say(t.id, { note: note || undefined })} /></Panel>
+      {d && (d.genres || d.countries || d.by || d.cast) && <Panel title={series ? 'About the series' : 'About the film'} icon={Info}>
+        <Particulars of={([['Genre', d.genres, (genre: string) => browse({ genre })], ['From', d.countries, seek], [series ? 'By' : 'Directed by', d.by, seek], ['With', d.cast, seek]] as const)
+          .map(([name, of, go]) => of && ([name, of.map((x) => <button key={x} type="button" onClick={() => go(x)}>{x}</button>)] as const))} />
+      </Panel>}
+      {showing === 'mine' && <SameName title={t.title} me="films" />}
       {adding && <AddVisit title={t} close={() => setAdding(false)} />}
     </>
   )

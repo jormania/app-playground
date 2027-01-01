@@ -81,7 +81,13 @@ Undocumented, read from Stremio's open source (`stremio-core`). `POST https://ap
   Disconnecting signs out only a key the app signed in for: one pasted from Stremio Web is that browser's own.
 - It counts as seen from 70% on.
 
+**Opening a title there is what the owner comes for** ("it looks like secondary thing, but it's not"): it is the one strong button beside the poster, and a play sign on everything listed on the
+Stremio page (`components/OpenStremio.tsx`). `inStremio` gives the address: on Android an `intent:` for `stremio:///detail/…`, which Stremio documents, with its site to fall back on; elsewhere the site.
+
 ### What was watched since (`lib/caught.ts`)
+
+Stremio keeps the place of everything ever opened, and isn't told what was dropped or finished elsewhere. So *Part way* (`lib/shelf.ts`) leaves out what the owner dropped,
+what the diary has as watched since, and what was stopped before 10%. Dropped titles still in the library there stand under *The rest of your library*.
 
 The owner, 1 January 2027: "make it check Stremio whenever I open it". Each device that has a key asks when the app is opened, or
 looked at again after five minutes: first Notion is synced, then Stremio read, then both readings compared. What the last one said
@@ -133,6 +139,14 @@ Ruled by the header of `styles/palette.css`: a cinema's dark, posters, and a sub
 nothing else. What the app filled in is an open light in the room's own colour. The calendar is small, as in Wanderlist: beside the evenings on a laptop, above them on
 a phone; an upright mark is a film, a round one a series, an open ring something to come. What the three share is in [`src/collection/CLAUDE.md`](src/collection/CLAUDE.md).
 
+**Five places, and no sixth:** on a phone they already stand shoulder to shoulder. Stremio took the place of *Year*, which is now a side of the diary (*Months*, *Years*): both are when, near and far.
+
+**The diary shows one day** (the owner, 1 January 2027: "Just want to see what went on the first. That's it."): today when it opens, in another month the first that has something, and what comes out
+later only on its own day. The whole month is asked for, and runs from its first day to its last.
+
+**A title's page** opens with `Entry` from `src/collection/`, as an album's and a book's do: picture, name, when, how it stands, *Open in Stremio*; then what is known of you and it, each under its name;
+then the episodes, what you thought, and last what the catalogue says of it.
+
 ## Pending device checks
 
 Tried so far with the real export against a stand-in for Notion (the upgrade of tables made before 2027-01-01 included), and with an invented Stremio library. Still to see on the live services:
@@ -141,7 +155,8 @@ Tried so far with the real export against a stand-in for Notion (the upgrade of 
 - [ ] The first opening after that: the columns are added, what was missing is filled in, every row is written once more, and nothing is there twice.
 - [ ] Posters arrive in *Cover*, and show as pictures in a gallery there. The newest titles' come from a second host (`live.metahub.space`), not yet seen from here.
 - [ ] The phone, connected to the same page, shows the same diary.
-- [ ] Signing in to Stremio from the live site, by password and by key.
+- [x] Signing in to Stremio from the live site (1 January 2027).
+- [ ] *Open in Stremio* on the phone opens the Stremio app at the title, and for a series at the episode.
 - [x] Posters come up from Stremio's image host (1 January 2027).
 - [ ] A second export some weeks on adds only what is new.
 - [ ] An episode watched on Stremio is in the diary the next time the app is opened, with the right number and time; so is a film.

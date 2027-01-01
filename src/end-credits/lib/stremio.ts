@@ -92,5 +92,15 @@ export async function readStremio(authKey: string, today: string, ask: Ask = ask
   // Nothing at all, where there was something, is more likely a hiccup than an empty shelf; the caller asks.
   return out
 }
-/** The same title in Stremio, on whichever device has it. */
-export const inStremio = (t: Pick<Title, 'imdb' | 'kind'>): string | null => (t.imdb ? `https://web.stremio.com/#/detail/${t.kind === 'film' ? 'movie' : 'series'}/${t.imdb}` : null)
+export const onAndroid = () => /Android/.test(navigator.userAgent)
+/**
+ * The same title in Stremio, at an episode if one is given. An Android phone is asked for the app itself, by the address Stremio
+ * documents (`stremio:///detail/…`), and goes to the site if it isn't there. Elsewhere a page can't tell whether the app is
+ * installed, so it is the site.
+ */
+export function inStremio(t: Pick<Title, 'imdb' | 'kind'>, ep?: readonly [season: number, episode: number], android = onAndroid()): string | null {
+  if (!t.imdb) return null
+  const at = `detail/${t.kind === 'film' ? 'movie' : 'series'}/${t.imdb}${ep ? `/${encodeURIComponent(`${t.imdb}:${ep[0]}:${ep[1]}`)}` : ''}`
+  const site = `https://web.stremio.com/#/${at}`
+  return android ? `intent:///${at}#Intent;scheme=stremio;S.browser_fallback_url=${encodeURIComponent(site)};end` : site
+}
