@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { CalendarPlus, CircleHelp, Play, Tv } from 'lucide-react'
+import { CalendarClock, CalendarPlus, ListChecks, Play, Tv } from 'lucide-react'
 import { SearchFor } from '../../collection/bits'
 import { Start } from '../../collection/Start'
 import { dayWords, list, plural } from '../../shared/words'
@@ -7,15 +7,19 @@ import { usePhone } from '../../shared/usePhone'
 import { useDiary } from '../app/state'
 import { AddVisit } from '../components/AddVisit'
 import { Bringing, ChooseExport, FromTrakt } from '../components/Bring'
+import { Doubts } from '../components/Doubts'
 import { FirstFew, Panel, PosterCard } from '../components/bits'
 import { Drawn } from '../components/Poster'
 import { Reel } from '../components/Reel'
-import { epWords } from '../lib/names'
+import { epOf, epWords } from '../lib/names'
+import { coming } from '../lib/coming'
 import { daysApart } from '../lib/days'
-import { latestFirst, type Filter } from '../lib/view'
+import { latestFirst, runOf, type Filter } from '../lib/view'
 import styles from '../styles'
 import stage from '../styles/stage.module.css'
 
+/** Days. */
+const LATELY = 14
 const DEMO = ['Stalker', 'Playtime', 'Paris, Texas', 'Ran', 'Heat']
 /** What is on, as it stands today: the row, a sentence, the search, then what you are in the middle of and what the diary lacks. */
 export function Now({ open, browse }: { open: (id: string) => void; browse: (f: Partial<Filter>) => void }) {
@@ -23,8 +27,9 @@ export function Now({ open, browse }: { open: (id: string) => void; browse: (f: 
   const phone = usePhone()
   const [adding, setAdding] = useState(false)
   const going = useMemo(() => items.filter((i) => i.t.kind === 'series' && i.state === 'watching').sort(latestFirst), [items])
-  const gaps = useMemo(() => items.filter((i) => i.missing.length), [items])
-  const missing = gaps.reduce((n, i) => n + i.missing.length, 0)
+  const soon = useMemo(() => coming(items, today), [items, today])
+  // Only what was filled in lately: the rest was there to be seen before.
+  const filled = useMemo(() => items.flatMap((i) => { const of = i.filled.flatMap((c) => c.viewings).filter((v) => daysApart(v.at.slice(0, 10), today) <= LATELY); return of.length ? [{ t: i.t, of }] : [] }), [items, today])
   if (!lib.titles.length) {
     return (
       <Start art={<div className={stage.still} aria-hidden="true">{DEMO.map((t) => <span key={t}><Drawn title={t} /></span>)}</div>} phone={false} linked={linked} online={online && !bringing} sync={sync} retry={() => void syncNow()}
@@ -65,13 +70,19 @@ export function Now({ open, browse }: { open: (id: string) => void; browse: (f: 
         {showing === 'mine' && !bringing && unsent > 0 && sync.state !== 'busy' && <p className={styles.notice} data-tone="needs">{plural(unsent, 'change')} {unsent === 1 ? 'isn’t' : 'aren’t'} in Notion yet. <button type="button" className={styles.link} disabled={!online} onClick={() => void syncNow()}>{online ? 'Send now' : 'Waiting for a connection'}</button></p>}
         {going.length > 0 && (
           <Panel title="Going on" icon={Play}>
-            <FirstFew of={going} first={6} what="series">{(some) => <ul className={styles.fresh}>{some.map((i) => <li key={i.t.id}><PosterCard title={i.t} open={open} part={i.part} under={<>{i.t.aired ? `${i.seen} of ${i.t.aired}. ` : ''}Last {epWords(i.at!.season!, i.at!.episode!)}, {dayWords(i.last!, today)}</>} /></li>)}</ul>}</FirstFew>
+            <FirstFew of={going} first={6} what="series">{(some) => <ul className={styles.fresh}>{some.map((i) => <li key={i.t.id}><PosterCard title={i.t} open={open} part={i.part} under={<>{i.next ? <>Next {epWords(...epOf(i.next))}</> : <>Last {epWords(i.at!.season!, i.at!.episode!)}</>}{i.t.aired ? `, ${i.seen} of ${i.t.aired}` : ''}<br />{dayWords(i.last!, today)}</>} /></li>)}</ul>}</FirstFew>
           </Panel>
         )}
-        {missing > 0 && (
-          <Panel title="Did you skip these?" icon={CircleHelp} count={missing} tone="needs">
-            <p className={styles.quiet}>{missing === 1 ? 'One episode isn’t' : `${missing} episodes aren’t`} in the diary, though you watched what comes before and after, in {list(gaps.slice(0, 3).map((i) => i.t.title))}{gaps.length > 3 ? ` and ${gaps.length - 3} more` : ''}.</p>
-            <div className={styles.actions}><a className={styles.plain} href="#/progress/missing">Go through them</a></div>
+        {soon.length > 0 && (
+          <Panel title="Coming up" icon={CalendarClock}>
+            <FirstFew of={soon} first={6} what="series">{(some) => <ul className={styles.fresh}>{some.map((c) => <li key={c.t.id}><PosterCard title={c.t} open={open} under={<>{c.ep}, {dayWords(c.day, today)}</>} /></li>)}</ul>}</FirstFew>
+          </Panel>
+        )}
+        <Doubts open={open} />
+        {filled.length > 0 && (
+          <Panel title="Filled in" icon={ListChecks}>
+            <p className={styles.quiet}>{list(filled.slice(0, 3).map((f) => `${f.t.title} ${runOf(f.of)}`))}{filled.length > 3 ? ` and ${filled.length - 3} more series` : ''}: nobody noted {filled.length === 1 && filled[0].of.length === 1 ? 'it' : 'them'}, but you watched what comes after, so {filled.length === 1 && filled[0].of.length === 1 ? 'it has' : 'they have'} the day of that.</p>
+            <div className={styles.actions}><a className={styles.plain} href="#/progress/filled">See all</a></div>
           </Panel>
         )}
         <AtStremio />
@@ -90,7 +101,8 @@ function AtStremio() {
   const [half, waits] = [there.filter((i) => i.t.stremio!.percent).length, there.filter((i) => i.t.stremio!.library && i.state === 'waiting').length]
   return (
     <Panel title="Your Stremio" icon={Tv}>
-      <p className={styles.quiet}>{on ? `${[half && `${half} part way`, waits && `${waits} waiting`].filter(Boolean).join(' and ') || 'Nothing part way or waiting'}, as of ${dayWords(on, today)}.` : 'See what’s in your library and where you stopped. It also brings the posters and the running times.'}</p>
+      {stremio.error && <p className={styles.warn}>{stremio.error}</p>}
+      <p className={styles.quiet} role="status">{stremio.busy ? 'Asking Stremio what you’ve watched…' : on ? `${[half && `${half} part way`, waits && `${waits} waiting`].filter(Boolean).join(' and ') || 'Nothing part way or waiting'}, as of ${dayWords(on, today)}.` : 'Connect it, and what you watch there is added each time you open the app.'}</p>
       <div className={styles.actions}><a className={styles.plain} href="#/stremio">{stremio.on ? 'See what’s there now' : 'Connect Stremio'}</a></div>
     </Panel>
   )

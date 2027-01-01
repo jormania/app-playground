@@ -5,7 +5,7 @@ import { itemFrom, keyIn, readStremio, signIn, StremioSaid, ticksIn, type Ask } 
 const packed = (bytes: number[]) => deflateSync(Uint8Array.from(bytes)).toString('base64')
 describe('Stremio', () => {
   it('counts the ticks of a series', async () => {
-    expect(await ticksIn(`tt1:1:5:12:${packed([0b00011111, 0b00000101])}`)).toBe(7)
+    expect(await ticksIn(`tt1:1:5:12:${packed([0b00011111, 0b00000101])}`)).toEqual({ ticked: 7 })
     expect(await ticksIn('tt1:1:5:12:notpacked')).toBeUndefined()
     expect(await ticksIn(undefined)).toBeUndefined()
   })

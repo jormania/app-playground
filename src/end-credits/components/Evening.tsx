@@ -14,14 +14,16 @@ export function Evening({ day, of, today, open }: { day: string; of: Seen[]; tod
       <ul>
         {inEvenings(of).map(({ t, of: o }) => {
           const where = o.find((s) => s.v.where)?.v.where
-          const last = timeOf(o.at(-1)!.v.at)
+          const at = timeOf(o.find((s) => timeOf(s.v.at))?.v.at ?? '')
+          const app = o.filter((s) => s.v.by === 'app').map((s) => s.v)
+          const when = at || (o.some((s) => s.v.about && s.v.by !== 'app') ? 'Around this day' : '')
           const eps = runOf(o.map((s) => s.v))
           return (
             <li key={t.id}>
               <button type="button" className={styles.saw} onClick={() => open(t.id)} data-title={t.id}>
                 <Poster title={t} />
                 <span><b>{t.title}</b><span>{eps || ['Film', t.year].filter(Boolean).join(', ')}{o.length === 1 && o[0].v.name ? `, “${o[0].v.name}”` : ''}</span>
-                  {(where || last) && <small>{where ? <><MapPin size={14} aria-hidden /> {where}</> : `Ended at ${last}`}</small>}</span>
+                  {(where || when || app.length > 0) && <small>{where ? <><MapPin size={14} aria-hidden /> {where}</> : when}{app.length > 0 && `${where || when ? '. ' : ''}${runOf(app)} filled in`}</small>}</span>
               </button>
             </li>
           )

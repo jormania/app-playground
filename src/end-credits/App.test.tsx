@@ -43,28 +43,47 @@ describe('the demo', () => {
       expect(await screen.findByRole('heading', { level: 1, name })).toBeTruthy()
     }
   })
-  it('settles missing episodes, one by one or all at once, and can take it back', async () => {
+  it('shows what it filled in, and lets you say that you skipped it, one by one or all at once', async () => {
     await open()
-    await go('#/progress/missing')
+    await go('#/progress/filled')
     const row = () => screen.getByRole('button', { name: /^Dark/ }).closest('li')!
-    expect(words(row())).toMatch(/S2 E4 and S2 E5/)
+    expect(words(row())).toMatch(/S2 E4 to E5/)
     await press('I skipped them', row())
     expect(screen.queryByRole('button', { name: /^Dark/ })).toBeNull()
     await press('Undo')
-    expect(words(row())).toMatch(/S2 E4 and S2 E5/)
+    expect(words(row())).toMatch(/S2 E4 to E5/)
     await go('#/title/demo-dark')
-    await press('S2 E4, not in the diary')
-    if (!screen.queryByRole('button', { name: 'I watched it' })) await press('S2 E4, not in the diary')
-    await press('I watched it')
-    expect(screen.getByRole('button', { name: 'S2 E4, watched, you said' })).toBeTruthy()
+    await press('S2 E4, watched, filled in')
+    expect(page()).toMatch(/Nobody noted it.*the day of the next one/)
+    await press('I skipped it')
+    expect(screen.getByRole('button', { name: 'S2 E4, skipped' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'S2 E5, watched, filled in' })).toBeTruthy()
+  })
+  it('asks what it can’t tell, once, and takes an answer back', async () => {
+    await open()
+    const asks = () => screen.queryByRole('button', { name: /^The Leftovers.*from the end of season 1/ })
+    const answers = () => screen.getByRole('group', { name: 'Your answer for The Leftovers' })
+    await press('Yes', answers())
+    expect(asks()).toBeNull()
+    await press('Undo')
+    expect(asks()).toBeTruthy()
+    await press('Not yet', answers())
+    expect(asks()).toBeNull()
   })
   it('opens a day of the calendar, and the year', async () => {
     await open()
     await go('#/diary/2026-03')
     expect(screen.getByRole('heading', { name: 'March 2026' })).toBeTruthy()
-    const day = screen.getAllByRole('button', { name: /^\w+ \d+ March: / })[0]
+    const day = screen.getByRole('main').querySelector('button[data-lit]')!
     await act(async () => { fireEvent.click(day) })
-    expect(page()).toMatch(/Only this day/)
+    expect(page()).toMatch(/Only \w+ \d+ March\. Show the whole month/)
+    expect(screen.getByRole('main').querySelectorAll('section h3')).toHaveLength(1)
+    await go('#/year/all')
+    expect(page()).toMatch(/By day of the week.*What kind.*Where it was made/)
+    await press(/^Comedy/)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Titles' })).toBeTruthy()
+    expect(page()).toMatch(/Playtime/)
+    expect(page()).not.toMatch(/Stalker/)
     await go('#/year/2025')
     expect(page()).toMatch(/Every evening.*Films/)
   })
@@ -111,6 +130,41 @@ describe('an export', () => {
     expect(page()).toMatch(/1 viewing: 1 episode/)
     expect(n.rows(/diary/i).length).toBe(lib.viewings.length + 1)
   })
+  it('looks the titles up, fills in what nobody noted, and copies the posters to Notion', async () => {
+    mine()
+    const n = fakeTables()
+    const store = memoryStore()
+    const asked: string[] = []
+    const catalogue: ProviderProps['catalogue'] = async (_, imdb) => ({ name: 'x', genres: ['Drama'], country: 'Nowhere', runtime: '50 min', poster: `https://images.metahub.space/poster/small/${imdb}/img` })
+    await open({ store, link: n.link, catalogue, posterAt: async (url) => { asked.push(url); return /tt200001/.test(url) ? null : new Blob(['x'.repeat(600)], { type: 'image/webp' }) } })
+    await screen.findByText(/Notion is connected/)
+    await add(anExport())
+    await screen.findByText('Everything is in Notion.')
+    expect(page()).toMatch(/One episode nobody noted|1 episode nobody noted/)
+    const lib = await kept(store)
+    expect(lib.viewings.find((v) => v.episode === 3)).toMatchObject({ by: 'app', at: '2026-03-04' })
+    expect(lib.titles.find((t) => t.title === 'The Harbour')!.details).toMatchObject({ genres: ['Drama'], countries: ['Nowhere'] })
+    await waitFor(() => expect(n.covers.size).toBe(1))
+    // A larger one than on the screen; the one that isn't to be had is asked for once.
+    expect([...new Set(asked)].sort()).toEqual(['https://images.metahub.space/poster/medium/tt100001/img', 'https://images.metahub.space/poster/medium/tt200001/img'])
+    expect(asked).toHaveLength(2)
+    await waitFor(async () => expect((await kept(store)).titles.filter((t) => t.cover)).toHaveLength(1))
+    cleanup()
+    // Another device sees that the row has one.
+    await open({ store: memoryStore(), link: n.link, catalogue, posterAt: async (url) => { asked.push(url); return null } })
+    await screen.findByText(/Last added/)
+    await waitFor(() => expect(asked.slice(2)).toEqual(['https://images.metahub.space/poster/medium/tt200001/img']))
+  })
+  it('asks the catalogue nothing once that is switched off', async () => {
+    mine()
+    localStorage.setItem('end-credits:settings', JSON.stringify({ lookUp: false }))
+    let asked = 0
+    await open({ link: fakeTables().link, catalogue: async () => { asked += 1; return null } })
+    await screen.findByText(/Notion is connected/)
+    await add(anExport())
+    await screen.findByText('Everything is in Notion.')
+    expect(asked).toBe(0)
+  })
   it('says what is left when Notion stops halfway, and goes on from there', async () => {
     mine()
     const n = fakeTables()
@@ -155,6 +209,41 @@ describe('Stremio', () => {
     await press('Disconnect')
     await press('Disconnect', screen.getByRole('dialog'))
     expect(localStorage.getItem('end-credits:stremio')).toBeNull()
+  })
+  it('is asked each time the app is opened, and what was watched since goes into the diary and into Notion', async () => {
+    mine()
+    localStorage.setItem('end-credits:stremio', JSON.stringify({ key: 'K', own: true }))
+    const [n, store] = [fakeTables(), memoryStore()]
+    let [item, asked] = [ITEM as object, 0]
+    const stremio: ProviderProps['stremio'] = async () => { asked += 1; return [item] }
+    await open({ link: n.link, stremio, store })
+    await waitFor(() => expect(n.rows(/titles/i).length).toBe(1))
+    expect([asked, n.rows(/diary/i).length]).toEqual([1, 0])
+    cleanup()
+    // Finished that afternoon, and the app is opened in the evening.
+    item = { ...ITEM, state: { ...ITEM.state, timeOffset: 0, timesWatched: 1, flaggedWatched: 1, lastWatched: '2026-04-01T14:05:00.000Z' } }
+    await open({ link: n.link, stremio, store, now: () => new Date('2026-04-01T20:00:00') })
+    expect(await screen.findByText(/Added from Stremio: A Cold Coast\./)).toBeTruthy()
+    await waitFor(() => expect(n.rows(/diary/i).length).toBe(1))
+    expect(n.rows(/diary/i)[0].properties).toMatchObject({ 'Noted by': { select: { name: 'Stremio' } }, Watched: { date: { start: expect.stringContaining('2026-04-01T') } } })
+    cleanup()
+    // Another device, with the same account and nothing of its own: the same diary, and nothing twice.
+    await open({ link: n.link, stremio, store: memoryStore(), now: () => new Date('2026-04-01T21:00:00') })
+    await waitFor(() => expect(asked).toBe(3))
+    await go('#/diary')
+    await waitFor(() => expect(page()).toMatch(/A Cold Coast/))
+    expect(n.rows(/diary/i).length).toBe(1)
+  })
+  it('isn’t asked while Notion can’t be reached', async () => {
+    mine()
+    localStorage.setItem('end-credits:stremio', JSON.stringify({ key: 'K', own: true }))
+    const n = fakeTables()
+    n.refuseWhen(() => 401)
+    let asked = 0
+    await open({ link: n.link, stremio: async () => { asked += 1; return [ITEM] } })
+    await go('#/stremio')
+    expect(await screen.findByText(/Notion can’t be reached, so Stremio wasn’t asked/)).toBeTruthy()
+    expect(asked).toBe(0)
   })
 })
 

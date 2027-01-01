@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { SettingsToggle } from '../../ds'
 import { Basics, EraseAll, SyncNow, WithNotion } from '../../collection/Settings'
 import { BackupPanel } from '../../shared/BackupPanel'
 import type { ThemeChoice } from '../../shared/lightDark'
@@ -19,7 +20,7 @@ export async function testNotion({ token, page }: Record<string, string>) {
   return { ok: true, message: found.titles && found.diary ? 'Connected. Both databases are there.' : found.titles || found.diary ? 'Connected. The app adds the missing database when you save.' : 'Connected. The app adds its two databases when you save.' }
 }
 export function Settings({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t: ThemeChoice) => void }) {
-  const { settings, updateSettings, showing, show, sync, syncNow, store, reload, erase, ask, toast, stremio, linked, unsent } = useDiary()
+  const { settings, updateSettings, uncovered, showing, show, sync, syncNow, store, reload, erase, ask, toast, stremio, linked, unsent } = useDiary()
   const source = useMemo(() => backupSource(store, async () => { show('mine'); await reload() }), [store, reload, show])
   const on = connected(settings)
   return (
@@ -38,6 +39,7 @@ export function Settings({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t
               actions={<SyncNow sync={sync} showing={showing} syncNow={syncNow} />}
             >
               {on && <WithNotion sync={sync} showing={showing} show={show} mine="Show my diary" page={settings.notionPage} />}
+              {on && showing === 'mine' && uncovered > 0 && <p className={styles.quiet}>{plural(uncovered, 'poster')} still to be copied to Notion. That goes on by itself while the app is open.</p>}
               {on && !!sync.adrift && <p className={styles.warn}>{plural(sync.adrift, 'row')} in the Diary database {sync.adrift === 1 ? 'has' : 'have'} no title, so {sync.adrift === 1 ? 'it isn’t' : 'they aren’t'} shown here. Fill in the Title column in Notion.</p>}
             </NotionPanel>
           </section>
@@ -52,7 +54,8 @@ export function Settings({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t
           <Bringing />
           <p className={styles.quiet}>A ZIP from Trakt, which you can add again and again: only what’s new goes in.</p>
           <ChooseExport>Add an export</ChooseExport>
-          <p className={styles.quiet}>{stremio.on ? 'Stremio is connected on this device, for reading only.' : 'The app can also show what’s in your library at Stremio.'} <a href="#/stremio">{stremio.on ? 'See what’s there' : 'Set it up'}</a></p>
+          <SettingsToggle label="Look titles up" hint="Genres, countries, people, posters and days of broadcast, from Stremio’s open catalogue. It’s only asked by IMDb number, and doesn’t know who asks." checked={settings.lookUp} onChange={(e) => updateSettings({ lookUp: e.target.checked })} />
+          <p className={styles.quiet}>{stremio.on ? 'Stremio is connected on this device, for reading only. What you watch there is added when you open the app.' : 'Connect Stremio, and what you watch there is added when you open the app.'} <a href="#/stremio">{stremio.on ? 'See what’s there' : 'Set it up'}</a></p>
         </section>}
       </SettingsLayout>
     </div>

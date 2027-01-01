@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { fakeTables } from '../../shared/fakeNotionTables'
 import { EMPTY, type Library } from '../domain'
 import { anExport, HISTORY, LANTERN, paused } from '../lib/fixtures/trakt'
+import { settle } from '../lib/infer'
 import { takeExport } from '../lib/merge'
 import { readExport } from '../lib/trakt'
 import { parseBackup, restored, fileOf } from './backup'
@@ -30,7 +31,8 @@ describe('Notion as the record', () => {
   it('gives an empty device everything, exactly', async () => {
     const n = fakeTables()
     const a = device(n.link, await filled())
-    a.lib = { ...a.lib, titles: a.lib.titles.map((t, i) => (i ? t : { ...t, mine: { says: 'watching', note: 'With Ana', marks: { '1x3': 'skipped' } }, minutes: 47, poster: 'https://p/1', stremio: { on: '2026-04-01', library: false, last: '2026-03-01T19:30:00.000Z', percent: 12, at: '2x3', watched: true, ticked: 4, added: '2026-01-02' } })) }
+    a.lib = { ...a.lib, titles: a.lib.titles.map((t, i) => (i ? t : { ...t, mine: { says: 'watching', note: 'With Ana', marks: { '1x3': 'skipped' } }, minutes: 47, poster: 'https://p/1', stremio: { on: '2026-04-01', library: false, last: '2026-03-01T19:30:00.000Z', percent: 12, at: '2x3', watched: true, ticked: 4, ticks: '2x1-2,4 at 11', plays: 6, added: '2026-01-02' } })) }
+    a.lib.viewings.push({ id: 's-tt100001-2x4', title: 'tt100001', at: '2026-03-20', season: 2, episode: 4, by: 'stremio', about: true, unsent: true })
     expect(await a.sync()).toEqual([])
     expect(countUnsent(a.lib)).toBe(0)
     const b = device(n.link)
@@ -39,11 +41,49 @@ describe('Notion as the record', () => {
   })
   it('has rows a person can read', async () => {
     const n = fakeTables()
-    await device(n.link, await filled()).sync()
+    await device(n.link, settle(await filled())).sync()
     const t = n.rows(/titles/i).find((r) => r.properties.Name.title[0].text.content === 'The Harbour').properties
-    expect([t.Status.select.name, t['Episodes seen'].number, t['Missing episodes'].rich_text[0].text.content]).toEqual(['Begun', 4, 'S1 E3'])
+    expect([t.Status.select.name, t['Episodes seen'].number, t['Filled in'].rich_text[0].text.content]).toEqual(['Begun', 5, 'S1 E3'])
     const v = n.rows(/diary/i).find((r) => r.properties.Episode.number === 4).properties
     expect([v.Name.title[0].text.content, v.Title.relation.length, v.Counts.checkbox]).toEqual(['The Harbour, S1 E4', 1, true])
+  })
+  it('renames a column that had another name, with what is in it', async () => {
+    const n = fakeTables()
+    const a = device(n.link, settle(await filled()))
+    await a.sync()
+    const titles = [...n.dbs.values()].find((d) => /titles/i.test(d.title))!
+    titles.properties['Missing episodes'] = titles.properties['Filled in']
+    delete titles.properties['Filled in']; delete titles.properties.Cover
+    const asked: any[] = []
+    n.refuseWhen((path, body) => { if (path.startsWith('databases/') && body?.properties) asked.push(body.properties); return null })
+    await setUp(n.link)
+    n.refuseWhen(null)
+    expect(asked).toHaveLength(1)
+    expect(asked[0]['Missing episodes']).toEqual({ name: 'Filled in' })
+    expect(Object.keys(asked[0]).sort()).toEqual(['Cover', 'Missing episodes'])
+    expect(n.rows(/titles/i).some((r) => r.properties['Filled in']?.rich_text[0]?.text.content === 'S1 E3')).toBe(true)
+  })
+  it('puts a filled-in episode on the day of the next, and leaves the day you gave it in Notion', async () => {
+    const n = fakeTables()
+    const a = device(n.link, settle(await filled()))
+    await a.sync()
+    const row = n.rows(/diary/i).find((r) => r.properties.Episode.number === 3)
+    expect([row.properties.Watched.date.start, row.properties['Noted by'].select.name]).toEqual(['2026-03-04', 'Filled in'])
+    row.properties.Watched = { date: { start: '2026-03-03' } }
+    await a.sync()
+    a.lib = settle(a.lib)
+    expect(a.lib.viewings.find((v) => v.episode === 3)).toMatchObject({ at: '2026-03-03', by: 'hand' })
+  })
+  it('takes a filled-in episode whose row was deleted in Notion as skipped', async () => {
+    const n = fakeTables()
+    const a = device(n.link, settle(await filled()))
+    await a.sync()
+    const rows = n.rows(/diary/i)
+    rows.splice(rows.findIndex((r) => r.properties.Episode.number === 3), 1)
+    await a.sync()
+    a.lib = settle(a.lib)
+    expect(a.lib.viewings.some((v) => v.episode === 3)).toBe(false)
+    expect(a.lib.titles.find((t) => t.title === 'The Harbour')!.mine.marks).toEqual({ '1x3': 'skipped' })
   })
   it('goes on where it stopped, and writes nothing twice', async () => {
     const n = fakeTables()

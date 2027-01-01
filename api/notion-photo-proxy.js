@@ -12,7 +12,7 @@
 // bytes in JS. A server-to-server fetch has no CORS restriction at all, so
 // this just relays it. No Notion token needed or accepted: a signed URL is
 // bearer-token-like on its own, and this only ever forwards a URL the app
-// already received back from Notion — never an arbitrary one. `ALLOWED_HOSTS`
+// already received back from Notion — never an arbitrary one (or a poster of Stremio's, `POSTER` below). `ALLOWED_HOSTS`
 // keeps this from becoming an open proxy for fetching any URL: only Notion's
 // known file-hosting domains are relayed, everything else is rejected.
 //
@@ -30,6 +30,10 @@ import { lookup as dnsLookup } from 'node:dns/promises'
 import { eventPreview } from './_lib/eventPreview.js'
 import { assertPublicHost, isPrivateHost, emptyPreview, parsePreview } from './_lib/linkPreview.js'
 
+// Stremio's posters, which End Credits puts a copy of on the title's row in Notion: that host sends
+// no CORS headers either. Only its posters, and only by IMDb number.
+// The newest titles are on its second host, where the first one sends you: that hop is made, and no other.
+const POSTER = /^https:\/\/(images|live)\.metahub\.space\/poster\/(small|medium)\/tt\d{5,10}\/img$/
 const ALLOWED_HOSTS = [/^prod-files-secure\.s3\.[a-z0-9-]+\.amazonaws\.com$/, /(^|\.)notion-static\.com$/]
 const MAX_BYTES = 8 * 1024 * 1024 // matches the client-side resize cap (photo.js) plus headroom
 
@@ -78,13 +82,20 @@ export default async function handler(req, res) {
     res.status(400).json({ message: 'Invalid url.' })
     return
   }
-  if (parsed.protocol !== 'https:' || !ALLOWED_HOSTS.some((re) => re.test(parsed.hostname))) {
+  const poster = POSTER.test(parsed.href)
+  if (parsed.protocol !== 'https:' || !(poster || ALLOWED_HOSTS.some((re) => re.test(parsed.hostname)))) {
     res.status(400).json({ message: 'That host is not an allowed Notion file host.' })
     return
   }
 
   try {
-    const upstream = await fetch(parsed)
+    let upstream = await (poster ? fetch(parsed, { redirect: 'manual' }) : fetch(parsed))
+    const moved = poster && upstream.status >= 300 && upstream.status < 400 ? upstream.headers.get('location') ?? '' : ''
+    if (POSTER.test(moved) && moved !== parsed.href) upstream = await fetch(new URL(moved), { redirect: 'manual' })
+    if (poster && upstream.status >= 300 && upstream.status < 400) {
+      res.status(404).json({ message: 'There is no such poster.' })
+      return
+    }
     if (!upstream.ok) {
       res.status(upstream.status).json({ message: 'Could not fetch that file.' })
       return

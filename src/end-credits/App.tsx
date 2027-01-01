@@ -1,8 +1,8 @@
 /**
  * End Credits: the films and series you watched, when, and how far you got.
  *
- * Notion is the record. It is filled from Trakt's export, by hand, and it can show what is in your library at Stremio. It never
- * changes anything at either. END_CREDITS.md has the whole of it.
+ * Notion is the record. It is filled from Trakt's export, by hand, and with what you watched at Stremio since the app was last
+ * open. It never changes anything at either. END_CREDITS.md has the whole of it.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CalendarDays, Clapperboard, LibraryBig, ListVideo, Sparkles } from 'lucide-react'

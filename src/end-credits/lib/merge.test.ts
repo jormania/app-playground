@@ -57,11 +57,11 @@ describe('an export brought in', () => {
 
 const item = async (over: object = {}, state: object = {}) => (await itemFrom({ _id: 'tt200001', name: 'A Cold Coast', type: 'movie', poster: 'https://p/1', _ctime: '2026-01-05T10:00:00Z', removed: false, temp: false, state: { duration: 5_400_000, timeOffset: 0, timesWatched: 1, lastWatched: '2026-03-01T19:00:00Z', ...state }, ...over }, '2026-04-01')) as StremioItem
 describe('Stremio’s library brought in', () => {
-  it('lends a poster and a running time, and never makes a viewing', async () => {
+  it('lends a poster and a running time, and makes no viewing the first time', async () => {
     const one = (await take(EMPTY)).library
     const { library, added } = takeStremio(one, [await item()])
     expect(added).toBe(0)
-    expect(library.viewings).toBe(one.viewings)
+    expect(library.viewings).toEqual(one.viewings)
     expect(library.titles.find((t) => t.id === 'tt200001')).toMatchObject({ minutes: 90, poster: 'https://p/1', stremio: { library: true, watched: true } })
   })
   it('has nothing to send where nothing changed but the day', async () => {

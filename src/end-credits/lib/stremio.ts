@@ -8,7 +8,7 @@ import { epKey } from './names'
  * Its interface is undocumented; the shapes here are those of Stremio's own open source (stremio-core).
  */
 const API = 'https://api.strem.io/api'
-export type StremioItem = Omit<Title, 'mine' | 'unsent' | 'notionId' | 'gone' | 'left'> & { stremio: OnStremio }
+export type StremioItem = Omit<Title, 'mine' | 'unsent' | 'notionId' | 'gone' | 'left'> & { stremio: OnStremio; /** Played there, and not only marked. */ played?: true; /** Something of it is begun and not finished. */ going?: true }
 export class StremioSaid extends Error { constructor(message: string, public code?: number) { super(message) } }
 export type Ask = (method: 'login' | 'datastoreGet' | 'logout', body: object) => Promise<unknown>
 
@@ -37,15 +37,24 @@ export function keyIn(pasted: string): string {
   } catch { return /\s/.test(s) ? '' : s }
 }
 
-/** The ticks of a series are a row of bits, packed: "tt1:2:3:57:eJw…". Which bit is which episode only the catalogue knows, but they can be counted. */
-export async function ticksIn(field: unknown): Promise<number | undefined> {
+const spans = (eps: number[]) => eps.reduce<[number, number][]>((r, e) => { const z = r.at(-1); if (z && z[1] === e - 1) z[1] = e; else r.push([e, e]); return r }, []).map(([a, z]) => (a === z ? a : `${a}-${z}`)).join(',')
+/**
+ * The ticks of a series are a row of bits, packed: "tt1:2:3:57:eJw…". The last ticked is season 2, episode 3, and is the
+ * 57th of its videos, in order of season and episode. So those before it can be named, back to the start of that season;
+ * which the rest are only the catalogue knows, and they are counted.
+ */
+export async function ticksIn(field: unknown): Promise<{ ticked: number; ticks?: string } | undefined> {
   if (typeof field !== 'string' || !field.includes(':')) return undefined
   try {
     const bytes = Uint8Array.from(atob(field.slice(field.lastIndexOf(':') + 1)), (c) => c.charCodeAt(0))
     const bits = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer())
     let n = 0
     for (const b of bits) for (let x = b; x; x &= x - 1) n += 1
-    return n
+    const m = /:(\d+):(\d+):(\d+):[^:]*$/.exec(field)
+    const [season, episode, upTo] = m ? m.slice(1).map(Number) : [0, 0, 0]
+    const on = (i: number) => i >= 0 && !!((bits[i >> 3] ?? 0) >> (i & 7) & 1)
+    const eps = season > 0 && on(upTo - 1) ? Array.from({ length: episode }, (_, i) => i + 1).filter((e) => on(upTo - 1 - episode + e)) : []
+    return clean({ ticked: n, ticks: eps.length ? `${season}x${spans(eps)} at ${upTo}` : undefined })
   } catch { return undefined }
 }
 const KINDS: Record<string, Kind> = { movie: 'film', series: 'series' }
@@ -63,14 +72,16 @@ export async function itemFrom(x: any, today: string): Promise<StremioItem | nul
   const watched = kind === 'film' && (Number(s.timesWatched) > 0 || Number(s.flaggedWatched) > 0)
   const ticked = kind === 'series' ? await ticksIn(s.watched) : undefined
   const added = moment(x._ctime)
+  const plays = Number(s.timesWatched)
   return clean({
     id: x._id, imdb: /^tt\d+$/.test(x._id) ? x._id : undefined, kind, title: x.name, year: Number(String(x.year ?? '').slice(0, 4)) || undefined,
     minutes: mins >= 3 && mins <= 600 ? mins : undefined, poster: /^https:\/\//.test(String(x.poster ?? '')) ? x.poster : undefined,
     stremio: clean({
       on: today, library: !x.removed && !x.temp, added: added && dayKey(new Date(added)), last: moment(s.lastWatched),
       percent: part > 0.01 && part < SEEN ? Math.round(part * 100) : undefined, at: kind === 'series' && place ? epKey(Number(place[1]), Number(place[2])) : undefined,
-      watched: watched || undefined, ticked: ticked || undefined,
+      watched: watched || undefined, ticked: ticked?.ticked || undefined, ticks: ticked?.ticks, plays: plays > 0 ? plays : undefined,
     }),
+    played: kind === 'film' && Number(s.flaggedWatched) > 0 ? true as const : undefined, going: part > 0.01 ? true as const : undefined,
   })
 }
 export async function readStremio(authKey: string, today: string, ask: Ask = askStremio): Promise<StremioItem[]> {

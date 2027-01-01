@@ -121,6 +121,33 @@ describe('default mode: relaying a Notion file', () => {
     expect(res.body.toString()).toBe('jpegbytes')
   })
 
+  const POSTER = 'https://images.metahub.space/poster/medium/tt0061184/img'
+  it('relays a poster of Stremio’s, without following where a missing one leads', async () => {
+    fetchMock.mockImplementation(async () => new Response(Buffer.from('webpbytes'), { headers: { 'content-type': 'image/webp' } }))
+    const res = await call({ query: { url: POSTER } })
+    expect([res.statusCode, res.headers['Content-Type']]).toEqual([200, 'image/webp'])
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({ redirect: 'manual' })
+    fetchMock.mockImplementation(async () => new Response(null, { status: 307, headers: { location: 'https://example.com/' } }))
+    expect((await call({ query: { url: POSTER } })).statusCode).toBe(404)
+  })
+  it('goes on to the host the newest posters are on, once', async () => {
+    const live = POSTER.replace('images', 'live')
+    fetchMock.mockImplementation(async (u) => (String(u) === live ? new Response(Buffer.from('jpegbytes'), { headers: { 'content-type': 'image/jpeg' } }) : new Response(null, { status: 307, headers: { location: live } })))
+    expect((await call({ query: { url: POSTER } })).statusCode).toBe(200)
+    fetchMock.mockClear()
+    fetchMock.mockImplementation(async (u) => new Response(null, { status: 307, headers: { location: String(u).includes('live') ? POSTER : live } }))
+    expect((await call({ query: { url: POSTER } })).statusCode).toBe(404)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+  it.each([
+    ['another path on that host', 'https://images.metahub.space/background/medium/tt0061184/img'],
+    ['a query after it', `${POSTER}?next=https://example.com`],
+    ['something that is no IMDb number', 'https://images.metahub.space/poster/medium/../../x/img'],
+  ])('refuses %s', async (_name, url) => {
+    expect((await call({ query: { url } })).statusCode).toBe(400)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('falls back to application/octet-stream with no upstream content type', async () => {
     fetchMock.mockImplementation(async () => new Response(new Uint8Array([1, 2, 3])))
     const res = await call()

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CalendarDays, CalendarPlus, ExternalLink, Hourglass, ListVideo, PenLine, Tv } from 'lucide-react'
+import { CalendarClock, CalendarDays, CalendarPlus, ExternalLink, History, Hourglass, ListVideo, PenLine, Tv } from 'lucide-react'
 import { SameName } from '../../collection/SameName'
 import { Dictated } from '../../shared/Dictated'
 import { dayWords, hours, plural } from '../../shared/words'
@@ -10,7 +10,7 @@ import { Poster } from '../components/Poster'
 import { Seasons } from '../components/Seasons'
 import type { OnStremio, Viewing } from '../domain'
 import { dayOf, longDay, timeOf } from '../lib/days'
-import { epWords, keyWords } from '../lib/names'
+import { epOf, epWords, keyWords } from '../lib/names'
 import { standing, STATE_NAME, type Filter, type Item } from '../lib/view'
 import { inStremio } from '../lib/stremio'
 import styles from '../styles'
@@ -22,6 +22,9 @@ export function TitlePage({ item: i, back, beside, step, browse }: { item: Item;
   const [adding, setAdding] = useState(false)
   const { t } = i
   const series = t.kind === 'series'
+  const d = t.details
+  const seek = (query: string) => browse({ query })
+  const next = d?.next && d.next.day >= today ? d.next : undefined
   const link = inStremio(t)
   const out = lib.viewings.filter((v) => v.title === t.id && v.out && !v.gone)
   const spent = t.minutes ? t.minutes * 60 * i.viewings.length : 0
@@ -35,7 +38,7 @@ export function TitlePage({ item: i, back, beside, step, browse }: { item: Item;
     window.addEventListener('keydown', on)
     return () => window.removeEventListener('keydown', on)
   }, [beside, step])
-  const when = (v: Viewing) => `${longDay(dayOf(v.at))} ${dayOf(v.at).slice(0, 4)}${timeOf(v.at) ? `, ended at ${timeOf(v.at)}` : ''}`
+  const when = (v: Viewing) => `${v.about ? 'Around ' : ''}${longDay(dayOf(v.at))} ${dayOf(v.at).slice(0, 4)}${timeOf(v.at) ? `, ${timeOf(v.at)}` : ''}`
   return (
     <>
       <PageHead back={back} beside={beside} step={step} what="title" />
@@ -44,11 +47,16 @@ export function TitlePage({ item: i, back, beside, step, browse }: { item: Item;
         <div>
           <h1>{t.title}</h1>
           <p className={styles.titleKind}>{[series ? 'Series' : 'Film', t.year, t.minutes && `${hours(t.minutes * 60)}${series ? ' an episode' : ''}`].filter(Boolean).join(', ')}</p>
+          {d && (d.genres || d.countries || d.by || d.cast) && <dl className={styles.credits}>
+            {([['Genre', d.genres, (genre: string) => browse({ genre })], ['From', d.countries, seek], [series ? 'By' : 'Directed by', d.by, seek], ['With', d.cast, seek]] as const).map(([name, of, go]) => of && <div key={name}><dt>{name}</dt><dd>{of.map((x) => <button key={x} type="button" onClick={() => go(x)}>{x}</button>)}</dd></div>)}
+          </dl>}
           <ul className={styles.facts}>
-            <li><Tv size={18} aria-hidden /> {series && i.state === 'seen' ? 'Seen to the end' : STATE_NAME[i.state]}{series && i.viewings.length > 0 && `. ${standing(i)}`}{!series && (i.state === 'left' || i.state === 'dropped') && t.left ? ` at ${t.left.percent}%` : ''}</li>
+            <li><Tv size={18} aria-hidden /> {series && i.state === 'seen' ? (i.upToDate ? 'Up to date' : 'Seen to the end') : STATE_NAME[i.state]}{series && i.viewings.length > 0 && (i.upToDate ? `, ${plural(i.seen, 'episode')}` : `. ${standing(i)}`)}{series && i.state !== 'seen' && i.next && `, next ${epWords(...epOf(i.next))}`}{!series && (i.state === 'left' || i.state === 'dropped') && i.stopped ? ` at ${i.stopped.percent}%` : ''}</li>
             {i.last && <li><CalendarDays size={18} aria-hidden /> {series ? 'Last watched' : 'Watched'} {dayWords(i.last, today)}</li>}
             {series && spent > 0 && <li><Hourglass size={18} aria-hidden /> About {hours(Math.round(spent / 3600) * 3600 || spent)} with it</li>}
-            {t.left && series && t.left.season !== undefined && <li><Hourglass size={18} aria-hidden /> Stopped {t.left.percent}% into {epWords(t.left.season, t.left.episode!)}, {dayWords(dayOf(t.left.at), today)}</li>}
+            {i.before > 0 && <li><History size={18} aria-hidden /> {plural(i.before, 'episode')} from before your diary, taken as watched</li>}
+            {next && <li><CalendarClock size={18} aria-hidden /> {epWords(...epOf(next.key))} comes out {dayWords(next.day, today)}</li>}
+            {i.stopped && series && i.stopped.season !== undefined && <li><Hourglass size={18} aria-hidden /> Stopped {i.stopped.percent}% into {epWords(i.stopped.season, i.stopped.episode!)}, {dayWords(dayOf(i.stopped.at), today)}</li>}
             {t.stremio && <li><ExternalLink size={18} aria-hidden /> Stremio, as of {dayWords(t.stremio.on, today)}: {stremioWords(t.stremio, today).replace(/^./, (c) => c.toLowerCase())}</li>}
           </ul>
           <div className={styles.actions}>
@@ -67,7 +75,7 @@ export function TitlePage({ item: i, back, beside, step, browse }: { item: Item;
             <button type="button" className={styles.link} onClick={() => (v.by === 'hand' ? dropViewing(v) : setViewing(v.id, { out: true }))}>{v.by === 'hand' ? 'Take it out' : 'I didn’t watch this'}</button></li>)}</ul>
         </Panel>
       )}
-      {out.length > 0 && <p className={styles.quiet} data-over="">{plural(out.length, 'viewing')} from Trakt {out.length === 1 ? 'doesn’t' : 'don’t'} count, as you said. <button type="button" className={styles.link} onClick={() => out.forEach((v) => setViewing(v.id, { out: undefined }))}>Count {out.length === 1 ? 'it' : 'them'} again</button></p>}
+      {out.length > 0 && <p className={styles.quiet} data-over="">{plural(out.length, 'viewing')} {out.length === 1 ? 'doesn’t' : 'don’t'} count, as you said. <button type="button" className={styles.link} onClick={() => out.forEach((v) => setViewing(v.id, { out: undefined }))}>Count {out.length === 1 ? 'it' : 'them'} again</button></p>}
       <Panel title={<label htmlFor="mine">What you thought</label>} icon={PenLine} className={styles.thoughts}><Thoughts key={t.id} kept={t.mine.note ?? ''} save={(note) => say(t.id, { note: note || undefined })} /></Panel>
       {adding && <AddVisit title={t} close={() => setAdding(false)} />}
     </>
