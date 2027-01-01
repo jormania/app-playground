@@ -19,6 +19,8 @@ export interface OnStremio {
   /** Series: how many episodes are ticked there. */ ticked?: number
   /** Those of the latest season, by number: see `ticksOf`. */ ticks?: string
   /** How many times it, or an episode of it, was played to the end. */ plays?: number
+  /** It stands in Stremio's own *Continue watching*. */ resume?: boolean
+  /** A film that was played to the end there, and not only marked: then `last` is when. */ through?: boolean
 }
 /** What Stremio's open catalogue, the one its own pages are made of, says of a title (`lib/details.ts`). */
 export interface Details {

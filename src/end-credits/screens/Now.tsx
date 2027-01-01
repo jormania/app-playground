@@ -27,7 +27,7 @@ export function Now({ open, browse }: { open: (id: string) => void; browse: (f: 
   const { lib, items, seen, today, showing, show, linked, online, sync, syncNow, bringing, unsent } = useDiary()
   const phone = usePhone()
   const [adding, setAdding] = useState(false)
-  const going = useMemo(() => items.filter((i) => i.t.kind === 'series' && i.state === 'watching').sort(latestFirst), [items])
+  const going = useMemo(() => items.filter((i) => i.t.kind === 'series' && i.state === 'watching' && i.last).sort(latestFirst), [items])
   const soon = useMemo(() => coming(items, today), [items, today])
   // Only what was filled in lately: the rest was there to be seen before.
   const filled = useMemo(() => items.flatMap((i) => { const of = i.filled.flatMap((c) => c.viewings).filter((v) => daysApart(v.at.slice(0, 10), today) <= LATELY); return of.length ? [{ t: i.t, of }] : [] }), [items, today])
@@ -97,12 +97,12 @@ export function Now({ open, browse }: { open: (id: string) => void; browse: (f: 
 function AtStremio() {
   const { items, showing, stremio, today } = useDiary()
   if (showing === 'demo') return null
-  const { there, half: { length: half }, waits: { length: waits } } = shelves(items)
+  const { there, going: { length: going }, unwatched: { length: waits } } = shelves(items)
   const on = there.map((i) => i.t.stremio!.on).sort().at(-1)
   return (
     <Panel title="Your Stremio" icon={Tv}>
       {stremio.error && <p className={styles.warn}>{stremio.error}</p>}
-      <p className={styles.quiet} role="status">{stremio.busy ? 'Asking Stremio what you’ve watched…' : on ? `${[half && `${half} part way`, waits && `${waits} waiting`].filter(Boolean).join(' and ') || 'Nothing part way or waiting'}, as of ${dayWords(on, today)}.` : 'Connect it, and what you watch there is added each time you open the app.'}</p>
+      <p className={styles.quiet} role="status">{stremio.busy ? 'Asking Stremio what you’ve watched…' : on ? `${[going && `${going} to continue`, waits && `${waits} not watched yet`].filter(Boolean).join(' and ') || 'Nothing to continue, and nothing waiting'}, as of ${dayWords(on, today)}.` : 'Connect it, and what you watch there is added each time you open the app.'}</p>
       <div className={styles.actions}><a className={styles.plain} href="#/stremio">{on || stremio.on ? 'See what’s there' : 'Connect Stremio'}</a></div>
     </Panel>
   )

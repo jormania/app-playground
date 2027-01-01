@@ -104,6 +104,8 @@ ol.says { list-style: decimal; padding-left: 1.3em; font-size: 1rem; }
 .rowActs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 10px 0 0 90px; }
 .rowActs p { flex: 1 0 100%; margin: 0; }
 .parts { margin-top: 18px; }
+/* Which part, and under it films or series: one thing to choose, so they stand close. */
+.parts.parts.parts > [role='group']:has(+ div) { margin-bottom: 4px; }
 .monthHead + .figures { margin-top: 18px; }
 .far { height: 3px; max-width: 240px; margin-top: 10px; background: var(--wash-2); }
 .far i { display: block; height: 100%; background: var(--lamp); }

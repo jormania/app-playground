@@ -13,16 +13,18 @@ import { Seasons } from '../components/Seasons'
 import type { OnStremio, Viewing } from '../domain'
 import { dayOf, longDay, timeOf } from '../lib/days'
 import { epOf, epWords, keyWords } from '../lib/names'
-import { halfway } from '../lib/shelf'
+import { partWay, unnoted } from '../lib/shelf'
 import { standing, STATE_NAME, type Filter, type Item } from '../lib/view'
 import styles from '../styles'
 
 /** What Stremio says of it, the telling things first. */
 const stremioWords = (s: OnStremio, today: string) => capital([
-  s.percent && `${s.percent}% in${s.at ? ` ${keyWords(s.at)}` : ''}`, s.watched && 'marked as watched', s.ticked && `${plural(s.ticked, 'episode')} ticked`, s.last && `last played ${dayWords(dayOf(s.last), today)}`,
-  !s.library ? 'not in your library' : !s.last && `in your library${s.added ? ` since ${dayWords(s.added, today)}` : ''}`,
+  s.percent && `${s.percent}% in${s.at ? ` ${keyWords(s.at)}` : ''}`, s.watched && 'watched', s.ticked && `${plural(s.ticked, 'episode')} ticked`, s.last && `last played ${dayWords(dayOf(s.last), today)}`,
+  s.library && !s.last && `in your library${s.added ? ` since ${dayWords(s.added, today)}` : ''}`,
 ].filter(Boolean).join(', '))
 const capital = (s: string) => s && s[0].toUpperCase() + s.slice(1)
+/** "S2 E3, S2 E5 and 4 more". */
+const keyList = (keys: string[]) => (keys.length > 3 ? `${keys.slice(0, 2).map(keyWords).join(', ')} and ${keys.length - 2} more` : keys.map(keyWords).join(', '))
 /** One title: how it stands, when you watched it, what you thought, and for a series every episode. */
 export function TitlePage({ item: i, back, beside, step, browse }: { item: Item; back: () => void; beside: Beside | null; step: (id: string) => void; browse: (f: Partial<Filter>) => void }) {
   const { lib, today, say, showing, setViewing, dropViewing } = useDiary()
@@ -31,10 +33,11 @@ export function TitlePage({ item: i, back, beside, step, browse }: { item: Item;
   const series = t.kind === 'series'
   const d = t.details
   const seek = (query: string) => browse({ query })
+  const missed = unnoted(i)
   const next = d?.next && d.next.day >= today ? d.next : undefined
   // Begun at Stremio, which the diary only hears of at the end.
-  const begun = !i.viewings.length && i.state !== 'dropped' && halfway(i) && t.stremio
-  const how = begun ? `Part way: ${begun.percent}%${begun.at ? ` into ${keyWords(begun.at)}` : ''}` : (series && i.state === 'seen' ? (i.upToDate ? 'Up to date' : 'Seen to the end') : STATE_NAME[i.state]) + (series && i.viewings.length > 0 ? (i.upToDate ? `, ${plural(i.seen, 'episode')}` : `. ${standing(i)}`) : '') + (!series && (i.state === 'left' || i.state === 'dropped') && i.stopped ? ` at ${i.stopped.percent}%` : '')
+  const begun = !i.viewings.length && partWay(i)
+  const how = begun ? `Part way: ${begun}%${t.stremio?.at ? ` into ${keyWords(t.stremio.at)}` : ''}` : (series && i.state === 'seen' ? (i.upToDate ? 'Up to date' : 'Seen to the end') : STATE_NAME[i.state]) + (series && i.seen > 0 ? (i.upToDate ? `, ${plural(i.seen, 'episode')}` : `. ${standing(i)}`) : '') + (!series && (i.state === 'left' || i.state === 'dropped') && i.stopped ? ` at ${i.stopped.percent}%` : '')
   const out = lib.viewings.filter((v) => v.title === t.id && v.out && !v.gone)
   const spent = t.minutes ? t.minutes * 60 * i.viewings.length : 0
   useEffect(() => {
@@ -67,6 +70,7 @@ export function TitlePage({ item: i, back, beside, step, browse }: { item: Item;
             ['Stopped', i.stopped && series && i.stopped.season !== undefined && `${i.stopped.percent}% into ${epWords(i.stopped.season, i.stopped.episode!)}, ${dayWords(dayOf(i.stopped.at), today)}`],
             ['Time with it', series && spent > 0 && `About ${hours(Math.round(spent / 3600) * 3600 || spent)}`],
             ['Before your diary', i.before > 0 && `${plural(i.before, 'episode')}, taken as watched`],
+            ['Without a day', i.viewings.length > 0 && missed.length > 0 && `${keyList(missed)}. Watched at Stremio, which doesn’t say when.`],
             ['At Stremio', t.stremio && stremioWords(t.stremio, today)],
           ]} />
           <div className={styles.actions}>

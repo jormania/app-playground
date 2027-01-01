@@ -44,7 +44,8 @@ const WORDS: Record<Side, [some: string, none: string]> = {
 export function Progress({ side, turn, open }: { side: Side; turn: (s: Side) => void; open: (id: string) => void }) {
   const { items, say, mark, asNoted, toast } = useDiary()
   const of = useMemo(() => ({
-    watching: items.filter((i) => i.t.kind === 'series' && i.state === 'watching'), left: items.filter((i) => i.state === 'left'), dropped: items.filter((i) => i.state === 'dropped'),
+    watching: items.filter((i) => i.t.kind === 'series' && i.state === 'watching'), // What only Stremio knows of, and you put out of your library there, is nothing you left open.
+    left: items.filter((i) => i.state === 'left' && (i.viewings.length || i.stopped || i.t.stremio?.library)), dropped: items.filter((i) => i.state === 'dropped'),
     done: items.filter((i) => i.t.kind === 'series' && i.state === 'seen'), filled: items.filter((i) => i.filled.length || i.viewings.some((v) => v.was)),
   }), [items])
   const shown = [...of[side]].sort((a, b) => latestFirst(a, b) || (b.t.left?.at ?? '').localeCompare(a.t.left?.at ?? ''))

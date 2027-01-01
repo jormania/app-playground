@@ -86,21 +86,27 @@ Stremio page (`components/OpenStremio.tsx`). `inStremio` gives the address: on A
 
 ### What was watched since (`lib/caught.ts`)
 
-Stremio keeps the place of everything ever opened, and isn't told what was dropped or finished elsewhere. So *Part way* (`lib/shelf.ts`) leaves out what the owner dropped,
-what the diary has as watched since, and what was stopped before 10%. Dropped titles still in the library there stand under *The rest of your library*.
+**The sections are Stremio's own** (the owner, 2 January 2027: "inherit from Stremio, don't try to be very inventive"), in `lib/shelf.ts`. Each title stands in one:
+- *Continue watching*: what Stremio has there (`is_in_continue_watching`, kept as `resume`), an episode not yet begun included: after one ends Stremio moves on to the next, at its very beginning.
+  Stremio isn't told what is dropped or finished elsewhere, so those the app leaves out.
+- *Watched*: played there or in the diary, in the library or not. What was looked up and watched is watched too.
+- *Not watched*: in the library and never played, the dropped ones last.
+
+A title Stremio has as watched is never *Not started* here, whether or not its day is known.
 
 The owner, 1 January 2027: "make it check Stremio whenever I open it". Each device that has a key asks when the app is opened, or
 looked at again after five minutes: first Notion is synced, then Stremio read, then both readings compared. What the last one said
 stands in *On Stremio* on the title's row, so it doesn't matter which device asked.
 
-- **The first reading adds nothing.** It only says where things stand.
+- **Of a first reading only films come.** One that was played to the end (`through`) goes into the diary on the day it was last played, if the diary had begun by then and has no viewing of it.
+  It happens once, so a viewing you take out stays out. Of a series it can't be told which day an episode was.
 - **Played or marked.** Playing raises `timesWatched`; a tick pressed by hand doesn't. Only as many new ticks as new plays are believed.
   For a film, `flaggedWatched` says that it was played.
 - **Which episodes.** `watched` names the last ticked video and its place in the row of bits, so the others of that season can be
   counted back from it. The end of the season before can be named too. Any other tick is counted and not named.
 - **Which day.** There is one date per title, the last moment it played. The newest episode gets that moment, unless another was begun since. The rest
   lie between two readings: the same day, then that day; up to three days (`ABOUT_DAYS`), then *around* the last; longer, and they are not
-  added but listed under *Watched there, not in your diary*. **A day that isn't known is never made up.**
+  added but named on the title's page (*Without a day*), unless an episode after them gives them its day (`lib/infer.ts`). **A day that isn't known is never made up.**
 - **Trakt knows better.** An export that has the same viewing within three days gives it its own minute (`takeExport`).
 - **Not noticed:** a film or an episode seen again, which Stremio doesn't count. Trakt's export has those.
 - The same viewing gets the same id on every device, so two that notice it at once make one row (`oneEach` in `store/notion.ts`).
@@ -141,6 +147,9 @@ a phone; an upright mark is a film, a round one a series, an open ring something
 
 **Five places, and no sixth:** on a phone they already stand shoulder to shoulder. Stremio took the place of *Year*, which is now a side of the diary (*Months*, *Years*): both are when, near and far.
 
+**Everything, films or series** goes across all the sections of the Stremio page (the owner, 2 January 2027: "the split just like in Stremio"). It is `FilterBar`'s row, with the words *Titles* uses; the parts
+count what they would show with it, and it lasts from part to part and past a title's page.
+
 **The diary shows one day** (the owner, 1 January 2027: "Just want to see what went on the first. That's it."): today when it opens, in another month the first that has something, and what comes out
 later only on its own day. The whole month is asked for, and runs from its first day to its last.
 
@@ -156,7 +165,8 @@ Tried so far with the real export against a stand-in for Notion (the upgrade of 
 - [ ] Posters arrive in *Cover*, and show as pictures in a gallery there. The newest titles' come from a second host (`live.metahub.space`), not yet seen from here.
 - [ ] The phone, connected to the same page, shows the same diary.
 - [x] Signing in to Stremio from the live site (1 January 2027).
-- [ ] *Open in Stremio* on the phone opens the Stremio app at the title, and for a series at the episode.
+- [x] *Open in Stremio* on the phone opens the Stremio app (the owner, 2 January 2027).
+- [ ] For a series it opens at the episode to watch next.
 - [x] Posters come up from Stremio's image host (1 January 2027).
 - [ ] A second export some weeks on adds only what is new.
 - [ ] An episode watched on Stremio is in the diary the next time the app is opened, with the right number and time; so is a film.

@@ -35,25 +35,19 @@ export function newTicks(was: OnStremio | undefined, is: OnStremio): string[] {
 /** When these were watched: the moment, the day alone, or a day it lies near. */
 type When = { at: string; about?: true }
 
-/** `since`: when this device last asked. Nothing comes of a first reading, which only says where things stand. */
+/** `since`: when this device last asked. Of a first reading only films come: of a series it can't be told which day an episode was. */
 export function caught(lib: Library, items: StremioItem[], find: (i: StremioItem) => Title | undefined, since?: string): Viewing[] {
   const days = lib.titles.flatMap((t) => t.stremio?.on ?? []).sort()
-  if (!days.length) return []
+  const first = lib.viewings.filter((v) => !v.gone).map((v) => dayOf(v.at)).sort()[0]
   // Of a reading on another device only the day is known, so it may have been at its very beginning.
   const start = (day: string) => new Date(`${day}T00:00:00`).toISOString()
-  const asked = [start(days.at(-1)!), since ?? ''].sort().at(-1)!
+  const asked = [days.length ? start(days.at(-1)!) : '', since ?? ''].sort().at(-1)!
   const out: Viewing[] = []
   for (const i of items) {
     const [t, is] = [find(i), i.stremio]
     const was = t?.stremio
     const last = is.last
     if (!last) continue
-    // Not known from there before: believed only where it came to the library since.
-    if (!was && !(is.added && is.added >= dayOf(asked))) continue
-    // Read before the app kept the count of plays: nothing to set this one against yet.
-    if (was && was.plays === undefined && (was.watched || was.ticked)) continue
-    const plays = (is.plays ?? 0) - (was?.plays ?? 0)
-    if (plays <= 0 || last <= (was?.last ?? '')) continue
     const title = t?.id ?? i.id
     const had = lib.viewings.filter((v) => v.title === title && v.by !== 'app')
     const put = (key: string | null, when: When) => {
@@ -61,8 +55,17 @@ export function caught(lib: Library, items: StremioItem[], find: (i: StremioItem
       // The same id on every device that notices it.
       out.push(clean({ id: `s-${title}-${key ?? dayOf(last)}`, title, at: when.at, season, episode, by: 'stremio' as const, about: when.about, unsent: true as const }))
     }
+    // A film played to the end has its day, whenever that was. Once only, so that one you take out stays out, and not from before your diary.
+    if (is.through && !was?.through && !had.length && first && dayOf(last) >= first && t?.mine.says !== 'dropped') { put(null, { at: last }); continue }
+    if (!days.length) continue
+    // Not known from there before: believed only where it came to the library since.
+    if (!was && !(is.added && is.added >= dayOf(asked))) continue
+    // Read before the app kept the count of plays: nothing to set this one against yet.
+    if (was && was.plays === undefined && (was.watched || was.ticked)) continue
+    const plays = (is.plays ?? 0) - (was?.plays ?? 0)
+    if (plays <= 0 || last <= (was?.last ?? '')) continue
     if (i.kind === 'film') {
-      if (i.played && !had.some((v) => Math.abs(daysApart(dayOf(v.at), dayOf(last))) <= ABOUT_DAYS)) put(null, { at: last })
+      if (is.through && !had.some((v) => Math.abs(daysApart(dayOf(v.at), dayOf(last))) <= ABOUT_DAYS)) put(null, { at: last })
       continue
     }
     const ticks = newTicks(was, is)
