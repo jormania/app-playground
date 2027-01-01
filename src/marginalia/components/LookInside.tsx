@@ -2,7 +2,7 @@ import { BookmarkCheck, BookmarkPlus } from 'lucide-react'
 import { Modal } from '../../ds'
 import type { Book } from '../domain'
 import { useLibrary } from '../app/state'
-import { openingOf } from '../lib/openings'
+import { openingToShow } from '../lib/openings'
 import { knowingOf, worthKnowing, type Worth } from '../lib/choose'
 import { Cover } from './Cover'
 import styles from '../styles'
@@ -14,7 +14,7 @@ export const Knowing = ({ of }: { of: Worth[] }) => <ul className={styles.knowin
 /** A book taken down from the shelf before you decide: how it begins, what it is about, what is worth knowing. */
 export function LookInside({ book: b, why, close, open }: { book: Book; why: string[]; close: () => void; open: (id: string) => void }) {
   const { lib, today, say, toast } = useLibrary()
-  const begins = openingOf(b)
+  const begins = openingToShow(b)
   const know = worthKnowing(b, lib, knowingOf(lib, today))
   return (
     <Modal open onClose={close} title={b.title}>

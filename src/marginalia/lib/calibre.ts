@@ -12,6 +12,7 @@ import type { Book, Library } from '../domain'
 import { fileOf, plainText, yearIn } from './kobo'
 import { letters, nameKey, nobody } from './names'
 import { bareOf, bareTitle } from './openLibrary'
+import { englishFirst } from './tongue'
 
 export interface CalibreBook {
   id: number; uuid: string; title: string; author: string; tags: string[]; series?: string; seriesNo?: number; year?: number
@@ -111,7 +112,7 @@ export function maybeIn(library: CalibreBook[]): (b: Named) => CalibreBook[] {
 /** A book with what Calibre knows of it. What you sort by there, it says; the rest only fills what is empty. */
 export const enrich = (b: Book, c: CalibreBook): Book => ({
   ...b, uuid: c.uuid, tags: c.tags.length ? c.tags : b.tags, author: nobody(b.author) ? c.author : b.author, ...(c.series ? { series: c.series, seriesNo: c.seriesNo } : {}),
-  editionYear: c.year ?? b.editionYear, language: b.language ?? c.language, isbn: b.isbn ?? c.isbn, publisher: b.publisher ?? c.publisher, about: b.about ?? c.about,
+  editionYear: c.year ?? b.editionYear, language: b.language ?? c.language, isbn: b.isbn ?? c.isbn, publisher: b.publisher ?? c.publisher, about: englishFirst(b.about, c.about),
 })
 
 /** What Calibre has put on the Kobo, by the list it leaves there. A book is on it before the Kobo itself has taken it in. */

@@ -111,6 +111,19 @@ describe('Notion', () => {
     await phone.sync(); await phone.sync()
     expect(phone.lib.past).toHaveLength(2)
   })
+  it('takes a description in English from the row, over its own in another language and never the other way round', async () => {
+    const [FR, EN] = ['Un homme quitte la ville et construit une maison dans la forêt, où il vit seul et écrit ce qu’il voit sur les saisons.', 'A man leaves the town, builds a house in the woods and writes down what he sees of the seasons.']
+    const N = fakeTables()
+    const d = device({ ...small(), books: small().books.map((b) => ({ ...b, about: FR })) }, N)
+    await d.sync()
+    const rows = N.rows(/Books/)
+    for (const r of rows) r.properties.About = { rich_text: [{ plain_text: EN }] }
+    await d.sync()
+    expect(d.lib.books.map((b) => b.about)).toEqual(d.lib.books.map(() => EN))
+    for (const r of rows) r.properties.About = { rich_text: [{ plain_text: FR }] }
+    await d.sync()
+    expect(d.lib.books.map((b) => b.about)).toEqual(d.lib.books.map(() => EN))
+  })
   it('takes what you type in Notion itself', async () => {
     const fake = fakeTables()
     const d = device(small(), fake)

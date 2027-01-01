@@ -9,6 +9,7 @@ import type { Check, Trouble as Wrong } from '../../collection/checks'
 import { TROUBLES, type Book, type Library, type Trouble } from '../domain'
 import { isSure, kindOf, whenOf, whenWords, WHOLE } from './kinds'
 import { nameKey, nobody } from './names'
+import { foreign, languageName, tongueOf } from './tongue'
 
 /** `filter` is its name in Notion too: don't reword it. */
 export const TROUBLE: Record<Trouble, Wrong> = {
@@ -21,7 +22,7 @@ export const TROUBLE: Record<Trouble, Wrong> = {
   sort: { label: 'Form and genre are known', wrong: 'Form or genre unknown', state: 'look', filter: 'Form or genre', what: 'Nothing says what kind of book it is' },
   year: { label: 'The year is known', wrong: 'The year isn’t known', state: 'look', filter: 'Year', what: 'Nothing says when it was written' },
   language: { label: 'The language is known', wrong: 'No language', state: 'look', filter: 'Language', what: 'The file doesn’t say which one it’s in' },
-  about: { label: 'It has a description', wrong: 'No description', state: 'look', filter: 'Description', what: 'Nothing tells you what it’s about' },
+  about: { label: 'It has a description', wrong: 'No description in English', state: 'look', filter: 'Description', what: 'It has none, or only one in another language' },
   shelf: { label: 'It’s in a collection', wrong: 'Not in a collection', state: 'look', filter: 'Collection', what: 'It’s in none of the ones you made' },
 }
 /** Only you can do it, on the Kobo itself: neither the app nor the skill writes there. */
@@ -67,7 +68,7 @@ export function troubleOf(b: Book, t: Trouble, at: Around): string | null {
     case 'sort': { const k = kindOf(b); return !k.type ? 'Its tags don’t say, and neither does its description' : !k.genres.length && !WHOLE.has(k.type) ? `${k.type}, but no genre` : null }
     case 'year': { const w = whenOf(b); return isSure(w) ? null : w?.year ? `Only this edition’s is known: ${w.year}` : 'Not in the file' }
     case 'language': return b.language || b.format === 'Comic' ? null : 'Not in the file'
-    case 'about': return b.about?.trim() ? null : 'Not in the file'
+    case 'about': return !b.about?.trim() ? 'Not in the file' : foreign(b.about) ? `The one it has is in ${languageName(tongueOf(b.about))}` : null
     case 'shelf': return at.shelves && !b.shelves.length ? 'It’s in none of your collections' : null
   }
 }

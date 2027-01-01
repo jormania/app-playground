@@ -19,6 +19,7 @@ import { sinceOf } from './recap'
 import { beganOn, statusOf } from './shelf'
 import { sameWork } from './openLibrary'
 import { settle } from './wants'
+import { englishFirst } from './tongue'
 
 /** Where each file of a book begins (0 to 1): how a place on the Kobo becomes a place in the book. */
 export type Starts = Record<string, [string, number][]>
@@ -110,7 +111,7 @@ export function mergeReading(lib: Library, found: Found, now: Date): { library: 
     let b: Book = {
       ...(was ?? { id: `b${hash(k.id)}${(k.id.length % 36).toString(36)}`, mine: {}, tags: [], hasCover: false, shelves: [] }),
       kobo: k.id, uuid: c?.uuid ?? was?.uuid, title: k.title, author: facing(k.author || c?.author || ''), series: k.series ?? c?.series ?? was?.series, seriesNo: k.seriesNo ?? (k.series ? undefined : c?.seriesNo) ?? was?.seriesNo,
-      publisher: k.publisher ?? c?.publisher, language: k.language ?? c?.language ?? was?.language, isbn: k.isbn ?? c?.isbn ?? was?.isbn, about: k.about ?? c?.about,
+      publisher: k.publisher ?? c?.publisher, language: k.language ?? c?.language ?? was?.language, isbn: k.isbn ?? c?.isbn ?? was?.isbn, about: englishFirst(k.about, c?.about),
       format: k.format, status: wasRead ? 'finished' : k.status, percent: wasRead ? 100 : k.percent, chapter: (k.status === 'reading' && named) || undefined, chapters,
       secsRead: (was?.secsRead ?? 0) + secs, secsKobo: k.secsRead,
       added: was?.added ?? k.added ?? day, started: beganOn(was?.started ?? (!was || was.status === 'unread' ? k.started : undefined), k.lastRead ?? was?.lastRead, (was?.secsRead ?? 0) + secs),
@@ -118,6 +119,8 @@ export function mergeReading(lib: Library, found: Found, now: Date): { library: 
     }
     const own = inLibrary?.(b)
     if (own) b = enrich(b, own)
+    // One in English that was found for it stays, whatever the Kobo's own copy says.
+    b.about = englishFirst(b.about, was?.about)
     // Opened again after you gave it up: you haven't, then.
     if (was && b.mine.status === 'dropped' && (k.percent > was.percent || secs > 300)) b.mine = { ...b.mine, status: undefined }
     // On your pile until you read it.

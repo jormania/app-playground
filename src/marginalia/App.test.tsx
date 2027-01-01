@@ -350,7 +350,7 @@ describe('what needs a look', () => {
     await press('Cancel')
     await press(/^Essays ?Michel/, toDo())
     const own = await screen.findByRole('region', { name: /^What needs a look/ })
-    expect(words(own)).toMatch(/No description.*The other 10 checks passed/)
+    expect(words(own)).toMatch(/No description in English.*The other 10 checks passed/)
     await press('It’s fine, don’t warn me', own)
     await waitFor(() => expect(screen.queryByRole('region', { name: /^What needs a look/ })).toBeNull())
   })

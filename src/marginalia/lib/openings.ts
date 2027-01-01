@@ -6,6 +6,7 @@
 import type { Book, Library } from '../domain'
 import { kindOf } from './kinds'
 import { bareOf, bareTitle, letters, surnames } from './openLibrary'
+import { foreign } from './tongue'
 import { onPile, statusOf } from './shelf'
 
 /** Only ever on the page with the small print, so whatever stands with it is no opening either. */
@@ -34,13 +35,15 @@ export function openingIn(text: string | undefined, author = ''): string | undef
   return out.length >= 40 && /[.!?…]/.test(out) ? out : undefined
 }
 export const openingOf = (b: Pick<Book, 'begins' | 'author'>) => openingIn(b.begins, b.author)
+/** The same to be shown: a book in another language isn't quoted (the owner, 2027-01-01: "They should all be in English"). */
+export const openingToShow = (b: Pick<Book, 'begins' | 'author'>) => { const t = openingOf(b); return foreign(t) ? undefined : t }
 
 /** A book that talks about itself is an introduction, and gives away what it is. */
 const ITSELF = /\b(?:this|the present) (?:book|volume|novel|collection|edition|chapter)\b|\bthese (?:essays|stories|pages)\b|\bchapter \d|\bin this (?:book|chapter)\b|\bcartea (?:aceasta|de fata|de față)\b|\baceast[aă] carte\b/i
 /** An opening nobody can tell the book by: neither its title in it nor who wrote it. */
 export function tasteOfIt(b: Book): string | undefined {
   if (kindOf(b).type === 'Manga & comics') return undefined
-  const text = openingOf(b)
+  const text = openingToShow(b)
   // It starts mid-sentence, or its letters came out broken ("ºi" for "și"): readable, but nothing to be tempted by.
   if (!text || text.length < 90 || ITSELF.test(text) || /^\W*\p{Ll}/u.test(text) || /[ºþ¿]\p{L}/u.test(text)) return undefined
   const [hay, title] = [` ${letters(text)} `, bareOf(letters(bareTitle(b.title)))]

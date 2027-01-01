@@ -65,6 +65,7 @@ export function brief(lib: Pick<Library, 'books'>, tell: Telling): string {
     ...jobs.map((b, i) => `${i + 1}. ${line(b, b.mine.fix, at, tell, twins(b))}`),
     '',
     ...(sort ? [`Forms: ${TYPES.join(' | ')}`, `Genres, up to three: ${GENRES.join(' | ')}`, 'The year is when the book was first written or published, not this edition’s.', ''] : []),
+    ...(jobs.some((b) => b.mine.fix.what.includes('about')) ? ['Write descriptions in English, whatever language the book is in.', ''] : []),
     'Show me the changes before you make them. Tell me in one line each what was done, and which books I should send to the Kobo again.',
   ].join('\n')
 }

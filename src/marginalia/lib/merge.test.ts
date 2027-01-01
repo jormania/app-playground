@@ -39,6 +39,21 @@ describe('the first reading', () => {
     expect(r.library.past).toHaveLength(1)
   })
 })
+describe('what a book is about', () => {
+  const FR = 'Un homme quitte la ville et construit une maison dans la forêt, où il vit seul et écrit ce qu’il voit sur les saisons et les animaux.'
+  const EN = 'A man leaves the town, builds a house in the woods and writes down what he sees of the seasons.'
+  const about = (l: Library) => l.books.find((b) => b.title === 'Walden')!.about
+  const says = (text: string): Change => (t) => { row(t, 'Walden').Description = text }
+  it('stays in English once it is, however often the Kobo says it in French', async () => {
+    let l = mergeReading(EMPTY, await found(says(FR)), DAY(20)).library
+    expect(about(l)).toBe(FR)
+    l = { ...l, books: l.books.map((b) => (b.title === 'Walden' ? { ...b, about: EN } : b)) }
+    l = (await again(l, says(FR))).library
+    expect(about(l)).toBe(EN)
+    // What the Kobo says in English is newer than what was kept.
+    expect(about((await again(l, says(`${EN} And of the pond.`), 23)).library)).toBe(`${EN} And of the pond.`)
+  })
+})
 describe('what happened since', () => {
   it('tells how far you got, from chapter to chapter, and how long it took', async () => {
     const r = await again(await first(), (t) => { const w = row(t, 'Walden'); Object.assign(w, { ___PercentRead: 83, TimeSpentReading: 9000, ChapterIDBookmarked: `${w.ContentID}!!OEBPS/c3.xhtml#kobo.1.1` }) })

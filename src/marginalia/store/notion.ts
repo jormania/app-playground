@@ -14,6 +14,7 @@ import { around, fineOf, openIn, openTroubles } from '../lib/checks'
 import { clean, KEEP } from '../lib/merge'
 import { nameKey, nobody } from '../lib/names'
 import { answered } from '../lib/openLibrary'
+import { englishFirst } from '../lib/tongue'
 import { heldNow, newsBetween, sinceOf } from '../lib/recap'
 import { bookFromPage, factProps, mineProps, noteFromPage, noteProps, TABLES, toldOf, wantFromPage, wantProps, type BookRow, type Which } from './schema'
 
@@ -180,9 +181,9 @@ export function absorb(before: Library, { books, notes, wants, at, unsure = new 
     if (joined.has(b.id)) b = { ...b, unsent: { ...b.unsent, mine: true } }
     // The other device read the Kobo later: its word on the facts, but what only the files can say is kept. What this one
     // still had to send (what Open Library said, a reading from before) goes along, never over it.
-    if (theirs) { const next = clean({ ...b, ...clean({ ...r.book, chapters: undefined, tags: undefined }), tags: b.tags.length ? b.tags : r.book.tags, chapters: b.chapters?.length ? b.chapters : r.book.chapters, asked: answered(b.asked) ? b.asked : answered(r.book.asked) ? r.book.asked : b.asked ?? r.book.asked, gone: r.book.gone, chapter: r.book.chapter, hasCover: b.hasCover || r.book.hasCover, secsKobo: undefined, mine: own, unsent: b.unsent }); return [b.unsent?.facts ? clean(keepPast(next, b)) : next] }
+    if (theirs) { const next = clean({ ...b, ...clean({ ...r.book, chapters: undefined, tags: undefined }), about: englishFirst(r.book.about, b.about), tags: b.tags.length ? b.tags : r.book.tags, chapters: b.chapters?.length ? b.chapters : r.book.chapters, asked: answered(b.asked) ? b.asked : answered(r.book.asked) ? r.book.asked : b.asked ?? r.book.asked, gone: r.book.gone, chapter: r.book.chapter, hasCover: b.hasCover || r.book.hasCover, secsKobo: undefined, mine: own, unsent: b.unsent }); return [b.unsent?.facts ? clean(keepPast(next, b)) : next] }
     const typed = !b.unsent?.mine && !same(own, r.book.mine)
-    return [clean({ ...b, mine: own, ...(typed ? { unsent: { ...b.unsent, mine: true as const } } : {}), asked: answered(b.asked) ? b.asked : answered(r.book.asked) ? r.book.asked : b.asked ?? r.book.asked, hasCover: b.hasCover || r.book.hasCover, ...(b.said ? { said: r.book.said } : {}), notionId: r.book.notionId })]
+    return [clean({ ...b, about: englishFirst(b.about, r.book.about), mine: own, ...(typed ? { unsent: { ...b.unsent, mine: true as const } } : {}), asked: answered(b.asked) ? b.asked : answered(r.book.asked) ? r.book.asked : b.asked ?? r.book.asked, hasCover: b.hasCover || r.book.hasCover, ...(b.said ? { said: r.book.said } : {}), notionId: r.book.notionId })]
   })
   const have = new Set(mine.map((b) => b.id))
   const fresh = [...byId.values()].filter((x) => !used.has(x.book.id) && !have.has(x.book.id)).map((x) => (joined.has(x.book.id) ? { ...x.book, unsent: { mine: true as const } } : x.book)).reverse()

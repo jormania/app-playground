@@ -22,10 +22,11 @@ import type { Book, Note } from '../domain'
 import { around, asked, checklist, HERE, TROUBLE, YOURS } from '../lib/checks'
 import { people, theirs } from '../lib/authors'
 import { isSure, kindOf, whenOf, whenWords, yearWords } from '../lib/kinds'
-import { knowingOf, languageName, ratingWords, worthKnowing } from '../lib/choose'
+import { knowingOf, ratingWords, worthKnowing } from '../lib/choose'
 import { genreName, leftAlone } from '../lib/insights'
 import { manyNotes } from '../lib/copy'
-import { openingOf } from '../lib/openings'
+import { languageName, languageOf } from '../lib/tongue'
+import { openingToShow } from '../lib/openings'
 import { standings, wonBy, type PrizeLook } from '../lib/prizes'
 import { everRead, inBookOrder, onPile, pagesOf, paceOf, roundTime, secsFor, statusOf, tickedOff, type Filter } from '../lib/shelf'
 import { foundWants } from '../lib/wants'
@@ -48,7 +49,7 @@ export function BookPage({ book: b, back, beside, step, open, browse, winners }:
   const secs = secsFor(b, pace.wpm, status === 'reading')
   const ticked = tickedOff(lib.books).has(b.id)
   const know = status === 'finished' ? [] : worthKnowing(b, lib, knowingOf(lib, today))
-  const begins = openingOf(b)
+  const begins = openingToShow(b)
   const wanted = foundWants(lib).find((x) => x.why && sameWork(b, x))
   const won = useMemo(() => wonBy(standings({ books: [b] }), b.id), [b])
   const more = lib.books.filter((x) => x.id !== b.id && !x.gone && !!b.series && x.series === b.series).sort((x, y) => (x.seriesNo ?? 0) - (y.seriesNo ?? 0))
@@ -129,7 +130,7 @@ export function BookPage({ book: b, back, beside, step, open, browse, winners }:
           {([
             ['Length', [pages && plural(pages, 'page'), secs && status !== 'finished' && `about ${hours(roundTime(secs))}${status === 'reading' ? ' left' : ''}`].filter(Boolean).join(', ')],
             ['Time spent', b.secsRead >= 60 ? hours(b.secsRead) : ''], ['Added', dayWords(b.added, today)], ['Started', b.started && dayWords(b.started, today)], [ticked ? 'Marked finished' : 'Finished', b.finished && dayWords(b.finished, today)],
-            ['Language', languageName(b.language)], ['Publisher', b.publisher], ['Format', b.format], ['Tags', b.tags.slice(0, 12).join(', ')],
+            ['Language', languageName(languageOf(b))], ['Publisher', b.publisher], ['Format', b.format], ['Tags', b.tags.slice(0, 12).join(', ')],
             ['First published', b.asked?.year !== undefined ? yearWords(b.asked.year) : ''],
           ] as [string, string | undefined][]).filter(([, v]) => v).map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{v}</dd></div>)}
         </dl>

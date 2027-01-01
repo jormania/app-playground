@@ -7,18 +7,18 @@ import type { Book, Library } from '../domain'
 import { hours, plural } from '../../shared/words'
 import { habitsOf, lasting, lengthOf, rateOf, says, type Habits, type Tried } from './insights'
 import { kindOf } from './kinds'
+import { languageName, languageOf } from './tongue'
 import { everRead, pagesOf, paceOf, roundTime, secsFor, statusOf } from './shelf'
 
 export interface Knowing { rate: number | null; wpm: number; habits: Habits; language?: string; marks: Map<string, number> }
 /** Worked out once for a screen, and not for each book on it. */
 export function knowingOf(lib: Library, today: string): Knowing {
   const by = new Map<string, number>()
-  for (const b of lib.books) { const l = b.language?.slice(0, 2).toLowerCase(); if (l) by.set(l, (by.get(l) ?? 0) + 1) }
+  for (const b of lib.books) { const l = languageOf(b); if (l) by.set(l, (by.get(l) ?? 0) + 1) }
   const marks = new Map<string, number>()
   for (const n of lib.notes) marks.set(n.book, (marks.get(n.book) ?? 0) + 1)
   return { rate: rateOf(lib, today), wpm: paceOf(lib.books).wpm, habits: habitsOf(lib, today), language: [...by].sort((a, b) => b[1] - a[1])[0]?.[0], marks }
 }
-export const languageName = (code?: string) => { if (!code) return ''; try { return new Intl.DisplayNames(['en'], { type: 'language' }).of(code.replace('_', '-')) ?? code } catch { return code } }
 /** Few raters say little. */
 export const ratingWords = (b: Book) => (b.asked?.rating && (b.asked.raters ?? 0) >= 5 ? `Readers on Open Library rate it ${b.asked.rating.toFixed(1)} out of 5 (${b.asked.raters!.toLocaleString('en-GB')} ratings)` : '')
 /** Enough begun to speak of, and half of it put down. */
@@ -31,6 +31,9 @@ export function worthKnowing(b: Book, lib: Library, k: Knowing): Worth[] {
   const say = (of: Worth['of'], words: string) => { out.push({ of, words }) }
   const [kind, pages, begun] = [kindOf(b), pagesOf(b), statusOf(b) === 'reading']
   const secs = secsFor(b, k.wpm, begun)
+  // First, as it decides the rest: a translation is easily taken for the book itself.
+  const l = languageOf(b)
+  if (l && k.language && l !== k.language) say('language', `This copy is in ${languageName(l)}`)
   if (secs) say('length', `${sizeWords(b, k.wpm)}${k.rate ? `. At your current rate, that’s ${lasting(secs, k.rate)}` : ''}`)
   else if (pages) say('length', plural(pages, 'page'))
   // Sent to the Kobo again, or marked unread there: it has lost your place, and you may not know you had one.
@@ -55,8 +58,6 @@ export function worthKnowing(b: Book, lib: Library, k: Knowing): Worth[] {
   const same = lib.books.filter((x) => x.id !== b.id && b.author && x.author === b.author)
   const most = same.map((x) => ({ x, n: k.marks.get(x.id) ?? 0 })).sort((p, q) => q.n - p.n)[0]
   if (most && most.n >= 3) say('marks', `You marked ${most.n} passages in ${most.x.title}, by the same author`)
-  const l = b.language?.slice(0, 2).toLowerCase()
-  if (l && k.language && l !== k.language) say('language', `It’s in ${languageName(b.language)}`)
   return out
 }
 /** "230 pages, about 5 h", or what is left of one you began. */

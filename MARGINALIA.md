@@ -93,6 +93,13 @@ and as a filter in *Books*. Poems, plays and comics need no genre. A year with o
 **Each finding has a way out in the app** (`TROUBLE[t].what`): fill it in here (form, genres, year), put it on the list for the skill, find it in Calibre, or *It's fine*.
 On *To do* a book stands once, under its worst finding, with the others beside it (`onceEach`).
 
+**What the app says of a book is in English** (the owner, 2027-01-01, about Dutch first lines: "They should all be in English"). `lib/tongue.ts` tells a
+language by its small words, asking nobody. A description in another language is a finding (*No description in English*), and the message to the skill says to write it in
+English. Once there is one in English, here, in Calibre or in its Notion row, it stays: `englishFirst` in every merge, as the Kobo's own copy, which is never changed, would
+otherwise bring the old one back with each reading. A book that is itself in another language isn't quoted (`openingToShow`), and its page says so first under *Good to know*
+("This copy is in Dutch"): two of the owner's were Dutch translations under their English titles. `languageOf` believes the first lines over the file's own word, as some
+English books call themselves Arabic or nothing at all (`und`). The app translates nothing: it calls no model.
+
 ## For the skill
 
 The `book-library` skill is a plugin on the owner's account, not in this repo. Its script, `books.py`, changes Calibre and nothing else: it previews, keeps a
