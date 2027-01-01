@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, it, expect, vi } from 'vitest'
+import { afterEach, describe, it, expect, onTestFinished, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ThingCard } from './ThingCard'
@@ -15,6 +15,9 @@ const link = thing('l', {
 
 describe('ThingCard', () => {
   it('shows a link as title, note, then site and date', () => {
+    // A date in another year is shown with its year, so the day this runs is fixed inside the link's own.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-09-01T12:00:00Z') })
+    onTestFinished(() => { vi.useRealTimers() })
     render(<ThingCard thing={link} layout="card" opened={false} onOpen={() => {}} />)
     expect(screen.getByRole('heading', { name: 'Curiosity Attractors' })).toBeTruthy()
     expect(screen.getByText('Why some questions pull')).toBeTruthy()

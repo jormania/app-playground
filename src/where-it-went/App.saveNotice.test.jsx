@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import App from './App';
 import { NOTICE_MS } from '../shared/notice';
@@ -14,10 +14,13 @@ import { NOTICE_MS } from '../shared/notice';
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   localStorage.clear();
 });
 
 beforeEach(() => {
+  // The demo's ledger runs up to today and the list shows this month: on the 1st there are too few rows to delete one.
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T12:00:00Z') });
   localStorage.clear();
   localStorage.setItem('whereItWent_config', JSON.stringify({
     demoMode: true, theme: 'light', features: {},
