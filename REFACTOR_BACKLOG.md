@@ -57,6 +57,18 @@ Steering is by deletion: remove an item from the main list to stop it before a
 morning takes it, or revert its PR afterwards. The Proposed section at the end
 of this file is kept but stays empty.
 
+## R-067 — The suite is red since 1 January: Silva's ThingCard test expects "20 Aug" for a 2026 date · `modernise` · `open` — **bug**
+
+**Impact:** none visible. `npm test` is the first gate on every task and the daily run's merge check, so until this is fixed every PR fails verification.
+
+**Fails when:** the clock is in 2027 or later. `src/silva/components/ThingCard.test.tsx:22` asserts `getByText('20 Aug')` for a link `kept: '2026-08-20'`, but `src/silva/lib/dates.ts:10` drops the year only for the current year, so it renders "20 Aug 2026" (seen on the 2027-01-01 run). Fix the test, not `dates.ts`: pin the clock with `vi.useFakeTimers({ toFake: ['Date'] })` / `vi.setSystemTime('2026-09-01')`, or assert both forms. Check `src/silva` for other tests that pass a 2026 date through `dates.ts` (`grep -rn "2026" src/silva --include=*.test.*`).
+
+## R-068 — The suite is red since 1 January: WhereItWent's "offers to take a delete back" test finds too few transactions · `modernise` · `open` — **bug**
+
+**Impact:** none visible. Same gate as R-067: the daily run's merge check fails while it is red.
+
+**Fails when:** the clock is past the demo data's last month. `src/where-it-went/App.saveNotice.test.jsx:78` waits for more than three `Edit …` buttons on the Transactions tab (failed with 2 on the 2027-01-01 run, and again when run alone). `src/where-it-went/models/demoData.js` holds fixed December 2026 dates (`"date": "2026-12-28"` and others), and the tab shows the current period, so in January 2027 only part of it matches. Pin the clock in that test (`vi.setSystemTime('2026-12-30')` with `toFake: ['Date']`, leaving timers real, as the file's comment about real timeouts requires) rather than touching the demo data. Then grep the WhereItWent tests for other specs that lean on the demo dates, since this one only failed because January arrived.
+
 ## R-062 — KeyPath's "ends a session when KeyPath leaves the screen" test fails about once in a few full runs · `modernise` · `done 2026-12-12`
 
 **Done 2026-12-12:** the flake did not reproduce (3/3 alone), so the cause stays unconfirmed. The test now steps through the sequence, waiting for each event (first `session_start`, then `session_end`) before the next visibility change, instead of firing hide and show back to back. The app's log writes are already serialised by `EngagementLog`'s queue, so the app was left alone.
@@ -3117,7 +3129,7 @@ shared one in this run. The four mappings' existing tests are the proof. Add a
 `''`, and a run with no `plain_text` contributes `''`. Strict TS, so
 `npm run typecheck` covers it.
 
-## R-053 — `src/shared/notify/` is imported by seven apps; three of its five modules have no test · `modernise` · `open`
+## R-053 — `src/shared/notify/` is imported by seven apps; three of its five modules have no test · `modernise` · `dropped 2027-01-01` — coverage of notification feature-detection; nothing here holds or loses the owner's data, and a broken reminder is seen the first time one is set
 
 **Impact:** none visible. First coverage under the feature detection that decides
 whether a reminder can be scheduled at all, in every app that offers one.
@@ -3206,7 +3218,7 @@ literals: they pin the stored key name, and that is the point. Add a test that
 **Fails when:** any line in `REFACTOR_BACKLOG.md` above the real section starts with `## Proposed`. That happened up to 2026-12-02, when inserting R-058 and R-057 split the "Anything under **`## Proposed`** is…" sentence so that a line began with `## Proposed`. `eligibleItems` in `scripts/pick-model.mjs` stops at the first line matching `/^##\s+Proposed\b/`, so the workflow reported no eligible item while R-008 and R-028 were open. R-058's empty-queue check in `scripts/pick-model.test.js:50` splits on the same regex, so it agreed and stayed green. The fix is test-only: in that `describe`, assert that the real backlog has exactly one line matching `/^##\s+Proposed\b/` and that it is the bare heading `## Proposed`. The 2026-12-02 PR for R-008 rejoins the sentence, so this only guards the next one.
 
 
-## R-060 — Tailwind 3 → 4 and tailwind-merge 2 → 3, as one pair · `modernise` · `open`
+## R-060 — Tailwind 3 → 4 and tailwind-merge 2 → 3, as one pair · `modernise` · `dropped 2027-01-01` — its own Fails-when admits it fails nothing today; a major-version bump of two apps' styling layer can be filed when Vite or PostCSS forces it
 
 **Impact:** none visible if done right. Sol Odyssey and Daily Stoic are the only
 apps on Tailwind (their `styles/index.css` and `lib/cn.ts`), so the blast radius
