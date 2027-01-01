@@ -21,7 +21,7 @@ export function Evening({ day, of, today, open }: { day: string; of: Seen[]; tod
               <button type="button" className={styles.saw} onClick={() => open(t.id)} data-title={t.id}>
                 <Poster title={t} />
                 <span><b>{t.title}</b><span>{eps || ['Film', t.year].filter(Boolean).join(', ')}{o.length === 1 && o[0].v.name ? `, “${o[0].v.name}”` : ''}</span>
-                  {(where || last) && <small>{where ? <><MapPin size={14} aria-hidden /> {where}</> : `Ended at ${last}`}</small>}</span>
+                  {(where || last || o.some((s) => s.v.about)) && <small>{where ? <><MapPin size={14} aria-hidden /> {where}</> : last ? (o.some((s) => s.v.about) ? `The last ended at ${last}, the rest around this day` : `Ended at ${last}`) : 'Around this day'}</small>}</span>
               </button>
             </li>
           )

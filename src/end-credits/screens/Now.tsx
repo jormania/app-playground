@@ -90,7 +90,8 @@ function AtStremio() {
   const [half, waits] = [there.filter((i) => i.t.stremio!.percent).length, there.filter((i) => i.t.stremio!.library && i.state === 'waiting').length]
   return (
     <Panel title="Your Stremio" icon={Tv}>
-      <p className={styles.quiet}>{on ? `${[half && `${half} part way`, waits && `${waits} waiting`].filter(Boolean).join(' and ') || 'Nothing part way or waiting'}, as of ${dayWords(on, today)}.` : 'See what’s in your library and where you stopped. It also brings the posters and the running times.'}</p>
+      {stremio.error && <p className={styles.warn}>{stremio.error}</p>}
+      <p className={styles.quiet} role="status">{stremio.busy ? 'Asking Stremio what you’ve watched…' : on ? `${[half && `${half} part way`, waits && `${waits} waiting`].filter(Boolean).join(' and ') || 'Nothing part way or waiting'}, as of ${dayWords(on, today)}.` : 'Connect it, and what you watch there is added each time you open the app. It also brings the posters and the running times.'}</p>
       <div className={styles.actions}><a className={styles.plain} href="#/stremio">{stremio.on ? 'See what’s there now' : 'Connect Stremio'}</a></div>
     </Panel>
   )

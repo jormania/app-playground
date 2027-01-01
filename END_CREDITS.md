@@ -9,7 +9,7 @@ Marginalia. App: `src/end-credits/`, page `end-credits-react.html`, guide `publi
   only called done once every row is there. The device holds a working copy, made again from Notion on any other. Without Notion
   there is the demo, which lives in memory alone.
 - **No model and no catalogue** (the owner: "no API calls, no AI currently in the app"). So there is no genre, country or cast,
-  which neither Trakt's export nor Stremio gives. The app talks to Notion through this site's relay, and to Stremio when its page is opened.
+  which neither Trakt's export nor Stremio gives. The app talks to Notion through this site's relay, and to Stremio when it is opened.
 - **Stremio is only read.** `lib/stremio.ts` signs in, reads the library and signs out; it has no call that changes anything. Keep it so.
 - **The owner's real history never goes in the repo**, tests and screenshots included. Fixtures are invented, and so is the demo's viewer.
 - No ratings: the owner gives none.
@@ -42,9 +42,25 @@ Undocumented, read from Stremio's open source (`stremio-core`). `POST https://ap
 - An error comes back with status 200 and an `error` in the body; code 1 is a key it no longer knows.
 - **The key opens the whole account**; there is none for reading alone. It stays on the device, out of Notion and out of every backup.
   Disconnecting signs out only a key the app signed in for: one pasted from Stremio Web is that browser's own.
-- Each title has one last date, and marking an episode by hand may set it to the day it came out. So Stremio's dates never become
-  viewings by themselves: *Watched there, not in your diary* lists them, and the owner adds them.
-- It counts as seen from 70% on. Which ticked episode is which only its catalogue knows, so ticks are counted and not named.
+- It counts as seen from 70% on.
+
+### What was watched since (`lib/caught.ts`)
+
+The owner, 1 January 2027: "make it check Stremio whenever I open it". Each device that has a key asks when the app is opened, or
+looked at again after five minutes: first Notion is synced, then Stremio read, then both readings compared. What the last one said
+stands in *On Stremio* on the title's row, so it doesn't matter which device asked.
+
+- **The first reading adds nothing.** It only says where things stand.
+- **Played or marked.** Playing raises `timesWatched`; a tick pressed by hand doesn't. Only as many new ticks as new plays are believed.
+  For a film, `flaggedWatched` says that it was played.
+- **Which episodes.** `watched` names the last ticked video and its place in the row of bits, so the others of that season can be
+  counted back from it. The end of the season before can be named too. Any other tick is counted and not named.
+- **Which day.** There is one date per title, the last moment it played. The newest episode gets that moment, unless another was begun since. The rest
+  lie between two readings: the same day, then that day; up to three days (`ABOUT_DAYS`), then *around* the last; longer, and they are not
+  added but listed under *Watched there, not in your diary*. **A day that isn't known is never made up.**
+- **Trakt knows better.** An export that has the same viewing within three days gives it its own minute (`takeExport`).
+- **Not noticed:** a film or an episode seen again, which Stremio doesn't count. Trakt's export has those.
+- The same viewing gets the same id on every device, so two that notice it at once make one row (`oneEach` in `store/notion.ts`).
 - Posters are links to Stremio's image host (`images.metahub.space`), kept as links. It lets a page show them and not read their
   colours (no CORS header), so the lights keep to the app's own colours for a title. Without one, the app draws its own (`components/Poster.tsx`).
 
@@ -81,9 +97,11 @@ Tried so far with the real export against a stand-in for Notion, and with an inv
 - [x] Posters come up from Stremio's image host (1 January 2027).
 - [ ] After Stremio is read, whether enough running times are known for hours to appear.
 - [ ] A second export some weeks on adds only what is new.
+- [ ] An episode watched on Stremio is in the diary the next time the app is opened, with the right number and time; so is a film.
+- [ ] One watched on the television arrives too, and one only marked there isn't added.
 
 ## Next
 
-**A diary that fills itself** is to be talked over with the owner first, and not started unasked. What is known: Stremio has one
-date per title, so it must be looked at often enough to catch each viewing; a page does that only while it is open. A scheduled job
-would need the full-access key kept somewhere other than the device. Trakt's API is the other road, with an app registered there.
+**A job that asks Stremio while the app is closed** would know every day for certain, but needs the full-access key kept somewhere other
+than the device. Offered on 1 January 2027; the owner chose asking when the app is opened. Not to be started unasked. Trakt's API is the other road, with an
+app registered there.

@@ -82,7 +82,7 @@ export const APPS = [
       "Your year: every evening as a light, the films, the series you finished, and what stands out",
       "A film you began one evening and finished the next counts once",
       "Add what you saw at the cinema, with the day and the place, and what you thought of it, typed or spoken",
-      "Shows what’s in your Stremio library and where you stopped. It only looks, and the key stays on your device",
+      "Adds what you watched on Stremio each time you open it, and shows what’s in your library there. It only looks, and the key stays on your device",
       "Links to the book or the soundtrack of the same name in Marginalia and Liner Notes",
       "No AI, and no ratings",
     ],

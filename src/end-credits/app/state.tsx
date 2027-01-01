@@ -8,7 +8,7 @@ import { readJson, writeJson } from '../../shared/storage'
 import { useComeBack } from '../../shared/useComeBack'
 import { useConfirm, type OpenQuestion, type Question } from '../../shared/useConfirm'
 import { useOnline } from '../../shared/useOnline'
-import { plural } from '../../shared/words'
+import { list, plural } from '../../shared/words'
 import { buildDemo } from '../data/demo'
 import { clean, EMPTY, type Kind, type Library, type Mark, type Mine, type Title, type Viewing } from '../domain'
 import { dayKey } from '../lib/days'
@@ -16,7 +16,7 @@ import { takeExport, takeStremio, type Brought } from '../lib/merge'
 import { nameKey } from '../lib/names'
 import { askStremio, readStremio, signIn, type Ask } from '../lib/stremio'
 import { readExport } from '../lib/trakt'
-import { diaryOf, itemsOf, type Item, type Seen } from '../lib/view'
+import { diaryOf, itemsOf, runOf, type Item, type Seen } from '../lib/view'
 import { CHANNEL, DB, LIBRARY } from '../store/backup'
 import { absorb, countUnsent, discard, elsewhere, importSaid, linkTo, markTitle, markViewing, pull, push, sayImport, setUp, tell, WHICH, type Ids, type Link, type Refused } from '../store/notion'
 import { connected, loadKey, loadSettings, saveKey, saveSettings, SHOWING_KEY, type Settings } from '../store/settings'
@@ -27,6 +27,10 @@ export type Showing = 'demo' | 'mine'
 const [SENT_TO, SENT_TABLES] = ['sent-to', 'sent-tables']
 /** What is still to be said under the diary's name in Notion. */
 const TO_SAY = 'to-say'
+/** When this device last asked Stremio. */
+const ASKED = 'stremio-asked'
+/** What was asked so short a while ago is not asked again by itself. */
+const STILL_FRESH = 5 * 60_000
 
 export type SyncState = { state: 'off' | 'idle' | 'busy' | 'failed'; error?: string; refused: Refused[]; done?: number; total?: number; /** Rows in Notion tied to no title. */ adrift?: number }
 /** An export on its way: read, brought in, then written to Notion. `done` is only said once Notion has every row. */
@@ -60,6 +64,8 @@ interface Diary {
   connectStremio: (by: { email: string; password: string } | { key: string }) => Promise<boolean>
   forgetStremio: () => void
   readStremioNow: () => Promise<void>
+  /** Asked only if it is a while ago: when the app or the page about Stremio is opened. */
+  lookAtStremio: () => void
   sync: SyncState
   syncNow: () => Promise<void>
   unsent: number
@@ -78,6 +84,11 @@ export interface ProviderProps { children: ReactNode; store?: KeyValueStore; now
 
 const message = (e: unknown) => (e instanceof Error && e.message ? e.message : 'Something went wrong.')
 const SYNC_AFTER = 1500
+/** "Lantern Street S2 E1 to E3, A Cold Coast and 2 more". */
+function inWords(vs: Viewing[], lib: Library): string {
+  const said = [...new Set(vs.map((v) => v.title))].map((id) => [lib.titles.find((t) => t.id === id)?.title, runOf(vs.filter((v) => v.title === id))].filter(Boolean).join(' '))
+  return said.length > 3 ? `${said.slice(0, 2).join(', ')} and ${said.length - 2} more` : list(said)
+}
 const oneTab = (fn: () => Promise<void>) => oneTabOf('end-credits:sync', fn)
 
 export function DiaryProvider({ children, store: given, now = () => new Date(), link: givenLink, stremio: askS = askStremio }: ProviderProps) {
@@ -287,19 +298,33 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
   }, [change, mayChange, toast])
 
   /* ── Stremio, which is only ever read ────────────────────────────────── */
-  const readWith = useCallback(async (k: string) => {
-    if (showingRef.current !== 'mine' || !k || !mayChange()) return
+  const askedAt = useRef(0)
+  const reading = useRef(false)
+  const workingRef = useRef(working)
+  workingRef.current = working
+  /** `quiet`: asked by the app itself, which then only speaks up about what it added. */
+  const readWith = useCallback(async (k: string, quiet = false) => {
+    if (showingRef.current !== 'mine' || !k || reading.current || !mayChange()) return
+    const at = nowRef.current()
+    reading.current = true
+    askedAt.current = at.getTime()
     setAsking({ busy: true })
     try {
+      if (workingRef.current) throw new Error('Your export is still going to Notion. Ask again when it’s done.')
+      // First what Notion has: another device may have asked since, and added what it found.
+      if (!(await syncing())) throw new Error('Notion can’t be reached, so Stremio wasn’t asked.')
       const items = await readStremio(k, dayKey(nowRef.current()), askS)
       if (!items.length && libRef.current.titles.filter((t) => t.stremio).length > 5) { setAsking({ busy: false, error: 'Stremio says that your library is empty. That’s unlikely, so nothing was changed.' }); return }
-      const { added, left } = takeStremio(libRef.current, items)
+      const since = await store.get<string>(ASKED)
+      const { added, left, seen: caught } = takeStremio(libRef.current, items, since)
       if (showingRef.current !== 'mine') return
-      await change((l) => takeStremio(l, items).library, 'mine')
+      if (!(await change((l) => takeStremio(l, items, since).library, 'mine'))) { setAsking({ busy: false }); return }
+      await store.set(ASKED, at.toISOString())
       setAsking({ busy: false })
-      toast(`${plural(items.length, 'title')} read from Stremio.${added ? ` ${added} new here.` : ''}${left ? ` ${left} no longer there.` : ''}`)
-    } catch (e) { setAsking({ busy: false, error: message(e) }) }
-  }, [askS, change, mayChange, toast])
+      if (caught.length) toast({ message: `Added from Stremio: ${inWords(caught, libRef.current)}.`, actionLabel: 'See', onAction: () => { location.hash = '#/diary' } })
+      else if (!quiet) toast(`${plural(items.length, 'title')} read from Stremio.${added ? ` ${added} new here.` : ''}${left ? ` ${left} no longer there.` : ''}`)
+    } catch (e) { askedAt.current = 0; setAsking({ busy: false, error: message(e) }) } finally { reading.current = false }
+  }, [askS, change, mayChange, store, syncing, toast])
   const connectStremio = useCallback(async (by: { email: string; password: string } | { key: string }) => {
     setAsking({ busy: true })
     try {
@@ -320,6 +345,14 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
     saveKey(none); setKey(none); setAsking({ busy: false })
   }, [askS, key, ownKey])
   const readStremioNow = useCallback(() => readWith(key), [readWith, key])
+  // Each time the app is opened, or looked at again, and never while an export is on its way.
+  const mayLook = awake && !!key && !working
+  const lookAtStremio = useCallback(() => { if (mayLook && document.visibilityState === 'visible' && nowRef.current().getTime() - askedAt.current >= STILL_FRESH) void readWith(key, true) }, [mayLook, key, readWith])
+  useEffect(() => {
+    lookAtStremio()
+    document.addEventListener('visibilitychange', lookAtStremio)
+    return () => document.removeEventListener('visibilitychange', lookAtStremio)
+  }, [lookAtStremio])
 
   const reload = useCallback(() => load(showingRef.current), [load])
   const erase = useCallback(async () => {
@@ -334,7 +367,7 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
   const seen = useMemo(() => diaryOf(lib), [lib])
   const value: Diary = {
     lib, items, byId, seen, ready, today, showing, show, settings, updateSettings, linked, bring, bringing, lastExport, say, mark, addVisit, setViewing, dropViewing,
-    stremio: { on: !!key, ...asking }, connectStremio, forgetStremio, readStremioNow, sync, syncNow, unsent: linked && showing === 'mine' ? unsent : 0, online, toast, toasts, ask, question, store, reload, erase,
+    stremio: { on: !!key, ...asking }, connectStremio, forgetStremio, readStremioNow, lookAtStremio, sync, syncNow, unsent: linked && showing === 'mine' ? unsent : 0, online, toast, toasts, ask, question, store, reload, erase,
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

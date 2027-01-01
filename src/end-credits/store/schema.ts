@@ -12,7 +12,9 @@ export const DATABASES = { titles: 'End Credits — Titles', diary: 'End Credits
 export type Which = keyof typeof DATABASES
 export const KIND = { film: 'Film', series: 'Series' } as const
 const SAYS = { dropped: 'Dropped', watching: 'Still watching' } as const
-const BY = { trakt: 'Trakt', hand: 'By hand' } as const
+const BY = { trakt: 'Trakt', hand: 'By hand', stremio: 'Stremio' } as const
+/** The day is that one or one of the few before it. Said with who noted it, as only Stremio leaves that open. */
+const ABOUT = 'Stremio, about then'
 /** Only what stays true by itself: that a series has gone quiet depends on the day you look, so the app says that and Notion doesn't. */
 const STANDS = { seen: 'Seen', begun: 'Begun', dropped: 'Dropped', waiting: 'Not started' } as const
 
@@ -24,14 +26,14 @@ export const COLUMNS: Record<Which, Record<string, Column>> = {
   },
   diary: {
     Name: 'title', Title: { relation: 'titles' }, Kind: { select: Object.values(KIND) }, Watched: 'date', Season: 'number', Episode: 'number', 'Episode name': 'rich_text', Where: 'rich_text',
-    Counts: 'checkbox', 'Noted by': { select: Object.values(BY) }, 'Trakt ID': 'rich_text', 'App ID': 'rich_text',
+    Counts: 'checkbox', 'Noted by': { select: [...Object.values(BY), ABOUT] }, 'Trakt ID': 'rich_text', 'App ID': 'rich_text',
   },
 }
 export const COLOUR: Record<string, string> = { [STANDS.seen]: 'gray', [STANDS.begun]: 'blue', [STANDS.dropped]: 'brown', [STANDS.waiting]: 'default', [KIND.film]: 'yellow', [KIND.series]: 'blue' }
 
 /* ── writing ─────────────────────────────────────────────────────────────── */
 const told = (marks: Record<string, Mark> = {}) => Object.entries(marks).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true })).map(([k, m]) => `${k} ${m}`).join(', ')
-const stremioWords = (s?: OnStremio) => (s ? [s.library ? 'in library' : 'not in library', s.added && `added ${s.added}`, s.last && `last ${s.last}`, s.at && `at ${s.at}`, s.percent && `${s.percent}%`, s.watched && 'watched', s.ticked && `${s.ticked} ticked`, `asked ${s.on}`].filter(Boolean).join('; ') : '')
+const stremioWords = (s?: OnStremio) => (s ? [s.library ? 'in library' : 'not in library', s.added && `added ${s.added}`, s.last && `last ${s.last}`, s.at && `at ${s.at}`, s.percent && `${s.percent}%`, s.watched && 'watched', s.ticked && `${s.ticked} ticked`, s.ticks && `ticks ${s.ticks}`, s.plays && `${s.plays} played`, `asked ${s.on}`].filter(Boolean).join('; ') : '')
 /** The part that is yours. */
 export const mineProps = (t: Title): Props => ({ 'You say': wSel(t.mine.says ? SAYS[t.mine.says] : ''), Note: wText(t.mine.note ?? ''), 'You told': wText(told(t.mine.marks)) })
 export const factProps = (t: Title): Props => ({
@@ -46,7 +48,7 @@ export const sumProps = (i: Item): Props => ({
 })
 export const viewingProps = (v: Viewing, t: Title): Props => ({
   Name: wTitle(v.season === undefined ? t.title : `${t.title}, ${epWords(v.season, v.episode!)}`), Title: wRel(t.notionId ? [t.notionId] : []), Kind: wSel(KIND[t.kind]), Watched: wDate(v.at),
-  Season: wNum(v.season ?? null), Episode: wNum(v.episode ?? null), 'Episode name': wText(v.name ?? ''), Where: wText(v.where ?? ''), Counts: wTick(!v.out), 'Noted by': wSel(BY[v.by]),
+  Season: wNum(v.season ?? null), Episode: wNum(v.episode ?? null), 'Episode name': wText(v.name ?? ''), Where: wText(v.where ?? ''), Counts: wTick(!v.out), 'Noted by': wSel(v.about ? ABOUT : BY[v.by]),
   'Trakt ID': wText((v.trakt ?? []).join(', ')), 'App ID': wText(v.id),
 })
 
@@ -66,6 +68,7 @@ function stremioFrom(s: string): OnStremio | undefined {
   return clean({
     on, library: !/not in library/.test(s), added: /added (\d{4}-\d\d-\d\d)/.exec(s)?.[1], last: /last (\d{4}-\d\d-\d\dT[\d:.]+Z)/.exec(s)?.[1],
     at: /\bat (\d+x\d+)/.exec(s)?.[1], percent: Number(/(\d+)%/.exec(s)?.[1]) || undefined, watched: /(^|; )watched(;|$)/.test(s) || undefined, ticked: Number(/(\d+) ticked/.exec(s)?.[1]) || undefined,
+    ticks: /ticks (\d+x[\d,-]+ at \d+)/.exec(s)?.[1], plays: Number(/(\d+) played/.exec(s)?.[1]) || undefined,
   })
 }
 /** Null for a row without a name. One you typed there yourself counts, and gets an id of its own. */
@@ -88,11 +91,12 @@ export function viewingFromPage(page: Page): Viewing | null {
   if (!at) return null
   const trakt = text(p['Trakt ID']).split(/[\s,]+/).map(Number).filter((n) => n > 0)
   const [season, episode] = [num(p.Season), num(p.Episode)]
+  const by = chosen(p['Noted by'])
   const both = season !== undefined && episode !== undefined
   const id = text(p['App ID'])
   return clean({
     id, title: String(row), at, season: both ? season : undefined, episode: both ? episode : undefined, name: text(p['Episode name']) || undefined, where: text(p.Where) || undefined,
-    by: trakt.length ? 'trakt' as const : 'hand' as const, trakt: trakt.length ? trakt : undefined,
+    by: trakt.length ? 'trakt' as const : /^Stremio/.test(by) ? 'stremio' as const : 'hand' as const, about: !trakt.length && by === ABOUT ? true as const : undefined, trakt: trakt.length ? trakt : undefined,
     // A row you typed there counts, whether you thought of the tick or not.
     out: id && p.Counts?.checkbox === false ? true as const : undefined, notionId: page.id,
   })

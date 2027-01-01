@@ -16,7 +16,7 @@ export const fileOf = (library: Library, now = new Date()): BackupFile | null =>
 
 const str = (x: unknown): x is string => typeof x === 'string' && x !== ''
 const isTitle = (t: any): t is Title => t && str(t.id) && str(t.title) && (t.kind === 'film' || t.kind === 'series') && !!t.mine && typeof t.mine === 'object'
-const isViewing = (v: any): v is Viewing => v && str(v.id) && str(v.title) && !Number.isNaN(Date.parse(v.at)) && (v.by === 'trakt' || v.by === 'hand') && (v.season === undefined) === (v.episode === undefined)
+const isViewing = (v: any): v is Viewing => v && str(v.id) && str(v.title) && !Number.isNaN(Date.parse(v.at)) && ['trakt', 'hand', 'stremio'].includes(v.by) && (v.season === undefined) === (v.episode === undefined)
 export function parseBackup(raw: unknown): { ok: true; value: BackupFile } | { ok: false; error: string } {
   const f = raw as Partial<BackupFile> | null
   if (!f || f.app !== 'end-credits' || !f.library) return { ok: false, error: 'That file isn’t an End Credits backup.' }

@@ -7,7 +7,7 @@ export type Mark = 'seen' | 'skipped'
 export interface Mine { says?: 'dropped' | 'watching'; note?: string; /** By episode, "1x4". */ marks?: Record<string, Mark> }
 /** Begun and stopped, by Trakt's word. */
 export interface Left { percent: number; at: string; season?: number; episode?: number }
-/** What Stremio said of it when it was last asked. Only ever one date, and none of it is a diary. */
+/** What Stremio said of it when it was last asked. Only ever one date; `lib/caught.ts` tells from two readings what was watched between them. */
 export interface OnStremio {
   /** The day it was asked. */ on: string
   /** In your library there, and not only something you once played. */ library: boolean
@@ -17,6 +17,8 @@ export interface OnStremio {
   /** The episode it stands at, "1x4". */ at?: string
   /** Seen whole, by its own count or your mark there. */ watched?: boolean
   /** Series: how many episodes are ticked there. */ ticked?: number
+  /** Those of the latest season, by number: see `ticksOf`. */ ticks?: string
+  /** How many times it, or an episode of it, was played to the end. */ plays?: number
 }
 export interface Title {
   id: string
@@ -38,12 +40,13 @@ export interface Title {
 export interface Viewing {
   id: string
   title: string
-  /** A moment, or only a day for one you added yourself. */ at: string
+  /** A moment, or only a day where no more is known. */ at: string
   season?: number
   episode?: number
   name?: string
   /** A cinema, a friend's sofa. */ where?: string
-  by: 'trakt' | 'hand'
+  by: 'trakt' | 'hand' | 'stremio'
+  /** That day, or one of the few before it. */ about?: true
   /** Trakt's own numbers for it: several where one viewing was noted twice. */ trakt?: number[]
   /** You said it doesn't count. It stays, so that the next export doesn't bring it back. */ out?: true
   notionId?: string

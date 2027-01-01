@@ -30,7 +30,8 @@ describe('Notion as the record', () => {
   it('gives an empty device everything, exactly', async () => {
     const n = fakeTables()
     const a = device(n.link, await filled())
-    a.lib = { ...a.lib, titles: a.lib.titles.map((t, i) => (i ? t : { ...t, mine: { says: 'watching', note: 'With Ana', marks: { '1x3': 'skipped' } }, minutes: 47, poster: 'https://p/1', stremio: { on: '2026-04-01', library: false, last: '2026-03-01T19:30:00.000Z', percent: 12, at: '2x3', watched: true, ticked: 4, added: '2026-01-02' } })) }
+    a.lib = { ...a.lib, titles: a.lib.titles.map((t, i) => (i ? t : { ...t, mine: { says: 'watching', note: 'With Ana', marks: { '1x3': 'skipped' } }, minutes: 47, poster: 'https://p/1', stremio: { on: '2026-04-01', library: false, last: '2026-03-01T19:30:00.000Z', percent: 12, at: '2x3', watched: true, ticked: 4, ticks: '2x1-2,4 at 11', plays: 6, added: '2026-01-02' } })) }
+    a.lib.viewings.push({ id: 's-tt100001-2x4', title: 'tt100001', at: '2026-03-20', season: 2, episode: 4, by: 'stremio', about: true, unsent: true })
     expect(await a.sync()).toEqual([])
     expect(countUnsent(a.lib)).toBe(0)
     const b = device(n.link)

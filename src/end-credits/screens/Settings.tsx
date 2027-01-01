@@ -52,7 +52,7 @@ export function Settings({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t
           <Bringing />
           <p className={styles.quiet}>A ZIP from Trakt, which you can add again and again: only what’s new goes in.</p>
           <ChooseExport>Add an export</ChooseExport>
-          <p className={styles.quiet}>{stremio.on ? 'Stremio is connected on this device, for reading only.' : 'The app can also show what’s in your library at Stremio.'} <a href="#/stremio">{stremio.on ? 'See what’s there' : 'Set it up'}</a></p>
+          <p className={styles.quiet}>{stremio.on ? 'Stremio is connected on this device, for reading only. What you watch there is added when you open the app.' : 'Connect Stremio, and what you watch there is added when you open the app.'} <a href="#/stremio">{stremio.on ? 'See what’s there' : 'Set it up'}</a></p>
         </section>}
       </SettingsLayout>
     </div>

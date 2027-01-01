@@ -35,7 +35,7 @@ export function TitlePage({ item: i, back, beside, step, browse }: { item: Item;
     window.addEventListener('keydown', on)
     return () => window.removeEventListener('keydown', on)
   }, [beside, step])
-  const when = (v: Viewing) => `${longDay(dayOf(v.at))} ${dayOf(v.at).slice(0, 4)}${timeOf(v.at) ? `, ended at ${timeOf(v.at)}` : ''}`
+  const when = (v: Viewing) => `${v.about ? 'Around ' : ''}${longDay(dayOf(v.at))} ${dayOf(v.at).slice(0, 4)}${timeOf(v.at) ? `, ended at ${timeOf(v.at)}` : ''}`
   return (
     <>
       <PageHead back={back} beside={beside} step={step} what="title" />
@@ -67,7 +67,7 @@ export function TitlePage({ item: i, back, beside, step, browse }: { item: Item;
             <button type="button" className={styles.link} onClick={() => (v.by === 'hand' ? dropViewing(v) : setViewing(v.id, { out: true }))}>{v.by === 'hand' ? 'Take it out' : 'I didn’t watch this'}</button></li>)}</ul>
         </Panel>
       )}
-      {out.length > 0 && <p className={styles.quiet} data-over="">{plural(out.length, 'viewing')} from Trakt {out.length === 1 ? 'doesn’t' : 'don’t'} count, as you said. <button type="button" className={styles.link} onClick={() => out.forEach((v) => setViewing(v.id, { out: undefined }))}>Count {out.length === 1 ? 'it' : 'them'} again</button></p>}
+      {out.length > 0 && <p className={styles.quiet} data-over="">{plural(out.length, 'viewing')} {out.length === 1 ? 'doesn’t' : 'don’t'} count, as you said. <button type="button" className={styles.link} onClick={() => out.forEach((v) => setViewing(v.id, { out: undefined }))}>Count {out.length === 1 ? 'it' : 'them'} again</button></p>}
       <Panel title={<label htmlFor="mine">What you thought</label>} icon={PenLine} className={styles.thoughts}><Thoughts key={t.id} kept={t.mine.note ?? ''} save={(note) => say(t.id, { note: note || undefined })} /></Panel>
       {adding && <AddVisit title={t} close={() => setAdding(false)} />}
     </>
