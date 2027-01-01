@@ -203,6 +203,12 @@ describe('Stremio', () => {
     await screen.findByRole('heading', { name: /Part way/ })
     expect(page()).toMatch(/A Cold Coast/)
     await waitFor(() => expect(n.rows(/titles/i).length).toBe(1))
+    // Dropped, it is no longer part way, though Stremio goes on saying so.
+    await press(/A Cold Coast/, screen.getByRole('main'))
+    await press('I’ve dropped it')
+    await go('#/stremio')
+    await screen.findByRole('heading', { name: /The rest of your library/ })
+    expect(screen.queryByRole('heading', { name: /Part way/ })).toBeNull()
     expect(JSON.stringify(n.rows(/./))).not.toMatch(/SECRET-KEY|pass"/)
     // Only ever asked, never told.
     expect([...new Set(asked.map(([m]) => m))]).toEqual(['login', 'datastoreGet'])

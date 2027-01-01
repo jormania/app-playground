@@ -5,8 +5,8 @@ import { useDiary } from '../app/state'
 import { Back, FirstFew, More, Panel, PosterCard } from '../components/bits'
 import { dayOf } from '../lib/days'
 import { keyIn } from '../lib/stremio'
-import { ticksOf } from '../lib/caught'
-import { epKey, keyWords } from '../lib/names'
+import { keyWords } from '../lib/names'
+import { shelves, unnoted } from '../lib/shelf'
 import type { Item } from '../lib/view'
 import styles from '../styles'
 
@@ -15,16 +15,8 @@ export function Stremio({ back, open }: { back: () => void; open: (id: string) =
   const { items, today, showing, show, linked, online, stremio: s, readStremioNow, lookAtStremio, forgetStremio, ask } = useDiary()
   const mine = showing === 'mine'
   useEffect(() => lookAtStremio(), [lookAtStremio])
-  const there = useMemo(() => items.filter((i) => i.t.stremio), [items])
+  const { there, shelf, half, waits, unsaid, rest } = useMemo(() => shelves(items), [items])
   const on = there.map((i) => i.t.stremio!.on).sort().at(-1)
-  const by = (k: 'last' | 'added') => (a: Item, b: Item) => (b.t.stremio![k] ?? '').localeCompare(a.t.stremio![k] ?? '') || a.t.title.localeCompare(b.t.title)
-  const half = there.filter((i) => i.t.stremio!.percent).sort(by('last'))
-  const waits = there.filter((i) => !half.includes(i) && i.t.stremio!.library && i.state === 'waiting' && !i.t.stremio!.watched && !i.t.stremio!.ticked).sort(by('added'))
-  /** Ticked there, and neither in the diary nor settled by you. */
-  const unnoted = (i: Item): string[] => { const k = ticksOf(i.t.stremio!.ticks); if (!k) return []; const had = new Set([...i.seasons.flatMap((x) => x.cells.filter((c) => c.state !== 'missing').map((c) => c.key))]); return k.eps.map((e) => epKey(k.season, e)).filter((e) => !had.has(e)) }
-  const unsaid = there.filter((i) => (!i.viewings.length ? !half.includes(i) && (i.t.stremio!.watched || i.t.stremio!.ticked) : unnoted(i).length)).sort(by('last'))
-  const shelf = there.filter((i) => i.t.stremio!.library)
-  const rest = shelf.filter((i) => ![half, waits, unsaid].some((l) => l.includes(i))).sort(by('added'))
   return (
     <>
       <Back onClick={back} />
@@ -39,7 +31,7 @@ export function Stremio({ back, open }: { back: () => void; open: (id: string) =
             {half.length > 0 && <Panel title="Part way" count={half.length}><Row open={open} of={half} under={(i) => [i.t.stremio!.at && keyWords(i.t.stremio!.at), `${i.t.stremio!.percent}%`, i.t.stremio!.last && dayWords(dayOf(i.t.stremio!.last), today)].filter(Boolean).join(', ')} /></Panel>}
             {waits.length > 0 && <Panel title="Waiting for you" count={waits.length}><Row open={open} of={waits} under={(i) => (i.t.stremio!.added ? `Added ${dayWords(i.t.stremio!.added, today)}` : '')} /></Panel>}
             {unsaid.length > 0 && <Panel title="Watched there, not in your diary" count={unsaid.length}><p className={styles.quiet}>Stremio has these as watched, but not on which day, so the app doesn’t add them by itself. Open one to add it.</p><Row open={open} of={unsaid} under={(i) => (i.viewings.length ? first(unnoted(i)) : i.t.stremio!.ticked ? plural(i.t.stremio!.ticked, 'episode') : i.t.stremio!.last ? dayWords(dayOf(i.t.stremio!.last), today) : 'Marked as watched')} /></Panel>}
-            {rest.length > 0 && <Panel title="The rest of your library" count={rest.length}><Row open={open} of={rest} under={(i) => (i.last ? `Watched ${dayWords(i.last, today)}` : '')} /></Panel>}
+            {rest.length > 0 && <Panel title="The rest of your library" count={rest.length}><Row open={open} of={rest} under={(i) => (i.state === 'dropped' ? 'Dropped' : i.last ? `Watched ${dayWords(i.last, today)}` : '')} /></Panel>}
           </>}
     </>
   )

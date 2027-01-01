@@ -83,6 +83,9 @@ Undocumented, read from Stremio's open source (`stremio-core`). `POST https://ap
 
 ### What was watched since (`lib/caught.ts`)
 
+Stremio keeps the place of everything ever opened, and isn't told what was dropped or finished elsewhere. So *Part way* (`lib/shelf.ts`) leaves out what the owner dropped,
+what the diary has as watched since, and what was stopped before 10%. Dropped titles still in the library there stand under *The rest of your library*.
+
 The owner, 1 January 2027: "make it check Stremio whenever I open it". Each device that has a key asks when the app is opened, or
 looked at again after five minutes: first Notion is synced, then Stremio read, then both readings compared. What the last one said
 stands in *On Stremio* on the title's row, so it doesn't matter which device asked.
@@ -141,7 +144,7 @@ Tried so far with the real export against a stand-in for Notion (the upgrade of 
 - [ ] The first opening after that: the columns are added, what was missing is filled in, every row is written once more, and nothing is there twice.
 - [ ] Posters arrive in *Cover*, and show as pictures in a gallery there. The newest titles' come from a second host (`live.metahub.space`), not yet seen from here.
 - [ ] The phone, connected to the same page, shows the same diary.
-- [ ] Signing in to Stremio from the live site, by password and by key.
+- [x] Signing in to Stremio from the live site (1 January 2027).
 - [x] Posters come up from Stremio's image host (1 January 2027).
 - [ ] A second export some weeks on adds only what is new.
 - [ ] An episode watched on Stremio is in the diary the next time the app is opened, with the right number and time; so is a film.

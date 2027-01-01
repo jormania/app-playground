@@ -14,6 +14,7 @@ import { Reel } from '../components/Reel'
 import { epOf, epWords } from '../lib/names'
 import { coming } from '../lib/coming'
 import { daysApart } from '../lib/days'
+import { shelves } from '../lib/shelf'
 import { latestFirst, runOf, type Filter } from '../lib/view'
 import styles from '../styles'
 import stage from '../styles/stage.module.css'
@@ -96,9 +97,8 @@ export function Now({ open, browse }: { open: (id: string) => void; browse: (f: 
 function AtStremio() {
   const { items, showing, stremio, today } = useDiary()
   if (showing === 'demo') return null
-  const there = items.filter((i) => i.t.stremio)
+  const { there, half: { length: half }, waits: { length: waits } } = shelves(items)
   const on = there.map((i) => i.t.stremio!.on).sort().at(-1)
-  const [half, waits] = [there.filter((i) => i.t.stremio!.percent).length, there.filter((i) => i.t.stremio!.library && i.state === 'waiting').length]
   return (
     <Panel title="Your Stremio" icon={Tv}>
       {stremio.error && <p className={styles.warn}>{stremio.error}</p>}
