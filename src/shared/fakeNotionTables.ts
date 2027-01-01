@@ -21,7 +21,10 @@ export function fakeTables(page = 'page') {
       const typed = (p: any) => Object.fromEntries(Object.entries(p).map(([k, v]: any) => [k, { type: Object.keys(v)[0], ...v }]))
       if (kind === 'databases' && method === 'POST' && !rest) { const i = `db${++n}`; dbs.set(i, { title: body.title[0].text.content, properties: typed(body.properties), description: [], rows: [] }); return { id: i } }
       if (kind === 'databases' && method === 'GET') return dbs.get(id)
-      if (kind === 'databases' && method === 'PATCH') { const d = dbs.get(id)!; Object.assign(d.properties, typed(body.properties ?? {})); if (body.description) d.description = body.description.map((x: any) => ({ plain_text: x.text.content })); return {} }
+      if (kind === 'databases' && method === 'PATCH') { const d = dbs.get(id)!; const given: Record<string, any> = { ...body.properties }
+        // Only a name: the column keeps what is in it, under that one.
+        for (const [k, v] of Object.entries(given)) if (v && Object.keys(v).join() === 'name') { d.properties[v.name] = d.properties[k]; delete d.properties[k]; for (const r of d.rows) if (k in r.properties) { r.properties[v.name] = r.properties[k]; delete r.properties[k] } delete given[k] }
+        Object.assign(d.properties, typed(given)); if (body.description) d.description = body.description.map((x: any) => ({ plain_text: x.text.content })); return {} }
       if (rest === 'query') { const from = Number(body.start_cursor ?? 0); const all = dbs.get(id)!.rows.filter((r) => !behind.has(r.id)); return { results: structuredClone(all.slice(from, from + 100)), has_more: all.length > from + 100, next_cursor: String(from + 100) } }
       const known = (d: any, p: any) => { for (const k of Object.keys(p)) if (!d.properties[k]) throw Object.assign(new Error(`${k} is not a property that exists.`), { status: 400 }) }
       if (method === 'POST') { const d = dbs.get(body.parent.database_id)!; known(d, body.properties); const row = { id: `row${++n}`, properties: structuredClone(body.properties) }; d.rows.push(row); return row }

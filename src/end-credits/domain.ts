@@ -20,6 +20,18 @@ export interface OnStremio {
   /** Those of the latest season, by number: see `ticksOf`. */ ticks?: string
   /** How many times it, or an episode of it, was played to the end. */ plays?: number
 }
+/** What Stremio's open catalogue, the one its own pages are made of, says of a title (`lib/details.ts`). */
+export interface Details {
+  /** The day it was asked. */ on: string
+  genres?: string[]
+  countries?: string[]
+  /** The first few names. */ cast?: string[]
+  /** Who directed it. */ by?: string[]
+  /** Series: how many episodes of each season have been broadcast, season 1 first. */ seasons?: number[]
+  /** Series: the day each season began, in step with `seasons`. */ began?: string[]
+  /** The next episode that is announced, and its day. */ next?: { key: string; day: string }
+  /** Series: more may come. */ running?: true
+}
 export interface Title {
   id: string
   imdb?: string
@@ -29,8 +41,10 @@ export interface Title {
   /** Episodes that have been broadcast, by Trakt. */ aired?: number
   /** A film's running time, or an episode's. */ minutes?: number
   poster?: string
+  /** Notion has its poster. */ cover?: true
   left?: Left
   stremio?: OnStremio
+  details?: Details
   mine: Mine
   notionId?: string
   /** What Notion doesn't have yet. */ unsent?: { facts?: true; mine?: true }
@@ -45,9 +59,12 @@ export interface Viewing {
   episode?: number
   name?: string
   /** A cinema, a friend's sofa. */ where?: string
-  by: 'trakt' | 'hand' | 'stremio'
-  /** That day, or one of the few before it. */ about?: true
+  /** `app`: not noted anywhere, and filled in because what comes before and after it was (`lib/infer.ts`). */ by: 'trakt' | 'hand' | 'stremio' | 'app'
+  /** That day, or one of the few before it; for one the app filled in, the day of the next one you watched. */ about?: true
   /** Trakt's own numbers for it: several where one viewing was noted twice. */ trakt?: number[]
+  /** The episode Trakt took it for, where the app put that right. */ was?: string
+  /** You said that it is right as it was noted. */ sure?: true
+  /** The day it first came out, as far as the catalogue knows. */ released?: string
   /** You said it doesn't count. It stays, so that the next export doesn't bring it back. */ out?: true
   notionId?: string
   unsent?: true

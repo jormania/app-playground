@@ -13,12 +13,12 @@ export const daysApart = (a: string, b: string) => Math.round((noon(b).getTime()
 export const addDays = (day: string, n: number) => { const d = noon(day); d.setDate(d.getDate() + n); return dayKey(d) }
 export const addMonths = (month: string, n: number) => { const d = noon(`${month}-01`); d.setMonth(d.getMonth() + n); return dayKey(d).slice(0, 7) }
 export const daysIn = (month: string) => { const d = noon(`${month}-01`); return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() }
-/** Weeks from Monday, with the days of other months left empty. */
-export function weeksOf(month: string): (string | null)[][] {
-  const first = (noon(`${month}-01`).getDay() + 6) % 7
-  const cells = [...Array<null>(first).fill(null), ...Array.from({ length: daysIn(month) }, (_, i) => `${month}-${two(i + 1)}`)]
-  while (cells.length % 7) cells.push(null)
-  return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7))
+/** The weeks of a month, from Monday, with the days beside it that fill them. */
+export function gridOf(month: string): string[][] {
+  const first = `${month}-01`
+  const from = addDays(first, -((noon(first).getDay() + 6) % 7))
+  const n = Math.ceil((daysApart(from, first) + daysIn(month)) / 7)
+  return Array.from({ length: n }, (_, w) => Array.from({ length: 7 }, (_, d) => addDays(from, w * 7 + d)))
 }
 export const monthName = (month: string, how: 'long' | 'short' = 'long') => noon(`${month}-01`).toLocaleDateString('en-GB', how === 'long' ? { month: 'long', year: 'numeric' } : { month: 'short' })
 export const longDay = (day: string) => noon(day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })

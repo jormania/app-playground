@@ -12,13 +12,15 @@ import { list, plural } from '../../shared/words'
 import { buildDemo } from '../data/demo'
 import { clean, EMPTY, type Kind, type Library, type Mark, type Mine, type Title, type Viewing } from '../domain'
 import { dayKey } from '../lib/days'
+import { askAll, askCatalogue, learn, toAsk, type AskCatalogue } from '../lib/details'
+import { settle } from '../lib/infer'
 import { takeExport, takeStremio, type Brought } from '../lib/merge'
-import { nameKey } from '../lib/names'
+import { epKey, epOf, nameKey } from '../lib/names'
 import { askStremio, readStremio, signIn, type Ask } from '../lib/stremio'
 import { readExport } from '../lib/trakt'
 import { diaryOf, itemsOf, runOf, type Item, type Seen } from '../lib/view'
 import { CHANNEL, DB, LIBRARY } from '../store/backup'
-import { absorb, countUnsent, discard, elsewhere, importSaid, linkTo, markTitle, markViewing, pull, push, sayImport, setUp, tell, WHICH, type Ids, type Link, type Refused } from '../store/notion'
+import { askPoster, posterUrl, uncovered, absorb, countUnsent, discard, elsewhere, importSaid, linkTo, markTitle, markViewing, pull, push, sayImport, setUp, tell, WHICH, type Ids, type Link, type Refused } from '../store/notion'
 import { connected, loadKey, loadSettings, saveKey, saveSettings, SHOWING_KEY, type Settings } from '../store/settings'
 import { lightUp } from './lights'
 
@@ -34,7 +36,7 @@ const STILL_FRESH = 5 * 60_000
 
 export type SyncState = { state: 'off' | 'idle' | 'busy' | 'failed'; error?: string; refused: Refused[]; done?: number; total?: number; /** Rows in Notion tied to no title. */ adrift?: number }
 /** An export on its way: read, brought in, then written to Notion. `done` is only said once Notion has every row. */
-export interface Bringing { step: 'reading' | 'asking' | 'writing' | 'done' | 'waiting' | 'failed'; brought?: Brought; error?: string }
+export interface Bringing { step: 'reading' | 'asking' | 'looking' | 'writing' | 'done' | 'waiting' | 'failed'; brought?: Brought; error?: string; /** Looked up so far, of how many. */ done?: number; total?: number }
 export interface Visit { title: string; kind: Kind; year?: number; day: string; where?: string; season?: number; episode?: number; /** The title it is, where it is known already. */ id?: string }
 export interface StremioState { on: boolean; busy: boolean; error?: string }
 
@@ -60,6 +62,10 @@ interface Diary {
   addVisit: (v: Visit) => string | null
   setViewing: (id: string, patch: Partial<Pick<Viewing, 'where' | 'out' | 'at'>>) => void
   dropViewing: (v: Viewing) => void
+  /** You remembered: these episodes, or the film, were watched about that day. Gives back how to undo it. */
+  watched: (id: string, keys: string[], day: string) => (() => void) | null
+  /** It was the episode it was noted as, whatever the app made of it. */
+  asNoted: (v: Viewing) => void
   stremio: StremioState
   connectStremio: (by: { email: string; password: string } | { key: string }) => Promise<boolean>
   forgetStremio: () => void
@@ -69,6 +75,7 @@ interface Diary {
   sync: SyncState
   syncNow: () => Promise<void>
   unsent: number
+  /** Titles whose poster isn't in Notion yet. */ uncovered: number
   online: boolean
   toast: (t: ToastInput | string) => void
   toasts: ReturnType<typeof useToastStack>
@@ -80,7 +87,7 @@ interface Diary {
 }
 const Ctx = createContext<Diary | null>(null)
 export function useDiary(): Diary { const v = useContext(Ctx); if (!v) throw new Error('useDiary outside its provider'); return v }
-export interface ProviderProps { children: ReactNode; store?: KeyValueStore; now?: () => Date; link?: Link; /** How Stremio is asked, for tests. */ stremio?: Ask }
+export interface ProviderProps { children: ReactNode; store?: KeyValueStore; now?: () => Date; link?: Link; /** How Stremio is asked, for tests. */ stremio?: Ask; /** And its catalogue. */ catalogue?: AskCatalogue; /** And its posters. */ posterAt?: typeof askPoster }
 
 const message = (e: unknown) => (e instanceof Error && e.message ? e.message : 'Something went wrong.')
 const SYNC_AFTER = 1500
@@ -89,9 +96,15 @@ function inWords(vs: Viewing[], lib: Library): string {
   const said = [...new Set(vs.map((v) => v.title))].map((id) => [lib.titles.find((t) => t.id === id)?.title, runOf(vs.filter((v) => v.title === id))].filter(Boolean).join(' '))
   return said.length > 3 ? `${said.slice(0, 2).join(', ')} and ${said.length - 2} more` : list(said)
 }
+/** What the app made of an export, beside adding it. */
+function whatWasDone(l: Library, x: Awaited<ReturnType<typeof readExport>>): Partial<Brought> {
+  const ids = new Set(x.plays.map((p) => p.id))
+  const vs = l.viewings.filter((v) => !v.gone && !v.out)
+  return { filled: vs.filter((v) => v.by === 'app').length, righted: vs.filter((v) => v.was && v.trakt?.some((n) => ids.has(n))).length }
+}
 const oneTab = (fn: () => Promise<void>) => oneTabOf('end-credits:sync', fn)
 
-export function DiaryProvider({ children, store: given, now = () => new Date(), link: givenLink, stremio: askS = askStremio }: ProviderProps) {
+export function DiaryProvider({ children, store: given, now = () => new Date(), link: givenLink, stremio: askS = askStremio, catalogue = askCatalogue, posterAt = askPoster }: ProviderProps) {
   const store = useMemo(() => given ?? indexedDbStore(DB), [given])
   const [settings, setSettings] = useState(loadSettings)
   const [showing, setShowing] = useState<Showing>('demo')
@@ -112,7 +125,7 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
   const nowRef = useRef(now)
   nowRef.current = now
   const today = dayKey(now())
-  const working = !!bringing && ['reading', 'asking', 'writing'].includes(bringing.step)
+  const working = !!bringing && ['reading', 'asking', 'looking', 'writing'].includes(bringing.step)
   useBusy(working)
 
   /* ── the diary ───────────────────────────────────────────────────────── */
@@ -139,7 +152,7 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
     }
   }, [store])
   const load = useCallback(async (s: Showing) => {
-    const l = s === 'demo' ? buildDemo(nowRef.current()) : (await store.get<Library>(LIBRARY)) ?? EMPTY
+    const l = s === 'demo' ? settle(buildDemo(nowRef.current())) : (await store.get<Library>(LIBRARY)) ?? EMPTY
     showingRef.current = s
     libRef.current = l
     setLib(l)
@@ -188,7 +201,7 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
     await store.set(SENT_TABLES, ids)
     const kept = async () => (showingRef.current === 'mine' ? libRef.current : (await store.get<Library>(LIBRARY)) ?? EMPTY)
     const got = await pull(link, ids, await kept())
-    await mine((l) => absorb(l, got))
+    await mine((l) => settle(absorb(l, got)))
     await discard(link, got.twins)
     // Another diary may have been opened meanwhile: what is sent is read from where it is kept.
     let now_ = await kept()
@@ -235,6 +248,56 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
     return () => clearTimeout(t)
   }, [awake, unsent, stuck, lib, working, syncNow])
 
+  /* ── the catalogue ───────────────────────────────────────────────────── */
+  const lookUp = settings.lookUp
+  const looking = useRef(false)
+  const lookedAt = useRef(0)
+  /** What isn't known yet of the titles in this diary, or may have changed. Quiet: without it there is only less to say. */
+  const lookAllUp = useCallback(async (l: Library, each?: (done: number, total: number) => void) => {
+    const day = dayKey(nowRef.current())
+    const titles = toAsk(l, day)
+    return titles.length ? askAll(titles, day, catalogue, (n) => each?.(n, titles.length)) : null
+  }, [catalogue])
+  const settled = sync.state === 'idle'
+  useEffect(() => {
+    if (!awake || !lookUp || !settled || working || looking.current || nowRef.current().getTime() - lookedAt.current < STILL_FRESH) return
+    looking.current = true
+    lookedAt.current = nowRef.current().getTime()
+    void lookAllUp(libRef.current).then(async (got) => { if (got?.size && showingRef.current === 'mine') await change((l) => settle(learn(l, got, dayKey(nowRef.current()))), 'mine') }).finally(() => { looking.current = false })
+  }, [awake, lookUp, settled, working, lookAllUp, change])
+
+  /* ── the posters, which Notion gets a copy of ────────────────────────── */
+  const covering = useRef(false)
+  const misses = useRef(0)
+  /** Not to be had: asked again the next time the app is opened. */
+  const bare = useRef(new Set<string>())
+  const restful = awake && settled && !working && !unsent
+  const restRef = useRef(restful)
+  restRef.current = restful
+  useEffect(() => {
+    if (!restful || covering.current) return
+    covering.current = true
+    void (async () => {
+      // One at a time, and only while there is nothing else to send. Whatever comes up goes first, and this goes on after it.
+      for (let t; restRef.current && showingRef.current === 'mine' && (t = uncovered(libRef.current).find((x) => !bare.current.has(x.id)));) {
+        const { id, notionId } = t
+        try {
+          const blob = await posterAt(posterUrl(t))
+          if (!blob) { bare.current.add(id); continue }
+          await link.attach(notionId!, blob)
+          await change((l) => ({ ...l, titles: l.titles.map((x) => (x.id === id && x.notionId === notionId ? { ...x, cover: true as const } : x)) }), 'mine')
+        } catch {
+          // Away, or refused: three in a row, and it is left for another time.
+          bare.current.add(id)
+          if ((misses.current += 1) >= 3) return
+          continue
+        }
+        misses.current = 0
+      }
+    })().finally(() => { covering.current = false })
+  }, [restful, link, change, posterAt, lib])
+  const uncoveredNow = useMemo(() => (awake ? uncovered(lib).length : 0), [awake, lib])
+
   /* ── the export from Trakt ───────────────────────────────────────────── */
   const mayChange = useCallback(() => {
     if (showingRef.current === 'demo' || linkedRef.current) return true
@@ -250,20 +313,26 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
       // First what Notion has: another device may have added this export already.
       setBringing({ step: 'asking' })
       if (!(await syncing())) { setBringing({ step: 'failed', error: 'Notion can’t be reached, so nothing was added. Try again when it can.' }); return }
-      brought = takeExport(libRef.current, x).brought
-      if (!(await change((l) => takeExport(l, x).library, 'mine'))) { setBringing(null); return }
+      const taken = takeExport(libRef.current, x)
+      brought = taken.brought
+      // Before anything is written, so that each row goes to Notion once, and the days of broadcast can put the diary right.
+      const got = lookUp ? await lookAllUp(taken.library, (done, total) => setBringing({ step: 'looking', brought, done, total })) : null
+      lookedAt.current = nowRef.current().getTime()
+      const today_ = dayKey(nowRef.current())
+      if (!(await change((l) => { const t = takeExport(l, x).library; return settle(got ? learn(t, got, today_) : t) }, 'mine'))) { setBringing(null); return }
+      brought = { ...brought, ...whatWasDone(libRef.current, x) }
       const upTo = x.plays.length ? dayKey(new Date(x.plays.at(-1)!.at)) : dayKey(nowRef.current())
       await store.set(TO_SAY, sayImport(nowRef.current().toISOString(), upTo))
       setBringing({ step: 'writing', brought })
       const sent = await syncing()
       setBringing({ step: sent && !countUnsent(libRef.current) ? 'done' : 'waiting', brought })
     } catch (e) { setBringing({ step: 'failed', brought, error: message(e) }) }
-  }, [change, mayChange, store, syncing])
+  }, [change, mayChange, store, syncing, lookUp, lookAllUp])
   // Sent in a later try: then it is done after all.
   useEffect(() => { if (bringing?.step === 'waiting' && sync.state === 'idle' && !unsent) setBringing((b) => b && { ...b, step: 'done' }) }, [bringing, sync.state, unsent])
 
   /* ── what you change ─────────────────────────────────────────────────── */
-  const title = useCallback((id: string, fn: (t: Title) => Title) => void change((l) => ({ ...l, titles: l.titles.map((t) => (t.id === id ? fn(t) : t)) })), [change])
+  const title = useCallback((id: string, fn: (t: Title) => Title) => void change((l) => settle({ ...l, titles: l.titles.map((t) => (t.id === id ? fn(t) : t)) })), [change])
   const say = useCallback((id: string, patch: Partial<Mine>) => { if (mayChange()) title(id, (t) => ({ ...t, mine: clean({ ...t.mine, ...patch }), unsent: { ...t.unsent, mine: true } })) }, [mayChange, title])
   const mark = useCallback((id: string, keys: string[], m: Mark | null) => {
     if (!mayChange()) return
@@ -278,13 +347,28 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
     const stamp = nowRef.current().getTime()
     const id = had?.id ?? `own-${hash([name, v.kind, stamp])}`
     const one: Viewing = clean({ id: `h${hash([id, v.day, v.season, v.episode, stamp])}`, title: id, at: v.day, season: v.season, episode: v.episode, where: v.where?.trim() || undefined, by: 'hand' as const, unsent: true as const })
-    void change((l) => withTitle({ titles: l.titles.some((t) => t.id === id) ? l.titles : [...l.titles, clean({ id, kind: v.kind, title: name, year: v.year, mine: {}, unsent: { facts: true as const, mine: true as const } })], viewings: [...l.viewings, one] }, id))
+    void change((l) => settle(withTitle({ titles: l.titles.some((t) => t.id === id) ? l.titles : [...l.titles, clean({ id, kind: v.kind, title: name, year: v.year, mine: {}, unsent: { facts: true as const, mine: true as const } })], viewings: [...l.viewings, one] }, id)))
     return id
   }, [change, mayChange])
-  const viewing = useCallback((id: string, fn: (v: Viewing) => Viewing) => void change((l) => { const v = l.viewings.find((x) => x.id === id); return v ? withTitle({ ...l, viewings: l.viewings.map((x) => (x.id === id ? fn(x) : x)) }, v.title) : l }), [change])
-  const setViewing = useCallback((id: string, patch: Partial<Pick<Viewing, 'where' | 'out' | 'at'>>) => { if (mayChange()) viewing(id, (v) => clean({ ...v, ...patch, unsent: true as const })) }, [mayChange, viewing])
+  const viewing = useCallback((id: string, fn: (v: Viewing) => Viewing) => void change((l) => { const v = l.viewings.find((x) => x.id === id); return v ? settle(withTitle({ ...l, viewings: l.viewings.map((x) => (x.id === id ? fn(x) : x)) }, v.title)) : l }), [change])
+  const setViewing = useCallback((id: string, patch: Partial<Pick<Viewing, 'where' | 'out' | 'at'>>) => { if (mayChange()) viewing(id, (v) => clean({ ...v, ...patch, ...(v.by === 'app' && !patch.out ? { by: 'hand' as const, about: undefined } : {}), unsent: true as const })) }, [mayChange, viewing])
+  const asNoted = useCallback((v: Viewing) => { if (v.was && mayChange()) viewing(v.id, (x) => { const [season, episode] = epOf(v.was!); return clean({ ...x, season, episode, was: undefined, sure: true as const, name: undefined, released: undefined, unsent: true as const }) }) }, [mayChange, viewing])
+  const watched = useCallback((id: string, keys: string[], day: string) => {
+    if (!mayChange()) return null
+    const stamp = nowRef.current().getTime()
+    const rows = (keys.length ? keys : [null]).map((k): Viewing => { const [season, episode] = k ? epOf(k) : []; return clean({ id: `h${hash([id, day, season, episode, stamp])}`, title: id, at: day, season, episode, about: true as const, by: 'hand' as const, unsent: true as const }) })
+    const ids = new Set(rows.map((v) => v.id))
+    void change((l) => settle(withTitle({ ...l, viewings: [...l.viewings, ...rows] }, id)))
+    return () => void change((l) => settle(withTitle({ ...l, viewings: l.viewings.flatMap((v) => (!ids.has(v.id) ? [v] : v.notionId ? [{ ...v, gone: true as const }] : [])) }, id)))
+  }, [change, mayChange])
   const dropViewing = useCallback((v: Viewing) => {
     if (!mayChange()) return
+    if (v.by === 'app') {
+      const k = epKey(v.season!, v.episode!)
+      mark(v.title, [k], 'skipped')
+      toast({ message: 'Taken out of the diary', actionLabel: 'Undo', onAction: () => mark(v.title, [k], null) })
+      return
+    }
     // Only marked: its row in Notion goes at the next sync, and Undo takes the mark off. A title nothing else holds goes along.
     const alone = (l: Library) => { const t = l.titles.find((x) => x.id === v.title); return !!t && t.id.startsWith('own-') && !t.mine.note && !l.viewings.some((x) => x.title === v.title && x.id !== v.id && !x.gone) }
     void change((l) => { const last = alone(l); const next = withTitle({ ...l, viewings: l.viewings.map((x) => (x.id === v.id ? { ...x, gone: true as const } : x)) }, v.title); return last ? { ...next, titles: next.titles.map((t) => (t.id === v.title ? { ...t, gone: true as const } : t)) } : next })
@@ -295,7 +379,7 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
       const titles = l.titles.some((t) => t.id === v.title) || !own ? l.titles : [...l.titles, { ...own, notionId: undefined, unsent: { facts: true as const, mine: true as const } }]
       return withTitle({ titles, viewings: row ? l.viewings.map((x) => (x.id === v.id ? back : x)) : [...l.viewings, back] }, v.title)
     }) })
-  }, [change, mayChange, toast])
+  }, [change, mark, mayChange, toast])
 
   /* ── Stremio, which is only ever read ────────────────────────────────── */
   const askedAt = useRef(0)
@@ -318,7 +402,7 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
       const since = await store.get<string>(ASKED)
       const { added, left, seen: caught } = takeStremio(libRef.current, items, since)
       if (showingRef.current !== 'mine') return
-      if (!(await change((l) => takeStremio(l, items, since).library, 'mine'))) { setAsking({ busy: false }); return }
+      if (!(await change((l) => settle(takeStremio(l, items, since).library), 'mine'))) { setAsking({ busy: false }); return }
       await store.set(ASKED, at.toISOString())
       setAsking({ busy: false })
       if (caught.length) toast({ message: `Added from Stremio: ${inWords(caught, libRef.current)}.`, actionLabel: 'See', onAction: () => { location.hash = '#/diary' } })
@@ -366,8 +450,8 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
   const byId = useMemo(() => new Map(items.map((i) => [i.t.id, i])), [items])
   const seen = useMemo(() => diaryOf(lib), [lib])
   const value: Diary = {
-    lib, items, byId, seen, ready, today, showing, show, settings, updateSettings, linked, bring, bringing, lastExport, say, mark, addVisit, setViewing, dropViewing,
-    stremio: { on: !!key, ...asking }, connectStremio, forgetStremio, readStremioNow, lookAtStremio, sync, syncNow, unsent: linked && showing === 'mine' ? unsent : 0, online, toast, toasts, ask, question, store, reload, erase,
+    lib, items, byId, seen, ready, today, showing, show, settings, updateSettings, linked, bring, bringing, lastExport, say, mark, addVisit, setViewing, dropViewing, watched, asNoted,
+    stremio: { on: !!key, ...asking }, connectStremio, forgetStremio, readStremioNow, lookAtStremio, sync, syncNow, uncovered: uncoveredNow, unsent: linked && showing === 'mine' ? unsent : 0, online, toast, toasts, ask, question, store, reload, erase,
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

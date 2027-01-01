@@ -55,7 +55,7 @@ function Connect() {
   const off = s.busy || !online
   return (
     <div className={styles.connect}>
-      <p className={styles.lead}>See what’s in your library and where you stopped. It also gives your diary its posters and running times.</p>
+      <p className={styles.lead}>See what’s in your library and where you stopped.</p>
       <p className={styles.lead}>From then on, this device asks Stremio each time you open the app, and adds what you’ve watched since.</p>
       <p className={styles.quiet}>The app only reads: it has no code that changes anything at Stremio. Stremio has no key for reading alone, though, so the one it gives opens your whole account. It stays on this device, and goes neither to Notion nor into a backup.</p>
       {s.error && <p className={styles.warn} role="alert">{s.error}</p>}

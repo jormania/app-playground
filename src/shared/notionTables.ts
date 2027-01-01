@@ -10,8 +10,10 @@ export function linkTo(token: string, page: string): TableLink {
   return {
     call: relayCaller(token), page,
     attach: async (row, picture) => {
-      const id = await files.send(picture, 'cover.jpg', 'image/jpeg')
-      await pacedRelay(token, `pages/${row}`, 'PATCH', { properties: { Cover: { files: [{ type: 'file_upload', name: 'cover.jpg', file_upload: { id } }] } } }, FILES_VERSION)
+      // Notion goes by the name's ending, which has to say what it is.
+      const [name, type] = picture.type === 'image/webp' ? ['cover.webp', 'image/webp'] : picture.type === 'image/png' ? ['cover.png', 'image/png'] : ['cover.jpg', 'image/jpeg']
+      const id = await files.send(picture, name, type)
+      await pacedRelay(token, `pages/${row}`, 'PATCH', { properties: { Cover: { files: [{ type: 'file_upload', name, file_upload: { id } }] } } }, FILES_VERSION)
     },
   }
 }
@@ -59,6 +61,8 @@ export interface Tables<W extends string> {
   names: Record<W, string>
   columns: Record<W, Record<string, Column>>
   colours?: Record<string, string>
+  /** Columns that had another name before, by their name now: renamed where they still have it, with what is in them. */
+  before?: Partial<Record<W, Record<string, string>>>
   /** Which of them a database on the page is, by its name: a copy of the template may call them a little differently. */
   which: (name: string) => W | null
 }
@@ -89,6 +93,8 @@ export async function setUpTables<W extends string>(link: TableLink, t: Tables<W
     said[w] = (description ?? []).map((d) => d.plain_text ?? '').join('')
     const add: Record<string, unknown> = {}
     for (const [k, c] of Object.entries(t.columns[w])) {
+      const old = t.before?.[w]?.[k]
+      if (!properties[k] && old && properties[old]?.type === typeOf(c)) { add[old] = { name: k }; continue }
       if (!properties[k] && c !== 'title') add[k] = make(c)
       // The title column is always there, perhaps under another name.
       if (!properties[k] && c === 'title') { const had = Object.keys(properties).find((x) => properties[x].type === 'title'); if (had) add[had] = { name: k } }

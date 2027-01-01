@@ -8,8 +8,9 @@ Marginalia. App: `src/end-credits/`, page `end-credits-react.html`, guide `publi
 - **Notion is the record** (the owner: "not negotiable"). Nothing of theirs is taken in until Notion is connected, and an import is
   only called done once every row is there. The device holds a working copy, made again from Notion on any other. Without Notion
   there is the demo, which lives in memory alone.
-- **No model and no catalogue** (the owner: "no API calls, no AI currently in the app"). So there is no genre, country or cast,
-  which neither Trakt's export nor Stremio gives. The app talks to Notion through this site's relay, and to Stremio when it is opened.
+- **No model.** One catalogue, Stremio's open one (`lib/details.ts`), which needs no key and isn't told who asks: genres, countries,
+  people, running times, posters, and the days episodes came out. It is asked only by IMDb number, only for titles in the diary, once each
+  (a series that goes on, every three days), and a switch in Settings turns it off. The owner asked for it with the year's review and the posters (1 January 2027).
 - **Stremio is only read.** `lib/stremio.ts` signs in, reads the library and signs out; it has no call that changes anything. Keep it so.
 - **The owner's real history never goes in the repo**, tests and screenshots included. Fixtures are invented, and so is the demo's viewer.
 - No ratings: the owner gives none.
@@ -20,19 +21,55 @@ Marginalia. App: `src/end-credits/`, page `end-credits-react.html`, guide `publi
    film and episode by episode, where playback stopped, and the sums. The one with the account's details is never opened.
 2. `takeExport` in `lib/merge.ts` brings it in. Plays are known by Trakt's own number, so the same ZIP a second time writes nothing,
    and a later one adds only what is new. What the owner said (dropped, a note, an episode settled) is never touched.
-3. **Two plays of the same thing within three days are one viewing** (`SPLIT_DAYS`): stopped in the evening and finished the next day,
+3. The titles are looked up, and what the log got wrong is put right (next section) before anything is written.
+4. **Two plays of the same thing within three days are one viewing** (`SPLIT_DAYS`): stopped in the evening and finished the next day,
    Trakt notes it twice. Both numbers are kept on the row.
-4. Rows go to Notion at about two a second. The top bar counts them, and an import that stopped half way carries on or offers *Send the rest*.
+5. Rows go to Notion at about two a second. The top bar counts them, and an import that stopped half way carries on or offers *Send the rest*.
 
 An export of some 600 rows takes about six minutes, the first time only.
 
-## What it works out (`lib/view.ts`, `lib/year.ts`)
+## What it puts right by itself (`lib/infer.ts`)
 
-- **Missing** is an episode with a watched one before and after it. It was skipped, or Trakt didn't note it; the owner says which, and
-  that is kept in *You told*. Missing episodes don't keep a series from being finished.
+The owner: "I'm not jumping over episodes. If I'm watching a season, it's going to be a full season, or maybe I'm dropping it." `settle` runs over the
+whole diary after every change, on any device, and a second run changes nothing. Each thing it does says so on its row in Notion, and can be taken back.
+
+- **An episode nobody noted**, with one before and one after it that were watched, was watched too. **It gets the day of the next one that was
+  watched** (the owner's rule: 2x3 was seen when 2x4 was), and moves if that changes. Through the end of a season as well, where it is known how long it was. *Noted by* says *Filled in*.
+  Never after the last one, never a special.
+  Not for what is made to be picked from (`anyOrder`): a talk show, an anthology watched out of order, a few out of a hundred.
+  To take it back: *I skipped it*, or delete the row in Notion. Give the row another day in Notion and it is the owner's from then on.
+- **The first ones of a season that began after the diary did** can't have been watched before it, so they too get the day of the next one. *Seasons began* in Notion
+  keeps the days, so that every device comes to the same.
+- **Before the first one in the diary** otherwise (it begins where Trakt's log does): broadcast episodes that come earlier count as watched, without a day and without a row.
+- **Under the wrong number**: noted before it was broadcast, or out of turn and again in turn. It gets the first free number that fits; *Put right* says what it was.
+- **The same episode again** with nothing else of the series between, within 30 days (`JOIN_DAYS`): one viewing, over more than one evening.
+- **Two things that can't both have ended then** (closer than half the running time of the shorter): the day stays, the minute goes.
+- **Barely begun**: under 10% (`A_LOOK`) a film was only looked at, and isn't called left open.
+- What was filled in never counts for the fullest day, the weekday, the hour or three in a row: it would only repeat the app's own guess.
+- Left as it is: a film noted before the day the catalogue has for it. Festivals and other countries come first, and nothing better is known.
+
+**Why the gaps are there** (the owner's export of 1 January 2027, in outline): all but two plays came from the player by itself; no gap left a half-watched entry behind; in two gaps of three
+something else was noted meanwhile; and each was long enough to have watched what is missing. So single plays were lost on their way to Trakt, and nothing was
+skipped. That is what the rule rests on.
+
+## What it asks (`lib/doubts.ts`)
+
+Where no rule can tell, nothing is put in, and *Do you remember?* on the front screen asks, newest first. An answer needs no place of its own: it is a viewing with its
+day "around", a mark on the episodes, or what the owner says of the title; so it is in Notion, and no device asks again.
+
+- **A series the diary joins midway**, two weeks or more after it began: just before (the day of the next one), long before (no day), or not at all.
+- **One or two short of the end of a season**, and quiet for as long as makes it *left open*.
+- **Paused past 60%** and left for a week. Trakt itself takes 80% for watched.
+- **A jump too big to believe**: over a whole season, or more episodes than there was time for (`unlikely` in `lib/infer.ts`).
+
+## What it works out (`lib/view.ts`, `lib/year.ts`, `lib/coming.ts`)
+
+- **The year, or all of them** (`#/year/all`), after Trakt's paid review: months, weekdays and hours, genres, countries, people met more than once, first and last,
+  the longest run and pause. Countries and people appear only where enough titles are known. Left out because the data can't carry them: ratings, rankings against other people, networks.
+- **Coming up**: the next episode of a series that is going on or finished, where the catalogue has a day for it.
 - **Going on** is a series watched in the last 60 days (`QUIET_DAYS`), or one they say they are still watching. Others are *Left open*. *Dropped* is only ever
   said by the owner.
-- **Hours** appear once 60% of what was watched has a running time (`ENOUGH`), and running times come only from Stremio.
+- **Hours** appear once 60% of what was watched has a running time (`ENOUGH`), and running times come from the catalogue or from Stremio.
 - Days are the device's own; a viewing added by hand has a day and no time.
 
 ## Stremio
@@ -61,16 +98,24 @@ stands in *On Stremio* on the title's row, so it doesn't matter which device ask
 - **Trakt knows better.** An export that has the same viewing within three days gives it its own minute (`takeExport`).
 - **Not noticed:** a film or an episode seen again, which Stremio doesn't count. Trakt's export has those.
 - The same viewing gets the same id on every device, so two that notice it at once make one row (`oneEach` in `store/notion.ts`).
-- Posters are links to Stremio's image host (`images.metahub.space`), kept as links. It lets a page show them and not read their
+
+## Posters
+
+- On the screen they are links to Stremio's image host (`images.metahub.space`). It lets a page show them and not read their
   colours (no CORS header), so the lights keep to the app's own colours for a title. Without one, the app draws its own (`components/Poster.tsx`).
+- **In Notion each title has its own copy** in *Cover* (the owner asked, 1 January 2027), so nothing there depends on that host. The bytes come through `api/notion-photo-proxy.js`, which lets through that host's
+  posters by IMDb number and nothing else, and go up as a file: JPEG or WebP, whichever it is. One at a time, the last watched first, once
+  everything else is sent and while the app is open. A row that has one is never given another, so the owner's own picture stays.
 
 ## Data
 
 Two databases on the page the owner connects, made by the app, columns in `store/schema.ts`.
 
 - **End Credits — Titles**, a row per film or series. *You say*, *Note* and *You told* are the owner's, and can be changed in Notion.
-  *Status*, *Last watched*, *Times watched*, *Episodes seen* and *Missing episodes* are written for reading in Notion and never read back.
+  *Status*, *Last watched*, *Times watched*, *Episodes seen* and *Filled in* are written for reading in Notion and never read back.
+  *Filled in* was *Missing episodes* until 2027-01-01: the app renames the column where it finds it (`BEFORE` in the schema).
 - **End Credits — Diary**, a row per viewing. *Counts* unticked takes it out of every sum and keeps it from coming back with the next export.
+  *Noted by* says where it is from, *Put right* what it was noted as, *Came out* the day it was broadcast.
 
 A row typed into either by hand is taken in. Two devices: the owner's part and the facts are sent apart (`unsent.mine`,
 `unsent.facts`), so a note on the phone and an import on the laptop don't overwrite each other.
@@ -85,17 +130,19 @@ they hold on this device and writes nothing.
 ## Look
 
 Ruled by the header of `styles/palette.css`: a cinema's dark, posters, and a subtitle's yellow that means "something is missing" and
-nothing else. What the three share is in [`src/collection/CLAUDE.md`](src/collection/CLAUDE.md).
+nothing else. What the app filled in is an open light in the room's own colour. The calendar is small, as in Wanderlist: beside the evenings on a laptop, above them on
+a phone; an upright mark is a film, a round one a series, an open ring something to come. What the three share is in [`src/collection/CLAUDE.md`](src/collection/CLAUDE.md).
 
 ## Pending device checks
 
-Tried so far with the real export against a stand-in for Notion, and with an invented Stremio library. Still to see on the live services:
+Tried so far with the real export against a stand-in for Notion (the upgrade of tables made before 2027-01-01 included), and with an invented Stremio library. Still to see on the live services:
 
-- [ ] The first import into the real Notion: how long, and that a closed laptop half way picks up where it was.
+- [x] The first import into the real Notion (1 January 2027).
+- [ ] The first opening after that: the columns are added, what was missing is filled in, every row is written once more, and nothing is there twice.
+- [ ] Posters arrive in *Cover*, and show as pictures in a gallery there. The newest titles' come from a second host (`live.metahub.space`), not yet seen from here.
 - [ ] The phone, connected to the same page, shows the same diary.
 - [ ] Signing in to Stremio from the live site, by password and by key.
 - [x] Posters come up from Stremio's image host (1 January 2027).
-- [ ] After Stremio is read, whether enough running times are known for hours to appear.
 - [ ] A second export some weeks on adds only what is new.
 - [ ] An episode watched on Stremio is in the diary the next time the app is opened, with the right number and time; so is a film.
 - [ ] One watched on the television arrives too, and one only marked there isn't added.

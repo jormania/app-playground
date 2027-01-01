@@ -50,11 +50,10 @@ export function Reel({ items, today, open }: { items: Item[]; today: string; ope
     const t = setTimeout(() => { lightBy(now.t); keepFor('front', { id: now.t.id, newest }) }, 130)
     return () => clearTimeout(t)
   }, [id, settled, lights, newest]) // eslint-disable-line react-hooks/exhaustive-deps
-  const bars = useMemo(() => row.map((i, n): Bar => ({ id: i.t.id, tall: tall(i), part: i.state === 'waiting' ? 0 : i.part ?? 1, colour: colourOf(i.t), mark: i.missing.length ? 'var(--sticker)' : undefined, gap: n && i.state === 'waiting' && row[n - 1].last ? 2 : 0 })), [row, lights]) // eslint-disable-line react-hooks/exhaustive-deps
+  const bars = useMemo(() => row.map((i, n): Bar => ({ id: i.t.id, tall: tall(i), part: i.state === 'waiting' ? 0 : i.part ?? 1, colour: colourOf(i.t), gap: n && i.state === 'waiting' && row[n - 1].last ? 2 : 0 })), [row, lights]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!now) return null
   const from = Math.max(0, at - EACH_SIDE)
   const when = now.last ? `${now.t.kind === 'film' ? 'Watched' : 'Last watched'} ${dayWords(now.last, today)}` : 'On your list at Stremio'
-  const gone = now.missing.length ? `${now.missing.length === 1 ? 'One episode is' : `${now.missing.length} episodes are`} missing` : ''
   const line = [now.t.kind === 'series' && now.last && standing(now), when].filter(Boolean).join('. ')
   return (
     <div className={styles.reel} style={{ '--size': `${size}px` } as CSSProperties}>
@@ -70,9 +69,8 @@ export function Reel({ items, today, open }: { items: Item[]; today: string; ope
         <b>{now.t.title}</b>
         <span>{[now.t.kind === 'film' ? 'Film' : 'Series', now.t.year].filter(Boolean).join(', ')}</span>
         <span>{line}{'\u00a0'}<ArrowRight size={16} aria-hidden /></span>
-        {gone && <em>{gone}</em>}
       </button>
-      <Fader bars={bars} at={at} to={to} open={() => open(now.t.id)} label="What you watched, and what waits" says={[now.t.title, line, gone].filter(Boolean).join('. ')} />
+      <Fader bars={bars} at={at} to={to} open={() => open(now.t.id)} label="What you watched, and what waits" says={`${now.t.title}. ${line}`} />
     </div>
   )
 }

@@ -38,46 +38,50 @@ ol.says { list-style: decimal; padding-left: 1.3em; font-size: 1rem; }
 @media (hover: hover) { .line:hover .posterWords b { text-decoration: underline; text-underline-offset: 3px; } }
 
 /* ── the calendar ──────────────────────────────────────────────────────── */
-.monthHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 20px; }
-.monthHead h2 { margin: 0; font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 620; font-stretch: 106%; letter-spacing: -0.015em; }
-.monthHead nav { display: flex; align-items: center; gap: 4px; }
-.month { margin: 20px 0 10px; }
-.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-.week + .week { margin-top: 4px; }
-.week > span { min-height: 0; font-size: 0.8125rem; color: var(--color-muted); text-align: center; }
-.day { position: relative; display: grid; justify-items: center; align-content: start; gap: 5px; min-width: 0; min-height: 50px; padding: 5px 2px; border: 0; border-radius: 6px; background: none; font: inherit; color: var(--color-faint); cursor: pointer; }
-.day > b { min-width: 26px; font-size: 0.9375rem; font-weight: 500; line-height: 26px; text-align: center; font-variant-numeric: tabular-nums; }
-.day[data-lit] { color: var(--color-ink); }
-.day[data-lit] > b { font-weight: 680; }
-.day[data-today] > b { border-radius: 50%; color: var(--color-bg); background: var(--color-ink); }
-.day[aria-pressed='true'] { background: var(--wash-2); }
-@media (hover: hover) { .day[data-lit]:hover { background: var(--wash); } .day[data-lit][aria-pressed='true']:hover { background: var(--wash-2); } }
-.dayLights { --bar-l: 0.56; display: flex; gap: 4px; }
-:global([data-theme='dark']) .dayLights { --bar-l: 0.78; }
-.dayLights i { width: 7px; height: 7px; border-radius: 50%; }
-.dayPosters { display: none; }
-@media (min-width: 760px) {
-  .week { gap: 8px; }
-  .week + .week { margin-top: 8px; }
-  .day { justify-items: start; min-height: 126px; padding: 7px 8px; }
-  .week:not(:has([data-lit])) > .day { min-height: 52px; }
-  .day > b { text-align: left; }
-  .day[data-today] > b { text-align: center; }
-  .week > span { text-align: left; padding-left: 8px; }
-  .dayLights { display: none; }
-  .dayPosters { display: flex; width: 100%; }
-  .dayPosters > * { flex: 0 0 56px; }
-  .dayPosters > * + * { margin-left: -30px; }
+/* In little, as in Wanderlist: beside the evenings where there is room, and staying there while they go by. */
+.diary { --bar-l: 0.56; display: grid; grid-template-columns: minmax(0, 1fr); gap: 34px; }
+:global([data-theme='dark']) .diary { --bar-l: 0.78; }
+.calendar { min-width: 0; width: 100%; max-width: 440px; }
+@media (min-width: 900px) {
+  .diary { grid-template-columns: 364px minmax(0, 1fr); align-items: start; gap: 72px; }
+  .calendar { position: sticky; top: 84px; }
 }
-.evenings { display: grid; grid-template-columns: minmax(0, 1fr); gap: 34px; margin-top: 40px; }
-@media (min-width: 760px) { .evenings { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 56px; } }
+.monthHead { display: flex; align-items: center; justify-content: space-between; gap: 0 12px; }
+.monthHead h2 { margin: 0; font-size: 1.375rem; font-weight: 620; font-stretch: 106%; letter-spacing: -0.015em; }
+.monthHead nav { display: flex; align-items: center; margin-right: -10px; }
+.month { margin-top: 14px; }
+.dow, .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.dow { margin-bottom: 4px; font-size: 0.8125rem; color: var(--color-muted); text-align: center; }
+.day { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-width: 0; height: 48px; padding: 0; border: 0; border-radius: 0; background: none; font: inherit; color: var(--color-muted); cursor: pointer; }
+.day[data-week] { background: var(--wash); }
+.day[data-week]:nth-child(7n + 1) { border-radius: 24px 0 0 24px; }
+.day[data-week]:nth-child(7n) { border-radius: 0 24px 24px 0; }
+.day > b { min-width: 28px; border-radius: 14px; font-size: 0.9375rem; font-weight: 480; line-height: 28px; text-align: center; font-variant-numeric: tabular-nums; }
+.day[data-lit] > b { font-weight: 680; color: var(--color-ink); }
+.day[data-out] { color: var(--color-faint); opacity: 0.7; }
+.day[data-today] > b { color: var(--color-bg); background: var(--color-ink); }
+.day[aria-pressed='true'] > b { box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-ink); }
+.day:disabled { opacity: 0.45; cursor: default; }
+@media (hover: hover) { .day:not([data-today]):not(:disabled):hover > b { background: var(--wash-2); } }
+.day > span { display: flex; align-items: center; justify-content: center; gap: 3px; height: 9px; }
+/* A film stands like a poster, a series is a dot, what is to come an open ring. */
+.diary i[data-kind] { display: inline-block; flex: none; background: var(--lamp); }
+.diary i[data-kind='film'] { width: 6px; height: 9px; border-radius: 1px; }
+.diary i[data-kind='series'] { width: 6px; height: 6px; border-radius: 50%; }
+.diary i[data-kind='soon'] { width: 7px; height: 7px; border-radius: 50%; background: none; box-shadow: inset 0 0 0 1.5px var(--color-muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 12px 0 0; font-size: 0.875rem; color: var(--color-muted); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.evenings { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 30px; }
+.soon { padding: 6px 0; border: 0; background: none; font: inherit; color: var(--color-muted); text-align: left; cursor: pointer; }
+.soon b { font-weight: 640; color: var(--color-ink); }
+@media (hover: hover) { .soon:hover b { text-decoration: underline; text-underline-offset: 3px; } }
 .evening { min-width: 0; }
 .evening h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin-bottom: 10px; font-size: 1.125rem; font-weight: 640; }
 .evening h3 small { font-size: 0.875rem; font-weight: 450; color: var(--color-muted); }
 .saw { display: grid; grid-template-columns: 54px minmax(0, 1fr); align-items: center; gap: 16px; width: 100%; padding: 7px 0; border: 0; background: none; font: inherit; color: inherit; line-height: 1.35; text-align: left; cursor: pointer; }
 .saw > span:last-child > * { display: block; }
 .saw > span > b { font-size: 1.0625rem; font-weight: 640; overflow-wrap: anywhere; }
-.saw > span > span { color: var(--color-muted); }
+.saw > span:last-child > span { color: var(--color-muted); }
 .saw small { margin-top: 2px; font-size: 0.875rem; color: var(--color-faint); }
 .saw small svg { vertical-align: -2px; }
 @media (hover: hover) { .saw:hover > span > b { text-decoration: underline; text-underline-offset: 3px; } }
@@ -92,11 +96,15 @@ ol.says { list-style: decimal; padding-left: 1.3em; font-size: 1rem; }
 @media (hover: hover) { .rowMain:hover > span > b { text-decoration: underline; text-underline-offset: 3px; } }
 .rowActs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 10px 0 0 90px; }
 .rowActs p { flex: 1 0 100%; margin: 0; }
-/* One small light an episode: watched, skipped, or missing. */
+/* What the app asks stands on the left in a band too: it is read, and answered. */
+.doubts { width: 100%; max-width: 560px; justify-self: center; margin-top: 8px; text-align: left; }
+/* One small light an episode: watched, filled in (an open one), skipped, or from before the diary (dim). */
 .strip { display: flex !important; flex-wrap: wrap; gap: 5px 12px; margin-top: 9px; }
 .strip > span { display: flex; flex-wrap: wrap; gap: 3px; }
 .strip i { width: 7px; height: 13px; border-radius: 1.5px; background: var(--off); }
 .strip i:is([data-state='seen'], [data-state='told']) { background: var(--lamp); }
+.strip i[data-state='filled'] { background: none; box-shadow: inset 0 0 0 1.5px var(--lamp); }
+.strip i[data-state='before'] { background: color-mix(in srgb, var(--lamp) 42%, var(--off)); }
 .strip i[data-state='missing'] { background: var(--sticker); }
 .seasons { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
 .season h3 { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; font-size: 1rem; font-weight: 620; }
@@ -104,6 +112,8 @@ ol.says { list-style: decimal; padding-left: 1.3em; font-size: 1rem; }
 .eps { display: flex; flex-wrap: wrap; gap: 6px; }
 .eps button { position: relative; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 6px; background: var(--off); font: inherit; font-size: 0.9375rem; font-variant-numeric: tabular-nums; color: var(--color-muted); cursor: pointer; }
 .eps button:is([data-state='seen'], [data-state='told']) { background: var(--lamp-soft); font-weight: 640; color: var(--color-ink); }
+.eps button[data-state='filled'] { background: none; box-shadow: inset 0 0 0 2px var(--lamp); font-weight: 640; color: var(--color-ink); }
+.eps button[data-state='before'] { background: color-mix(in srgb, var(--lamp-soft) 45%, var(--off)); }
 .eps button[data-state='skipped'] { text-decoration: line-through; }
 .eps button[data-state='missing'] { background: var(--sticker); font-weight: 680; color: var(--on-sticker); }
 .eps button[data-again]::after { content: ''; position: absolute; inset: auto 8px 5px; height: 2px; border-radius: 1px; background: currentColor; }
@@ -126,11 +136,36 @@ ol.says { list-style: decimal; padding-left: 1.3em; font-size: 1rem; }
 .yearDays button::after { content: ''; position: absolute; inset: -3px -1px; }
 .yearDays button[data-on] { box-shadow: 0 0 0 2px var(--color-ink); }
 
+.ways { margin-top: 76px; }
+.ways > section:first-of-type { margin-top: 20px; }
+.ways h3 { margin: 6px 0 0; font-size: 1.0625rem; font-weight: 620; }
+/* How many in each month, day or hour: thin bars of light on one line, with room around each to press. */
+.charts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 34px 56px; width: 100%; }
+@media (min-width: 760px) { .charts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .charts > :nth-child(3) { grid-column: 1 / -1; } }
+.bars { min-width: 0; margin: 0; }
+.bars figcaption { margin-bottom: 12px; font-size: 1.0625rem; font-weight: 620; }
+.bars > div[role][aria-label] { display: flex; flex-wrap: nowrap; gap: 0; }
+.bars button { flex: 1 1 0; display: grid; grid-template: 132px 24px / minmax(0, 1fr); min-width: 0; padding: 0; border: 0; background: none; font: inherit; color: var(--color-muted); cursor: default; }
+.bars button > span { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; border-bottom: 1px solid var(--color-border); }
+.bars button small { margin-bottom: 4px; font-size: 0.8125rem; font-weight: 620; color: var(--color-ink); }
+.bars button i { flex: none; width: min(62%, 22px); max-height: calc(100% - 22px); border-radius: 3px 3px 0 0; background: var(--lamp); opacity: 0.78; }
+.bars button[data-at] i, .bars button:focus-visible i { opacity: 1; }
+.bars > div:has([data-at]) button:not([data-at]) i { opacity: 0.45; }
+.bars button > b { align-self: end; justify-self: center; font-size: 0.8125rem; font-weight: 450; white-space: nowrap; text-align: center; font-variant-numeric: tabular-nums; }
+.bars > p { min-height: 1.5em; margin-top: 8px; }
+
 /* ── one title ─────────────────────────────────────────────────────────── */
 .titlePage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; }
 .titlePage h1 { margin: 0; font-size: clamp(2.125rem, 6vw, 3.5rem); font-weight: 640; font-stretch: 104%; line-height: 1.02; letter-spacing: -0.025em; text-wrap: balance; overflow-wrap: break-word; }
 .titlePoster { width: min(46vw, 250px); }
 .titleKind { margin: 10px 0 0; font-size: 1.0625rem; color: var(--color-muted); }
+.credits { display: grid; gap: 3px; margin: 18px 0 0; line-height: 1.45; }
+.credits div { display: grid; align-items: baseline; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; }
+.credits dt { color: var(--color-muted); }
+.credits dd { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 0; }
+.credits button { min-height: 28px; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+@media (hover: none) { .credits button { min-height: 36px; } }
+@media (hover: hover) { .credits button:hover { text-decoration: underline; text-underline-offset: 3px; } }
 .facts { display: grid; gap: 8px; margin-top: 22px !important; line-height: 1.45; }
 .facts li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 12px; }
 .facts svg { margin-top: 3px; opacity: 0.7; }
@@ -150,3 +185,5 @@ ol.says { list-style: decimal; padding-left: 1.3em; font-size: 1rem; }
 .connect { display: grid; gap: 18px; max-width: 560px; }
 .connect form { display: grid; gap: 18px; justify-items: start; }
 .connect form > :not(button) { width: 100%; }
+/* In a band everything stands in the middle. */
+.bands .progress { justify-self: center; justify-items: center; }

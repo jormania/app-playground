@@ -1,10 +1,11 @@
-import type { Library, Title, Viewing } from '../domain'
+import { clean, type Library, type Title, type Viewing } from '../domain'
 import { hash } from '../../shared/notionFiles'
 import { describe, discard, findTables, itsOwnFault, late, linkTo, rows, setUpTables, trashRow, writeRow, type Props, type Refused, type TableLink, type Tables } from '../../shared/notionTables'
-import { dayKey } from '../lib/days'
-import { epWords } from '../lib/names'
+import { dayKey, dayOf } from '../lib/days'
+import { epKey, epWords } from '../lib/names'
+import { beganOn, nextDays } from '../lib/infer'
 import { itemOf } from '../lib/view'
-import { COLOUR, COLUMNS, DATABASES, factProps, mineProps, sumProps, titleFromPage, viewingFromPage, viewingProps, type Which } from './schema'
+import { BEFORE, COLOUR, COLUMNS, DATABASES, factProps, mineProps, sumProps, titleFromPage, viewingFromPage, viewingProps, type Which } from './schema'
 
 /**
  * Notion is the record: a row for every film and series, and a row for every time you watched one. What is on a device is a
@@ -14,7 +15,7 @@ export type Link = TableLink
 export { linkTo, discard, type Refused }
 export type Ids = Record<Which, string>
 export const WHICH = Object.keys(DATABASES) as Which[]
-const TABLES: Tables<Which> = { names: DATABASES, columns: COLUMNS, colours: COLOUR, which: (name) => (/diary/i.test(name) ? 'diary' : /titles/i.test(name) ? 'titles' : null) }
+const TABLES: Tables<Which> = { names: DATABASES, columns: COLUMNS, colours: COLOUR, before: BEFORE, which: (name) => (/diary/i.test(name) ? 'diary' : /titles/i.test(name) ? 'titles' : null) }
 export const look = (link: Link): Promise<Partial<Ids>> => findTables(link, TABLES)
 export const setUp = async (link: Link): Promise<{ ids: Ids; said: string }> => { const { ids, said } = await setUpTables(link, TABLES); return { ids, said: said.diary ?? '' } }
 export const tell = (link: Link, ids: Ids, said: string) => describe(link, ids.diary, said)
@@ -63,17 +64,28 @@ export function absorb(lib: Library, got: Pick<Pulled, 'titles' | 'viewings'>): 
   const byId = new Map(got.viewings.map((v) => [v.id, v]))
   const byTrakt = new Map(got.viewings.flatMap((v) => (v.trakt ?? []).map((n) => [n, v] as const)))
   const used = new Set<string>()
+  const of = new Map(got.titles.map((t) => [t.id, t]))
+  const since = beganOn(got.viewings)
+  /** One the app filled in, which was given another day there than the one it would have by itself: that is your word, and it stays. */
+  const dated = (v: Viewing, r: Viewing) => {
+    if (v.by !== 'app' || r.by !== 'app' || r.out || dayOf(v.at) === dayOf(r.at)) return false
+    const t = of.get(r.title)
+    return !!t && nextDays(t, got.viewings.filter((x) => x.title === r.title && x.season !== undefined), since).get(epKey(r.season!, r.episode!)) !== dayOf(r.at)
+  }
+  /** Filled in by the app, and its row was deleted there: so you didn't watch it. */
+  const no = new Map<string, string[]>()
   const viewings = lib.viewings.flatMap((v): Viewing[] => {
     const r = (v.notionId && row.get(v.notionId)) || byId.get(v.id) || (v.trakt ?? []).map((n) => byTrakt.get(n)).find(Boolean)
     if (!r) {
       if (v.gone) return []
       // Its row is gone from Notion: so is the viewing, unless it was changed here since.
+      if (v.by === 'app' && v.notionId && !v.unsent) no.set(v.title, [...(no.get(v.title) ?? []), epKey(v.season!, v.episode!)])
       return v.notionId && !v.unsent ? [] : [v.notionId ? { ...v, notionId: undefined } : v]
     }
     if (used.has(r.notionId!)) return []
     used.add(r.notionId!)
     if (v.gone) return [{ ...v, notionId: r.notionId }]
-    if (!v.unsent) return [r]
+    if (!v.unsent) return [dated(v, r) ? clean({ ...r, by: 'hand' as const, about: undefined, unsent: true as const }) : r]
     const trakt = [...new Set([...(v.trakt ?? []), ...(r.trakt ?? [])])].sort((a, b) => a - b)
     return [{ ...v, id: r.id, notionId: r.notionId, ...(trakt.length ? { trakt } : {}) }]
   }).concat(got.viewings.filter((v) => !used.has(v.notionId!)))
@@ -88,21 +100,22 @@ export function absorb(lib: Library, got: Pick<Pulled, 'titles' | 'viewings'>): 
     if (!r) {
       if (t.gone) return []
       if (t.notionId && !t.unsent && !wanted.has(t.id)) return []
-      return [t.notionId ? { ...t, notionId: undefined, unsent: { facts: true, mine: true } } : t]
+      return [t.notionId ? { ...t, notionId: undefined, cover: undefined, unsent: { facts: true, mine: true } } : t]
     }
     if (taken.has(r.notionId!)) return []
     taken.add(r.notionId!)
     // Watched again meanwhile, on another device: then it stays.
     if (t.gone && !wanted.has(t.id)) return [{ ...t, notionId: r.notionId }]
     const facts = t.unsent?.facts ? { ...t, gone: undefined } : r
-    return [{ ...facts, id: t.id, notionId: r.notionId, mine: t.unsent?.mine ? t.mine : r.mine, unsent: t.unsent ?? r.unsent }]
+    return [{ ...facts, cover: r.cover ?? t.cover, id: t.id, notionId: r.notionId, mine: t.unsent?.mine ? t.mine : r.mine, unsent: t.unsent ?? r.unsent }]
   }).concat(got.titles.filter((t) => !taken.has(t.notionId!)))
-  return { titles, viewings }
+  const skip = (t: Title): Title => { const keys = no.get(t.id); return keys ? { ...t, mine: { ...t.mine, marks: { ...t.mine.marks, ...Object.fromEntries(keys.map((k) => [k, 'skipped' as const])) } }, unsent: { ...t.unsent, mine: true } } : t }
+  return { titles: no.size ? titles.map(skip) : titles, viewings }
 }
 
 /** Another Notion page than the one these were sent to, or other databases on it: everything is sent, and nothing here is taken for deleted. */
 export const elsewhere = (lib: Library, which: readonly Which[] = WHICH): Library => ({
-  titles: !which.includes('titles') ? lib.titles : lib.titles.filter((t) => !t.gone).map((t) => ({ ...t, notionId: undefined, unsent: { facts: true, mine: true } })),
+  titles: !which.includes('titles') ? lib.titles : lib.titles.filter((t) => !t.gone).map((t) => ({ ...t, notionId: undefined, cover: undefined, unsent: { facts: true, mine: true } })),
   // A row in the diary points at its title's row, so new titles mean that the diary is written again too.
   viewings: lib.viewings.filter((v) => !(v.gone && which.includes('diary'))).map((v) => ({ ...v, notionId: which.includes('diary') ? undefined : v.notionId, unsent: true })),
 })
@@ -158,10 +171,28 @@ export async function push(link: Link, ids: Ids, p: Pushing, today = dayKey(new 
   return refused
 }
 
+const byNumber = (t: Title) => /^tt\d+$/.test(t.imdb ?? '')
+/** Titles whose row has no poster yet, those you watched last first. */
+export function uncovered(lib: Library): Title[] {
+  const last = new Map<string, string>()
+  for (const v of lib.viewings) if (!v.gone && v.at > (last.get(v.title) ?? '')) last.set(v.title, v.at)
+  return lib.titles.filter((t) => t.notionId && (t.poster || byNumber(t)) && !t.cover && !t.gone).sort((a, b) => (last.get(b.id) ?? '').localeCompare(last.get(a.id) ?? ''))
+}
+/** Where a poster is asked for: by its IMDb number, the same picture Stremio shows, a little larger. */
+export const posterUrl = (t: Title) => (byNumber(t) ? `https://images.metahub.space/poster/medium/${t.imdb}/img` : t.poster!)
+/** The picture itself. Stremio's host doesn't let a page read it, so it comes through the relay that fetches Notion's own. Null where there is none. */
+export async function askPoster(url: string): Promise<Blob | null> {
+  const r = await fetch(`/api/notion-photo-proxy?url=${encodeURIComponent(url)}`)
+  if (r.status === 404 || r.status === 400) return null
+  if (!r.ok) throw new Error(`The poster couldn’t be read (${r.status}).`)
+  const blob = await r.blob()
+  return /^image\//.test(blob.type) && blob.size > 500 ? blob : null
+}
+
 /** Clear what was sent and still is as it was sent. */
 export function markTitle(now: Title, notionId: string, sent: Title): Title {
   const left = { ...now.unsent }
-  const facts = (t: Title) => hash({ ...t, mine: 0, unsent: 0, notionId: 0, gone: 0 })
+  const facts = (t: Title) => hash({ ...t, mine: 0, unsent: 0, notionId: 0, gone: 0, cover: 0 })
   if (facts(now) === facts(sent)) delete left.facts
   if (hash(now.mine) === hash(sent.mine)) delete left.mine
   return { ...now, notionId, unsent: Object.keys(left).length ? left : undefined }

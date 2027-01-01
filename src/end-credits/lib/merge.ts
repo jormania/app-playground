@@ -7,7 +7,7 @@ import type { StremioItem } from './stremio'
 
 /** Stopped in the evening and finished the next day, a thing is noted twice. So close together it is one viewing. */
 export const SPLIT_DAYS = 3
-export interface Brought { viewings: number; films: number; episodes: number; /** Noted twice, and taken for one. */ joined: number; titles: number; from?: string; to?: string; undated: number; odd: number }
+export interface Brought { viewings: number; films: number; episodes: number; /** Noted twice, and taken for one. */ joined: number; titles: number; from?: string; to?: string; undated: number; odd: number; /** Filled in, and put under the right episode, in the whole diary. */ filled?: number; righted?: number }
 
 const facts = (t: Title): Title => ({ ...t, unsent: { ...t.unsent, facts: true } })
 /** The title this is: by its id, by its number on IMDb, or, for one you added by hand, by its name. */
@@ -23,7 +23,7 @@ function finder(titles: Title[]) {
   }
 }
 const sameThing = (v: Viewing, title: string, season?: number, episode?: number) => v.title === title && v.season === season && v.episode === episode
-const isSeen = (vs: Viewing[], id: string, l: Left) => vs.some((v) => !v.out && !v.gone && sameThing(v, id, l.season, l.episode))
+const isSeen = (vs: Viewing[], id: string, l: Left) => vs.some((v) => !v.out && !v.gone && v.by !== 'app' && sameThing(v, id, l.season, l.episode))
 
 /** An export brought into what is here. The same one a second time changes nothing, and nothing you said is touched. */
 export function takeExport(lib: Library, x: Export): { library: Library; brought: Brought } {
@@ -31,8 +31,11 @@ export function takeExport(lib: Library, x: Export): { library: Library; brought
   const find = finder(lib.titles)
   const idOf = new Map<string, string>()
   let fresh = 0
+  // A play that is here already says which title its own is, whatever number Trakt gives that title by now.
+  const home = new Map(lib.viewings.flatMap((v) => (v.trakt ?? []).map((n) => [n, v.title] as const)))
+  const moved = new Map(x.plays.flatMap((p) => { const t = home.get(p.id); return t && t !== p.title ? [[p.title, t] as const] : [] }))
   const put = (f: FromTrakt) => {
-    const had = find(f)
+    const had = find(f) ?? titles.get(moved.get(f.id) ?? '')
     idOf.set(f.id, had?.id ?? f.id)
     if (!had) { fresh += 1; titles.set(f.id, { ...f, mine: {}, unsent: { facts: true, mine: true } }); return }
     const now = titles.get(had.id)!
@@ -47,7 +50,8 @@ export function takeExport(lib: Library, x: Export): { library: Library; brought
   const made = new Set<string>()
   const at = new Map<string, number[]>()
   const key = (title: string, s?: number, e?: number) => `${title} ${s ?? ''} ${e ?? ''}`
-  viewings.forEach((v, i) => { const k = key(v.title, v.season, v.episode); at.set(k, [...(at.get(k) ?? []), i]) })
+  // What the app filled in makes way for what was noted.
+  viewings.forEach((v, i) => { if (v.by === 'app') return; const k = key(v.title, v.season, v.episode); at.set(k, [...(at.get(k) ?? []), i]) })
   let joined = 0
   for (const p of x.plays) {
     if (known.has(p.id)) continue

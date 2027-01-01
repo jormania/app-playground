@@ -55,7 +55,7 @@ export function caught(lib: Library, items: StremioItem[], find: (i: StremioItem
     const plays = (is.plays ?? 0) - (was?.plays ?? 0)
     if (plays <= 0 || last <= (was?.last ?? '')) continue
     const title = t?.id ?? i.id
-    const had = lib.viewings.filter((v) => v.title === title)
+    const had = lib.viewings.filter((v) => v.title === title && v.by !== 'app')
     const put = (key: string | null, when: When) => {
       const [season, episode] = key ? epOf(key) : []
       // The same id on every device that notices it.
