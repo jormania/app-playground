@@ -8,8 +8,9 @@ Marginalia. App: `src/end-credits/`, page `end-credits-react.html`, guide `publi
 - **Notion is the record** (the owner: "not negotiable"). Nothing of theirs is taken in until Notion is connected, and an import is
   only called done once every row is there. The device holds a working copy, made again from Notion on any other. Without Notion
   there is the demo, which lives in memory alone.
-- **No model.** One catalogue, Stremio's open one (`lib/details.ts`), which needs no key and isn't told who asks: genres, countries,
-  people, running times, posters, and the days episodes came out. It is asked only by IMDb number, only for titles in the diary, once each
+- **No model.** Two open sources, neither of which needs a key or is told who asks. Stremio's catalogue (`lib/details.ts`): genres, countries,
+  directors, writers, running times, posters, and the days episodes came out. It names three actors a title and no more, so the rest of the cast is Wikidata's
+  (`lib/credits.ts`, 2 January 2027): the leads first, then the best known, at most 30. Wikidata is thin for what is new and for much anime. Both are asked only by IMDb number, only for titles in the diary, once each
   (a series again every three days, or every two weeks if it is said to have ended), and a switch in Settings turns it off. The owner asked for it with the year's review and the posters (1 January 2027).
 - **Stremio is only read.** `lib/stremio.ts` signs in, reads the library and signs out; it has no call that changes anything. Keep it so.
 - **The owner's real history never goes in the repo**, tests and screenshots included. Fixtures are invented, and so is the demo's viewer.

@@ -171,14 +171,15 @@ describe('an export', () => {
     const store = memoryStore()
     const asked: string[] = []
     const catalogue: ProviderProps['catalogue'] = async (_, imdb) => ({ name: 'x', genres: ['Drama'], country: 'Nowhere', runtime: '50 min', poster: `https://images.metahub.space/poster/small/${imdb}/img` })
-    await open({ store, link: n.link, catalogue, posterAt: async (url) => { asked.push(url); return /tt200001/.test(url) ? null : new Blob(['x'.repeat(600)], { type: 'image/webp' }) } })
+    const credits: ProviderProps['credits'] = async (all) => new Map(all.map((imdb) => [imdb, { cast: ['Ann Nobody'], by: [] }]))
+    await open({ store, link: n.link, catalogue, credits, posterAt: async (url) => { asked.push(url); return /tt200001/.test(url) ? null : new Blob(['x'.repeat(600)], { type: 'image/webp' }) } })
     await screen.findByText(/Notion is connected/)
     await add(anExport())
     await screen.findByText('Everything is in Notion.')
     expect(page()).toMatch(/1 missing episode was filled in/)
     const lib = await kept(store)
     expect(lib.viewings.find((v) => v.episode === 3)).toMatchObject({ by: 'app', at: '2026-03-04' })
-    expect(lib.titles.find((t) => t.title === 'The Harbour')!.details).toMatchObject({ genres: ['Drama'], countries: ['Nowhere'] })
+    expect(lib.titles.find((t) => t.title === 'The Harbour')!.details).toMatchObject({ genres: ['Drama'], countries: ['Nowhere'], cast: ['Ann Nobody'] })
     await waitFor(() => expect(n.covers.size).toBe(1))
     // A larger one than on the screen; the one that isn't to be had is asked for once.
     expect([...new Set(asked)].sort()).toEqual(['https://images.metahub.space/poster/medium/tt100001/img', 'https://images.metahub.space/poster/medium/tt200001/img'])
@@ -186,15 +187,15 @@ describe('an export', () => {
     await waitFor(async () => expect((await kept(store)).titles.filter((t) => t.cover)).toHaveLength(1))
     cleanup()
     // Another device sees that the row has one.
-    await open({ store: memoryStore(), link: n.link, catalogue, posterAt: async (url) => { asked.push(url); return null } })
+    await open({ store: memoryStore(), link: n.link, catalogue, credits, posterAt: async (url) => { asked.push(url); return null } })
     await screen.findByRole('slider')
     await waitFor(() => expect(asked.slice(2)).toEqual(['https://images.metahub.space/poster/medium/tt200001/img']))
   })
-  it('asks the catalogue nothing once that is switched off', async () => {
+  it('asks nobody anything once that is switched off', async () => {
     mine()
     localStorage.setItem('end-credits:settings', JSON.stringify({ lookUp: false }))
     let asked = 0
-    await open({ link: fakeTables().link, catalogue: async () => { asked += 1; return null } })
+    await open({ link: fakeTables().link, catalogue: async () => { asked += 1; return null }, credits: async () => { asked += 1; return new Map() } })
     await screen.findByText(/Notion is connected/)
     await add(anExport())
     await screen.findByText('Everything is in Notion.')

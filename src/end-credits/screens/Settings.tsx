@@ -86,7 +86,7 @@ export function Settings({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t
         <section className={styles.panel}>
           <h2>Movies and series</h2>
           <SettingsToggle label="Hide what I’ve dropped" hint={`${dropped ? `Hides ${plural(dropped, 'title')}` : 'Hides them'} everywhere: the library, the diary, Insights and search. Nothing is deleted.`} checked={settings.hideDropped} onChange={(e) => updateSettings({ hideDropped: e.target.checked })} />
-          <SettingsToggle label="Look up details" hint="Genres, cast, running times and upcoming episodes, from Stremio’s open catalogue. Only the IMDb number is sent." checked={settings.lookUp} onChange={(e) => updateSettings({ lookUp: e.target.checked })} />
+          <SettingsToggle label="Look up details" hint="Genres, cast, running times and upcoming episodes, from Stremio’s open catalogue and Wikidata. Only IMDb numbers are sent." checked={settings.lookUp} onChange={(e) => updateSettings({ lookUp: e.target.checked })} />
         </section>
       </SettingsLayout>
     </div>

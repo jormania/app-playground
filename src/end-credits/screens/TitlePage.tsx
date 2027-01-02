@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { CalendarDays, CalendarPlus, Info, ListVideo, PenLine } from 'lucide-react'
+import { FirstFew } from '../../collection/bits'
 import { Entry, Particulars, widest } from '../../collection/Entry'
 import { SameName } from '../../collection/SameName'
 import { Dictated } from '../../shared/Dictated'
@@ -105,9 +106,9 @@ export function TitlePage({ item: i, back, beside, step, browse }: { item: Item;
       )}
       {out.length > 0 && <p className={styles.quiet} data-over="">{plural(out.length, 'viewing')} {out.length === 1 ? 'isn’t' : 'aren’t'} counted, because you said you didn’t watch {out.length === 1 ? 'it' : 'them'}. <button type="button" className={styles.link} onClick={() => out.forEach((v) => setViewing(v.id, { out: undefined }))}>Count {out.length === 1 ? 'it' : 'them'}</button></p>}
       <Panel title={<label htmlFor="mine">What you thought</label>} icon={PenLine} className={styles.thoughts}><Thoughts key={t.id} kept={t.mine.note ?? ''} save={(note) => say(t.id, { note: note || undefined })} /></Panel>
-      {d && (d.genres || d.countries || d.by || d.cast) && <Panel title={series ? 'About the series' : 'About the movie'} icon={Info}>
-        <Particulars of={([[d.genres?.length === 1 ? 'Genre' : 'Genres', d.genres, (genre: string) => browse({ genre })], [d.countries?.length === 1 ? 'Country' : 'Countries', d.countries, seek], [d.by?.length === 1 ? 'Director' : 'Directors', d.by, seek], ['Cast', d.cast, seek]] as const)
-          .map(([name, of, go]) => of && ([name, of.map((x) => <button key={x} type="button" onClick={() => go(x)}>{x}</button>)] as const))} />
+      {d && (d.genres || d.countries || d.by || d.writers || d.cast) && <Panel title={series ? 'About the series' : 'About the movie'} icon={Info}>
+        <Particulars of={([[d.genres?.length === 1 ? 'Genre' : 'Genres', d.genres, (genre: string) => browse({ genre })], [d.countries?.length === 1 ? 'Country' : 'Countries', d.countries, seek], [d.by?.length === 1 ? 'Director' : 'Directors', d.by, seek], ['Written by', d.writers, seek], ['Cast', d.cast, seek]] as const)
+          .map(([name, of, go]) => of && ([name, <FirstFew key={t.id} of={of} first={8}>{(few) => few.map((x) => <button key={x} type="button" onClick={() => go(x)}>{x}</button>)}</FirstFew>] as const))} />
       </Panel>}
       {showing === 'mine' && <SameName title={t.title} me="films" />}
       {adding && <AddVisit title={t} close={() => setAdding(false)} />}

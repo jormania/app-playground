@@ -7,6 +7,7 @@ const META = { name: 'The Harbour', genres: ['Drama', 'Mystery'], country: 'Nowh
   videos: [{ season: 0, episode: 1, released: '2026-01-01' }, { season: 1, episode: 1, name: 'Low Tide', released: '2026-03-02T00:00:00.000Z' }, { season: 1, episode: 2, name: 'Episode 2', released: '2026-03-09T00:00:00.000Z' }, { season: 1, episode: 3, released: '2026-04-08T00:00:00.000Z' }, { season: 1, episode: 4, released: '2026-04-15T00:00:00.000Z' }] }
 const T: Title = { id: 'tt100001', kind: 'series', title: 'The Harbour', imdb: 'tt100001', mine: {} }
 const V: Viewing = { id: 'v1', title: T.id, at: '2026-03-10', season: 1, episode: 1, by: 'trakt' }
+const NOBODY = async () => new Map()
 const lib: Library = { titles: [T], viewings: [V] }
 
 describe('what the catalogue says of a title', () => {
@@ -20,7 +21,7 @@ describe('what the catalogue says of a title', () => {
     expect(learnt({ name: 'x', genre: 'N/A', runtime: 'soon', country: '' }, 'film', today)!.details).toEqual({ on: today })
   })
   it('goes to the title and its episodes, and a name you have stays', async () => {
-    const got = await askAll(toAsk(lib, today), today, async () => META)
+    const got = await askAll(toAsk(lib, today), today, async () => META, NOBODY)
     const next = learn(lib, got, today)
     expect(next.titles[0]).toMatchObject({ minutes: 50, poster: META.poster, details: { seasons: [2] }, unsent: { facts: true } })
     expect(next.viewings[0]).toMatchObject({ name: 'Low Tide', released: '2026-03-02' })
@@ -40,8 +41,25 @@ describe('what the catalogue says of a title', () => {
     expect(next.titles[0].year).toBe(1999)
     expect(next.viewings.map((x) => [x.season, x.episode, x.was])).toEqual([[3, 1, '2x1'], [2, 2, undefined], [2, 1, undefined]])
   })
+  it('has the rest of the cast from Wikidata, after the leads, and a film’s director where the catalogue has none', async () => {
+    const cast = async (all: string[]) => new Map(all.map((k) => [k, { cast: ['Cy Nobody', 'ann nobody', 'Di Nobody'], by: ['Ed Nobody'] }]))
+    const of = async (t: Title, meta: unknown) => learn({ titles: [t], viewings: [] }, await askAll([t], today, async () => meta, cast), today).titles[0].details
+    expect(await of(T, { ...META, writer: ['Flo Nobody'] })).toMatchObject({ cast: ['Ann Nobody', 'Bo Nobody', 'Cy Nobody', 'Di Nobody'], writers: ['Flo Nobody'] })
+    expect((await of(T, META))?.by).toBeUndefined()
+    expect(await of({ ...T, kind: 'film' }, { name: 'x' })).toMatchObject({ by: ['Ed Nobody'] })
+    // Not in the catalogue at all: its people are known all the same, and nothing else is lost.
+    expect(await of({ ...T, kind: 'film', details: { on: '2026-01-01', genres: ['Drama'] } }, null)).toMatchObject({ on: today, genres: ['Drama'], cast: ['Cy Nobody', 'ann nobody', 'Di Nobody'] })
+  })
+  it('keeps the cast it has when Wikidata doesn’t answer, and asks again about a film with only the leads', async () => {
+    const t: Title = { ...T, details: { on: '2026-03-01', genres: ['Drama'], cast: ['Ann Nobody', 'Bo Nobody', 'Cy Nobody', 'Di Nobody'] } }
+    const got = await askAll([t], today, async () => META, async () => { throw new Error('away') })
+    expect(got.get(t.id)?.thin).toBe(true)
+    expect(learn({ titles: [t], viewings: [V] }, got, today).titles[0].details?.cast).toHaveLength(4)
+    const film = (cast: string[], on: string) => toAsk({ titles: [{ ...t, kind: 'film', details: { on, genres: ['Drama'], cast } }], viewings: [{ ...V, season: undefined, episode: undefined }] }, today).length
+    expect([film(['a', 'b', 'c'], '2026-02-01'), film(['a', 'b', 'c'], '2026-03-20'), film(['a', 'b', 'c', 'd'], '2026-02-01')]).toEqual([1, 0, 0])
+  })
   it('does without one that can’t be had', async () => {
-    const got = await askAll([T], today, async () => { throw new Error('away') })
+    const got = await askAll([T], today, async () => { throw new Error('away') }, NOBODY)
     expect(learn(lib, got, today).titles[0].details?.genres).toBeUndefined()
   })
 })

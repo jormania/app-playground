@@ -1,10 +1,12 @@
 import { clean, type Details, type Library, type Title, type Viewing } from '../domain'
+import { AT_ONCE, together, type AskCredits, type Credits } from './credits'
 import { daysApart } from './days'
 import { epKey, epOf, nameKey } from './names'
 
 /**
  * Stremio's open catalogue: one page a title, by its number on IMDb, without a key or an account. It is where the genres,
- * the countries, the people and the days of broadcast come from. It is asked only for titles already in the diary.
+ * the countries, the leads, the writers and the days of broadcast come from; the rest of the cast is in `credits.ts`. It is
+ * asked only for titles already in the diary.
  */
 const CATALOGUE = 'https://v3-cinemeta.strem.io/meta'
 export type AskCatalogue = (kind: Title['kind'], imdb: string) => Promise<unknown>
@@ -14,7 +16,7 @@ export const askCatalogue: AskCatalogue = async (kind, imdb) => {
   return ((await r.json()) as { meta?: unknown }).meta ?? null
 }
 /** What was said of one title, with the days and names of its episodes, which go to the viewings. */
-export interface Learnt { details: Details; year?: number; minutes?: number; poster?: string; released?: string; /** The first day of each season. */ began: string[]; episodes: Map<string, { day?: string; name?: string }> }
+export interface Learnt { details: Details; year?: number; minutes?: number; poster?: string; released?: string; /** The first day of each season. */ began: string[]; episodes: Map<string, { day?: string; name?: string }>; /** Only the leads: the rest of the cast couldn't be asked for. */ thin?: true; /** Not in the catalogue, and only its people are known. */ only?: true }
 
 /** The catalogue sometimes writes a name as a web page would: O&apos;Brien. */
 const plain = (s: string) => s.replace(/&(?:#x([\da-f]{1,6})|#(\d{1,7})|(amp|apos|quot|lt|gt|nbsp));/gi, (all, hex, dec, name) => {
@@ -53,7 +55,7 @@ export function learnt(meta: any, kind: Title['kind'], today: string): Learnt | 
   const whole = seasons.length > 0 && !Array.from(seasons).some((n) => !n)
   return {
     details: clean({
-      on: today, genres: words(meta.genres ?? meta.genre, 5), countries: words(meta.country, 4), cast: words(meta.cast, 4), by: words(meta.director, 3),
+      on: today, genres: words(meta.genres ?? meta.genre, 5), countries: words(meta.country, 4), cast: words(meta.cast, 4), by: kind === 'film' ? words(meta.director, 3) : undefined, writers: words(meta.writer, 4),
       seasons: whole ? seasons : undefined, next, later: later.length ? later : undefined, running: kind === 'series' && !/^(ended|canceled|cancelled)$/i.test(String(meta.status ?? '')) && !/[–-]\s*\d{4}$/.test(String(meta.releaseInfo ?? '')) ? true as const : undefined,
     }),
     // Of a series, the year it began: "2021–2024".
@@ -61,9 +63,11 @@ export function learnt(meta: any, kind: Title['kind'], today: string): Learnt | 
   }
 }
 
-/** Raised when the catalogue is asked for more than before: then every device asks once for all of it again. 2: years, and episodes by their names. */
-export const ASKS = 2
-/** Which are to be asked about: each once, and a series again: often while it goes on, and now and then when it is said to have ended, which isn't always so. `all`: every one, whatever is known of it. */
+/** Raised when the catalogue is asked for more than before: then every device asks once for all of it again. 2: years, and episodes by their names. 3: the whole cast, and who wrote it. */
+export const ASKS = 3
+/** As many of the cast as the catalogue has. */
+const LEADS = 3
+/** Which are to be asked about: each once, a film again after a month while little is known of it, and a series again: often while it goes on, and now and then when it is said to have ended, which isn't always so. `all`: every one, whatever is known of it. */
 export function toAsk(lib: Library, today: string, all = false): Title[] {
   const held = new Set(lib.viewings.filter((v) => !v.gone).map((v) => v.title))
   // Trakt may number them otherwise, which only the catalogue can tell.
@@ -72,7 +76,7 @@ export function toAsk(lib: Library, today: string, all = false): Title[] {
     if (!t.imdb || t.gone || (!held.has(t.id) && !t.left && !t.stremio?.library && !t.stremio?.watched && !t.stremio?.ticked && !t.stremio?.percent && !t.stremio?.plays)) return false
     if (!t.details || all) return true
     const age = daysApart(t.details.on, today)
-    return t.kind === 'series' ? age >= (fresh.has(t.id) ? 1 : t.details.running ? 3 : 14) : !t.details.genres && age >= 30
+    return t.kind === 'series' ? age >= (fresh.has(t.id) ? 1 : t.details.running ? 3 : 14) : (!t.details.genres || (t.details.cast?.length ?? 0) <= LEADS) && age >= 30
   })
 }
 
@@ -114,9 +118,12 @@ export function learn(given: Library, of: Map<string, Learnt | null>, today: str
     const l = of.get(t.id)
     // Not there: remembered too, so that it isn't asked every time.
     if (!l) return { ...t, details: { ...t.details, on: today }, unsent: { ...t.unsent, facts: true } }
+    // What was known of its people stays, if they couldn't be asked for this time.
+    const cast = l.thin && (t.details?.cast?.length ?? 0) > (l.details.cast?.length ?? 0) ? t.details!.cast : l.details.cast
+    if (l.only) return { ...t, details: clean({ ...t.details, ...l.details, cast: cast ?? t.details?.cast }), unsent: { ...t.unsent, facts: true } }
     const seasons = cut(l, t.aired, (seen.get(t.id) ?? []).filter((v) => v.by !== 'app'), today)
     const began = seasons && Array.from(seasons, (_, n) => l.began[n])
-    const details = clean({ ...l.details, seasons, began: began?.every(Boolean) ? began : undefined, next: seasons ? l.details.next : undefined, later: seasons ? l.details.later : undefined })
+    const details = clean({ ...l.details, cast, seasons, began: began?.every(Boolean) ? began : undefined, next: seasons ? l.details.next : undefined, later: seasons ? l.details.later : undefined })
     const next = clean({ ...t, details, year: t.year ?? l.year, minutes: t.kind === 'series' ? l.minutes ?? t.minutes : t.minutes ?? l.minutes, poster: t.poster ?? l.poster, aired: seasons ? seasons.reduce((a, b) => a + b, 0) : t.aired })
     const news = !same({ ...next.details, on: 0 }, { ...t.details, on: 0 }) || next.year !== t.year || next.minutes !== t.minutes || next.poster !== t.poster || next.aired !== t.aired
     return news ? { ...next, unsent: { ...t.unsent, facts: true } } : { ...next, details: { ...next.details!, on: today } }
@@ -130,11 +137,29 @@ export function learn(given: Library, of: Map<string, Learnt | null>, today: str
   })
   return { titles, viewings }
 }
+/** The casts, forty titles to a question and one question after the other. Null where they couldn't be asked for. */
+async function castsOf(titles: Title[], ask: AskCredits): Promise<(imdb: string) => Credits | undefined | null> {
+  const [known, missed] = [new Map<string, Credits>(), new Set<string>()]
+  const all = titles.map((t) => t.imdb!)
+  for (let n = 0; n < all.length; n += AT_ONCE) {
+    const some = all.slice(n, n + AT_ONCE)
+    try { for (const [k, c] of await ask(some)) known.set(k, c) } catch { some.forEach((k) => missed.add(k)) }
+  }
+  return (imdb) => (missed.has(imdb) ? null : known.get(imdb))
+}
+/** What the catalogue says of a title, with the rest of its cast. */
+function withCast(l: Learnt | null, c: Credits | undefined | null, kind: Title['kind'], today: string): Learnt | null {
+  if (c === null) return l && { ...l, thin: true }
+  const by = kind === 'film' && c?.by.length ? c.by.slice(0, 3) : undefined
+  if (!l) return c?.cast.length || by ? { details: clean({ on: today, cast: together(undefined, c?.cast), by }), began: [], episodes: new Map(), only: true } : null
+  return { ...l, details: clean({ ...l.details, cast: together(l.details.cast, c?.cast), by: l.details.by ?? by }) }
+}
 /** A few at a time. What fails is left for the next time. */
-export async function askAll(titles: Title[], today: string, ask: AskCatalogue, each?: (done: number) => void): Promise<Map<string, Learnt | null>> {
+export async function askAll(titles: Title[], today: string, ask: AskCatalogue, askCast: AskCredits, each?: (done: number) => void): Promise<Map<string, Learnt | null>> {
   const out = new Map<string, Learnt | null>()
   const left = [...titles]
   let [done, failed] = [0, 0]
+  const casts = castsOf(titles, askCast)
   await Promise.all(Array.from({ length: 6 }, async () => {
     for (let t = left.shift(); t; t = left.shift()) {
       // The catalogue itself is away: no use in asking for the rest.
@@ -143,5 +168,7 @@ export async function askAll(titles: Title[], today: string, ask: AskCatalogue, 
       each?.(++done)
     }
   }))
+  const castOf = await casts
+  for (const t of titles) if (out.has(t.id)) out.set(t.id, withCast(out.get(t.id)!, castOf(t.imdb!), t.kind, today))
   return out
 }

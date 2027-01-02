@@ -26,7 +26,7 @@ export const COLUMNS: Record<Which, Record<string, Column>> = {
     Name: 'title', Kind: { select: Object.values(KIND) }, Year: 'number', Status: { select: Object.values(STANDS) }, 'Last watched': 'date', 'Times watched': 'number',
     'Episodes seen': 'number', 'Episodes aired': 'number', 'Filled in': 'rich_text', 'You say': { select: Object.values(SAYS) }, Note: 'rich_text', 'You told': 'rich_text',
     Minutes: 'number', 'Stopped at %': 'number', 'Stopped on': 'date', 'Stopped in': 'rich_text',
-    Genres: { multi_select: [] }, Countries: { multi_select: [] }, 'Directed by': 'rich_text', Cast: 'rich_text', 'Episodes by season': 'rich_text', 'Seasons began': 'rich_text', 'Next episode': 'rich_text', 'May go on': 'checkbox', 'Looked up': 'date',
+    Genres: { multi_select: [] }, Countries: { multi_select: [] }, 'Directed by': 'rich_text', 'Written by': 'rich_text', Cast: 'rich_text', 'Episodes by season': 'rich_text', 'Seasons began': 'rich_text', 'Next episode': 'rich_text', 'May go on': 'checkbox', 'Looked up': 'date',
     'On Stremio': 'rich_text', Cover: 'files', Poster: 'rich_text', IMDb: 'rich_text', 'App ID': 'rich_text',
   },
   diary: {
@@ -44,7 +44,7 @@ const stremioWords = (s?: OnStremio) => (s ? [s.library ? 'in library' : 'not in
 /** The part that is yours. */
 export const mineProps = (t: Title): Props => ({ 'You say': wSel(t.mine.says ? SAYS[t.mine.says] : ''), Note: wText(t.mine.note ?? ''), 'You told': wText(told(t.mine.marks)) })
 const detailProps = (d?: Details): Props => ({
-  Genres: wMulti(d?.genres ?? []), Countries: wMulti(d?.countries ?? []), 'Directed by': wText((d?.by ?? []).join(', ')), Cast: wText((d?.cast ?? []).join(', ')), 'Episodes by season': wText((d?.seasons ?? []).join(', ')), 'Seasons began': wText((d?.began ?? []).join(', ')),
+  Genres: wMulti(d?.genres ?? []), Countries: wMulti(d?.countries ?? []), 'Directed by': wText((d?.by ?? []).join(', ')), 'Written by': wText((d?.writers ?? []).join(', ')), Cast: wText((d?.cast ?? []).join(', ')), 'Episodes by season': wText((d?.seasons ?? []).join(', ')), 'Seasons began': wText((d?.began ?? []).join(', ')),
   'Next episode': wText(d?.next ? [d.next, ...(d.later ?? [])].map((n) => `${epWords(...epOf(n.key))} on ${n.day}`).join(', ') : ''), 'May go on': wTick(!!d?.running), 'Looked up': wDate(d?.on),
 })
 export const factProps = (t: Title): Props => ({
@@ -99,7 +99,7 @@ function detailsFrom(p: Props): Details | undefined {
   const began = listed(p['Seasons began'])
   const [next, ...later] = (listed(p['Next episode']) ?? []).flatMap((x) => { const m = /^S(\d+) E(\d+) on (\d{4}-\d\d-\d\d)$/.exec(x); return m ? [{ key: epKey(Number(m[1]), Number(m[2])), day: m[3] }] : [] })
   return clean({
-    on, genres: some(names(p.Genres)), countries: some(names(p.Countries)), by: listed(p['Directed by']), cast: listed(p.Cast), seasons: seasons?.every((n) => n > 0) ? seasons : undefined, began: began?.every((d) => /^\d{4}-\d\d-\d\d$/.test(d)) ? began : undefined,
+    on, genres: some(names(p.Genres)), countries: some(names(p.Countries)), by: listed(p['Directed by']), writers: listed(p['Written by']), cast: listed(p.Cast), seasons: seasons?.every((n) => n > 0) ? seasons : undefined, began: began?.every((d) => /^\d{4}-\d\d-\d\d$/.test(d)) ? began : undefined,
     next, later: later.length ? later : undefined, running: p['May go on']?.checkbox === true ? true as const : undefined,
   })
 }

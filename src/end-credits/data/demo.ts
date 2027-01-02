@@ -25,7 +25,7 @@ const WHO: Record<string, [genres: string, countries: string, by: string, cast: 
 }
 const detailsOf = (title: string, on: string, seasons?: number[]): Details => {
   const [genres, countries, by, cast] = WHO[title].map((s) => s.split('|').filter(Boolean))
-  return clean({ on, genres, countries, by: by.length ? by : undefined, cast: cast.length ? cast : undefined, seasons })
+  return clean({ on, genres, countries, ...(by.length ? { [seasons ? 'writers' : 'by']: by } : {}), cast: cast.length ? cast : undefined, seasons })
 }
 const id = (title: string) => `demo-${title.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-')}`
 type Run = { title: string; year: number; minutes: number; aired: number; /** Episodes in each season. */ seasons: number[]; /** Days ago it began. */ from: number; /** How many watched, and how many an evening. */ n: number; each: number; /** Days between evenings. */ every: number; skip?: number[]; over?: Partial<Title> }
