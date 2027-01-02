@@ -89,5 +89,12 @@ describe('the library, as Stremio has it', () => {
     expect([fitting(items, asked, 'watched').filter, fitting(items, asked, 'all').filter].map((f) => [f.sort, f.genre])).toEqual([['recent', 'Drama'], ['added', 'Drama']])
     expect(fitting(items, { ...asked, kind: 'film' }, 'all').filter.genre).toBe('')
   })
+  it('can be sorted in every section, before the days of the episodes are known too', () => {
+    const two = (state: 'going' | 'watched' | 'unwatched' | 'dropped') => ['x', 'y'].map((id) => of(id, id, 'series', { added: '2026-05-01', ...(state === 'going' ? { resume: true, percent: 40, last: '2026-05-10T19:00:00.000Z' } : {}) }, state === 'watched' ? ['2026-05-01'] : [], { aired: state === 'watched' ? 1 : 8, mine: state === 'dropped' ? { says: 'dropped' } : {} }))
+    for (const part of ['going', 'watched', 'unwatched', 'dropped'] as const) {
+      expect(listOf(two(part), NO_FILTER, part)).toHaveLength(2)
+      expect(fitting(two(part), NO_FILTER, part).asks.sorts).toEqual(['recent', 'title'])
+    }
+  })
   it('is searched as a whole', () => { expect(ids({ query: 'dune' })).toBe('d') })
 })
