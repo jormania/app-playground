@@ -14,7 +14,7 @@ export type Ask = (method: 'login' | 'datastoreGet' | 'logout', body: object) =>
 
 export const askStremio: Ask = async (method, body) => {
   let res: Response
-  try { res = await fetch(`${API}/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }) } catch { throw new StremioSaid('Stremio can’t be reached just now.') }
+  try { res = await fetch(`${API}/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(40_000) }) } catch { throw new StremioSaid('Stremio can’t be reached just now.') }
   const said = await res.json().catch(() => null) as { result?: unknown; error?: { message?: string; code?: number } } | null
   if (said?.error) throw new StremioSaid(said.error.code === 1 ? 'Stremio no longer knows this key. Connect it again.' : `Stremio said: ${said.error.message ?? 'no reason given'}`, said.error.code)
   if (!res.ok || !said || !('result' in said)) throw new StremioSaid(`Stremio’s answer couldn’t be read (${res.status}).`)

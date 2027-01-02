@@ -3,7 +3,7 @@ import { useToastStack, type ToastInput } from '../../ds'
 import { useBusy } from '../../shared/busy'
 import { allowed, type There } from '../../shared/drive'
 import { indexedDbStore, type KeyValueStore } from '../../shared/kvStore'
-import { oneTab as oneTabOf } from '../../shared/oneTab'
+import { oneTab as oneTabOf, tookOver } from '../../shared/oneTab'
 import { resizePhoto } from '../../shared/photo'
 import { readJson, writeJson } from '../../shared/storage'
 import { useConfirm, type OpenQuestion, type Question } from '../../shared/useConfirm'
@@ -150,7 +150,7 @@ const message = (e: unknown) => (e instanceof Error && e.message ? e.message : '
 /** How long the example stays as you left it. */
 const DEMO_DAYS = 30
 const SYNC_AFTER = 1500
-const oneTab = (fn: () => Promise<void>) => oneTabOf('marginalia:sync', fn)
+const oneTab = (fn: (signal: AbortSignal) => Promise<void>) => oneTabOf('marginalia:sync', fn)
 class Unplugged extends Error {}
 
 /** A reading in a sentence. */
@@ -259,7 +259,7 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
     if (syncing.current) { again.current = true; return }
     syncing.current = true
     const mine = (fn: (l: Library) => Library) => change(fn, 'mine')
-    try { await oneTab(async () => {
+    try { await oneTab(async (signal) => {
       do {
         again.current = false
         await catchUp()
@@ -284,6 +284,7 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
         const kept = async () => (showingRef.current === 'mine' ? libRef.current : (await store.get<Library>(LIBRARY)) ?? EMPTY)
         let now_ = await kept()
         const refused = await push(link, ids, {
+          signal,
           library: () => (showingRef.current === 'mine' ? libRef.current : now_),
           bookSent: (id, nid, sent) => { const f = (l: Library) => ({ ...l, books: nid ? l.books.map((b) => (b.id === id ? markBook(b, nid, sent) : b)) : l.books.filter((b) => b.id !== id) }); now_ = f(now_); void mine(f) },
           noteSent: (id, nid, sent) => { const f = (l: Library) => ({ ...l, notes: nid ? l.notes.map((n) => (n.id === id ? markNote(n, nid, sent) : n)) : l.notes.filter((n) => n.id !== id) }); now_ = f(now_); void mine(f) },
@@ -306,7 +307,9 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
     })
     } catch (e) {
       known.current = null
-      setSync((s) => ({ state: 'failed', error: message(e), refused: s.refused }))
+      // This tab slept, and another one went on: what is left is done when its turn comes again.
+      if (tookOver(e)) again.current = true
+      else setSync((s) => ({ state: 'failed', error: message(e), refused: s.refused }))
     } finally {
       syncing.current = false
       // Asked for in the moment after the last look, and before this was let go: it would have waited for the next change.
@@ -338,7 +341,7 @@ export function LibraryProvider({ children, store: given, now = () => new Date()
     await catchUp()
     const { news } = takeAnswers(libRef.current, f.answers)
     if (news.length && (await change((l) => takeAnswers(l, f.answers).library, 'mine'))) toast(answerWords(news))
-  }), [catchUp, change, toast])
+  }).catch((e: unknown) => { if (!tookOver(e)) throw e }), [catchUp, change, toast])
   const calibre = useCalibre({
     store, on: ready && showing === 'mine', there, example, now, toast,
     named: useCallback((name: string) => updateSettings({ calibre: name }), [updateSettings]),

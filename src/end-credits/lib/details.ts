@@ -11,7 +11,7 @@ import { epKey, epOf, nameKey } from './names'
 const CATALOGUE = 'https://v3-cinemeta.strem.io/meta'
 export type AskCatalogue = (kind: Title['kind'], imdb: string) => Promise<unknown>
 export const askCatalogue: AskCatalogue = async (kind, imdb) => {
-  const r = await fetch(`${CATALOGUE}/${kind === 'film' ? 'movie' : 'series'}/${imdb}.json`)
+  const r = await fetch(`${CATALOGUE}/${kind === 'film' ? 'movie' : 'series'}/${imdb}.json`, { signal: AbortSignal.timeout(20_000) })
   if (!r.ok) throw new Error(`The catalogue answered ${r.status}.`)
   return ((await r.json()) as { meta?: unknown }).meta ?? null
 }
@@ -80,7 +80,9 @@ export function toAsk(lib: Library, today: string, all = false): Title[] {
   })
 }
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+/** Whatever order the parts stand in: what comes back from Notion has its own, and isn't news for that. */
+const inOrder = (_: string, x: unknown) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.localeCompare(b))) : x)
+const same = (a: unknown, b: unknown) => JSON.stringify(a, inOrder) === JSON.stringify(b, inOrder)
 /** How many episodes each season had. The catalogue sometimes counts another series in: then Trakt's count, if it ends with a season, unless what follows is new. */
 function cut({ details: { seasons }, began }: Learnt, aired: number | undefined, seen: Viewing[], today: string): number[] | undefined {
   if (!seasons) return undefined

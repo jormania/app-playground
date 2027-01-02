@@ -251,7 +251,7 @@ first app's tests prove the move was behaviour-preserving.
 - [`zip.ts`](zip.ts) — what is in a zip, read a part at a time, so a large one isn't held in memory: Marginalia's EPUBs, End Credits' Trakt export.
   `fakeZip.ts` makes one for tests.
 - [`notionTables.ts`](notionTables.ts) — an app's databases on one page, found by name, made when missing, read and written a row at a time;
-  `fakeNotionTables.ts` is the Notion its tests talk to. How two devices agree is each app's own. [`oneTab.ts`](oneTab.ts): one tab sends at a time.
+  `fakeNotionTables.ts` is the Notion its tests talk to. How two devices agree is each app's own. [`oneTab.ts`](oneTab.ts): one tab sends at a time, and one a phone has put to sleep loses its turn (`tookOver`).
 - [`FilterBar.tsx`](FilterBar.tsx) — search, filters and order above a list. On the screen: the search, at most one row of choices (`quick`) or one
   menu (`lead`), and what is chosen now, each with a cross. The rest waits behind *Filters*. It takes the design system's colours, and an app's class
   sets the `--fb-` properties for its own; it imports nothing of `src/ds/`, so a legacy app may use it. An app's own picker goes in as `draw`.
