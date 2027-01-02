@@ -2978,7 +2978,7 @@ carried and P-001c kept on purpose so that slice stayed pixel-identical. The fix
 is deleting `strokeWidth={2.5}`. Small, but it changes a pixel Gabriel sees, so
 it waits here. Screenshots: phone width, both themes, menu open.
 
-## R-048 — CI never runs ESLint, but the daily run's merge check does · `modernise` · `open`
+## R-048 — CI never runs ESLint, but the daily run's merge check does · `modernise` · `blocked 2027-01-02`
 
 **Impact:** none visible. A lint error stops being able to reach `main` without
 anyone noticing, and then quietly block every agent PR after it.
@@ -3001,6 +3001,12 @@ The change is one line in `ci.yml`, after the typecheck: `- run: npm run lint`.
 Using the script rather than `npx eslint .` keeps one definition of "lint" in the
 repo. Workflow-only, behaviour-preserving for every app. Say on the PR that it
 makes lint a required check on `main` from then on.
+
+Blocked 2027-01-02: the change is ready (`- run: npm run lint` after the typecheck
+step; all three gates green) but the run's token has no `workflow` scope, so GitHub
+refuses any push touching `.github/workflows/`. Same cause as the Node-pin item's block on
+2026-12-30. Question for Gabriel: give the run's token `workflow` scope, or add the
+one line to `ci.yml` by hand?
 
 ## R-049 — `api/_shared.js` guards all nine serverless functions and has no test of its own · `modernise` · `open`
 
