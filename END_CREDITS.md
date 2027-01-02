@@ -66,7 +66,13 @@ day "around", a mark on the episodes, or what the owner says of the title; so it
 
 - **The year, or all of them** (`#/insights/all`), after Trakt's paid review: months, weekdays and hours, genres, countries, people met more than once, first and last,
   the longest run and pause. Countries and people appear only where enough titles are known. Left out because the data can't carry them: ratings, rankings against other people, networks.
-- **Upcoming**: the next episode of a series you follow or finished, where the catalogue has a day for it. *Dropped* is only ever said by the owner.
+- **Upcoming**: the announced episodes of a series you follow or finished, where the catalogue has a day for them, often a whole season ahead (`details.next` and `later`, at most 40, in *Next episode* in Notion). *Dropped* is only ever said by the owner, and leaves them out.
+  Now shows the next of each series, the diary's calendar all of them. Since 2 January 2027 there are two ways out of the app, at the owner's ask:
+  - **Add to calendar** (`components/ToCalendar.tsx`, `src/shared/ics.ts`): a file with one all-day event a day, on a plain link. It is a snapshot. Each event keeps its own name (`UID`) when its day moves,
+    so adding it again should move it; that depends on the calendar.
+  - **A notification on the day** (`app/reminders.ts`, `public/end-credits-sw.js`, [`NOTIFICATIONS.md`](NOTIFICATIONS.md)): off until switched on, on each device. The page writes the announced days down and the worker only compares dates:
+    it asks nobody anything and has no key. From nine in the morning, once for each episode, and up to two days late, as the browser wakes it when it likes.
+  - A calendar that follows by itself (a subscribed address) was left out: it needs a server function, and an address that names what the owner watches.
 - **Hours** appear once 60% of what was watched has a running time (`ENOUGH`), and running times come from the catalogue. Stremio's length is only that of the episode last opened, so it is taken for
   movies alone; until 2 January 2027 it was taken for series too, and every series is asked for once more because of it (`LENGTHS_RIGHT`).
 - Days are the device's own; a viewing added by hand has a day and no time.
@@ -113,6 +119,8 @@ The owner, 1 January 2027: "make it check Stremio whenever I open it". Each devi
 looked at again after five minutes: first Notion is synced, then Stremio read, then both readings compared. What the last one said
 stands in *On Stremio* on the title's row, so it doesn't matter which device asked.
 
+- **A film Stremio has twice**, the second time by a number that isn't IMDb's, is one: by name and year, and where Stremio gives no year, by having been added and played on the same days (`twins` in `lib/merge.ts`).
+  The one with IMDb's number speaks for both, and a second row made earlier goes if no viewing or note hangs on it.
 - **Of a first reading only films come.** One that was played to the end (`through`) goes into the diary on the day it was last played, if the diary had begun by then and has no viewing of it.
   It happens once, so a viewing you take out stays out. Of a series it can't be told which day an episode was.
 - **Played or marked.** Playing raises `timesWatched`; a tick pressed by hand doesn't. Only as many new ticks as new plays are believed.
@@ -188,6 +196,8 @@ Tried so far with the real export against a stand-in for Notion (the upgrade of 
 - [ ] A second export some weeks on adds only what is new.
 - [ ] An episode watched on Stremio is in the diary the next time the app is opened, with the right number and time; so is a film.
 - [ ] One watched on the television arrives too, and one only marked there isn't added.
+- [ ] *Add to calendar* on the phone: the file opens in Google Calendar and adds all the episodes, and a second time doesn't double them.
+- [ ] A reminder comes on the day on the phone, with the app closed.
 
 ## Next
 

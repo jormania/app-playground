@@ -10,18 +10,20 @@ export const SPLIT_DAYS = 3
 export interface Brought { viewings: number; films: number; episodes: number; /** Noted twice, and taken for one. */ joined: number; titles: number; from?: string; to?: string; undated: number; odd: number; /** Filled in, and put under the right episode, in the whole diary. */ filled?: number; righted?: number }
 
 const facts = (t: Title): Title => ({ ...t, unsent: { ...t.unsent, facts: true } })
+type Sought = Pick<Title, 'id' | 'imdb' | 'kind' | 'title' | 'year' | 'stremio'>
+const together = (a?: OnStremio, b?: OnStremio) => !!a?.added && !!a.last && a.added === b?.added && !!b.last && Math.abs(Date.parse(a.last) - Date.parse(b.last)) < 86_400_000
+/** Stremio has some films twice, the second time by a number that isn't IMDb's. Those go by name and year, and where it gives no year, by having been added and played on the same days. */
+const twins = (a: Sought, b: Sought) => a.kind === b.kind && (!a.imdb || !b.imdb) && (a.year && b.year ? Math.abs(a.year - b.year) <= 1 : together(a.stremio, b.stremio)) && nameKey(a.title) === nameKey(b.title)
 /** The title this is: by its id, by its number on IMDb, or, for one you added by hand, by its name. */
 function finder(titles: Title[]) {
   const [byId, byImdb] = [new Map(titles.map((t) => [t.id, t])), new Map(titles.flatMap((t) => (t.imdb ? [[t.imdb, t] as const] : [])))]
   const own = new Map(titles.filter((t) => !t.imdb && t.id.startsWith('own-')).map((t) => [`${t.kind} ${nameKey(t.title)}`, t]))
-  /** Stremio has some films twice, the second time by a number that isn't IMDb's. Those go by name and year. */
-  const named = (a: { imdb?: string; year?: number; title: string; kind: Title['kind'] }) => titles.find((t) => t.kind === a.kind && !!a.year && !!t.year && Math.abs(t.year - a.year) <= 1 && (!a.imdb || !t.imdb) && nameKey(t.title) === nameKey(a.title))
-  return (x: { id: string; imdb?: string; kind: Title['kind']; title: string; year?: number }): Title | undefined => {
+  return (x: Sought): Title | undefined => {
     const t = byId.get(x.id) ?? (x.imdb ? byImdb.get(x.imdb) : undefined)
     if (t) return t
     const mine = own.get(`${x.kind} ${nameKey(x.title)}`)
     // A year apart is a festival's year against a release's; more is another film.
-    return mine && (!mine.year || !x.year || Math.abs(mine.year - x.year) <= 1) ? mine : named(x)
+    return mine && (!mine.year || !x.year || Math.abs(mine.year - x.year) <= 1) ? mine : titles.find((t) => twins(t, x))
   }
 }
 const sameThing = (v: Viewing, title: string, season?: number, episode?: number) => v.title === title && v.season === season && v.episode === episode
@@ -99,7 +101,9 @@ const sameStremio = (a?: OnStremio, b?: OnStremio) => JSON.stringify(a && Object
 const empty = (t: Title, used: Set<string>) => !used.has(t.id) && !t.stremio && !t.left && !t.mine.says && !t.mine.note
 
 /** What Stremio has now: running times, posters, what waits in your library there, and what you watched since it was last asked. */
-export function takeStremio(lib: Library, items: StremioItem[], since?: string): { library: Library; added: number; left: number; seen: Viewing[] } {
+export function takeStremio(lib: Library, listed: StremioItem[], since?: string): { library: Library; added: number; left: number; seen: Viewing[] } {
+  // Of a film that is there twice, the one with IMDb's number speaks for both.
+  const items = listed.filter((i) => i.imdb || !listed.some((o) => o.imdb && twins(o, i)))
   const titles = new Map(lib.titles.map((t) => [t.id, t]))
   const known = [...lib.titles]
   const find = finder(known)
@@ -109,8 +113,7 @@ export function takeStremio(lib: Library, items: StremioItem[], since?: string):
   const used = new Set(viewings.filter((v) => !v.gone).map((v) => v.title))
   const there = new Set<string>()
   let added = 0
-  // Of a film that is there twice, the one with IMDb's number speaks for both.
-  for (const { going: _, ...i } of [...items].sort((a, b) => Number(!a.imdb) - Number(!b.imdb))) {
+  for (const { going: _, ...i } of items) {
     const had = find(i)
     if (had && there.has(had.id)) continue
     // Something you once opened for a minute is no part of a collection.

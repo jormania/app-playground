@@ -29,12 +29,15 @@ const words = (x: unknown, most: number): string[] | undefined => {
 const day = (x: unknown) => (/^\d{4}-\d\d-\d\d/.test(String(x ?? '')) && String(x) > '1880' ? String(x).slice(0, 10) : undefined)
 const mins = (x: unknown) => { const s = String(x ?? ''); const m = /(?:(\d+)\s*h)?\s*(?:(\d+)\s*(?:min|m\b))?/i.exec(s); const n = Number(m?.[1] ?? 0) * 60 + Number(m?.[2] ?? 0); return n >= 3 && n <= 600 ? n : undefined }
 
+/** As many announced episodes as are kept: a long season, and room in Notion's column. */
+const AHEAD = 40
+
 export function learnt(meta: any, kind: Title['kind'], today: string): Learnt | null {
   if (!meta || typeof meta !== 'object' || !meta.name) return null
   const episodes: Learnt['episodes'] = new Map()
   const seasons: number[] = []
   const began: string[] = []
-  let next: Details['next']
+  const ahead: NonNullable<Details['later']> = []
   if (kind === 'series') for (const v of Array.isArray(meta.videos) ? meta.videos : []) {
     const [s, e, d] = [Number(v?.season), Number(v?.episode ?? v?.number), day(v?.released ?? v?.firstAired)]
     if (!(s > 0) || !(e > 0)) continue
@@ -42,14 +45,16 @@ export function learnt(meta: any, kind: Title['kind'], today: string): Learnt | 
     episodes.set(epKey(s, e), clean({ day: d, name: name && !/^(episode|tba|tbd)\b/i.test(name) ? name : undefined }))
     if (!d) continue
     if (d <= today) { seasons[s - 1] = Math.max(seasons[s - 1] ?? 0, e); if (!began[s - 1] || d < began[s - 1]) began[s - 1] = d }
-    else if (!next || d < next.day || (d === next.day && e < Number(next.key.split('x')[1]))) next = { key: epKey(s, e), day: d }
+    else ahead.push({ key: epKey(s, e), day: d })
   }
+  ahead.sort((a, b) => a.day.localeCompare(b.day) || a.key.localeCompare(b.key, 'en', { numeric: true }))
+  const [next, ...later] = ahead.slice(0, AHEAD)
   // A season nothing is known of makes the count of all the later ones worthless.
   const whole = seasons.length > 0 && !Array.from(seasons).some((n) => !n)
   return {
     details: clean({
       on: today, genres: words(meta.genres ?? meta.genre, 5), countries: words(meta.country, 4), cast: words(meta.cast, 4), by: words(meta.director, 3),
-      seasons: whole ? seasons : undefined, next, running: kind === 'series' && !/^(ended|canceled|cancelled)$/i.test(String(meta.status ?? '')) && !/[–-]\s*\d{4}$/.test(String(meta.releaseInfo ?? '')) ? true as const : undefined,
+      seasons: whole ? seasons : undefined, next, later: later.length ? later : undefined, running: kind === 'series' && !/^(ended|canceled|cancelled)$/i.test(String(meta.status ?? '')) && !/[–-]\s*\d{4}$/.test(String(meta.releaseInfo ?? '')) ? true as const : undefined,
     }),
     minutes: mins(meta.runtime), poster: /^https:\/\//.test(String(meta.poster ?? '')) ? meta.poster : undefined, released: kind === 'film' ? day(meta.released) : undefined, began, episodes,
   }
@@ -92,7 +97,7 @@ export function learn(lib: Library, of: Map<string, Learnt | null>, today: strin
     if (!l) return { ...t, details: { ...t.details, on: today }, unsent: { ...t.unsent, facts: true } }
     const seasons = cut(l, t.aired, (seen.get(t.id) ?? []).filter((v) => v.by !== 'app'), today)
     const began = seasons && Array.from(seasons, (_, n) => l.began[n])
-    const details = clean({ ...l.details, seasons, began: began?.every(Boolean) ? began : undefined, next: seasons ? l.details.next : undefined })
+    const details = clean({ ...l.details, seasons, began: began?.every(Boolean) ? began : undefined, next: seasons ? l.details.next : undefined, later: seasons ? l.details.later : undefined })
     const next = clean({ ...t, details, minutes: t.kind === 'series' ? l.minutes ?? t.minutes : t.minutes ?? l.minutes, poster: t.poster ?? l.poster, aired: seasons ? seasons.reduce((a, b) => a + b, 0) : t.aired })
     const news = !same({ ...next.details, on: 0 }, { ...t.details, on: 0 }) || next.minutes !== t.minutes || next.poster !== t.poster || next.aired !== t.aired
     return news ? { ...next, unsent: { ...t.unsent, facts: true } } : { ...next, details: { ...next.details!, on: today } }

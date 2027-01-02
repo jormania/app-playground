@@ -322,9 +322,15 @@ describe('Stremio', () => {
   })
   it('opens on the day it is, and what is upcoming stands on its own day', async () => {
     mine()
-    const [T, V] = [{ id: 'tt9000002', imdb: 'tt9000002', kind: 'series' as const, title: 'Harbour Lights', mine: {}, details: { on: '2026-04-01', next: { key: '1x3', day: '2026-04-08' } } }, { title: 'tt9000002', season: 1, by: 'hand' as const }]
+    const [T, V] = [{ id: 'tt9000002', imdb: 'tt9000002', kind: 'series' as const, title: 'Harbour Lights', mine: {}, details: { on: '2026-04-01', next: { key: '1x3', day: '2026-04-08' }, later: [{ key: '1x4', day: '2026-04-15' }, { key: '1x5', day: '2026-04-15' }] } }, { title: 'tt9000002', season: 1, by: 'hand' as const }]
     const store = memoryStore({ [LIBRARY]: { titles: [T], viewings: [{ ...V, id: 'a', episode: 1, at: '2026-04-01' }, { ...V, id: 'b', episode: 2, at: '2026-04-01' }] } })
     await open({ store })
+    // The next of each series on the front page; all of them for the calendar, as a plain link to a file.
+    expect(page()).toMatch(/Upcoming.*Harbour Lights ?S1 E3/)
+    const link = screen.getByRole('link', { name: 'Add 3 episodes to calendar' })
+    expect([link.getAttribute('download'), link.getAttribute('href')!.startsWith('data:text/calendar')]).toEqual(['upcoming-episodes.ics', true])
+    await go('#/title/tt9000002')
+    expect((await screen.findByRole('link', { name: 'Add 3 episodes to calendar' })).getAttribute('download')).toBe('harbour-lights.ics')
     await go('#/diary')
     await screen.findAllByText('Harbour Lights')
     expect(page()).not.toMatch(/S1 E3/)

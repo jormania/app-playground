@@ -16,6 +16,9 @@
 
 import { spanOf, dayOf, dayKey, addDays, bucharestParts, isDateTime, TIME_ZONE } from './dates.js'
 import { placeFor } from './wanderlist.js'
+import { icsFold as foldLine, icsHref as hrefOf, icsStamp as utcStamp, icsText as escapeText } from '../shared/ics'
+
+export { escapeText, foldLine }
 
 /** Why an event can't be exported, or null when it can. */
 export function exportBlocker(event) {
@@ -30,46 +33,8 @@ export function canExport(event) {
   return exportBlocker(event) === null
 }
 
-/** RFC 5545 TEXT escaping: backslash, semicolon, comma, newline. */
-export function escapeText(s) {
-  return String(s ?? '')
-    .replace(/\\/g, '\\\\')
-    .replace(/;/g, '\\;')
-    .replace(/,/g, '\\,')
-    .replace(/\r\n|\r|\n/g, '\\n')
-}
-
-/** Fold a content line at 75 octets (UTF-8), continuation lines starting with a
- *  space. Never splits a multi-byte character. */
-export function foldLine(line) {
-  const enc = new TextEncoder()
-  if (enc.encode(line).length <= 75) return line
-  const out = []
-  let cur = ''
-  let curBytes = 0
-  let limit = 75
-  for (const ch of line) {
-    const b = enc.encode(ch).length
-    if (curBytes + b > limit) {
-      out.push(cur)
-      cur = ''
-      curBytes = 0
-      limit = 74 // the leading space of a continuation line counts
-    }
-    cur += ch
-    curBytes += b
-  }
-  if (cur) out.push(cur)
-  return out.map((l, i) => (i === 0 ? l : ` ${l}`)).join('\r\n')
-}
-
 function pad(n) { return String(n).padStart(2, '0') }
 function ymd(d) { return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}` }
-
-function utcStamp(instant) {
-  const d = new Date(instant)
-  return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`
-}
 
 /** Europe/Bucharest's rules (EU: last Sunday of March 03:00 → +03, last Sunday of
  *  October 04:00 → +02), so a client without a timezone database still places
@@ -146,7 +111,7 @@ export function toIcs(event, now = new Date()) {
  *  open is swallowed in Android's Custom Tab). */
 export function icsHref(event, now = new Date()) {
   const text = toIcs(event, now)
-  return text ? `data:text/calendar;charset=utf-8,${encodeURIComponent(text)}` : null
+  return text ? hrefOf(text) : null
 }
 
 export function icsFilename(event) {

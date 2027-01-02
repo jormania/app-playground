@@ -5,9 +5,11 @@ import { BackupPanel } from '../../shared/BackupPanel'
 import type { ThemeChoice } from '../../shared/lightDark'
 import { NotionPanel } from '../../shared/NotionPanel'
 import { parseNotionId } from '../../shared/notionId'
+import { ReminderPanel } from '../../shared/ReminderPanel'
 import { SettingsLayout } from '../../shared/SettingsLayout'
 import { clockWords } from '../lib/days'
 import { dayWords, plural } from '../../shared/words'
+import { REMINDERS, wake } from '../app/reminders'
 import { useDiary } from '../app/state'
 import { Bringing, ChooseExport } from '../components/Bring'
 import { ConnectStremio } from '../components/ConnectStremio'
@@ -30,6 +32,15 @@ export function Settings({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t
       <h1 className={styles.title}>Settings</h1>
       <SettingsLayout
         connected={on}
+        reminders={showing === 'mine' && linked && (
+          <section className={styles.panel}>
+            <ReminderPanel
+              what="A notification on the day a new episode of a series you follow comes out. It goes by what was announced when you last opened the app."
+              items={[{ id: 'upcoming', label: 'Upcoming episodes', on: settings.remind, onChange: (remind) => { updateSettings({ remind }); wake(remind) } }]}
+              sample={{ title: 'Example Series S2 E1', body: 'Out today' }} diagnostics={REMINDERS}
+            />
+          </section>
+        )}
         notion={
           <section className={styles.panel}>
             <NotionPanel

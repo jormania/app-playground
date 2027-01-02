@@ -8,7 +8,7 @@ import { AddVisit } from '../components/AddVisit'
 import { Evening } from '../components/Evening'
 import { Month } from '../components/Month'
 import { addMonths, longDay, monthName } from '../lib/days'
-import { coming, type Coming } from '../lib/coming'
+import { announced, type Coming } from '../lib/coming'
 import { byDay, ENOUGH, timeOfAll } from '../lib/view'
 import styles from '../styles'
 
@@ -24,7 +24,7 @@ export function Diary({ month, turn, open }: { month: string; turn: (month: stri
   const [chosen, setChosen] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   const days = useMemo(() => byDay(seen), [seen])
-  const soon = useMemo(() => { const m = new Map<string, Coming[]>(); for (const c of coming(items, today)) m.set(c.day, [...(m.get(c.day) ?? []), c]); return m }, [items, today])
+  const soon = useMemo(() => { const m = new Map<string, Coming[]>(); for (const c of announced(items, today)) m.set(c.day, [...(m.get(c.day) ?? []), c]); return m }, [items, today])
   const here = useMemo(() => [...days].filter(([d]) => d.startsWith(month)), [days, month])
   const some = useMemo(() => [...new Set([...here.map(([d]) => d), ...[...soon.keys()].filter((d) => d.startsWith(month))])].sort(), [here, soon, month])
   const whole = chosen === ALL && some.length > 0

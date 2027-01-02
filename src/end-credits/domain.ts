@@ -32,6 +32,7 @@ export interface Details {
   /** Series: how many episodes of each season have been broadcast, season 1 first. */ seasons?: number[]
   /** Series: the day each season began, in step with `seasons`. */ began?: string[]
   /** The next episode that is announced, and its day. */ next?: { key: string; day: string }
+  /** Those announced after it, in order: often the whole season. */ later?: { key: string; day: string }[]
   /** Series: more may come. */ running?: true
 }
 export interface Title {
