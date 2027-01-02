@@ -14,6 +14,9 @@ export function aheadOf(t: Title, today: string): Coming[] {
     return { t, day, keys, ep: keys.length === 1 ? epWords(...a) : a[0] === z[0] && z[1] - a[1] === keys.length - 1 ? `${epWords(...a)} to E${z[1]}` : keys.map(keyWords).join(', ') }
   })
 }
+/** The last one that is out: what was announced when it was looked up may have come since. */
+export const latestOf = (t: Title, today: string): { key: string; day: string } | undefined =>
+  [t.details?.latest, t.details?.next, ...(t.details?.later ?? [])].filter((x): x is { key: string; day: string } => !!x && x.day <= today).at(-1)
 const byDayAndName = (a: Coming, b: Coming) => a.day.localeCompare(b.day) || a.t.title.localeCompare(b.t.title)
 /** Of what you dropped or left behind long before its end, a new season is no news. */
 const following = (i: Item) => i.seen > 0 && (i.state === 'seen' || i.state === 'watching')

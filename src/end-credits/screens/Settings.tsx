@@ -7,7 +7,6 @@ import { NotionPanel } from '../../shared/NotionPanel'
 import { parseNotionId } from '../../shared/notionId'
 import { ReminderPanel } from '../../shared/ReminderPanel'
 import { SettingsLayout } from '../../shared/SettingsLayout'
-import { clockWords } from '../lib/days'
 import { dayWords, plural } from '../../shared/words'
 import { REMINDERS, wake } from '../app/reminders'
 import { useDiary } from '../app/state'
@@ -24,7 +23,7 @@ export async function testNotion({ token, page }: Record<string, string>) {
   return { ok: true, message: found.titles && found.diary ? 'Connected. Both databases are there.' : found.titles || found.diary ? 'Connected. The app adds the missing database when you save.' : 'Connected. The app adds its two databases when you save.' }
 }
 export function Settings({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t: ThemeChoice) => void }) {
-  const { settings, updateSettings, uncovered, showing, show, sync, syncNow, store, reload, erase, ask, toast, stremio, forgetStremio, readStremioNow, lastExport, dropped, today, online, linked, unsent } = useDiary()
+  const { settings, updateSettings, uncovered, showing, show, sync, syncNow, store, reload, erase, ask, toast, stremio, forgetStremio, lastExport, dropped, today, linked, unsent } = useDiary()
   const source = useMemo(() => backupSource(store, async () => { show('mine'); await reload() }), [store, reload, show])
   const on = connected(settings)
   return (
@@ -67,10 +66,8 @@ export function Settings({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t
             <h2>Stremio</h2>
             {stremio.on ? <>
               <p>Connected on this device, read-only. What you watch is added each time you open the app.</p>
-              <p className={styles.quiet} role="status">{stremio.busy ? 'Checking Stremio…' : stremio.at ? `Updated ${clockWords(stremio.at, today)}.` : ''}</p>
               {stremio.error && <p className={styles.warn}>{stremio.error}</p>}
               <div className={styles.actions}>
-                <button type="button" className={styles.small} disabled={stremio.busy || !online} onClick={() => void readStremioNow()}>Update now</button>
                 <button type="button" className={styles.small} onClick={async () => { if (await ask({ title: 'Disconnect Stremio?', message: 'This device forgets your Stremio key. Your diary keeps what it has, and nothing changes in Stremio.', yes: 'Disconnect' })) forgetStremio() }}>Disconnect Stremio</button>
               </div>
             </> : <ConnectStremio />}

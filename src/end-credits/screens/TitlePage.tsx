@@ -4,7 +4,7 @@ import { FirstFew } from '../../collection/bits'
 import { Entry, Particulars, widest } from '../../collection/Entry'
 import { SameName } from '../../collection/SameName'
 import { Dictated } from '../../shared/Dictated'
-import { dayWords, hours, onDay, plural } from '../../shared/words'
+import { dayWords, hours, plural } from '../../shared/words'
 import { useDiary } from '../app/state'
 import { AddVisit } from '../components/AddVisit'
 import { PageHead, Panel, type Beside } from '../components/bits'
@@ -14,20 +14,11 @@ import { Seasons } from '../components/Seasons'
 import type { Viewing } from '../domain'
 import { aheadOf } from '../lib/coming'
 import { dayOf, longDay, timeOf } from '../lib/days'
-import { epWords, keyWords } from '../lib/names'
+import { keyWords } from '../lib/names'
 import { lastOn, onlyMarked, partWay, saying, undated, upNext } from '../lib/shelf'
 import type { Filter, Item } from '../lib/view'
 import styles from '../styles'
 
-/** What only Stremio can tell. The rest of what it has is said above, in the page's own words. */
-function stremioSays(i: Item, today: string): string {
-  const s = i.t.stremio
-  if (!s) return ''
-  const on = s.last ? ` ${onDay(dayWords(dayOf(s.last), today))}` : ''
-  if (onlyMarked(i) && i.t.kind === 'film') return `Marked as watched${on}`
-  if (i.t.kind === 'series' && i.state === 'seen' && !i.viewings.length) return 'Marked as watched, without dates'
-  return s.library && !i.viewings.length && !i.seen && i.state !== 'seen' ? `In your library${s.added ? ` since ${dayWords(s.added, today)}` : ''}` : ''
-}
 const capital = (s: string) => s && s[0].toUpperCase() + s.slice(1)
 /** "S2 E3, S2 E5 and 4 more". */
 const keyList = (keys: string[]) => (keys.length > 3 ? `${keys.slice(0, 2).map(keyWords).join(', ')} and ${keys.length - 2} more` : keys.map(keyWords).join(', '))
@@ -39,7 +30,7 @@ export function TitlePage({ item: i, back, beside, step, browse }: { item: Item;
   const series = t.kind === 'series'
   const d = t.details
   const seek = (query: string) => browse({ query })
-  const missed = undated(i)
+  const dateless = i.viewings.length ? i.before + undated(i).length : 0
   const ahead = useMemo(() => aheadOf(t, today), [t, today])
   const [next, far] = [series ? upNext(i) : undefined, partWay(i)]
   const out = lib.viewings.filter((v) => v.title === t.id && v.out && !v.gone)
@@ -50,7 +41,7 @@ export function TitlePage({ item: i, back, beside, step, browse }: { item: Item;
   }
   // The movie's own day is under "When you watched it", unless Stremio alone has one.
   const day = lastOn(i)
-  const film: [string, string | false | undefined] = i.viewings.length ? ['Watched', false] : i.state === 'seen' ? ['Watched', onlyMarked(i) || !day ? 'Date unknown' : capital(dayWords(day, today))] : ['Last watched', !!far && !!day && capital(dayWords(day, today))]
+  const film: [string, string | false | undefined] = i.viewings.length ? ['Watched', false] : i.state === 'seen' ? ['Watched', onlyMarked(i) || !day ? 'Date unknown' : capital(dayWords(day, today))] : far && day ? ['Last watched', capital(dayWords(day, today))] : ['Added', t.stremio?.added && capital(dayWords(t.stremio.added, today))]
   const spent = t.minutes ? t.minutes * 60 * i.viewings.length : 0
   useEffect(() => {
     if (!beside) return undefined
@@ -79,11 +70,8 @@ export function TitlePage({ item: i, back, beside, step, browse }: { item: Item;
             series ? ['Last watched', i.last ? capital(dayWords(i.last, today)) : i.state === 'seen' && 'Date unknown'] : film,
             ['Next episode', next && `${keyWords(next)}${far ? `, ${far}% watched` : ''}`],
             ['Upcoming', ahead.length > 0 && `${ahead[0].ep}, ${dayWords(ahead[0].day, today)}`],
-            ['Stopped', series && i.seen > 0 && !far && i.stopped?.season !== undefined && `${i.stopped.percent}% into ${epWords(i.stopped.season, i.stopped.episode!)}, ${dayWords(dayOf(i.stopped.at), today)}`],
             ['Time spent', series && spent > 0 && `About ${hours(Math.round(spent / 3600) * 3600 || spent)}`],
-            ['Watched earlier', i.before > 0 && `${plural(i.before, 'episode')} from before your diary`],
-            ['No date', missed.length > 0 && i.viewings.length > 0 && `${keyList(missed)}, marked as watched in Stremio`],
-            ['In Stremio', stremioSays(i, today)],
+            ['Without a date', dateless > 0 && plural(dateless, 'episode')],
           ]} />
           <div className={styles.actions}>
             <button type="button" className={styles.plain} onClick={() => setAdding(true)}><CalendarPlus size={18} aria-hidden /> Add a viewing</button>
@@ -100,7 +88,7 @@ export function TitlePage({ item: i, back, beside, step, browse }: { item: Item;
       )}
       {!series && i.viewings.length > 0 && (
         <Panel title={i.viewings.length === 1 ? 'When you watched it' : `Watched ${i.viewings.length} times`} icon={CalendarDays}>
-          <ul className={styles.times}>{[...i.viewings].reverse().map((v) => <li key={v.id}><p>{when(v)}</p><Where key={v.where ?? ''} v={v} save={(where) => setViewing(v.id, { where: where || undefined })} see={(where) => browse({ where })} />
+          <ul className={styles.times}>{[...i.viewings].reverse().map((v) => <li key={v.id}><p>{when(v)}</p><Where key={v.where ?? ''} v={v} save={(where) => setViewing(v.id, { where: where || undefined })} see={seek} />
             <button type="button" className={styles.link} onClick={() => (v.by === 'hand' ? dropViewing(v) : setViewing(v.id, { out: true }))}>{v.by === 'hand' ? 'Remove' : 'I didn’t watch this'}</button></li>)}</ul>
         </Panel>
       )}

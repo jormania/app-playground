@@ -1,7 +1,7 @@
 import { ABOUT_DAYS } from './caught'
 import { dayOf, daysApart } from './days'
 import { keyWords } from './names'
-import { again, begunAt, find, genresIn, placesOf, standing, timesOn, type Filter, type Item, type Sort } from './view'
+import { find, genresIn, standing, type Filter, type Item, type Sort } from './view'
 
 /** Marked as watched in Stremio, on a day nobody knows. */
 export const undated = (i: Item): string[] => i.seasons.flatMap((s) => s.cells.filter((c) => c.state === 'ticked').map((c) => c.key))
@@ -61,26 +61,24 @@ export function shelves(items: Item[]): Record<Part, Item[]> {
   of.unwatched.sort(byDay((i) => i.t.stremio!.added))
   return of
 }
-/** A search goes through all there is, whatever section it stands in, and so does what another page asks for. */
-export const everywhere = (f: Filter) => !!f.query.trim() || (!!f.wide && !!(f.only || f.genre || f.where))
-/** What a list can be asked: only what some of it would answer to. Nothing in *Not watched* was watched twice, or has an order by how often. */
-export interface Asks { genres: string[]; places: string[]; again: boolean; filled: boolean; sorts: Sort[] }
-export function asksOf(of: Item[], part?: Part): Asks {
-  const years = new Set(of.map((i) => i.t.year).filter(Boolean))
-  const most = of.some((i) => timesOn(i) > 1) ? ['most'] as const : []
-  // The library has the orders Stremio's has, and no others.
-  const both = of.some(begunAt) && of.some((i) => !begunAt(i)) ? ['watched', 'unwatched'] as const : []
-  return {
-    genres: genresIn(of), places: placesOf(of.flatMap((i) => i.viewings)), again: of.some(again), filled: of.some((i) => i.filled.length > 0),
-    sorts: part === 'all' ? (of.length > 1 ? ['recent', 'title', 'back', ...most, ...both] : []) : [...(of.length > 1 ? ['recent', 'title'] as const : []), ...most, ...(years.size > 1 ? ['year'] as const : [])],
-  }
-}
+/** A search goes through all there is, whatever section it stands in. */
+export const everywhere = (f: Filter) => !!f.query.trim()
+/** What a list can be asked: no more than helps in it, and only what some of it would answer to (the owner, 2 January 2027: "I don't want to be swamped with options"). */
+interface Asks { genres: string[]; sorts: Sort[] }
+const SORTS: Record<Part, Sort[]> = { all: ['recent', 'added', 'news', 'title'], going: ['recent', 'news'], watched: ['recent', 'title'], unwatched: ['recent', 'title'], dropped: ['recent', 'title'] }
+const asksOf = (of: Item[], part?: Part): Asks => ({ genres: genresIn(of), sorts: of.length > 1 ? (part ? SORTS[part] : SORTS.watched).filter((s) => s !== 'news' || of.some((i) => i.latest)) : [] })
 /** The section, or all there is, before anything but movies or series is asked of it. */
 const within = (items: Item[], f: Filter, part: Part) => items.filter((i) => (everywhere(f) || isIn(i, part)) && (!f.kind || i.t.kind === f.kind))
+/** As many genres as the menu has. */
+const GENRES = 10
 /** What was asked in one section, without what means nothing in this one. It is still there when you go back. */
 export function fitting(items: Item[], f: Filter, part: Part): { filter: Filter; asks: Asks } {
-  const asks = asksOf(within(items, f, part), everywhere(f) ? undefined : part)
-  return { asks, filter: { ...f, genre: asks.genres.includes(f.genre) ? f.genre : '', where: asks.places.includes(f.where) ? f.where : '', only: f.only && asks[f.only] ? f.only : '', sort: asks.sorts.includes(f.sort) ? f.sort : 'recent' } }
+  const { genres, sorts } = asksOf(within(items, f, part), everywhere(f) ? undefined : part)
+  const genre = genres.includes(f.genre) ? f.genre : ''
+  // The most frequent are plenty. One you came with from Insights or from a title stays.
+  const few = genres.slice(0, GENRES)
+  const asks = { sorts, genres: genre && !few.includes(genre) ? [...few, genre] : few }
+  return { asks, filter: { ...f, genre, sort: asks.sorts.includes(f.sort) ? f.sort : 'recent' } }
 }
 /** What the library shows, in its order; also what a title's page steps through. */
 export function listOf(items: Item[], f: Filter, part: Part): Item[] {

@@ -63,8 +63,8 @@ export function learnt(meta: any, kind: Title['kind'], today: string): Learnt | 
   }
 }
 
-/** Raised when the catalogue is asked for more than before: then every device asks once for all of it again. 2: years, and episodes by their names. 3: the whole cast, and who wrote it. */
-export const ASKS = 3
+/** Raised when the catalogue is asked for more than before: then every device asks once for all of it again. 2: years, and episodes by their names. 3: the whole cast, and who wrote it. 4: the last episode that came out. */
+export const ASKS = 4
 /** As many of the cast as the catalogue has. */
 const LEADS = 3
 /** Which are to be asked about: each once, a film again after a month while little is known of it, and a series again: often while it goes on, and now and then when it is said to have ended, which isn't always so. `all`: every one, whatever is known of it. */
@@ -93,6 +93,12 @@ function cut({ details: { seasons }, began }: Learnt, aired: number | undefined,
   const fits = (by: number[]) => seen.every((v) => !v.season || v.episode! <= (by[v.season - 1] ?? 0))
   // What you watched has the last word.
   return fits(cutAt) ? cutAt : fits(seasons) ? seasons : undefined
+}
+/** The last episode that came out. `most`: the seasons that count, where the catalogue has another series' too. */
+function lastOut(l: Learnt, most: number | undefined, today: string): Details['latest'] {
+  let at: Details['latest']
+  for (const [key, { day: d }] of l.episodes) if (d && d <= today && epOf(key)[0] <= (most ?? Infinity) && (!at || d > at.day || (d === at.day && key.localeCompare(at.key, 'en', { numeric: true }) > 0))) at = { key, day: d }
+  return at
 }
 /**
  * An episode by its name, where Trakt counts the seasons otherwise than Stremio does: its eighth may be the eleventh
@@ -125,7 +131,7 @@ export function learn(given: Library, of: Map<string, Learnt | null>, today: str
     if (l.only) return { ...t, details: clean({ ...t.details, ...l.details, cast: cast ?? t.details?.cast }), unsent: { ...t.unsent, facts: true } }
     const seasons = cut(l, t.aired, (seen.get(t.id) ?? []).filter((v) => v.by !== 'app'), today)
     const began = seasons && Array.from(seasons, (_, n) => l.began[n])
-    const details = clean({ ...l.details, cast, seasons, began: began?.every(Boolean) ? began : undefined, next: seasons ? l.details.next : undefined, later: seasons ? l.details.later : undefined })
+    const details = clean({ ...l.details, cast, seasons, began: began?.every(Boolean) ? began : undefined, latest: lastOut(l, seasons?.length, today), next: seasons ? l.details.next : undefined, later: seasons ? l.details.later : undefined })
     const next = clean({ ...t, details, year: t.year ?? l.year, minutes: t.kind === 'series' ? l.minutes ?? t.minutes : t.minutes ?? l.minutes, poster: t.poster ?? l.poster, aired: seasons ? seasons.reduce((a, b) => a + b, 0) : t.aired })
     const news = !same({ ...next.details, on: 0 }, { ...t.details, on: 0 }) || next.year !== t.year || next.minutes !== t.minutes || next.poster !== t.poster || next.aired !== t.aired
     return news ? { ...next, unsent: { ...t.unsent, facts: true } } : { ...next, details: { ...next.details!, on: today } }

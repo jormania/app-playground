@@ -7,7 +7,7 @@
 .app .week > button:disabled { opacity: 1; }
 /* In the sentence on the front page a full stop stays with its word. */
 .app .hero h1 :is(a, button) { display: inline; }
-.panel > :is(.yearDays, .seasons, .thoughts) { width: 100%; }
+.panel > :is(.seasons, .thoughts) { width: 100%; }
 .quiet[data-over] { margin-top: 22px; }
 .notice { display: block; max-width: 68ch; line-height: 1.55; }
 .actions { margin-top: 18px; }
@@ -41,12 +41,6 @@ ol.says { list-style: decimal; padding-left: 1.3em; font-size: 1rem; }
 .posterWords span { margin-top: 2px; font-size: 0.875rem; color: var(--color-muted); }
 .posterWords small { margin-top: 2px; font-size: 0.875rem; color: var(--color-faint); }
 .posterWords em { margin-top: 3px; font-size: 0.875rem; font-style: normal; font-weight: 620; color: var(--color-warning); }
-.lines { display: grid; grid-template-columns: minmax(0, 1fr); }
-.line { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 16px; width: 100%; min-height: 72px; padding: 8px 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
-.line .posterWords { margin: 0; }
-.line .sofar { inset: calc(100% + 2px) 0 auto; }
-@media (min-width: 760px) { .lines { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; } }
-@media (hover: hover) { .line:hover .posterWords b { text-decoration: underline; text-underline-offset: 3px; } }
 
 /* ── the calendar ──────────────────────────────────────────────────────── */
 /* In little, as in Wanderlist: beside the evenings where there is room, and staying there while they go by. */
@@ -152,15 +146,6 @@ ol.says { list-style: decimal; padding-left: 1.3em; font-size: 1rem; }
 .figures strong { display: block; font-size: clamp(2rem, 7vw, 3rem); font-weight: 620; font-stretch: 106%; line-height: 1.05; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
 .figures span { color: var(--color-muted); }
 .figures small { display: block; font-size: 0.875rem; color: var(--color-faint); }
-.yearDays { display: grid; gap: 5px; margin-bottom: 14px; }
-.yearDays > div { display: grid; grid-template-columns: 38px repeat(31, minmax(0, 1fr)); align-items: center; gap: clamp(1px, 0.35vw, 5px); }
-.yearDays a { position: relative; font-size: 0.8125rem; color: var(--color-muted); text-decoration: none; }
-.yearDays a::after { content: ''; position: absolute; inset: -3px 0; }
-.yearDays :is(button, i) { position: relative; display: block; width: 100%; height: clamp(15px, 2.3vw, 22px); padding: 0; border: 0; border-radius: 2px; background: var(--off); }
-.yearDays i[data-out] { opacity: 0.35; }
-.yearDays button { background: color-mix(in srgb, var(--lamp) calc(var(--part) * 100%), var(--off)); cursor: pointer; }
-.yearDays button::after { content: ''; position: absolute; inset: -3px -1px; }
-.yearDays button[data-on] { box-shadow: 0 0 0 2px var(--color-ink); }
 
 .ways { margin-top: 76px; }
 .ways > section:first-of-type { margin-top: 20px; }
