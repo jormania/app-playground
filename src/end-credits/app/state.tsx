@@ -3,7 +3,7 @@ import { useToastStack, type ToastInput } from '../../ds'
 import { useBusy } from '../../shared/busy'
 import { indexedDbStore, type KeyValueStore } from '../../shared/kvStore'
 import { hash } from '../../shared/notionFiles'
-import { oneTab as oneTabOf } from '../../shared/oneTab'
+import { oneTab as oneTabOf, tookOver } from '../../shared/oneTab'
 import { readJson, writeJson } from '../../shared/storage'
 import { useComeBack } from '../../shared/useComeBack'
 import { useConfirm, type OpenQuestion, type Question } from '../../shared/useConfirm'
@@ -110,7 +110,7 @@ function whatWasDone(l: Library, x: Awaited<ReturnType<typeof readExport>>): Par
   const vs = l.viewings.filter((v) => !v.gone && !v.out)
   return { filled: vs.filter((v) => v.by === 'app').length, righted: vs.filter((v) => v.was && v.trakt?.some((n) => ids.has(n))).length }
 }
-const oneTab = (fn: () => Promise<void>) => oneTabOf('end-credits:sync', fn)
+const oneTab = (fn: (signal: AbortSignal) => Promise<void>) => oneTabOf('end-credits:sync', fn)
 
 export function DiaryProvider({ children, store: given, now = () => new Date(), link: givenLink, stremio: askS = askStremio, catalogue = askCatalogue, credits = askCredits, posterAt = askPoster }: ProviderProps) {
   const store = useMemo(() => given ?? indexedDbStore(DB), [given])
@@ -199,7 +199,7 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
   const heard = useRef(false)
   const listening = useRef<((known: boolean) => void)[]>([])
   const tellAll = (known: boolean) => { heard.current = known; for (const f of listening.current.splice(0)) f(known) }
-  const round = useCallback(async () => {
+  const round = useCallback(async (signal: AbortSignal) => {
     const mine = async (fn: (l: Library) => Library) => { if (!(await change(fn, 'mine'))) throw new Error('This device has no room left to work in.') }
     heard.current = false
     await catchUp()
@@ -221,6 +221,7 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
     let now_ = await kept()
     const put = (f: (l: Library) => Library) => { now_ = f(now_); void change(f, 'mine') }
     const refused = await push(link, ids, {
+      signal,
       library: () => (showingRef.current === 'mine' ? libRef.current : now_),
       titleSent: (id, nid, sent) => put((l) => ({ ...l, titles: nid ? l.titles.map((t) => (t.id === id ? markTitle(t, nid, sent) : t)) : l.titles.filter((t) => t.id !== id) })),
       viewingSent: (id, nid, sent) => put((l) => ({ ...l, viewings: nid ? l.viewings.map((v) => (v.id === id ? markViewing(v, nid, sent) : v)) : l.viewings.filter((v) => v.id !== id) })),
@@ -239,7 +240,14 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
       let fine: boolean
       do {
         again.current = false
-        try { await oneTab(round); fine = true } catch (e) { fine = false; setSync((s) => ({ state: 'failed', error: message(e), refused: s.refused, adrift: s.adrift })) }
+        // Said before its turn comes: another tab may be at it.
+        setSync((s) => ({ state: 'busy', refused: s.refused, adrift: s.adrift }))
+        try { await oneTab(round); fine = true } catch (e) {
+          // This tab slept, and another one went on. What is left is done when its turn comes again.
+          fine = tookOver(e)
+          if (fine) again.current = true
+          else setSync((s) => ({ state: 'failed', error: message(e), refused: s.refused, adrift: s.adrift }))
+        }
       } while (again.current && fine)
       running.current = null
       tellAll(false)

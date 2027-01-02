@@ -313,7 +313,7 @@ describe('with Notion', () => {
   it('open in two tabs, a job is sent once', async () => {
     // The browser's own lock, which jsdom doesn't have: one at a time, in order.
     let last: Promise<unknown> = Promise.resolve()
-    Object.defineProperty(navigator, 'locks', { configurable: true, value: { request: (_: string, fn: () => Promise<void>) => (last = last.then(fn, fn)) } })
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: { request: (_: string, __: unknown, fn: () => Promise<void>) => (last = last.then(fn, fn)) } })
     try {
       const N = notion()
       const slow = { ...N.link, call: (async (c: never) => { await new Promise((r) => setTimeout(r, 15)); return N.link.call(c) }) as typeof N.link.call }

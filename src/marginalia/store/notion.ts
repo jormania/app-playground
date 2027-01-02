@@ -249,6 +249,7 @@ export interface Pushing {
   wantSent: (id: string, notionId: string | null, sent: Want) => void
   cover: (id: string) => Promise<Blob | null>
   onProgress?: (done: number, total: number) => void
+  signal?: AbortSignal
 }
 export async function push(link: Link, ids: Ids, p: Pushing): Promise<Refused[]> {
   const refused: Refused[] = []
@@ -258,6 +259,7 @@ export async function push(link: Link, ids: Ids, p: Pushing): Promise<Refused[]>
   const among = around(p.library().books)
   let done = 0
   const careful = async (id: string, name: string, fn: () => Promise<void>) => {
+    p.signal?.throwIfAborted()
     try { await fn() } catch (e) { if (!itsOwnFault(e)) throw e; refused.push({ id, name, why: (e as Error).message }) }
     p.onProgress?.(++done, total)
   }

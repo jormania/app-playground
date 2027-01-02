@@ -10,6 +10,8 @@
 // across all apps and it is already at 12. See CLAUDE.md.
 
 export const PROXY_URL = '/api/notion'
+/** A call a phone lost while it slept never answers, and whoever waits for it waits for ever. Longer than the relay itself can take. */
+const WAIT_MS = 75_000
 
 /**
  * POST one Notion API call through the relay and return its parsed body.
@@ -33,6 +35,7 @@ export async function notionProxy(
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-notion-token': token },
     body: JSON.stringify({ path, method, body, version }),
+    signal: AbortSignal.timeout?.(WAIT_MS),
   })
   let data: Record<string, unknown> = {}
   try { data = await res.json() } catch { /* non-JSON error body */ }

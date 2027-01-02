@@ -97,7 +97,7 @@ export function useOpenLibrary({ store, asking, online, free, mine, settings, li
     let skipped = 0
     try {
       if (rest && where === 'mine') { await store.set(LEFT, true).catch(() => {}); setLeft('cut') }
-      await oneTab('marginalia:open-library', async () => { skipped = await go() })
+      await oneTab('marginalia:open-library', async (signal) => { signal.addEventListener('abort', () => stop.abort()); skipped = await go() })
       if (rest) { setLeft(''); await store.del(LEFT).catch(() => {}) }
       if (!quiet && where === showingRef.current && (done || skipped)) toast(!rest && books.length === 1 ? (found ? 'Found it in Open Library.' : done ? 'Open Library doesn’t know this one. You can add the details yourself.' : 'Open Library couldn’t look this one up. You can add the details yourself.')
         : `Open Library knew ${found} of the ${plural(done, 'book')}.${skipped ? ` ${plural(skipped, 'book')} got no answer. You can try again later.` : ''}`)

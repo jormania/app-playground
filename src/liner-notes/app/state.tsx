@@ -8,7 +8,7 @@ import { useConfirm, type OpenQuestion, type Question } from '../../shared/useCo
 import { useComeBack } from '../../shared/useComeBack'
 import { useOnline } from '../../shared/useOnline'
 import { useReadsItself } from '../../shared/useReadsItself'
-import { oneTab as oneTabOf } from '../../shared/oneTab'
+import { oneTab as oneTabOf, tookOver } from '../../shared/oneTab'
 import { buildDemo, demoArrivals, demoFound, demoPublished } from '../data/demo'
 import { EMPTY, type Album, type Library, type Reading, type Todo, type Trouble } from '../domain'
 import { newsWords, takeAnswers, type FromSkill, type Work } from '../lib/answers'
@@ -125,7 +125,7 @@ export interface ProviderProps { children: ReactNode; store?: KeyValueStore; now
 
 const message = (e: unknown) => (e instanceof Error && e.message ? e.message : 'Something went wrong.')
 const SYNC_AFTER = 1500
-const oneTab = (fn: () => Promise<void>, what = 'sync') => oneTabOf(`liner-notes:${what}`, fn)
+const oneTab = (fn: (signal: AbortSignal) => Promise<void>, what = 'sync') => oneTabOf(`liner-notes:${what}`, fn)
 
 export function NotesProvider({ children, store: given, now = () => new Date(), link: givenLink, asking }: ProviderProps) {
   const store = useMemo(() => given ?? indexedDbStore(DB), [given])
@@ -234,7 +234,7 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
     if (syncing.current) { again.current = true; return }
     syncing.current = true
     const mine = (fn: (l: Library) => Library) => change(fn, 'mine')
-    try { await oneTab(async () => {
+    try { await oneTab(async (signal) => {
       do {
         again.current = false
         await catchUp()
@@ -261,6 +261,7 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
         const kept = async () => (showingRef.current === 'mine' ? libRef.current : (await store.get<Library>(LIBRARY)) ?? EMPTY)
         let now_ = await kept()
         const refused = await push(link, ids, {
+          signal,
           library: () => (showingRef.current === 'mine' ? libRef.current : now_),
           albumSent: (id, nid, sent) => { const f = (l: Library) => ({ ...l, albums: nid ? l.albums.map((a) => (a.id === id ? markAlbum(a, nid, sent) : a)) : l.albums.filter((a) => a.id !== id) }); now_ = f(now_); void mine(f) },
           todoSent: (id, nid, sent) => { const f = (l: Library) => ({ ...l, todos: nid ? l.todos.map((t) => (t.id === id ? markTodo(t, nid, sent) : t)) : l.todos.filter((t) => t.id !== id) }); now_ = f(now_); void mine(f) },
@@ -278,7 +279,9 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
     })
     } catch (e) {
       known.current = null
-      setSync((s) => ({ state: 'failed', error: message(e), refused: s.refused }))
+      // This tab slept, and another one went on: what is left is done when its turn comes again.
+      if (tookOver(e)) again.current = true
+      else setSync((s) => ({ state: 'failed', error: message(e), refused: s.refused }))
     } finally {
       syncing.current = false
       // Asked for in the moment after the last look, and before this was let go: it would have waited for the next change.

@@ -209,7 +209,7 @@ describe('a Kobo of your own', () => {
     // The lock of the tab, let go when the test says so: the sending is over by then, and nobody looks again.
     let letGo = () => {}
     let held = false
-    const locks = { request: async (name: string, fn: () => Promise<void>) => { await fn(); if (name === 'marginalia:sync' && !held) { held = true; await new Promise<void>((r) => { letGo = r }) } } }
+    const locks = { request: async (name: string, _: unknown, fn: () => Promise<void>) => { await fn(); if (name === 'marginalia:sync' && !held) { held = true; await new Promise<void>((r) => { letGo = r }) } } }
     const lock = vi.spyOn(navigator, 'locks', 'get').mockReturnValue(locks as unknown as LockManager)
     const store = memoryStore()
     await store.set(LIBRARY, { ...EMPTY, reading: { at: '2026-12-20T10:00:00.000Z', device: 'Kobo' }, books: [{ id: 'a', kobo: 'a', title: 'The Long Pier', author: 'Ana Weir', format: 'EPUB', status: 'unread', percent: 0, secsRead: 0, added: '2026-01-01', tags: [], shelves: [], chapters: [], mine: {} }] } as unknown as Library)
