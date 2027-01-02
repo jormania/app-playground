@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { CalendarClock, CalendarPlus, Play } from 'lucide-react'
 import { SearchFor } from '../../collection/bits'
 import { Start } from '../../collection/Start'
+import { Unsynced } from '../../collection/Unsynced'
 import { dayWords, list, plural } from '../../shared/words'
 import { usePhone } from '../../shared/usePhone'
 import { useDiary } from '../app/state'
@@ -24,7 +25,7 @@ const FEW = 6
 const DEMO = ['Stalker', 'Playtime', 'Paris, Texas', 'Ran', 'Heat']
 /** What is on, as it stands today: the row, a sentence, the search, then what you are in the middle of and what the diary lacks. */
 export function Now({ open, browse }: { open: (id: string) => void; browse: (f: Partial<Filter>) => void }) {
-  const { lib, items, seen, today, showing, show, linked, online, sync, syncNow, bringing, stremio } = useDiary()
+  const { lib, items, seen, today, showing, show, linked, online, sync, unsent, syncNow, bringing, stremio } = useDiary()
   const phone = usePhone()
   const [adding, setAdding] = useState(false)
   const going = useMemo(() => shelves(items).going.filter((i) => lastOn(i)), [items])
@@ -57,6 +58,7 @@ export function Now({ open, browse }: { open: (id: string) => void; browse: (f: 
   const search = <SearchFor words="Movie, series, episode, person" search={(query) => browse({ query })} />
   return (
     <>
+      {showing === 'mine' && !bringing && <Unsynced linked={linked} sync={sync} online={online} unsent={unsent} syncNow={syncNow} still="Your diary still works." />}
       {phone && <div className={styles.first}>{search}</div>}
       <Reel items={items} today={today} open={open} />
       <section className={styles.hero}>
@@ -65,7 +67,6 @@ export function Now({ open, browse }: { open: (id: string) => void; browse: (f: 
         <p><button type="button" className={styles.go} onClick={() => setAdding(true)}><CalendarPlus size={18} aria-hidden /> Add something you watched elsewhere</button></p>
       </section>
       <div className={styles.bands}>
-        {showing === 'mine' && !bringing && <Unsent />}
         {bringing && <Bringing />}
         {stremio.error && <p className={styles.notice} data-tone="needs">{stremio.error} <a href="#/settings">Settings</a></p>}
         {going.length > 0 && (
@@ -84,12 +85,4 @@ export function Now({ open, browse }: { open: (id: string) => void; browse: (f: 
       {adding && <AddVisit close={() => setAdding(false)} open={open} />}
     </>
   )
-}
-/** Changes go to Notion by themselves. Only one that can't get there is worth a word. */
-function Unsent() {
-  const { unsent, sync, online, syncNow } = useDiary()
-  const refused = sync.state === 'idle' ? Math.min(sync.refused.length, unsent) : 0
-  if (!unsent || (online && sync.state !== 'failed' && !refused)) return null
-  if (!online) return <p className={styles.notice}>You’re offline. {plural(unsent, 'change')} will go to Notion once you’re back.</p>
-  return <p className={styles.notice} data-tone="needs">{refused ? `Notion didn’t take ${plural(refused, 'change')}.` : `${plural(unsent, 'change')} couldn’t be saved to Notion. The app will keep trying.`} <button type="button" className={styles.link} onClick={() => void syncNow()}>Try again</button></p>
 }

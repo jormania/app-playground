@@ -2,9 +2,9 @@ import { useMemo } from 'react'
 import { SearchFor } from '../../collection/bits'
 import { Levels, type Tone } from '../../collection/Levels'
 import { Start as First } from '../../collection/Start'
+import { Unsynced } from '../../collection/Unsynced'
 import { Disc3, FolderInput, Gauge, ListMusic, ShoppingBag, Sparkles, TriangleAlert, Usb } from 'lucide-react'
 import { BackupReminder } from '../../shared/BackupReminder'
-import { SyncBanner } from '../../shared/SyncBanner'
 import { useNotes } from '../app/state'
 import { usePhone } from '../app/usePhone'
 import { useWeighed } from '../app/weighed'
@@ -51,18 +51,15 @@ function Fresh({ album, says, checks, onOpen, onAdd }: { album: Album; says: str
 
 export function Player({ open, browse }: { open: (id: string) => void; browse: (f: Partial<Filter>) => void }) {
   const n = useNotes()
-  const { lib, today, settings, sync, online, unsent, syncNow, addTodos, toast, showing, store, reload, readPlayer, reading, sawAll, lookUp, looking, stopLooking, there } = n
+  const { lib, today, settings, linked, sync, online, unsent, syncNow, addTodos, toast, showing, store, reload, readPlayer, reading, sawAll, lookUp, looking, stopLooking, there } = n
   const phone = usePhone()
   const here = useMemo(() => lib.albums.filter((a) => !a.gone), [lib.albums])
   const twice = useMemo(() => twiceOver(lib.albums), [lib.albums])
   const open_ = useMemo(() => new Map(here.map((a) => [a.id, openTroubles(a, twice)])), [here, twice])
   const source = useMemo(() => backupSource(store, reload), [store, reload])
   const { open: undecided } = useWeighed()
-  const banner = (
-    <SyncBanner offline={!online && sync.state !== 'off'} offlineNote="The list and your notes still work." pending={Math.max(0, unsent - sync.refused.length)} syncing={sync.state === 'busy'} failed={sync.error ?? sync.state === 'failed'} onRetry={() => void syncNow()}
-      stuck={sync.refused.map((x) => ({ ...x, actions: [{ label: 'Try again', onClick: () => void syncNow() }] }))} />
-  )
-  if (!here.length && !lib.todos.length) return <>{banner}<Start phone={phone} /></>
+  const banner = showing === 'mine' && <Unsynced linked={linked} sync={sync} online={online} unsent={unsent} syncNow={syncNow} still="The list and your notes still work." />
+  if (!here.length && !lib.todos.length) return <Start phone={phone} />
 
   const troubled = here.filter((a) => open_.get(a.id)!.length)
   const artists = new Set(here.map((a) => a.artist).filter(Boolean)).size

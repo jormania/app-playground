@@ -133,7 +133,7 @@ Live page: Dev → App Databases → Liner Notes. A new column goes in the Start
 
 ## Look
 
-The frame, the menu, sections, buttons and the light are in [`src/collection/`](src/collection/CLAUDE.md), taken from this app and shared with Marginalia: change them there.
+The frame, the menu, sections, buttons and the light are in [`src/collection/`](src/collection/CLAUDE.md), taken from this app and shared with Marginalia and End Credits: change them there.
 
 A listening room lit by the record in front (the owner, 2026-12-28: "more spectacular and inviting … music oriented", and no notes or staves). The header of
 `styles/palette.css` rules it and `palette.test.ts` keeps the orange to itself; `src/collection/collection.test.ts` holds the contrast for every hue a cover can give. `lib/light.ts` finds the colour, `app/lights.ts` keeps it and lights the page.

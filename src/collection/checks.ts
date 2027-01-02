@@ -1,5 +1,5 @@
 /**
- * The check-up both apps give their things, and what is asked of their skill. What is checked is each app's own
+ * The check-up Liner Notes and Marginalia give their things, and what is asked of their skill. What is checked is each app's own
  * (`lib/checks.ts` in either); how an answer looks, and how the skill's word comes back, is the same.
  */
 

@@ -24,7 +24,7 @@ export async function testNotion({ token, page }: Record<string, string>) {
 }
 
 export function Settings({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t: ThemeChoice) => void }) {
-  const { settings, updateSettings, showing, show, sync, syncNow, store, reload, erase, ask, toast, pickIt, readIt, calibre } = useLibrary()
+  const { settings, updateSettings, showing, show, sync, syncNow, store, unsent, reload, erase, ask, toast, pickIt, readIt, calibre } = useLibrary()
   const source = useMemo(() => backupSource(store, async () => { show('mine'); await reload() }), [store, reload, show])
   const on = connected(settings)
   const phone = usePhone()
@@ -47,7 +47,7 @@ export function Settings({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t
           </section>
         }
         backup={<section className={styles.panel}><BackupPanel source={source} what="your books, your notes and what you thought of them" intro={on ? 'Notion already has a full copy, so this file is an extra. Restoring an old one also replaces newer verdicts and thoughts in Notion.' : undefined} without="the books themselves, their covers and your Notion token" /></section>}
-        erase={<EraseAll showing={showing} ask={ask} erase={erase} toast={toast}
+        erase={<EraseAll showing={showing} unsent={unsent} ask={ask} erase={erase} toast={toast}
           says={`Removes your books, notes and covers from this device. Your Kobo${on ? ' and Notion stay as they are' : ' stays as it is'}.`}
           question={on ? 'Your books come back from Notion at the next sync, unless you disconnect it first.' : 'Unless you have a backup, you’ll lose your verdicts, your thoughts and any notes no longer on the Kobo. The rest comes back when you read the Kobo again.'} />}
       >

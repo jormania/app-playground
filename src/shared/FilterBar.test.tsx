@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
 import { useState } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { FilterBar } from './FilterBar'
@@ -74,4 +75,10 @@ describe('Found', () => {
     expect(marks('', 'a sea')).toEqual([])
     expect(marks('a', 'a sea')).toEqual([])
   })
+})
+
+it('is never wider than its place, so the row of choices scrolls and nothing runs off a phone', () => {
+  // No layout in a test browser: what was missing was this, and the page clipped it without a word (January 2027).
+  const css = readFileSync('src/shared/filterBar.module.css', 'utf8')
+  for (const c of ['bar', 'top']) expect(css.match(new RegExp(`\\n\\.${c} \\{[^}]*\\}`))![0], c).toContain('grid-template-columns: minmax(0, 1fr)')
 })

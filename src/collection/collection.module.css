@@ -332,7 +332,7 @@ label:is(.main, .plain):has(:focus-visible) { outline: 2px solid var(--color-rin
 .knob { position: absolute; left: -9px; bottom: -4px; width: 18px; height: 24px; border-radius: 6px; background: linear-gradient(180deg, #ffffff, #d9d9df 48%, #b9b9c2 52%, #e6e6ea); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(0, 0, 0, 0.18), 0 0 22px 2px var(--lamp); transition: transform 90ms linear; pointer-events: none; }
 .knob::after { content: ''; position: absolute; left: 3px; right: 3px; top: 11px; height: 2px; background: #18181c; border-radius: 1px; }
 
-/* ── the other app ─────────────────────────────────────────────────────── */
+/* ── the other two ─────────────────────────────────────────────────────── */
 /* At the end of every page, the two names: the one you are in, and the way to its sister. */
 .sisters { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 30px; margin-top: 96px; }
 .sisters > * { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; font-size: 0.9375rem; font-weight: 600; color: var(--color-muted); text-decoration: none; }

@@ -4,7 +4,6 @@
 .app :where(h3, dl, dd, ul, ol) { margin: 0; padding: 0; }
 .app :where(ul, ol) { list-style: none; }
 .app button:disabled { opacity: 0.5; cursor: default; }
-.app .week > button:disabled { opacity: 1; }
 /* In the sentence on the front page a full stop stays with its word. */
 .app .hero h1 :is(a, button) { display: inline; }
 .panel > :is(.seasons, .thoughts) { width: 100%; }
@@ -106,9 +105,6 @@ ol.says { list-style: decimal; padding-left: 1.3em; font-size: 1rem; }
 .going > .rowActs { flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; gap: 4px; margin: 0; }
 .drop { min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 0.875rem; color: var(--color-muted); text-decoration: underline; text-decoration-color: var(--color-border-2); text-underline-offset: 3px; cursor: pointer; }
 .drop:hover { color: var(--color-ink); text-decoration-color: currentColor; }
-.parts { margin-top: 18px; }
-/* Which part, and under it films or series: one thing to choose, so they stand close. */
-.parts.parts.parts > [role='group']:has(+ div) { margin-bottom: 4px; }
 .monthHead + .figures { margin-top: 18px; }
 .far { height: 3px; max-width: 240px; margin-top: 10px; background: var(--wash-2); }
 .far i { display: block; height: 100%; background: var(--lamp); }
@@ -147,9 +143,6 @@ ol.says { list-style: decimal; padding-left: 1.3em; font-size: 1rem; }
 .figures span { color: var(--color-muted); }
 .figures small { display: block; font-size: 0.875rem; color: var(--color-faint); }
 
-.ways { margin-top: 76px; }
-.ways > section:first-of-type { margin-top: 20px; }
-.ways h3 { margin: 6px 0 0; font-size: 1.0625rem; font-weight: 620; }
 /* How many in each month, day or hour: thin bars of light on one line, with room around each to press. */
 .charts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 34px 56px; width: 100%; }
 @media (min-width: 760px) { .charts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .charts > :nth-child(3) { grid-column: 1 / -1; } }

@@ -5,7 +5,7 @@ import { useLook } from './look'
 
 const dayOf = (at: string) => { const d = new Date(at); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 const timeOf = (at: string) => new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
-/** What each reading of the device found different, newest first: a page of its own in both apps, reached from where the device is read. */
+/** What each reading of the device found different, newest first: a page of its own in Liner Notes and Marginalia, reached from where the device is read. */
 export function History<T extends { at: string }>({ back, lead, past, today, one }: { back: () => void; lead: string; past: readonly T[]; today: string; one: (r: T) => ReactNode }) {
   const styles = useLook()
   // Read twice on one day: the hour tells which is which.

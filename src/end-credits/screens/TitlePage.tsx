@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { CalendarDays, CalendarPlus, Info, ListVideo, PenLine } from 'lucide-react'
 import { FirstFew } from '../../collection/bits'
 import { Entry, Particulars, widest } from '../../collection/Entry'
 import { SameName } from '../../collection/SameName'
-import { Dictated } from '../../shared/Dictated'
+import { Yours } from '../../collection/Yours'
 import { dayWords, hours, plural } from '../../shared/words'
 import { useDiary } from '../app/state'
 import { AddVisit } from '../components/AddVisit'
@@ -43,16 +43,6 @@ export function TitlePage({ item: i, back, beside, step, browse }: { item: Item;
   const day = lastOn(i)
   const film: [string, string | false | undefined] = i.viewings.length ? ['Watched', false] : i.state === 'seen' ? ['Watched', onlyMarked(i) || !day ? 'Date unknown' : capital(dayWords(day, today))] : far && day ? ['Last watched', capital(dayWords(day, today))] : ['Added', t.stremio?.added && capital(dayWords(t.stremio.added, today))]
   const spent = t.minutes ? t.minutes * 60 * i.viewings.length : 0
-  useEffect(() => {
-    if (!beside) return undefined
-    const on = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || document.querySelector('[role="dialog"]') || (e.target as HTMLElement)?.closest?.('input, textarea, select')) return
-      if (e.key === 'ArrowLeft' && beside.before) step(beside.before)
-      if (e.key === 'ArrowRight' && beside.after) step(beside.after)
-    }
-    window.addEventListener('keydown', on)
-    return () => window.removeEventListener('keydown', on)
-  }, [beside, step])
   const when = (v: Viewing) => `${v.about ? 'Around ' : ''}${longDay(dayOf(v.at))} ${dayOf(v.at).slice(0, 4)}${timeOf(v.at) ? `, ${timeOf(v.at)}` : ''}`
   return (
     <>
@@ -93,7 +83,7 @@ export function TitlePage({ item: i, back, beside, step, browse }: { item: Item;
         </Panel>
       )}
       {out.length > 0 && <p className={styles.quiet} data-over="">{plural(out.length, 'viewing')} {out.length === 1 ? 'isn’t' : 'aren’t'} counted, because you said you didn’t watch {out.length === 1 ? 'it' : 'them'}. <button type="button" className={styles.link} onClick={() => out.forEach((v) => setViewing(v.id, { out: undefined }))}>Count {out.length === 1 ? 'it' : 'them'}</button></p>}
-      <Panel title={<label htmlFor="mine">What you thought</label>} icon={PenLine} className={styles.thoughts}><Thoughts key={t.id} kept={t.mine.note ?? ''} save={(note) => say(t.id, { note: note || undefined })} /></Panel>
+      <Panel title={<label htmlFor="mine">What you thought</label>} icon={PenLine} className={styles.thoughts}><Yours key={t.id} id="mine" kept={t.mine.note ?? ''} save={(note) => say(t.id, { note: note || undefined })} speak="Speak your thoughts" hint="What stayed with you? Who would you watch it with again?" /></Panel>
       {d && (d.genres || d.countries || d.by || d.writers || d.cast) && <Panel title={series ? 'About the series' : 'About the movie'} icon={Info}>
         <Particulars of={([[d.genres?.length === 1 ? 'Genre' : 'Genres', d.genres, (genre: string) => browse({ genre })], [d.countries?.length === 1 ? 'Country' : 'Countries', d.countries, seek], [d.by?.length === 1 ? 'Director' : 'Directors', d.by, seek], ['Written by', d.writers, seek], ['Cast', d.cast, seek]] as const)
           .map(([name, of, go]) => of && ([name, <FirstFew key={t.id} of={of} first={8}>{(few) => few.map((x) => <button key={x} type="button" onClick={() => go(x)}>{x}</button>)}</FirstFew>] as const))} />
@@ -107,13 +97,4 @@ function Where({ v, save, see }: { v: Viewing; save: (where: string) => void; se
   const [text, setText] = useState<string | null>(null)
   if (text === null) return <p className={styles.quiet}>{v.where ? <><button type="button" className={styles.link} onClick={() => see(v.where!)}>{v.where}</button> <button type="button" className={styles.link} onClick={() => setText(v.where!)}>Change</button></> : <>At home. <button type="button" className={styles.link} onClick={() => setText('')}>Somewhere else?</button></>}</p>
   return <form className={styles.where} onSubmit={(e) => { e.preventDefault(); save(text.trim()); setText(null) }}><input autoFocus value={text} onChange={(e) => setText(e.target.value)} aria-label="Where you watched it" placeholder="Cinema name" autoComplete="off" /><button type="submit" className={styles.small}>Save</button></form>
-}
-/** Kept a moment after you stop typing, and when you leave. */
-function Thoughts({ kept, save }: { kept: string; save: (t: string) => void }) {
-  const [text, setText] = useState(kept)
-  const latest = useRef({ text, kept, save })
-  latest.current = { text, kept, save }
-  useEffect(() => { if (text === kept) return undefined; const t = setTimeout(() => save(text), 700); return () => clearTimeout(t) }, [text]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => { const l = latest.current; if (l.text !== l.kept) l.save(l.text) }, [])
-  return <Dictated value={text} onChange={setText} label="Speak your thoughts"><textarea id="mine" rows={text.length > 160 ? 5 : 2} value={text} onChange={(e) => setText(e.target.value)} placeholder="What stayed with you? Who would you watch it with again?" /></Dictated>
 }

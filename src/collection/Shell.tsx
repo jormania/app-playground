@@ -49,7 +49,7 @@ const toTop = () => window.scrollTo?.({ top: 0, behavior: 'smooth' })
 
 /**
  * The frame round every screen: the light of the cover in front, the bar with the app's name and what it is connected to,
- * the places under the thumb (in the bar on a computer), and the way to the other app where the page ends.
+ * the places under the thumb (in the bar on a computer), and the way to the other two where the page ends.
  */
 export function Shell({ app, styles, homeSays, tabs, tab, screen, at = screen, narrow, connected, demo, showMine, sync, ready, toasts, question, children }: ShellProps) {
   const { name, guide } = APPS[app]

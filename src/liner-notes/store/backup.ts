@@ -1,13 +1,13 @@
 import { indexedDbStore, type KeyValueStore } from '../../shared/kvStore'
-import { readJson, writeJson } from '../../shared/storage'
-import { dayStamp, saveFile, type BackupSource, type SaveResult } from '../../shared/backup'
+import { plural } from '../../shared/words'
+import type { BackupSource } from '../../shared/backup'
+import { backupSourceOf, deviceBackupOf } from '../../collection/backup'
 import { HOWS } from '../../collection/checks'
 import { EMPTY, type Album, type Library, type PastReading, type Todo } from '../domain'
 import { countUnsent } from './notion'
 
 export const DB = 'liner-notes'
 export const LIBRARY = 'library'
-const LAST = 'backup:last:liner-notes'
 /** Said on when something outside the app (the Cabinet, another tab) changed the library. */
 export const CHANNEL = 'liner-notes'
 
@@ -47,37 +47,12 @@ export const restored = ({ library }: BackupFile): Library => ({
   albums: library.albums.map(trimmed).map((a) => ({ ...a, unsent: { ...a.unsent, facts: true, note: true } })),
   todos: library.todos.map((t) => ({ ...t, said: isSaid(t.said) ? t.said : undefined, unsent: true })),
 })
-export const announce = () => { if (typeof BroadcastChannel === 'undefined') return; const c = new BroadcastChannel(CHANNEL); c.postMessage('changed'); c.close() }
-
 /** For the Cabinet's backup of every app, which opens this app's data without the app. */
-export const deviceBackup = (store: KeyValueStore = indexedDbStore(DB)) => ({
-  build: async () => { const lib = await store.get<Library>(LIBRARY); return lib ? fileOf(lib) : null },
-  check: parseBackup,
-  put: async (f: BackupFile) => { await store.set(LIBRARY, restored(f)); announce() },
-  last: () => readJson<string | null>(LAST, null),
-  mark: (at: string) => { writeJson(LAST, at) },
-})
-
+export const deviceBackup = (store: KeyValueStore = indexedDbStore(DB)) => deviceBackupOf<BackupFile, Library>({ app: DB, store, library: LIBRARY, fileOf: (lib) => fileOf(lib), check: parseBackup, restored })
 /** Is anything here still to be sent to Notion? The Cabinet asks before it offers another page. */
 export const unsentHere = async (store: KeyValueStore = indexedDbStore(DB)) => countUnsent((await store.get<Library>(LIBRARY)) ?? EMPTY) > 0
 
-export function backupSource(store: KeyValueStore, onRestored: () => void | Promise<void>): BackupSource<BackupFile> {
-  const b = deviceBackup(store)
-  return {
-    save: async (): Promise<SaveResult> => {
-      const file = await b.build()
-      if (!file) return 'empty'
-      const r = await saveFile(`liner-notes-backup-${dayStamp()}.json`, JSON.stringify(file), 'Liner Notes backup')
-      if (r !== 'cancelled') b.mark(file.exportedAt)
-      return r
-    },
-    read: (text) => {
-      let raw: unknown = null
-      try { raw = JSON.parse(text) } catch { /* not a backup */ }
-      const r = parseBackup(raw)
-      return r.ok ? { ok: true, value: r.value, from: r.value.exportedAt, detail: `It has ${r.value.library.albums.length} albums and ${r.value.library.todos.length} to-dos.` } : r
-    },
-    restore: async (f) => { await b.put(f); await onRestored(); return { ok: true } },
-    last: b.last,
-  }
-}
+export const backupSource = (store: KeyValueStore, onRestored: () => void | Promise<void>): BackupSource<BackupFile> => backupSourceOf(deviceBackup(store), {
+  app: DB, title: 'Liner Notes', onRestored,
+  detail: ({ library: l }) => `It has ${plural(l.albums.length, 'album')} and ${plural(l.todos.length, 'to-do')}.`,
+})

@@ -22,7 +22,7 @@ export async function testNotion({ token, page }: Record<string, string>) {
 }
 
 export function Settings({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t: ThemeChoice) => void }) {
-  const { settings, updateSettings, showing, show, sync, syncNow, store, reload, erase, ask, toast, pickPlayer, readPlayer } = useNotes()
+  const { settings, updateSettings, showing, show, sync, syncNow, store, unsent, reload, erase, ask, toast, pickPlayer, readPlayer } = useNotes()
   const source = useMemo(() => backupSource(store, async () => { show('mine'); await reload() }), [store, reload, show])
   const on = connected(settings)
   // The player and the Music folder are the computer's: a phone is only asked about the card.
@@ -50,7 +50,7 @@ export function Settings({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t
             <BackupPanel source={source} what="what is on your player, your notes and the list" intro={on ? 'Notion already has a full copy. A file of your own is an extra.' : undefined} without="the music, the covers and your Notion token" />
           </section>
         }
-        erase={<EraseAll showing={showing} ask={ask} erase={erase} toast={toast}
+        erase={<EraseAll showing={showing} unsent={unsent} ask={ask} erase={erase} toast={toast}
           says={`Removes your albums, notes and list from this device. The player${on ? ' and Notion stay as they are' : ' stays as it is'}.`}
           question={on ? 'What’s in Notion comes back at the next sync, unless you disconnect it first.' : 'Without Notion or a backup, your notes and the list can’t be brought back. The albums can be read again.'} />}
       >

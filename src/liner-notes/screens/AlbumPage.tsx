@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { AudioLines, Check, ExternalLink, ListMusic, PenLine, RotateCw, TriangleAlert } from 'lucide-react'
 import { Modal } from '../../ds'
 import { Entry, Particulars } from '../../collection/Entry'
-import { Dictated } from '../../shared/Dictated'
+import { Yours } from '../../collection/Yours'
 import { useNotes } from '../app/state'
 import { Checklist, EveryFile, Panel, setWide, Sticker } from '../components/bits'
 import { Groove } from '../components/Groove'
@@ -72,17 +72,6 @@ export function AlbumPage({ album: a, back, beside, step }: { album: Album; back
   // Where the player can be plugged in: a phone and the browsers that can't open a folder again have the whole reading.
   const canCheck = showing === 'demo' || canRemember()
   const again = async (id: Trouble) => { setSaid((s) => ({ ...s, [id]: undefined })); const r = await recheck(a, id); if (r) setSaid((s) => ({ ...s, [id]: r.solved ? undefined : r.said })) }
-  // Left and right walk the shelf, unless something is being typed or a dialog is open.
-  const walk = useRef({ beside, step }); walk.current = { beside, step }
-  useEffect(() => {
-    const on = (e: KeyboardEvent) => {
-      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented || (e.target as HTMLElement | null)?.closest?.('input, textarea, select, [role=slider], [role=radiogroup]') || document.querySelector('[role=dialog]')) return
-      const to = e.key === 'ArrowLeft' ? walk.current.beside.before : e.key === 'ArrowRight' ? walk.current.beside.after : undefined
-      if (to) { e.preventDefault(); walk.current.step(to) }
-    }
-    window.addEventListener('keydown', on)
-    return () => window.removeEventListener('keydown', on)
-  }, [])
   // The room takes this record's light.
   const lights = useLights()
   useEffect(() => { light(lightOf(a)) }, [a.id, a.artist, a.title, a.hasCover, lights]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -142,7 +131,7 @@ export function AlbumPage({ album: a, back, beside, step }: { album: Album; back
               : <button type="button" className={styles.plain} onClick={() => setForm(todoAbout(a, 'replace'))}>Replace, remove or correct it</button>}</div>}
         </Panel>
       <Panel title={<label htmlFor="note">Your note</label>} icon={PenLine}>
-        <Note key={a.id} a={a} save={(t) => setNote(a.id, t)} />
+        <Yours key={a.id} id="note" kept={a.note} save={(t) => setNote(a.id, t)} speak="Speak your note" hint="Which edition, where it came from, why it stays" rows={3} className={styles.note} />
       </Panel>
       {showing === 'mine' && <SameName title={a.title} me="music" />}
       </div>
@@ -168,13 +157,3 @@ export function AlbumPage({ album: a, back, beside, step }: { album: Album; back
   )
 }
 
-function Note({ a, save }: { a: Album; save: (t: string) => void }) {
-  const [text, setText] = useState(a.note)
-  const latest = useRef({ text, save, saved: a.note })
-  latest.current = { text, save, saved: a.note }
-  // Another device's words arrive while this box is left alone.
-  useEffect(() => { setText(a.note) }, [a.note])
-  useEffect(() => { if (text === a.note) return undefined; const t = setTimeout(() => save(text), 700); return () => clearTimeout(t) }, [text]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => { const l = latest.current; if (l.text !== l.saved) l.save(l.text) }, [])
-  return <Dictated value={text} onChange={setText} label="Speak your note"><textarea id="note" className={styles.note} rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="Which edition, where it came from, why it stays" /></Dictated>
-}

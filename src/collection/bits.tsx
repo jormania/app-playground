@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { ArrowLeft, ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Search, type LucideIcon } from 'lucide-react'
 import { ConfirmModal } from '../ds'
@@ -56,9 +56,23 @@ export function Back({ onClick }: { onClick: () => void }) {
   return <button type="button" className={useLook().back} onClick={onClick}><ArrowLeft size={18} aria-hidden /> Back</button>
 }
 export interface Beside { at: number; of: number; before?: string; after?: string }
-/** On the page of one thing: the way back, and its neighbours in the list you came from. `what` is "album", "book". */
+/** What has the arrow keys for itself. */
+const KEYS = 'input, textarea, select, [contenteditable="true"], [role="slider"], [role="radiogroup"], [role="grid"]'
+/** On the page of one thing: the way back, and its neighbours in the list you came from, which the left and right arrows lead to as well. `what` is "album", "book". */
 export function PageHead({ back, beside, step, what }: { back: () => void; beside: Beside | null; step: (id: string) => void; what: string }) {
   const styles = useLook()
+  const latest = useRef({ beside, step })
+  latest.current = { beside, step }
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.target as Element | null)?.closest?.(KEYS) || document.querySelector('[role="dialog"], [role="alertdialog"]')) return
+      const { beside: b, step: to } = latest.current
+      const id = e.key === 'ArrowLeft' ? b?.before : e.key === 'ArrowRight' ? b?.after : undefined
+      if (id) { e.preventDefault(); to(id) }
+    }
+    window.addEventListener('keydown', on)
+    return () => window.removeEventListener('keydown', on)
+  }, [])
   return (
     <div className={styles.beside}>
       <Back onClick={back} />

@@ -1,4 +1,5 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo } from 'react'
+import { useStretches } from '../../collection/stretches'
 import { FilterBar } from '../../shared/FilterBar'
 import { Finding, Found } from '../../shared/Found'
 import { foldText } from '../../shared/text'
@@ -17,8 +18,6 @@ import styles from '../styles'
 
 const SORTS: Record<Sort, string> = { recent: 'Last watched', added: 'Last added', news: 'New episodes', title: 'A–Z' }
 const NONE: Record<Part, string> = { all: 'Your Stremio library is empty.', going: 'Nothing in progress.', watched: 'Nothing watched yet.', unwatched: 'You’ve watched everything in your library.', dropped: 'You haven’t dropped anything.' }
-/** Drawn at first, and with each stretch of scrolling. */
-const STRETCH = 60
 /** The episode or the person a search found, where it isn't the title that says so. */
 function alsoFound(i: Item, query: string): string {
   const words = foldText(query).split(/\s+/).filter((w) => w.length > 1)
@@ -45,18 +44,8 @@ export function Library({ part: named, turn, filter, setFilter, open }: { part: 
     const many = (kind: Filter['kind']) => listOf(items, { ...asked, kind }, part).length
     return { '': many(''), film: many('film'), series: many('series') }
   }, [items, asked, part])
-  const [upTo, setUpTo] = useState(() => { const n = recall('shown'); return typeof n === 'number' && n > STRETCH ? n : STRETCH })
-  useEffect(() => { keepFor('shown', upTo) }, [upTo])
-  const set = (p: Partial<Filter>) => { setFilter({ ...filter, ...p }); setUpTo(STRETCH) }
-  const end = useRef<HTMLDivElement>(null)
-  const more = shown.length > upTo
-  useEffect(() => {
-    if (!more || !end.current) return undefined
-    if (typeof IntersectionObserver === 'undefined') { setUpTo(Infinity); return undefined }
-    const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) setUpTo((n) => n + STRETCH) }, { rootMargin: '900px' })
-    io.observe(end.current)
-    return () => io.disconnect()
-  }, [more, upTo])
+  const { many: upTo, end, anew } = useStretches(shown.length, { recall, keepFor })
+  const set = (p: Partial<Filter>) => { setFilter({ ...filter, ...p }); anew() }
   const rows = part === 'going' && !wide
   const narrowed = wide || !!fit.genre
   const unwatched = part === 'unwatched' && !wide
@@ -65,14 +54,14 @@ export function Library({ part: named, turn, filter, setFilter, open }: { part: 
     <>
       <h1 className={styles.title}>Library</h1>
       <FromStremio />
-      {!wide && <Halves of={sections.map(({ id, name }) => ({ id, name }))} at={part} turn={(p) => { turn(p); setUpTo(STRETCH) }} label="Section" />}
+      {!wide && <Halves of={sections.map(({ id, name }) => ({ id, name }))} at={part} turn={(p) => { turn(p); anew() }} label="Section" />}
       <FilterBar
         className={styles.filters}
         search={{ value: filter.query, set: (query) => set({ query }), label: 'Search your library', placeholder: 'Title, person, country, your words' }}
         quick={{ label: 'Movies or series', value: filter.kind, options: kinds[''] || filter.kind ? [{ value: '', label: 'All', count: kinds[''] }, { value: 'film', label: 'Movies', count: kinds.film }, { value: 'series', label: 'Series', count: kinds.series }] : [], set: (v) => set({ kind: v as Filter['kind'] }) }}
         lead={asks.genres.length > 1 || fit.genre ? { label: 'Genre', plain: true, value: fit.genre, set: (genre) => set({ genre }), options: [{ value: '', label: 'All' }, ...asks.genres.map((value) => ({ value, label: value }))] } : undefined}
-        sort={asks.sorts.length > 1 ? { label: 'Sort by', value: fit.sort, set: (sort) => set({ sort: sort as Sort }), options: asks.sorts.map((value) => ({ value, label: sortName(value) })) } : undefined}
-        found={wide ? `${plural(shown.length, 'title')} in the whole library` : undefined} clear={() => { setFilter({ ...NO_FILTER, sort: filter.sort }); setUpTo(STRETCH) }}
+        sort={asks.sorts.length > 1 ? { label: 'Order', value: fit.sort, set: (sort) => set({ sort: sort as Sort }), options: asks.sorts.map((value) => ({ value, label: sortName(value) })) } : undefined}
+        found={wide ? `${plural(shown.length, 'title')} in the whole library` : undefined} clear={() => { setFilter({ ...NO_FILTER, sort: filter.sort }); anew() }}
       />
       <Finding query={asked.query}>
         {!shown.length ? <p className={styles.quiet}>{narrowed ? 'Nothing here matches.' : asked.kind && kinds[''] ? `No ${asked.kind === 'film' ? 'movies' : 'series'} here.` : NONE[part]}</p>

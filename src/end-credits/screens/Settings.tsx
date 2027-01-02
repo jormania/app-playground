@@ -57,8 +57,8 @@ export function Settings({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t
           </section>
         }
         backup={<section className={styles.panel}><BackupPanel source={source} what="your diary, your notes and your answers" intro="Notion already has all of it, so this file is an extra. Restoring an old one also replaces newer changes in Notion." without="your Notion token and your Stremio key" /></section>}
-        erase={<EraseAll showing={showing} ask={ask} erase={erase} toast={toast} says="Removes the working copy from this device. Notion stays as it is."
-          question={unsent ? `${plural(unsent, 'change')} made here ${unsent === 1 ? 'isn’t' : 'aren’t'} in Notion yet and would be lost. The rest comes back at the next sync.` : 'Your diary comes back from Notion at the next sync, unless you disconnect it first.'} />}
+        erase={<EraseAll showing={showing} unsent={unsent} ask={ask} erase={erase} toast={toast} says="Removes the working copy from this device. Notion stays as it is."
+          question="Your diary comes back from Notion at the next sync, unless you disconnect it first." />}
       >
         <Basics showing={showing} show={show} mine="My diary" demo="The demo is an invented viewer with real movies and series." theme={theme} setTheme={setTheme} />
         {showing === 'mine' && linked && <>

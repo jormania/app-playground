@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { ArrowRight, BookOpen, ClipboardCopy, Library, Tablet, TriangleAlert } from 'lucide-react'
 import { Halves, SearchFor } from '../../collection/bits'
 import { Start as First } from '../../collection/Start'
+import { Unsynced } from '../../collection/Unsynced'
 import { BackupReminder } from '../../shared/BackupReminder'
 import { canRemember } from '../../shared/drive'
 import { FolderButton } from '../../shared/FolderButton'
@@ -46,7 +47,7 @@ interface Props { open: (id: string) => void; browse: (f: Partial<Filter>) => vo
  * that the news has something you haven't seen.
  */
 export function Today({ side, turn, ...p }: Props & { side: Side; turn: (s: Side) => void }) {
-  const { lib, today, showing } = useLibrary()
+  const { lib, today, showing, linked, sync, online, unsent, syncNow } = useLibrary()
   const out = useJustOut()
   const news = useMemo(() => latest(lib), [lib])
   const key = showing === 'demo' ? `${SEEN}:demo` : SEEN
@@ -60,6 +61,7 @@ export function Today({ side, turn, ...p }: Props & { side: Side; turn: (s: Side
   const fresh = (JSON.parse(all) as string[]).some((x) => !seen.includes(JSON.stringify(x)))
   return (
     <>
+      {showing === 'mine' && <Unsynced linked={linked} sync={sync} online={online} unsent={unsent} syncNow={syncNow} still="Your books and notes are all here." />}
       <div className={styles.sides}><Halves of={SIDES} at={side} turn={turn} label="Today" fresh={fresh ? 'news' : undefined} /></div>
       {side === 'news' ? <News {...p} news={news} out={out} /> : <ReadingNow {...p} />}
     </>
@@ -110,7 +112,7 @@ function ReadingNow({ open, browse }: Props) {
 
 /** Since last time: what the Kobo brought, what came out in the world, what came into Calibre, and what is left to do about any of it. */
 function News({ open, news, out }: Pick<Props, 'open'> & { news: ReturnType<typeof latest>; out: Out }) {
-  const { lib, today, showing, sync, settings, online, there, reading } = useLibrary()
+  const { lib, today, showing, sync, unsent, settings, there, reading } = useLibrary()
   const phone = usePhone()
   const wrong = howMany(findings(lib, showing === 'mine', false))
   const [refused, ready] = [jobsIn(lib, 'refused').length, jobsIn(lib, 'ready').length]
@@ -143,7 +145,7 @@ function News({ open, news, out }: Pick<Props, 'open'> & { news: ReturnType<type
           </Section>
         )}
         <Section title="The Kobo" icon={Tablet}>
-          <p className={styles.quiet}>{when ? `Updated ${dayWords(dayOf(new Date(when)), today)} from your ${lib.reading?.at === when ? lib.reading.device : 'Kobo'}.` : 'Not read yet.'}{!online && ' You’re offline.'} {showing === 'mine' && (connected(settings) ? sync.state === 'idle' && 'It’s all saved in Notion.' : <>Your library is only on this device. <a href="#/settings">Connect Notion</a> {phone ? 'to have here what your computer reads.' : 'to see it on your phone too.'}</>)}</p>
+          <p className={styles.quiet}>{when ? `Updated ${dayWords(dayOf(new Date(when)), today)} from your ${lib.reading?.at === when ? lib.reading.device : 'Kobo'}.` : 'Not read yet.'} {showing === 'mine' && (connected(settings) ? sync.state === 'idle' && !unsent && 'It’s all saved in Notion.' : <>Your library is only on this device. <a href="#/settings">Connect Notion</a> {phone ? 'to have here what your computer reads.' : 'to see it on your phone too.'}</>)}</p>
           {phone && showing === 'mine' ? connected(settings) && <p className={styles.quiet}>It’s read on your computer. What’s new there shows up here.</p> : <div className={styles.actions}><ReadButton main={!phone} /></div>}
           {there === 'away' && !reading && !phone && <p className={styles.quiet}>It isn’t plugged in right now.</p>}
         </Section>

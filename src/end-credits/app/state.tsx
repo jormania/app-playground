@@ -1,11 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useToastStack, type ToastInput } from '../../ds'
+import type { ToastInput } from '../../ds'
+import { message, useKept, type Kept, type Showing } from '../../collection/kept'
+import { neverSentTo, useKeepsInStep, useRounds, type SyncState } from '../../collection/sync'
 import { useBusy } from '../../shared/busy'
 import { indexedDbStore, type KeyValueStore } from '../../shared/kvStore'
 import { hash } from '../../shared/notionFiles'
-import { oneTab as oneTabOf, tookOver } from '../../shared/oneTab'
-import { readJson, writeJson } from '../../shared/storage'
-import { useComeBack } from '../../shared/useComeBack'
 import { useConfirm, type OpenQuestion, type Question } from '../../shared/useConfirm'
 import { useOnline } from '../../shared/useOnline'
 import { list, plural } from '../../shared/words'
@@ -21,13 +20,10 @@ import { askStremio, readStremio, signIn, type Ask } from '../lib/stremio'
 import { readExport } from '../lib/trakt'
 import { diaryOf, itemsOf, runOf, type Item, type Seen } from '../lib/view'
 import { CHANNEL, DB, LIBRARY } from '../store/backup'
-import { askPoster, posterUrl, uncovered, absorb, countUnsent, discard, elsewhere, importSaid, linkTo, markTitle, markViewing, pull, push, sayImport, setUp, tell, WHICH, type Ids, type Link, type Refused } from '../store/notion'
+import { askPoster, posterUrl, uncovered, absorb, countUnsent, discard, elsewhere, importSaid, linkTo, markTitle, markViewing, pull, push, sayImport, setUp, tell, WHICH, type Link } from '../store/notion'
 import { connected, loadKey, loadSettings, saveKey, saveSettings, SHOWING_KEY, type Settings } from '../store/settings'
 import { lightUp } from './lights'
 
-export type Showing = 'demo' | 'mine'
-/** The Notion page, and the databases on it, that this diary was last sent to. */
-const [SENT_TO, SENT_TABLES] = ['sent-to', 'sent-tables']
 /** What this device has asked the catalogue for (`ASKS`). */
 const ASKED_FOR = 'asked-for'
 /** What is still to be said under the diary's name in Notion. */
@@ -37,7 +33,6 @@ const ASKED = 'stremio-asked'
 /** What was asked so short a while ago is not asked again by itself. */
 const STILL_FRESH = 5 * 60_000
 
-export type SyncState = { state: 'off' | 'idle' | 'busy' | 'failed'; error?: string; refused: Refused[]; done?: number; total?: number; /** Rows in Notion tied to no title. */ adrift?: number }
 /** An export on its way: read, brought in, then written to Notion. `done` is only said once Notion has every row. */
 export interface Bringing { step: 'reading' | 'asking' | 'looking' | 'writing' | 'done' | 'waiting' | 'failed'; brought?: Brought; error?: string; /** Looked up so far, of how many. */ done?: number; total?: number }
 export interface Visit { title: string; kind: Kind; year?: number; day: string; where?: string; season?: number; episode?: number; /** The title it is, where it is known already. */ id?: string }
@@ -84,7 +79,7 @@ interface Diary {
   /** Titles whose poster isn't in Notion yet. */ uncovered: number
   online: boolean
   toast: (t: ToastInput | string) => void
-  toasts: ReturnType<typeof useToastStack>
+  toasts: Kept<Library>['toasts']
   ask: (q: Question) => Promise<boolean>
   question: OpenQuestion | null
   store: KeyValueStore
@@ -95,10 +90,6 @@ const Ctx = createContext<Diary | null>(null)
 export function useDiary(): Diary { const v = useContext(Ctx); if (!v) throw new Error('useDiary outside its provider'); return v }
 export interface ProviderProps { children: ReactNode; store?: KeyValueStore; now?: () => Date; link?: Link; /** How Stremio is asked, for tests. */ stremio?: Ask; /** And its catalogue. */ catalogue?: AskCatalogue; /** And Wikidata, for the cast. */ credits?: AskCredits; /** And its posters. */ posterAt?: typeof askPoster }
 
-const message = (e: unknown) => (e instanceof Error && e.message ? e.message : 'Something went wrong.')
-const SYNC_AFTER = 1500
-/** And again this long after Notion couldn't be reached. */
-const SYNC_AGAIN = 60_000
 /** "Lantern Street S2 E1 to E3, A Cold Coast and 2 more". */
 function inWords(vs: Viewing[], lib: Library): string {
   const said = [...new Set(vs.map((v) => v.title))].map((id) => [lib.titles.find((t) => t.id === id)?.title, runOf(vs.filter((v) => v.title === id))].filter(Boolean).join(' '))
@@ -110,82 +101,30 @@ function whatWasDone(l: Library, x: Awaited<ReturnType<typeof readExport>>): Par
   const vs = l.viewings.filter((v) => !v.gone && !v.out)
   return { filled: vs.filter((v) => v.by === 'app').length, righted: vs.filter((v) => v.was && v.trakt?.some((n) => ids.has(n))).length }
 }
-const oneTab = (fn: (signal: AbortSignal) => Promise<void>) => oneTabOf('end-credits:sync', fn)
 
 export function DiaryProvider({ children, store: given, now = () => new Date(), link: givenLink, stremio: askS = askStremio, catalogue = askCatalogue, credits = askCredits, posterAt = askPoster }: ProviderProps) {
   const store = useMemo(() => given ?? indexedDbStore(DB), [given])
   const [settings, setSettings] = useState(loadSettings)
-  const [showing, setShowing] = useState<Showing>('demo')
-  const showingRef = useRef(showing)
-  const [lib, setLib] = useState<Library>(EMPTY)
-  const libRef = useRef(lib)
-  const [ready, setReady] = useState(false)
   const [bringing, setBringing] = useState<Bringing | null>(null)
   const [lastExport, setLastExport] = useState<Diary['lastExport']>(null)
-  const [sync, setSync] = useState<SyncState>({ state: 'off', refused: [] })
   const [{ key, own: ownKey }, setKey] = useState(loadKey)
   const [asking, setAsking] = useState<Omit<StremioState, 'on'>>({ busy: false })
   const [ask, question] = useConfirm()
   const online = useOnline()
-  const toasts = useToastStack()
-  const { push: pushToast } = toasts
-  const toast = useCallback((t: ToastInput | string) => { pushToast(typeof t === 'string' ? { message: t } : t) }, [pushToast])
   const nowRef = useRef(now)
   nowRef.current = now
   const today = dayKey(now())
   const working = !!bringing && ['reading', 'asking', 'looking', 'writing'].includes(bringing.step)
   useBusy(working)
 
-  /* ── the diary ───────────────────────────────────────────────────────── */
-  const channel = useRef<BroadcastChannel | null>(null)
-  const made = useRef(0)
-  /** False when it couldn't be kept, and then a message has said so. The demo is made anew each time, and kept nowhere. */
-  const change = useCallback(async (fn: (l: Library) => Library, where = showingRef.current): Promise<boolean> => {
-    if (where === showingRef.current) { made.current += 1; libRef.current = fn(libRef.current); setLib(libRef.current) }
-    if (where === 'demo') return true
-    try {
-      await store.update<Library>(LIBRARY, (l) => fn(l ?? EMPTY))
-      channel.current?.postMessage('changed')
-      return true
-    } catch (e) { toast({ message: `Couldn’t save that: ${message(e)}`, tone: 'danger' }); return false }
-  }, [store, toast])
-  /** What is kept, with what another tab has put there. */
-  const catchUp = useCallback(async () => {
-    for (let n = -1; n !== made.current;) {
-      n = made.current
-      // Written back as it is, so that it waits for the changes still being written.
-      const l = await store.update<Library>(LIBRARY, (x) => x ?? EMPTY)
-      if (showingRef.current !== 'mine') return
-      if (n === made.current && JSON.stringify(l) !== JSON.stringify(libRef.current)) { libRef.current = l; setLib(l) }
-    }
-  }, [store])
-  const load = useCallback(async (s: Showing) => {
-    const l = s === 'demo' ? settle(buildDemo(nowRef.current())) : (await store.get<Library>(LIBRARY)) ?? EMPTY
-    showingRef.current = s
-    libRef.current = l
-    setLib(l)
-    setShowing(s)
-    setReady(true)
-  }, [store])
-  useEffect(() => {
-    let here = true
-    void (async () => {
-      const chosen = readJson<unknown>(SHOWING_KEY, null)
-      const own = await store.get<Library>(LIBRARY).catch(() => undefined)
-      // A first visit opens on the demo, so the app is never an empty page.
-      const s: Showing = chosen === 'demo' || chosen === 'mine' ? chosen : own?.titles.length || connected(loadSettings()) ? 'mine' : 'demo'
-      if (here) await load(s)
-    })().catch((e) => { toast({ message: message(e), tone: 'danger' }); setReady(true) })
-    return () => { here = false }
-  }, [load, store, toast])
-  useEffect(() => {
-    if (typeof BroadcastChannel === 'undefined') return undefined
-    const c = new BroadcastChannel(CHANNEL)
-    channel.current = c
-    c.onmessage = () => { if (showingRef.current === 'mine') void load('mine') }
-    return () => { channel.current = null; c.close() }
-  }, [load])
-  const show = useCallback((s: Showing) => { writeJson(SHOWING_KEY, s); void load(s) }, [load])
+  /* ── the diary (kept by src/collection/kept.ts) ──────────────────────── */
+  const libRef = useRef<Library>(EMPTY)
+  const showingRef = useRef<Showing>('demo')
+  const { lib, ready, showing, change, mine, catchUp, load, show, wipe, toast, toasts } = useKept<Library>({
+    store, libRef, showingRef, empty: EMPTY, key: LIBRARY, channel: CHANNEL, showingKey: SHOWING_KEY,
+    // Made anew each time, and kept nowhere.
+    demo: () => settle(buildDemo(nowRef.current())), yours: (own) => !!own?.titles.length || connected(loadSettings()), has: (l, id) => l.titles.some((t) => t.id === id),
+  })
   const updateSettings = useCallback((patch: Partial<Settings>) => { setSettings((s) => { const next = { ...s, ...patch }; saveSettings(next); return next }) }, [])
 
   /* ── Notion, which is the record ─────────────────────────────────────── */
@@ -193,96 +132,50 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
   const linkedRef = useRef(linked)
   linkedRef.current = linked
   const link = useMemo(() => givenLink ?? linkTo(settings.notionToken, settings.notionPage), [givenLink, settings.notionToken, settings.notionPage])
-  const running = useRef<Promise<boolean> | null>(null)
-  const again = useRef(false)
   /** What Notion has is known by now in this round, though what is new here may still be on its way there. */
   const heard = useRef(false)
   const listening = useRef<((known: boolean) => void)[]>([])
   const tellAll = (known: boolean) => { heard.current = known; for (const f of listening.current.splice(0)) f(known) }
-  const round = useCallback(async (signal: AbortSignal) => {
-    const mine = async (fn: (l: Library) => Library) => { if (!(await change(fn, 'mine'))) throw new Error('This device has no room left to work in.') }
+  const { sync, syncing, running } = useRounds({ lock: 'end-credits:sync', linked, link, over: () => tellAll(false), round: async (signal, setSync) => {
+    const put = async (fn: (l: Library) => Library) => { if (!(await change(fn, 'mine'))) throw new Error('This device has no room left for your diary.') }
     heard.current = false
     await catchUp()
-    setSync((s) => ({ state: 'busy', refused: s.refused, adrift: s.adrift }))
     const { ids, said } = await setUp(link)
-    const was = await store.get<string>(SENT_TO)
-    // Databases made anew are as empty as another page: what isn't there wasn't deleted.
-    const tables = await store.get<Partial<Ids>>(SENT_TABLES)
-    const other = was && was !== link.page ? WHICH : WHICH.filter((w) => tables?.[w] && tables[w] !== ids[w])
-    if (other.length) await mine((l) => elsewhere(l, other))
-    if (was !== link.page) await store.set(SENT_TO, link.page)
-    await store.set(SENT_TABLES, ids)
-    const kept = async () => (showingRef.current === 'mine' ? libRef.current : (await store.get<Library>(LIBRARY)) ?? EMPTY)
-    const got = await pull(link, ids, await kept())
-    await mine((l) => settle(absorb(l, got)))
+    const { other, noted } = await neverSentTo(store, link.page, ids, WHICH)
+    if (other.length) await put((l) => elsewhere(l, other))
+    await noted()
+    const got = await pull(link, ids, await mine())
+    await put((l) => settle(absorb(l, got)))
     tellAll(true)
     await discard(link, got.twins)
-    // Another diary may have been opened meanwhile: what is sent is read from where it is kept.
-    let now_ = await kept()
-    const put = (f: (l: Library) => Library) => { now_ = f(now_); void change(f, 'mine') }
+    // The demo may have been opened meanwhile: what is sent is read from where it is kept.
+    let now_ = await mine()
+    const sent = (f: (l: Library) => Library) => { now_ = f(now_); void change(f, 'mine') }
     const refused = await push(link, ids, {
       signal,
       library: () => (showingRef.current === 'mine' ? libRef.current : now_),
-      titleSent: (id, nid, sent) => put((l) => ({ ...l, titles: nid ? l.titles.map((t) => (t.id === id ? markTitle(t, nid, sent) : t)) : l.titles.filter((t) => t.id !== id) })),
-      viewingSent: (id, nid, sent) => put((l) => ({ ...l, viewings: nid ? l.viewings.map((v) => (v.id === id ? markViewing(v, nid, sent) : v)) : l.viewings.filter((v) => v.id !== id) })),
+      titleSent: (id, nid, was) => sent((l) => ({ ...l, titles: nid ? l.titles.map((t) => (t.id === id ? markTitle(t, nid, was) : t)) : l.titles.filter((t) => t.id !== id) })),
+      viewingSent: (id, nid, was) => sent((l) => ({ ...l, viewings: nid ? l.viewings.map((v) => (v.id === id ? markViewing(v, nid, was) : v)) : l.viewings.filter((v) => v.id !== id) })),
       onProgress: (done, total) => setSync((s) => ({ ...s, state: 'busy', done, total })),
     }, dayKey(nowRef.current()))
     const words = await store.get<string>(TO_SAY)
     if (words) { await tell(link, ids, words); await store.del(TO_SAY) }
     setLastExport(importSaid(words ?? said))
     setSync({ state: 'idle', refused, adrift: got.adrift })
-  }, [link, change, store, catchUp])
-  /** True once Notion and this device have the same. Asked for again while it runs, it goes round once more. */
-  const syncing = useCallback((): Promise<boolean> => {
-    if (!linkedRef.current) return Promise.resolve(false)
-    if (running.current) { again.current = true; return running.current }
-    const run = async (): Promise<boolean> => {
-      let fine: boolean
-      do {
-        again.current = false
-        // Said before its turn comes: another tab may be at it.
-        setSync((s) => ({ state: 'busy', refused: s.refused, adrift: s.adrift }))
-        try { await oneTab(round); fine = true } catch (e) {
-          // This tab slept, and another one went on. What is left is done when its turn comes again.
-          fine = tookOver(e)
-          if (fine) again.current = true
-          else setSync((s) => ({ state: 'failed', error: message(e), refused: s.refused, adrift: s.adrift }))
-        }
-      } while (again.current && fine)
-      running.current = null
-      tellAll(false)
-      return fine
-    }
-    running.current = run()
-    return running.current
-  }, [round])
+  } })
   /** True as soon as what Notion has is known here. Sending can take minutes, and nobody who only wants to read should wait for it. */
   const hearing = useCallback((): Promise<boolean> => {
-    if (running.current && heard.current) return Promise.resolve(true)
+    if (running() && heard.current) return Promise.resolve(true)
     const known = new Promise<boolean>((f) => { listening.current.push(f) })
-    if (!running.current) void syncing().then((fine) => { if (!fine) tellAll(false) })
+    if (!running()) void syncing().then((fine) => { if (!fine) tellAll(false) })
     return known
-  }, [syncing])
+  }, [syncing, running])
   const syncNow = useCallback(async () => { if (showingRef.current === 'mine') await syncing() }, [syncing])
 
   const unsent = useMemo(() => countUnsent(lib), [lib])
   const awake = ready && linked && online && showing === 'mine'
-  useEffect(() => { if (!linked) setSync({ state: 'off', refused: [] }) }, [linked])
-  useEffect(() => { if (awake) void syncNow() }, [awake, syncNow])
-  useComeBack(now, () => { if (awake) void syncNow() })
-  const stuck = sync.refused.length
-  useEffect(() => {
-    // What Notion refused is not sent again by itself, and an export sees to its own sending.
-    if (!awake || unsent <= stuck || working) return undefined
-    const t = setTimeout(() => void syncNow(), SYNC_AFTER)
-    return () => clearTimeout(t)
-  }, [awake, unsent, stuck, lib, working, syncNow])
-  const failed = sync.state === 'failed'
-  useEffect(() => {
-    if (!awake || !failed || !unsent || working) return undefined
-    const t = setTimeout(() => void syncNow(), SYNC_AGAIN)
-    return () => clearTimeout(t)
-  }, [awake, failed, unsent, working, syncNow])
+  // An export sees to its own sending.
+  useKeepsInStep({ awake, held: working, changed: lib, unsent, sync, syncNow, now })
 
   /* ── the catalogue ───────────────────────────────────────────────────── */
   const lookUp = settings.lookUp
@@ -484,9 +377,10 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
 
   const reload = useCallback(() => load(showingRef.current), [load])
   const erase = useCallback(async () => {
-    if (showingRef.current === 'mine') { await store.replace(await store.keys(), []); setBringing(null); setLastExport(null) }
+    if (showingRef.current === 'mine') { setBringing(null); setLastExport(null) }
+    await wipe()
     await load(showingRef.current)
-  }, [store, load])
+  }, [wipe, load])
   useEffect(() => { let here = true; void lightUp(showing === 'mine' ? store : null, [], () => '', () => here); return () => { here = false } }, [showing, store])
 
   // What is only waiting to be taken out of Notion is no longer on any screen.

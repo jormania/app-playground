@@ -1,7 +1,8 @@
-import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useDeferredValue, useMemo, useState } from 'react'
 import { Check, Copy, LayoutGrid, List as ListIcon, ListChecks, X } from 'lucide-react'
 import { ChoiceChips, Modal, ModalFooter } from '../../ds'
 import { ShowAs } from '../../collection/bits'
+import { useStretches } from '../../collection/stretches'
 import { FilterBar } from '../../shared/FilterBar'
 import { Finding, Found } from '../../shared/Found'
 import { useBackToClose } from '../../shared/useBackToClose'
@@ -19,28 +20,14 @@ import styles from '../styles'
 
 export type Layout = 'sleeves' | 'lines'
 const LAYOUTS = [{ id: 'sleeves', name: 'As sleeves', icon: LayoutGrid }, { id: 'lines', name: 'As a list', icon: ListIcon }] as const
-/** Sleeves drawn at first, and with each stretch of scrolling: covers are taken from the disk as they come up. */
-const STRETCH = 60
-const shownBefore = () => { const n = recall('shown'); return typeof n === 'number' && n > STRETCH ? n : STRETCH }
-
 export function Albums({ filter, setFilter, layout, setLayout, open }: { filter: Filter; setFilter: (f: Filter) => void; layout: Layout; setLayout: (l: Layout) => void; open: (id: string) => void }) {
   const { lib, toast } = useNotes()
   const twice = useMemo(() => twiceOver(lib.albums), [lib.albums])
   // The box follows the fingers; the list follows when it can.
   const asked = useDeferredValue(filter)
   const shown = useMemo(() => find(lib.albums, asked, twice), [lib.albums, asked, twice])
-  const [many, setMany] = useState(shownBefore)
-  useEffect(() => { keepFor('shown', many) }, [many])
-  const set = (p: Partial<Filter>) => { setFilter({ ...filter, ...p }); setMany(STRETCH) }
-  const end = useRef<HTMLDivElement>(null)
-  const more = shown.length > many
-  useEffect(() => {
-    if (!more || !end.current) return undefined
-    if (typeof IntersectionObserver === 'undefined') { setMany(Infinity); return undefined }
-    const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) setMany((n) => n + STRETCH) }, { rootMargin: '900px' })
-    io.observe(end.current)
-    return () => io.disconnect()
-  }, [more, many])
+  const { many, end, anew } = useStretches(shown.length, { recall, keepFor })
+  const set = (p: Partial<Filter>) => { setFilter({ ...filter, ...p }); anew() }
 
   const [chosen, setChosen] = useState<Set<string> | null>(null)
   const [deciding, setDeciding] = useState(false)
@@ -76,13 +63,13 @@ export function Albums({ filter, setFilter, layout, setLayout, open }: { filter:
           {shown.length > 0 && <button type="button" className={styles.icon} aria-label="Copy this list as text" title="Copy this list as text" onClick={() => void copyList()}><Copy size={18} aria-hidden /></button>}
           <ShowAs ways={LAYOUTS} value={layout} set={setLayout} />
         </>}
-        clear={() => { setFilter({ ...NO_FILTER, sort: filter.sort }); setMany(STRETCH) }}
+        clear={() => { setFilter({ ...NO_FILTER, sort: filter.sort }); anew() }}
       />
       {!shown.length && <p className={styles.empty}>{lib.albums.length ? 'Nothing on the player matches that.' : 'Nothing has been read yet. Start on the Player tab.'}</p>}
       <Finding query={asked.query}><ul className={layout === 'sleeves' ? styles.grid : styles.lines} data-choosing={choosing || undefined}>
         {shown.slice(0, many).map((a) => <Card key={a.id} a={a} troubles={openTroubles(a, twice)} song={asked.query ? songFound(a, asked.query) : null} press={press} chosen={chosen ? chosen.has(a.id) : undefined} />)}
       </ul></Finding>
-      {more && <div ref={end} className={styles.rest} aria-hidden="true" />}
+      {shown.length > many && <div ref={end} className={styles.rest} aria-hidden="true" />}
       {chosen && (
         <div className={styles.picked} role="region" aria-label="Chosen albums">
           <p role="status"><b>{picked.length}</b> chosen</p>

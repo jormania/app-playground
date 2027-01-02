@@ -2,9 +2,9 @@ import { SameName } from '../../collection/SameName'
 import { PageHead } from '../../collection/bits'
 import { Entry, Particulars } from '../../collection/Entry'
 import { Checklist, Sticker } from '../../collection/Checks'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Yours } from '../../collection/Yours'
+import { useMemo, useState } from 'react'
 import { Clock, AlignLeft, ClipboardList, BookCheck, Bookmark, BookmarkPlus, BookOpen, BookX, CalendarDays, Copy, Feather, LibraryBig, Lightbulb, PencilLine, Telescope, TriangleAlert, Unplug } from 'lucide-react'
-import { Dictated } from '../../shared/Dictated'
 import { copyRich } from '../../shared/share'
 import { dayWords, hours, plural } from '../../shared/words'
 import { useLibrary } from '../app/state'
@@ -59,16 +59,6 @@ export function BookPage({ book: b, back, beside, step, open, browse, winners }:
   const byAuthor = author?.books.filter((x) => x.id !== b.id && !x.gone && (!b.series || x.series !== b.series)) ?? []
   const toFind = useToLookFor(author?.name ?? '')
   const to = (n: Note) => { const el = document.getElementById(`note-${n.id}`); el?.scrollIntoView?.({ behavior: matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); el?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true }) }
-  // The arrows step through the list, as the two buttons do.
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (e.altKey || e.metaKey || e.ctrlKey || editing || asking || (e.target as HTMLElement).closest?.('input, textarea, select, [role="dialog"], [role="radiogroup"]')) return
-      const id = e.key === 'ArrowLeft' ? beside?.before : e.key === 'ArrowRight' ? beside?.after : undefined
-      if (id) step(id)
-    }
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
-  }, [beside, step, editing, asking])
   const state: (Fact | false | undefined)[] = [
     status === 'reading' && [BookOpen, `${b.percent}% read`], status === 'reading' && !!b.chapter && [Bookmark, b.chapter], status === 'reading' && !!b.lastRead && [CalendarDays, `Last opened ${dayWords(b.lastRead, today)}`],
     status === 'finished' && [BookCheck, b.finished && !ticked ? `Finished ${dayWords(b.finished, today)}` : 'Finished'], status === 'dropped' && [BookX, `You gave up at ${b.percent}%`], status === 'unread' && [BookOpen, 'Not started'], status === 'unread' && b.secsRead >= 1800 && [Clock, `${hours(b.secsRead)} spent in it before`],
@@ -100,7 +90,10 @@ export function BookPage({ book: b, back, beside, step, open, browse, winners }:
             {status !== 'unread' && <VerdictPicker book={b} />}
             {!b.gone && (status === 'unread' || onPile(b) || leftAlone(b, today)) && <button type="button" className={styles.plain} aria-pressed={!!b.mine.next} onClick={() => say(b.id, { next: b.mine.next ? undefined : true })}><BookmarkPlus size={18} aria-hidden /> {b.mine.next ? 'On your pile' : 'Add to your pile'}</button>}
           </div>
-          <Mine key={b.id} b={b} save={(note) => say(b.id, { note: note || undefined })} />
+          <div className={styles.mine}>
+            <label htmlFor="mine">Your thoughts on it</label>
+            <Yours key={b.id} id="mine" kept={b.mine.note ?? ''} save={(note) => say(b.id, { note: note || undefined })} speak="Dictate your thoughts" hint="What stayed with you? Who would you give it to?" />
+          </div>
         </Entry>
       </article>
       {showing === 'mine' && <SameName title={b.title} me="books" />}
@@ -164,20 +157,4 @@ function About({ text }: { text: string }) {
   const [all, setAll] = useState(false)
   const long = text.length > 700
   return <div className={styles.about}>{(all || !long ? text : `${text.slice(0, 600).replace(/\s+\S*$/, '')}…`).split('\n').map((l, i) => <p key={i}>{l}</p>)}{long && <button type="button" className={styles.link} onClick={() => setAll((x) => !x)}>{all ? 'Show less' : 'Read more'}</button>}</div>
-}
-/** What you think of the whole of it. Kept a moment after you stop typing, and when you leave. */
-function Mine({ b, save }: { b: Book; save: (t: string) => void }) {
-  const kept = b.mine.note ?? ''
-  const [text, setText] = useState(kept)
-  const latest = useRef({ text, save, kept })
-  latest.current = { text, save, kept }
-  useEffect(() => { setText(kept) }, [kept])
-  useEffect(() => { if (text === kept) return undefined; const t = setTimeout(() => save(text), 700); return () => clearTimeout(t) }, [text]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => { const l = latest.current; if (l.text !== l.kept) l.save(l.text) }, [])
-  return (
-    <div className={styles.mine}>
-      <label htmlFor="mine">Your thoughts on it</label>
-      <Dictated value={text} onChange={setText} label="Dictate your thoughts"><textarea id="mine" rows={text.length > 160 ? 5 : 2} value={text} onChange={(e) => setText(e.target.value)} placeholder="What stayed with you? Who would you give it to?" /></Dictated>
-    </div>
-  )
 }

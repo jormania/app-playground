@@ -1,11 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useToastStack, type ToastInput } from '../../ds'
+import type { ToastInput } from '../../ds'
+import { message, useKept, type Kept, type Showing } from '../../collection/kept'
+import { neverSentTo, useKeepsInStep, useRounds, type SyncState } from '../../collection/sync'
 import { resizePhoto } from '../../shared/photo'
 import { useBusy } from '../../shared/busy'
 import { indexedDbStore, type KeyValueStore } from '../../shared/kvStore'
-import { readJson, writeJson } from '../../shared/storage'
 import { useConfirm, type OpenQuestion, type Question } from '../../shared/useConfirm'
-import { useComeBack } from '../../shared/useComeBack'
 import { useOnline } from '../../shared/useOnline'
 import { useReadsItself } from '../../shared/useReadsItself'
 import { oneTab as oneTabOf, tookOver } from '../../shared/oneTab'
@@ -25,15 +25,10 @@ import { list, plural } from '../lib/words'
 import { scanPlayer, Unplugged, type Found, type HeardBefore, type Progress } from '../lib/scan'
 import { allowed, atHand, canRemember, folderOf, fromHandle, fromList, notThePlayer, pickFolder, reopen, type Picked, type SourceFile, type There } from '../lib/source'
 import { CHANNEL, DB, LIBRARY } from '../store/backup'
-import { absorb, countUnsent, discard, elsewhere, linkTo, markAlbum, markTodo, pull, push, readSaid, sayRead, setUp, tell, WHICH, type Ids, type Link, type Refused } from '../store/notion'
+import { absorb, countUnsent, discard, elsewhere, linkTo, markAlbum, markTodo, pull, push, readSaid, sayRead, setUp, tell, WHICH, type Link } from '../store/notion'
 import { connected, loadSettings, saveSettings, SHOWING_KEY, type Settings } from '../store/settings'
 
-export type Showing = 'demo' | 'mine'
 const DEMO = 'demo-library'
-/** The Notion page this library was last sent to. */
-const SENT_TO = 'sent-to'
-/** The databases they were sent to: another id is another, empty database. */
-const SENT_TABLES = 'sent-tables'
 const HEARD = 'heard'
 /** Set once every file has been read, the ones Chrome hides included. */
 const SAW_ALL = 'saw-all'
@@ -45,9 +40,7 @@ const ASK_AT_ONCE = 3
 /** What `reading.name` says while the pictures are taken in, after the last file. */
 export const COVERS = 'covers'
 const cover = (id: string) => `cover:${id}`
-const keyOf = (s: Showing) => (s === 'demo' ? DEMO : LIBRARY)
 
-export type SyncState = { state: 'off' | 'idle' | 'busy' | 'failed'; error?: string; refused: Refused[]; done?: number; total?: number }
 /** What you wrote over a release's names before it went on the list. */
 export type Edit = Partial<Pick<Arrival, 'artist' | 'title' | 'year' | 'category'>>
 /** What came of looking at one finding again. */
@@ -104,12 +97,14 @@ interface Notes {
   addTodos: (ts: NewTodo[]) => void
   coverOf: (a: Album) => Promise<string | null>
   coverNow: (id: string) => string | null
+  /** Connected to Notion. */
+  linked: boolean
   sync: SyncState
   syncNow: () => Promise<void>
   unsent: number
   online: boolean
   toast: (t: ToastInput | string) => void
-  toasts: ReturnType<typeof useToastStack>
+  toasts: Kept<Library>['toasts']
   ask: (q: Question) => Promise<boolean>
   question: OpenQuestion | null
   /** This device's library, wherever it now is on screen. */
@@ -123,33 +118,36 @@ export function useNotes(): Notes { const v = useContext(Ctx); if (!v) throw new
 
 export interface ProviderProps { children: ReactNode; store?: KeyValueStore; now?: () => Date; link?: Link; /** How the catalogue is asked, for tests. */ asking?: Asking }
 
-const message = (e: unknown) => (e instanceof Error && e.message ? e.message : 'Something went wrong.')
-const SYNC_AFTER = 1500
-const oneTab = (fn: (signal: AbortSignal) => Promise<void>, what = 'sync') => oneTabOf(`liner-notes:${what}`, fn)
+/** One tab at a time. One the phone put to sleep loses its turn, and that is nothing to speak of. */
+const oneTab = (what: string, fn: () => Promise<void>) => oneTabOf(`liner-notes:${what}`, fn).catch((e: unknown) => { if (!tookOver(e)) throw e })
 
 export function NotesProvider({ children, store: given, now = () => new Date(), link: givenLink, asking }: ProviderProps) {
   const store = useMemo(() => given ?? indexedDbStore(DB), [given])
   const [settings, setSettings] = useState(loadSettings)
-  const [showing, setShowing] = useState<Showing>('demo')
-  const showingRef = useRef(showing)
-  const [lib, setLib] = useState<Library>(EMPTY)
-  const libRef = useRef(lib)
-  const [ready, setReady] = useState(false)
   const [reading, setReading] = useState<Progress | null>(null)
   const [sawAll, setSawAll] = useState(true)
   const [newFiles, setNewFiles] = useState<NewFiles | null>(null)
   const [work, setWork] = useState<Work | null>(null)
   const [rechecking, setRechecking] = useState<string | null>(null)
   const [looking, setLooking] = useState<Notes['looking']>(null)
-  const [sync, setSync] = useState<SyncState>({ state: 'off', refused: [] })
   const [ask, question] = useConfirm()
   const online = useOnline()
-  const toasts = useToastStack()
-  const { push: pushToast } = toasts
-  const toast = useCallback((t: ToastInput | string) => { pushToast(typeof t === 'string' ? { message: t } : t) }, [pushToast])
   const today = dayOf(now())
   const nowRef = useRef(now)
   nowRef.current = now
+  const libRef = useRef<Library>(EMPTY)
+  const showingRef = useRef<Showing>('demo')
+  const kept: Kept<Library> = useKept<Library>({
+    store, libRef, showingRef, empty: EMPTY, key: LIBRARY, demoKey: DEMO, channel: CHANNEL, showingKey: SHOWING_KEY,
+    demo: (was) => was ?? buildDemo(nowRef.current()), yours: (own) => !!own?.albums.length || !!own?.todos.length || connected(loadSettings()), has: (l, id) => l.albums.some((a) => a.id === id),
+    opened: async (s) => {
+      setSawAll(s === 'demo' || !canRemember() || !!(await store.get<boolean>(SAW_ALL)))
+      if (s === 'mine' && reunite(libRef.current) !== libRef.current) await kept.change(reunite, s)
+      if (forgetLeft(libRef.current) !== libRef.current) await kept.change(forgetLeft, s)
+      if (s === 'mine' && seriesToVA(libRef.current) !== libRef.current) await kept.change(seriesToVA, s)
+    },
+  })
+  const { lib, ready, showing, change, mine, catchUp, load, show: turnTo, wipe, toast, toasts } = kept
   const abort = useRef<AbortController | null>(null)
   /** The skill's run, read at the moment of asking: nothing of ours reads the player while it writes there. */
   const working = useRef<Work | null>(null)
@@ -160,62 +158,13 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
   const edits = useRef(new Map<string, Edit>())
   useBusy(!!reading || !!looking || !!rechecking)
 
-  /* ── the library ─────────────────────────────────────────────────────── */
-  const channel = useRef<BroadcastChannel | null>(null)
-  const made = useRef(0)
-  /** What is kept, with what another tab has put there: its word of it may still be on the way. */
-  const catchUp = useCallback(async () => {
-    for (let n = -1; n !== made.current;) {
-      n = made.current
-      // Written back as it is, so that it waits for the changes still being written.
-      const l = await store.update<Library>(LIBRARY, (x) => x ?? EMPTY)
-      if (showingRef.current !== 'mine') return
-      // The same list in new clothes is no news: whoever acts on a change of the list would start over, without end.
-      if (n === made.current && JSON.stringify(l) !== JSON.stringify(libRef.current)) { libRef.current = l; setLib(l) }
-    }
-  }, [store])
-  /** False when it couldn't be kept, and then a message has said so. */
-  const change = useCallback(async (fn: (l: Library) => Library, where = showingRef.current): Promise<boolean> => {
-    if (where === showingRef.current) { made.current += 1; libRef.current = fn(libRef.current); setLib(libRef.current) }
-    try {
-      await store.update<Library>(keyOf(where), (l) => fn(l ?? EMPTY))
-      channel.current?.postMessage('changed')
-      return true
-    } catch (e) { toast({ message: `That couldn’t be kept on this device: ${message(e)}`, tone: 'danger' }); return false }
-  }, [store, toast])
-
-  const load = useCallback(async (s: Showing) => {
-    let l = await store.get<Library>(keyOf(s))
-    if (!l && s === 'demo') { l = buildDemo(nowRef.current()); await store.set(DEMO, l) }
-    showingRef.current = s
-    libRef.current = l ?? EMPTY
-    setLib(libRef.current)
-    setShowing(s)
-    setSawAll(s === 'demo' || !canRemember() || !!(await store.get<boolean>(SAW_ALL)))
-    if (s === 'mine' && reunite(libRef.current) !== libRef.current) await change(reunite, s)
-    if (forgetLeft(libRef.current) !== libRef.current) await change(forgetLeft, s)
-    if (s === 'mine' && seriesToVA(libRef.current) !== libRef.current) await change(seriesToVA, s)
-    setReady(true)
-  }, [store, change])
-  useEffect(() => {
-    let here = true
-    void (async () => {
-      const chosen = readJson<unknown>(SHOWING_KEY, null)
-      const own = await store.get<Library>(LIBRARY).catch(() => undefined)
-      // A first visit opens on the demo, so the app is never an empty page.
-      const s: Showing = chosen === 'demo' || chosen === 'mine' ? chosen : own?.albums.length || own?.todos.length || connected(loadSettings()) ? 'mine' : 'demo'
-      if (here) await load(s)
-    })().catch((e) => { toast({ message: message(e), tone: 'danger' }); setReady(true) })
-    return () => { here = false }
-  }, [load, store, toast])
-  useEffect(() => {
-    if (typeof BroadcastChannel === 'undefined') return undefined
-    const c = new BroadcastChannel(CHANNEL)
-    channel.current = c
-    c.onmessage = () => { void load(showingRef.current) }
-    return () => { channel.current = null; c.close() }
-  }, [load])
-  const show = useCallback((s: Showing) => { writeJson(SHOWING_KEY, s); setNewFiles(null); setWork(null); edits.current.clear(); lookAbort.current?.abort(); open.current.clear(); void load(s) }, [load])
+  /* ── the library (kept by src/collection/kept.ts) ────────────────────── */
+  const show = useCallback((s: Showing) => {
+    // A reading that is still going on is about the one you leave.
+    abort.current?.abort(); lookAbort.current?.abort()
+    setNewFiles(null); setWork(null); edits.current.clear(); open.current.clear()
+    turnTo(s)
+  }, [turnTo])
 
   const updateSettings = useCallback((patch: Partial<Settings>) => {
     setSettings((s) => { const next = { ...s, ...patch }; saveSettings(next); return next })
@@ -224,85 +173,45 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
   /* ── Notion ──────────────────────────────────────────────────────────── */
   const linked = connected(settings) || !!givenLink
   const link = useMemo(() => givenLink ?? linkTo(settings.notionToken, settings.notionPage), [givenLink, settings.notionToken, settings.notionPage])
-  const syncing = useRef(false)
-  const again = useRef(false)
-  const syncRef = useRef<() => Promise<void>>(async () => {})
-  const known = useRef<{ link: Link; ids: Ids; said: string } | null>(null)
   const coverAt = useRef(new Map<string, string>())
-  const syncNow = useCallback(async () => {
-    if (!linked || showingRef.current !== 'mine') return
-    if (syncing.current) { again.current = true; return }
-    syncing.current = true
-    const mine = (fn: (l: Library) => Library) => change(fn, 'mine')
-    try { await oneTab(async (signal) => {
-      do {
-        again.current = false
-        await catchUp()
-        setSync((s) => ({ state: 'busy', refused: s.refused }))
-        // Asked for each time: another device may have read the player since.
-        known.current = { link, ...(await setUp(link)) }
-        const { ids } = known.current
-        const was = await store.get<string>(SENT_TO)
-        // Databases made anew are as empty as another page: what isn't there wasn't deleted.
-        const tables = await store.get<Partial<Ids>>(SENT_TABLES)
-        const other = was && was !== link.page ? WHICH : WHICH.filter((w) => tables?.[w] && tables[w] !== ids[w])
-        if (other.length && !(await mine((l) => elsewhere(l, other)))) throw new Error('This device has no room left for your albums.')
-        if (was !== link.page) await store.set(SENT_TO, link.page)
-        await store.set(SENT_TABLES, ids)
-        const got = await pull(link, ids, undefined, libRef.current)
-        const said = readSaid(known.current.said)
-        // The player was last read here, as far as anyone knows: then what is here is what is on it.
-        const reads = (l: Library) => !!l.reading && (!said || said.at <= l.reading.at)
-        // Two devices can each have seen one half of an album that moved.
-        if (!(await mine((l) => ({ ...forgetLeft(reunite(absorb(l, got, reads(l)))), ...(said && !reads(l) ? { elsewhere: said } : {}) })))) throw new Error('This device has no room left for your albums.')
-        await discard(link, got.twins)
-        for (const { album, coverUrl } of got.albums) if (coverUrl) coverAt.current.set(album.notionId!, coverUrl)
-        // Another library may have been opened meanwhile: what is sent is read from where it is kept.
-        const kept = async () => (showingRef.current === 'mine' ? libRef.current : (await store.get<Library>(LIBRARY)) ?? EMPTY)
-        let now_ = await kept()
-        const refused = await push(link, ids, {
-          signal,
-          library: () => (showingRef.current === 'mine' ? libRef.current : now_),
-          albumSent: (id, nid, sent) => { const f = (l: Library) => ({ ...l, albums: nid ? l.albums.map((a) => (a.id === id ? markAlbum(a, nid, sent) : a)) : l.albums.filter((a) => a.id !== id) }); now_ = f(now_); void mine(f) },
-          todoSent: (id, nid, sent) => { const f = (l: Library) => ({ ...l, todos: nid ? l.todos.map((t) => (t.id === id ? markTodo(t, nid, sent) : t)) : l.todos.filter((t) => t.id !== id) }); now_ = f(now_); void mine(f) },
-          cover: async (id) => (await store.get<Blob>(cover(id))) ?? null,
-          onProgress: (done, total) => setSync((s) => ({ ...s, state: 'busy', done, total })),
-        })
-        const { reading: r, albums } = await kept()
-        if (r) {
-          const words = sayRead(r, albums.filter((a) => !a.gone).length)
-          const before = readSaid(known.current.said)
-          if (words !== known.current.said && (!before || before.at <= r.at)) { await tell(link, ids, words); known.current.said = words }
-        }
-        setSync({ state: 'idle', refused })
-      } while (again.current)
+  const { sync, syncing } = useRounds({ lock: 'liner-notes:sync', linked, link, round: async (signal, setSync) => {
+    const put = async (fn: (l: Library) => Library) => { if (!(await change(fn, 'mine'))) throw new Error('This device has no room left for your albums.') }
+    await catchUp()
+    // Asked for each time: another device may have read the player since.
+    const { ids, said: says } = await setUp(link)
+    const { other, noted } = await neverSentTo(store, link.page, ids, WHICH)
+    if (other.length) await put((l) => elsewhere(l, other))
+    await noted()
+    const got = await pull(link, ids, undefined, await mine())
+    const said = readSaid(says)
+    // The player was last read here, as far as anyone knows: then what is here is what is on it.
+    const reads = (l: Library) => !!l.reading && (!said || said.at <= l.reading.at)
+    // Two devices can each have seen one half of an album that moved.
+    await put((l) => ({ ...forgetLeft(reunite(absorb(l, got, reads(l)))), ...(said && !reads(l) ? { elsewhere: said } : {}) }))
+    await discard(link, got.twins)
+    for (const { album, coverUrl } of got.albums) if (coverUrl) coverAt.current.set(album.notionId!, coverUrl)
+    // The demo may have been opened meanwhile: what is sent is read from where it is kept.
+    let now_ = await mine()
+    const sent = (f: (l: Library) => Library) => { now_ = f(now_); void change(f, 'mine') }
+    const refused = await push(link, ids, {
+      signal,
+      library: () => (showingRef.current === 'mine' ? libRef.current : now_),
+      albumSent: (id, nid, was) => sent((l) => ({ ...l, albums: nid ? l.albums.map((a) => (a.id === id ? markAlbum(a, nid, was) : a)) : l.albums.filter((a) => a.id !== id) })),
+      todoSent: (id, nid, was) => sent((l) => ({ ...l, todos: nid ? l.todos.map((t) => (t.id === id ? markTodo(t, nid, was) : t)) : l.todos.filter((t) => t.id !== id) })),
+      cover: async (id) => (await store.get<Blob>(cover(id))) ?? null,
+      onProgress: (done, total) => setSync((s) => ({ ...s, state: 'busy', done, total })),
     })
-    } catch (e) {
-      known.current = null
-      // This tab slept, and another one went on: what is left is done when its turn comes again.
-      if (tookOver(e)) again.current = true
-      else setSync((s) => ({ state: 'failed', error: message(e), refused: s.refused }))
-    } finally {
-      syncing.current = false
-      // Asked for in the moment after the last look, and before this was let go: it would have waited for the next change.
-      if (again.current) { again.current = false; void syncRef.current() }
+    const { reading: r, albums } = await mine()
+    if (r) {
+      const words = sayRead(r, albums.filter((a) => !a.gone).length)
+      if (words !== says && (!said || said.at <= r.at)) await tell(link, ids, words)
     }
-  }, [linked, link, change, store, catchUp])
-  syncRef.current = syncNow
-
+    setSync({ state: 'idle', refused })
+  } })
+  const syncNow = useCallback(async () => { if (showingRef.current === 'mine') await syncing() }, [syncing])
   const unsent = useMemo(() => countUnsent(lib), [lib])
-  useEffect(() => { if (!linked) setSync({ state: 'off', refused: [] }) }, [linked])
-  useEffect(() => { if (ready && linked && online && showing === 'mine') void syncNow() }, [ready, linked, online, showing, syncNow])
-  // Left open for hours or days, as a phone does: today is another day, and the computer may have read the player.
-  useComeBack(now, () => { if (ready && linked && online && showing === 'mine') void syncNow() })
-  const stuck = sync.refused.length
-  useEffect(() => {
-    // What Notion refused is not sent again by itself.
-    // While track lists come in one by one, one sending at the end does for all of them.
-    if (!ready || !linked || !online || showing !== 'mine' || unsent <= stuck || looking) return undefined
-    const t = setTimeout(() => void syncNow(), SYNC_AFTER)
-    return () => clearTimeout(t)
-  }, [ready, linked, online, showing, unsent, stuck, lib, looking, syncNow])
+  // While track lists come in one by one, one sending at the end does for all of them.
+  useKeepsInStep({ awake: ready && linked && online && showing === 'mine', held: !!looking, changed: lib, unsent, sync, syncNow, now })
 
   /* ── the player ──────────────────────────────────────────────────────── */
   const reveal = (id: string) => { const u = urls.current.get(id); if (u) URL.revokeObjectURL(u); urls.current.delete(id) }
@@ -371,7 +280,7 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
       if (no) { if (!quiet) toast({ message: no, tone: 'danger' }); return }
       await readFrom(p, stop.signal, quiet)
     } catch (e) {
-      if (stop.signal.aborted) { if (where === 'mine') toast('Stopped. Nothing was changed, and next time it picks up from here.') }
+      if (stop.signal.aborted) { if (where === 'mine' && showingRef.current === where) toast('Stopped. Nothing was changed, and next time it picks up from here.') }
       else if (e instanceof Unplugged) toast({ message: `The player came unplugged, so nothing was changed. ${e.done.toLocaleString('en-GB')} of ${plural(e.total, 'file')} are done: plug it back in and read again to finish.`, tone: 'danger' })
       else if (!quiet) toast({ message: `The player couldn’t be read: ${message(e)}`, tone: 'danger' })
     } finally { abort.current = null; setReading(null) }
@@ -406,7 +315,7 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
     stamps.current = t.stamps
     setNewFiles((n) => ({ arrivals: edited(t.arrivals), unreadable: t.unreadable, player: n?.player }))
   }, [])
-  const hear = useCallback((f: FromSkill) => void oneTab(async () => {
+  const hear = useCallback((f: FromSkill) => void oneTab('answers', async () => {
     if (showingRef.current !== 'mine') return
     working.current = f.work
     setWork(f.work)
@@ -418,7 +327,7 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
     if (JSON.stringify(got.heard) !== JSON.stringify(heard)) await store.set(ANSWERED, got.heard)
     // While it works the list itself shows it. Said once, when it has finished.
     if (got.news.length && !f.work) toast(newsWords(got.news))
-  }, 'answers'), [catchUp, change, store, toast])
+  }), [catchUp, change, store, toast])
   const { folder, now: lookNow, ask: askFolder } = useMusicFolder(store, ready && showing === 'mine' && settings.watch, take, hear)
 
   /** Put back what a list of jobs was before. Only marked, where Notion has a row for it. */
@@ -435,7 +344,7 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
     return { made, undo: undoing(was, made.map((t) => t.id)) }
   }, [change, newJob, undoing])
   /** What has arrived goes where it was wanted. Under a lock, or two open tabs would each do it. */
-  const act = useCallback((n: NewFiles) => oneTab(async () => {
+  const act = useCallback((n: NewFiles) => oneTab('arrivals', async () => {
     if (showingRef.current !== 'mine') return
     await catchUp()
     const l = libRef.current
@@ -449,7 +358,7 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
     await store.set(ACTED, { ...acted, ...Object.fromEntries([...seen, ...join.map((x) => [x.key, x.job.id]), ...add.map((x, i) => [x.key, made[i].id])]) })
     const names = [...join.map((x) => x.job.title || x.job.artist), ...add.map((x) => x.job.title)]
     if (names.length) toast({ message: `${names.length < 4 ? list(names) : plural(names.length, 'album')} arrived. Ready for the skill.`, actionLabel: 'Undo', onAction: undo })
-  }, 'arrivals'), [catchUp, putJobs, store, toast])
+  }), [catchUp, putJobs, store, toast])
   // Only where the folder is watched. Elsewhere nobody can tell what is new from what has always been there.
   const watched = folder?.state === 'here'
   useEffect(() => {
@@ -706,21 +615,20 @@ export function NotesProvider({ children, store: given, now = () => new Date(), 
     // A reading that is still going on would put it all back.
     abort.current?.abort()
     lookAbort.current?.abort()
-    const keys = await store.keys()
-    await store.replace(showingRef.current === 'demo' ? [DEMO] : keys.filter((k) => k !== DEMO), [])
+    await wipe()
     open.current.clear()
     // What is on screen goes with it: the new music that was found, what was typed over it, the skill’s progress.
     edits.current.clear()
     setNewFiles(null)
-    if (showingRef.current === 'mine') { known.current = null; working.current = null; setWork(null) }
+    if (showingRef.current === 'mine') { working.current = null; setWork(null) }
     await load(showingRef.current)
-  }, [store, load])
+  }, [wipe, load])
 
   // What is only waiting to be taken out of Notion is no longer on any screen.
   const shown = useMemo<Library>(() => ({ ...lib, albums: lib.albums.filter((a) => !a.dropped), todos: lib.todos.filter((t) => !t.dropped) }), [lib])
   const value: Notes = {
     lib: shown, ready, today, showing, show, settings, updateSettings, readPlayer, pickPlayer, there, askThere, sawAll, reading, stopReading, filesOf, newFiles, checkNew, clearNew, folder, askFolder, work, putOn, editNew, recheck, rechecking, lookUp, looking, stopLooking,
-    setNote, setFine, saveTodo, addTodo, addTodos, dropTodo, coverOf, coverNow, sync, syncNow, unsent: linked && showing === 'mine' ? unsent : 0, online, toast, toasts, ask, question, store, reload, erase,
+    setNote, setFine, saveTodo, addTodo, addTodos, dropTodo, coverOf, coverNow, linked, sync, syncNow, unsent: linked && showing === 'mine' ? unsent : 0, online, toast, toasts, ask, question, store, reload, erase,
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

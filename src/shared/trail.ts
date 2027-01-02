@@ -6,7 +6,7 @@
  * Where each list was scrolled to, and whatever `keepFor` is given (a filter), last as long as the tab. The picture
  * of a thing (an album's sleeve, a book's cover) is carried from the list to its page and back, where the browser can.
  *
- * Liner Notes (app/nav.ts) and Marginalia are built on it: `trail({ … })` once a module, then its hooks.
+ * `trail({ … })` once a module (app/nav.ts), then its hooks.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'

@@ -9,6 +9,8 @@
   --round: var(--fb-round, 22px);
   --menu: var(--fb-menu, var(--color-surface, Canvas));
   display: grid;
+  /* Never wider than its place, whatever a row in it holds: `.quick` scrolls instead. Without this the whole bar ran off a phone's edge. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   min-width: 0;
   color: var(--ink);
@@ -18,7 +20,7 @@
 .bar .search > input { cursor: text; }
 .bar p { margin: 0; }
 
-.top { display: grid; gap: 8px 32px; }
+.top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 32px; }
 .search { position: relative; display: flex; align-items: center; min-width: 0; border-bottom: 1px solid var(--line); }
 .search:focus-within { border-color: var(--ink); box-shadow: 0 1px 0 var(--ink); }
 .search > svg { position: absolute; left: 0; color: var(--quiet); pointer-events: none; }
