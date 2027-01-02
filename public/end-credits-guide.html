@@ -128,27 +128,26 @@
 
 <section id="upcoming">
 <h2>Upcoming episodes</h2>
-<p>For a series you follow, the app knows the days that have been announced, often for the whole season. There are two ways to hear about them.</p>
-<ul>
-  <li><strong>In your calendar.</strong> On Now, <strong>Add to calendar</strong> takes every upcoming episode of every series. On a series’ page it takes only that one. You get a file with one all-day event for each day something comes out. Open it, and your calendar asks whether to add them. If a day changes later, add the file again.</li>
-  <li><strong>A notification on the day.</strong> Turn it on in Settings, under <strong>Reminders</strong>, on each device you want it on. It needs the app installed from Chrome or Edge, and the browser decides when to wake it, so it can come later in the day, or up to two days late. It doesn’t come before nine in the morning.</li>
-</ul>
+<p>For a series you follow, the app knows the days that have been announced, often for the whole season. Now shows the next episode of each series. The diary’s calendar has all of them, each on its day.</p>
+<p>If you’d like a <strong>notification on the day</strong>, turn it on in Settings, under <strong>Reminders</strong>, on each device you want it on. It needs the app installed from Chrome or Edge. It never comes before nine in the morning, and the browser decides when to wake it, so it can be up to two days late.</p>
 <p>The days come from Stremio’s open catalogue, which goes by the first broadcast, so an episode may reach Stremio a little later. Series you’ve dropped are left out.</p>
 </section>
 
 <section id="library">
 <h2>Library</h2>
-<p>Every title is in one of four sections. The first three are Stremio’s own:</p>
+<p>It opens on your Stremio library, and the other sections sort out everything you’ve watched or started:</p>
 <ul>
-  <li><strong>Continue watching</strong>: what you’ve started, with the next episode or how far you got.</li>
+  <li><strong>In library</strong>: what you keep in your Stremio library, watched or not, in the same order as there. When a new season has a date, it’s under the title.</li>
+  <li><strong>Continue</strong>: Stremio’s Continue watching, so what you’ve started, with the next episode or how far you got.</li>
   <li><strong>Watched</strong>: everything you’ve watched, whether or not it’s in your Stremio library.</li>
   <li><strong>Not watched</strong>: what’s in your Stremio library and you haven’t started.</li>
-  <li><strong>Dropped</strong>: what you gave up on. Stremio has no word for this, so you say it here, on the title’s page or under Continue watching.</li>
+  <li><strong>Dropped</strong>: what you gave up on. Stremio has no word for this, so you say it here, on the title’s page or under Continue.</li>
 </ul>
-<p>Choose <strong>All</strong>, <strong>Movies</strong> or <strong>Series</strong>, and your choice stays as you go from one section to another. A search looks in all four.</p>
+<p>Choose <strong>All</strong>, <strong>Movies</strong> or <strong>Series</strong>, and your choice stays as you go from one section to another. Each section only offers the filters and sorting that make sense for it. A search looks through everything.</p>
 <p>If you’d rather not see what you’ve dropped, turn on <strong>Hide what I’ve dropped</strong> in Settings. Those titles then disappear from the library, the diary, Insights and search. Nothing is deleted, so turning it off brings them back.</p>
 <p>The round button with the triangle opens a title in Stremio, and so does <strong>Open in Stremio</strong> on its own page. For a series it goes to your next episode. An Android phone opens the Stremio app, and anywhere else you get its website.</p>
-<p>On a series’ page every episode is a small light. Tap one to see when you watched it, or to say that you didn’t. Some count as watched without a date: those you marked as watched in Stremio, and those from before your diary began.</p>
+<p>On a series’ page every episode is a small light. Tap one to see when you watched it, or to say that you didn’t. Some count as watched without a date: those you marked as watched in Stremio, and the start of a season you joined midway.</p>
+<p>Earlier seasons don’t count as watched unless you say so. Tap <strong>Mark as watched</strong> next to a season, or mark it in Stremio.</p>
 </section>
 
 <section id="filled">
@@ -157,7 +156,7 @@
 <p>In the Library, open Filters and choose <strong>With episodes filled in</strong> to see them all. Tap <strong>I skipped it</strong> on the series’ page if you did, and it’s removed for good. Deleting its row in Notion does the same. If it was another day, change the date in Notion, and the app keeps yours.</p>
 <p>It also corrects what can’t be true. An episode logged before it was broadcast gets the number that fits, and the series’ page says what it was logged as. When two things are logged minutes apart, both keep the day and lose the time.</p>
 <p>The first episodes of a season are filled in too, if it only came out after your diary began.</p>
-<p>Where it can’t be sure, it asks. <strong>Did you watch these?</strong> on the front screen has a short question for each: a series your diary joins midway, a season left one or two episodes short, something paused well past the middle, or a jump over a whole season. Answer once and it’s settled on all your devices.</p>
+<p>Where it can’t be sure, it asks. <strong>Did you watch these?</strong> on the front screen has a short question for each: a series your diary joins midway, a season left one or two episodes short, something paused well past the middle, or the last episodes of a season you left for a later one. Answer once and it’s settled on all your devices.</p>
 <p>It doesn’t guess at specials, at talk shows, at anthologies you watch out of order, or at anything after the last episode you watched.</p>
 </section>
 
@@ -184,7 +183,8 @@
   <li><strong>A second viewing isn’t noticed on Stremio</strong>, which doesn’t count it. Add it yourself, or with a Trakt export.</li>
   <li><strong>Trakt remembers what you stopped part way for about six months.</strong> Older ones may not be in an export. Once they’re in your diary, they stay.</li>
   <li><strong>Genres, people, posters and running times come from Stremio’s open catalogue.</strong> The app asks it by IMDb number, and it isn’t told who’s asking. You don’t need a Stremio account for that, and <strong>Look up details</strong> in Settings turns it off.</li>
-  <li><strong>A series is up to date when you’ve watched every episode that has aired.</strong> A new season brings it back.</li>
+  <li><strong>“All 36 episodes watched” means all that are out so far.</strong> Nobody can tell if more will come, so the app only mentions a new season once it has a date.</li>
+  <li><strong>Changes go to Notion by themselves</strong> while the app is open. You only see a message if something couldn’t be saved.</li>
   <li><strong>Posters in the app are loaded from Stremio’s image site</strong>, so that site sees the request. Where it has none, the app draws one. If one is wrong, paste the address of a better picture in the title’s <em>Poster</em> in Notion, and put the picture itself in <em>Cover</em>.</li>
   <li><strong>The same name isn’t always the same work.</strong> On a movie’s page you may see a book or an album called the same in Marginalia or Liner Notes. The app compares names and nothing else.</li>
   <li><strong>There are no ratings, and no AI.</strong></li>

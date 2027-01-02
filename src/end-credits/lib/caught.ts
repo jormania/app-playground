@@ -20,6 +20,15 @@ export function ticksOf(s: string | undefined): { season: number; eps: number[];
   const eps = m[2].split(',').flatMap((r) => { const [a, z = a] = r.split('-').map(Number); return z >= a && z - a < 2000 ? Array.from({ length: z - a + 1 }, (_, i) => a + i) : [] })
   return eps.length ? { season: Number(m[1]), eps, upTo: Number(m[3]) } : null
 }
+/**
+ * The season before which every episode is ticked in Stremio, or 0. It names only those of the latest season, and counts all of
+ * them: where the rest are as many as came before, those are they.
+ */
+export function tickedUpTo(t: Title): number {
+  const ticks = ticksOf(t.stremio?.ticks)
+  const earlier = ticks ? (t.details?.seasons ?? []).slice(0, ticks.season - 1).reduce((a, b) => a + b, 0) : 0
+  return ticks && earlier > 0 && (t.stremio?.ticked ?? 0) - ticks.eps.length >= earlier ? ticks.season : 0
+}
 /** The episodes ticked now that weren't then, as far as they can be named. */
 export function newTicks(was: OnStremio | undefined, is: OnStremio): string[] {
   const [a, b] = [ticksOf(was?.ticks), ticksOf(is.ticks)]

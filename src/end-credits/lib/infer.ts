@@ -1,4 +1,5 @@
 import { clean, type Library, type Title, type Viewing } from '../domain'
+import { tickedUpTo } from './caught'
 import { dayOf, daysApart } from './days'
 import { epKey, epOf } from './names'
 
@@ -10,10 +11,10 @@ import { epKey, epOf } from './names'
  * 1. An episode noted under another's number gets its own: it was noted before it was broadcast, or out of turn and again in turn.
  * 2. The same episode twice, with nothing else of the series between, is one viewing.
  * 3. Times so close together that neither can be true are dropped; the day stays.
- * 4. What lies between two episodes you watched was watched too, on the day of the next one.
+ * 4. Within a season, what comes before an episode you watched was watched too, on the day of the next one.
  * 5. So were the first ones of a season that only began once the diary had.
  *
- * Where the log can't tell, nothing is put in, and the app asks (`lib/doubts.ts`): a whole season jumped over, or more episodes than there was time for.
+ * Of any other season nothing is taken for granted: people jump to a later one. The app asks about the end of one you had begun (`lib/doubts.ts`), and the rest you mark yourself.
  *
  * What you said yourself is never touched, and everything the app put in says so.
  */
@@ -55,29 +56,27 @@ export function between(t: Title, a: [number, number], z: [number, number]): str
 
 /** The day the log began: nothing from before it can be in there. What you put in by hand may be older. */
 export const beganOn = (viewings: Viewing[]): string | undefined => viewings.reduce<string | undefined>((min, v) => (v.gone || (v.by !== 'trakt' && v.by !== 'stremio') || (min && dayOf(v.at) >= min) ? min : dayOf(v.at)), undefined)
-/** Too much to take for granted: a season nothing was noted of, or less time than it takes. Times too close to be true say nothing. */
-function unlikely(t: Title, a: Viewing, b: Viewing, n: number): boolean {
-  if (b.season! - a.season! > 1) return true
-  if (!t.minutes || a.at.length === 10 || b.at.length === 10) return false
-  const mins = (Date.parse(b.at) - Date.parse(a.at)) / 60_000
-  return mins >= t.minutes / 2 && mins < (n + 1) * t.minutes * 0.6
-}
 /**
- * The episodes nobody noted, though one before and one after them was watched, each with the day of the next one that was:
- * 2x3 was watched when 2x4 was. That is the owner's rule (2027-01-01). Not those you said you skipped or didn't watch, and of
- * a series made to be picked from only those you said you did see. `since` is the day the log began.
+ * The episodes nobody noted, though later ones of the same season were watched, each with the day of the next one that was:
+ * 2x3 was watched when 2x4 was. The owner's rules (2027-01-01 and 02): within a season nothing is ever jumped over, and of
+ * another season nothing is taken for granted. So the end of a season you left for a later one is filled in only once you say
+ * that you saw it, or Stremio has all of it ticked, and a season between, which you say you saw, has no day. Not those you said you skipped or didn't watch,
+ * and of a series made to be picked from only those you said you did see. `since` is the day the log began.
  */
 export function nextDays(t: Title, all: Viewing[], since?: string): Map<string, string> {
   const marks = t.mine.marks ?? {}
   const loose = anyOrder(t, all)
+  const upTo = tickedUpTo(t)
   const no = new Set(all.filter((v) => v.out && !v.gone).map(keyOf))
   const seen = firsts(all.filter((v) => real(v) && v.season! > 0).sort(byTime)).sort((a, b) => place(a) - place(b))
   const out = new Map<string, string>()
   for (let i = 1; i < seen.length; i++) {
     const [a, b] = [seen[i - 1], seen[i]]
-    const keys = between(t, [a.season!, a.episode!], [b.season!, b.episode!]).filter((k) => !no.has(k))
-    const ask = loose || unlikely(t, a, b, keys.length)
-    for (const k of keys) if (ask ? marks[k] === 'seen' : marks[k] !== 'skipped') out.set(k, dayOf(b.at))
+    for (const k of between(t, [a.season!, a.episode!], [b.season!, b.episode!])) {
+      const [s] = epOf(k)
+      if (no.has(k) || (s !== a.season && s !== b.season)) continue
+      if (s === b.season && !loose ? marks[k] !== 'skipped' : marks[k] === 'seen' || (!loose && s < upTo && marks[k] !== 'skipped')) out.set(k, dayOf(b.at))
+    }
   }
   const first = seen[0]
   const began = first && t.details?.began?.[first.season! - 1]

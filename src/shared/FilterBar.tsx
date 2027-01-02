@@ -32,7 +32,7 @@ export interface FilterBarProps {
   /** Everything else, behind one button. */
   fields?: readonly FilterField[]
   sort?: { value: string; options: readonly { value: string; label: string }[]; set: (v: string) => void; label?: string }
-  /** How the list is shown: the app's own buttons, at the end of the line that says what was found. */
+  /** How the list is shown: the app's own buttons, at the end of the line that says what was found, or of the quick choice where nothing is said. */
   side?: ReactNode
   /** What was found, in words. */
   found?: ReactNode
@@ -58,6 +58,8 @@ export function FilterBar({ search, quick, lead, fields = [], sort, side, found,
   const used = asked.filter(inUse)
   const narrowed = outside || used.length > 0 || !!search?.value || (!!quick && quick.value !== quick.options[0]?.value) || (!!lead && lead.value !== lead.options[0]?.value)
   const row = asked.length > 0 || lead || sort
+  const choice = quick && quick.options.length > 1
+  const beside = !!choice && !!side && !found && !tools
   return (
     <div className={[styles.bar, className].filter(Boolean).join(' ')}>
       <div className={styles.top}>
@@ -85,18 +87,21 @@ export function FilterBar({ search, quick, lead, fields = [], sort, side, found,
           ))}
         </div>
       )}
-      {quick && quick.options.length > 1 && (
+      {choice && (
+        <div className={beside ? styles.both : undefined}>
         <div className={styles.quick} role="group" aria-label={quick.label}>
           {quick.options.map((o) => <button key={o.value} type="button" aria-pressed={quick.value === o.value} onClick={() => quick.set(o.value)}>{o.label}{o.count !== undefined && <small> {o.count.toLocaleString('en-GB')}</small>}</button>)}
         </div>
+        {beside && <div className={styles.side}>{side}</div>}
+        </div>
       )}
-      {(found || tools || side || (narrowed && clear)) && (
+      {(found || tools || (side && !beside) || used.length > 0 || (narrowed && clear)) && (
         <div className={styles.found}>
           {found && <p role="status">{found}</p>}
           <Chosen fields={used} className={styles.chip} />
           {narrowed && clear && <button type="button" className={styles.clear} onClick={clear}>Clear all</button>}
           {tools && <div className={styles.tools}>{tools}</div>}
-          {side && <div className={styles.side}>{side}</div>}
+          {side && !beside && <div className={styles.side}>{side}</div>}
         </div>
       )}
     </div>

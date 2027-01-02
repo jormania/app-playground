@@ -25,6 +25,10 @@ ol.says { list-style: decimal; padding-left: 1.3em; font-size: 1rem; }
 @media (hover: hover) { .playOn:hover { transform: scale(1.08); } }
 .withPlay > i { position: absolute; z-index: 1; inset: 0 0 auto; aspect-ratio: 2 / 3; pointer-events: none; }
 .withPlay > i > .playOn { position: absolute; right: 6px; bottom: 6px; pointer-events: auto; }
+/* Three posters across a phone: a smaller one, that hides less of them and is pressed as easily. */
+.posters > .withPlay > i > .playOn { width: 34px; height: 34px; }
+.posters > .withPlay > i > .playOn::after { content: ''; position: absolute; inset: -5px; }
+.posters > .withPlay > i > .playOn svg { width: 15px; height: 15px; }
 .posterHold { position: relative; display: block; }
 .posterHold > :first-child { transition: transform 240ms var(--out); }
 @media (hover: hover) { .posterCard:hover .posterHold > :first-child { transform: translateY(-4px); } }
@@ -103,6 +107,11 @@ ol.says { list-style: decimal; padding-left: 1.3em; font-size: 1rem; }
 @media (hover: hover) { .rowMain:hover > span > b { text-decoration: underline; text-underline-offset: 3px; } }
 .rowActs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 10px 0 0 90px; }
 .rowActs p { flex: 1 0 100%; margin: 0; }
+/* In the middle of it: what you do with it stands at the end of the line, and not under it. */
+.going { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; }
+.going > .rowActs { flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; gap: 4px; margin: 0; }
+.drop { min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 0.875rem; color: var(--color-muted); text-decoration: underline; text-decoration-color: var(--color-border-2); text-underline-offset: 3px; cursor: pointer; }
+.drop:hover { color: var(--color-ink); text-decoration-color: currentColor; }
 .parts { margin-top: 18px; }
 /* Which part, and under it films or series: one thing to choose, so they stand close. */
 .parts.parts.parts > [role='group']:has(+ div) { margin-bottom: 4px; }
@@ -122,6 +131,9 @@ ol.says { list-style: decimal; padding-left: 1.3em; font-size: 1rem; }
 .strip i[data-state='missing'] { background: var(--sticker); }
 .seasons { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
 .season h3 { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; font-size: 1rem; font-weight: 620; }
+.season[data-shut] h3 { margin-bottom: 0; }
+.season[data-shut] + .season[data-shut] { margin-top: -12px; }
+.season h3 button { font-size: 0.875rem; }
 .season h3 small { font-size: 0.875rem; font-weight: 450; color: var(--color-muted); }
 .eps { display: flex; flex-wrap: wrap; gap: 6px; }
 .eps button { position: relative; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 6px; background: var(--off); font: inherit; font-size: 0.9375rem; font-variant-numeric: tabular-nums; color: var(--color-muted); cursor: pointer; }

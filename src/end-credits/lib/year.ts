@@ -149,7 +149,7 @@ export function reviewOf(all: Seen[], items: Item[], year: string, today: string
     { n: String(films.length), of: films.length === 1 ? 'movie' : 'movies', more: against(films.length, was.filter((s) => s.t.kind === 'film').length, '') },
     { n: String(eps.length), of: eps.length === 1 ? 'episode' : 'episodes', more: series.length ? `of ${plural(series.length, 'series', 'series')}` : undefined },
     { n: String(days.size), of: days.size === 1 ? 'evening' : 'evenings', more: `of ${span} days` },
-    ...(known >= seen.length * ENOUGH ? [{ n: String(Math.round(secs / 3600)), of: 'hours', more: known < seen.length ? `for ${known} of ${seen.length}, where the running time is known` : against(Math.round(secs / 3600), Math.round(timeOfAll(was).secs / 3600), ' h') ?? `${hours(secs / span)} a day` }] : []),
+    ...(known >= seen.length * ENOUGH ? [{ n: String(Math.round(secs / 3600)), of: 'hours', more: known < seen.length * 0.95 ? `for ${known} of ${seen.length}, where the running time is known` : against(Math.round(secs / 3600), Math.round(timeOfAll(was).secs / 3600), ' h') ?? `${hours(secs / span)} a day` }] : []),
   ]
   const at = new Map<string, number>()
   for (const s of seen) if (s.v.where) at.set(s.v.where, (at.get(s.v.where) ?? 0) + 1)

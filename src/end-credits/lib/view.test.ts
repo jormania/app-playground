@@ -24,9 +24,17 @@ describe('a series', () => {
     const i = itemOf(T({ aired: 20 }), [V(1, 1), V(1, 2, '2026-03-04', { by: 'app', about: true }), V(1, 3, '2026-03-04')], '2026-03-10')
     expect([i.filled.map((c) => c.key), i.seen]).toEqual([['1x2'], 3])
   })
-  it('takes what came before the first one in the diary as watched', () => {
+  it('takes what came before the first one in the diary as watched, in its season and in no other', () => {
     const i = itemOf(T({ aired: 20, details: { on: '2026-03-01', seasons: [10, 10] } }), run(2, 3, 4), '2026-03-10')
-    expect([i.before, i.seen, i.next]).toEqual([12, 14, '2x5'])
+    expect([i.before, i.seen, i.next, i.seasons[0].cells[0].state]).toEqual([2, 4, '2x5', 'unseen'])
+    // Until you say so, or Stremio has them ticked.
+    const marks = Object.fromEntries(Array.from({ length: 10 }, (_, n) => [`1x${n + 1}`, 'seen' as const]))
+    expect(itemOf({ ...i.t, mine: { marks } }, i.viewings, '2026-03-10').seen).toBe(14)
+    expect(itemOf({ ...i.t, stremio: { on: '2026-03-10', library: true, ticked: 12, ticks: '2x3-4 at 14' } }, i.viewings, '2026-03-10').seasons[0].cells[0].state).toBe('ticked')
+  })
+  it('may well begin with a late season, and goes on from there', () => {
+    const i = itemOf(T({ aired: 64, details: { on: '2026-03-01', seasons: [13, 20, 15, 16] } }), run(4, 1, 2), '2026-03-10')
+    expect([i.seen, i.next, i.state, i.filled.length]).toEqual([2, '4x3', 'watching', 0])
   })
   it('takes your word for one, seen or skipped', () => {
     const vs = [V(1, 1), V(1, 4)]

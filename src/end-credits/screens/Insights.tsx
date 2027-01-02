@@ -78,7 +78,7 @@ export function Insights({ year: asked, turn, open, browse }: { year: string; tu
         <p className={styles.quiet} role="status">{picked ? <><b>{longDay(day!)}.</b> {eveningWords(picked)}.</> : 'Each light is a day you watched something. Brighter means more. Tap one to see what it was.'}</p>
       </Panel>}
         <When seen={some} year={year} from={r.from} to={r.to} />
-        {r.places.length > 0 && <Panel title="Away from home" icon={MapPin}><Levels wide of={r.places.map((p) => ({ id: p.where, name: p.where, n: p.n, aloud: plural(p.n, 'time') }))} go={(where) => browse({ where })} /></Panel>}
+        {r.places.length > 0 && <Panel title="Away from home" icon={MapPin}><Levels wide of={r.places.map((p) => ({ id: p.where, name: p.where, n: p.n, aloud: plural(p.n, 'time') }))} go={(where) => browse({ where, wide: true })} /></Panel>}
       </>}
       {part === 'who' && <Kinds seen={some} browse={browse} />}
       {part === 'titles' && <>
