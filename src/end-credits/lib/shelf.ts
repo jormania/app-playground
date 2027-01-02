@@ -65,7 +65,8 @@ export function shelves(items: Item[]): Record<Part, Item[]> {
 export const everywhere = (f: Filter) => !!f.query.trim()
 /** What a list can be asked: no more than helps in it, and only what some of it would answer to (the owner, 2 January 2027: "I don't want to be swamped with options"). */
 interface Asks { genres: string[]; sorts: Sort[] }
-const SORTS: Record<Part, Sort[]> = { all: ['recent', 'added', 'news', 'title'], going: ['recent', 'news'], watched: ['recent', 'title'], unwatched: ['recent', 'title'], dropped: ['recent', 'title'] }
+/** Every section has two that always work, so that none is without a menu: *New episodes* waits for its dates. */
+const SORTS: Record<Part, Sort[]> = { all: ['recent', 'added', 'news', 'title'], going: ['recent', 'news', 'title'], watched: ['recent', 'title'], unwatched: ['recent', 'title'], dropped: ['recent', 'title'] }
 const asksOf = (of: Item[], part?: Part): Asks => ({ genres: genresIn(of), sorts: of.length > 1 ? (part ? SORTS[part] : SORTS.watched).filter((s) => s !== 'news' || of.some((i) => i.latest)) : [] })
 /** The section, or all there is, before anything but movies or series is asked of it. */
 const within = (items: Item[], f: Filter, part: Part) => items.filter((i) => (everywhere(f) || isIn(i, part)) && (!f.kind || i.t.kind === f.kind))
