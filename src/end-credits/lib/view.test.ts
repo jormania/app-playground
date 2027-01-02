@@ -71,13 +71,13 @@ describe('the diary', () => {
     const day = byDay(diaryOf(LIB)).get('2026-03-02')!
     expect(inEvenings(day).map((e) => [e.t.title, runOf(e.of.map((s) => s.v))])).toEqual([['Apă rece', ''], ['The Harbour', 'S1 E1 to E5']])
   })
-  it('finds by name without accents, by place, and what was seen again', () => {
+  it('finds by name without accents, and by place', () => {
     const items = itemsOf(LIB, '2026-05-01')
     const ids = (f: object) => find(items, { ...NO_FILTER, ...f }).map((i) => i.t.id)
-    expect([ids({ query: 'apa' }), ids({ query: 'aurora' }), ids({ where: 'Cinema Aurora' }), ids({ only: 'again' }), ids({ query: 'nobody' }), ids({ genre: 'Drama' })]).toEqual([['f'], ['f'], ['f'], ['f', 's'], ['s'], ['s']])
+    expect([ids({ query: 'apa' }), ids({ query: 'aurora' }), ids({ query: 'nobody' }), ids({ genre: 'Drama' })]).toEqual([['f'], ['f'], ['s'], ['s']])
   })
   it('sums up a year, and says which days it covers', () => {
-    const r = reviewOf(diaryOf(LIB), itemsOf(LIB, '2026-05-01'), '2026', '2026-05-01')
+    const r = reviewOf(diaryOf(LIB), '2026', '2026-05-01')
     expect(r.figures.map((f) => f.n)).toEqual(['2', '9', '3'])
     expect([r.from, r.to, r.whole]).toEqual(['2026-01-01', '2026-05-01', false])
     expect(r.says.join(' ')).toContain('You rewatched Apă rece.')
@@ -85,8 +85,8 @@ describe('the diary', () => {
   })
   it('doesn’t take what it filled in for a full evening', () => {
     const lib = { ...LIB, viewings: [V(1, 1, '2026-03-02'), ...Array.from({ length: 6 }, (_, i) => V(1, i + 2, '2026-03-05', { by: 'app', about: true })), V(1, 8, '2026-03-05')] }
-    expect(reviewOf(diaryOf(lib), itemsOf(lib, '2026-05-01'), '2026', '2026-05-01').says.join(' ')).not.toMatch(/fullest day|three or more/)
+    expect(reviewOf(diaryOf(lib), '2026', '2026-05-01').says.join(' ')).not.toMatch(/busiest day|three or more/)
   })
-  it('sums up all the years at once', () => { expect(reviewOf(diaryOf(LIB), itemsOf(LIB, '2026-05-01'), 'all', '2026-05-01').figures[1].n).toBe('10') })
+  it('sums up all the years at once', () => { expect(reviewOf(diaryOf(LIB), 'all', '2026-05-01').figures[1].n).toBe('10') })
   it('knows the longest run', () => { expect(longestRun(['2026-03-30', '2026-01-01', '2026-03-29', '2026-03-31'])).toEqual({ n: 3, from: '2026-03-29', to: '2026-03-31' }) })
 })

@@ -13,6 +13,7 @@ describe('the cast, from Wikidata', () => {
   })
   it('keeps the leads first, one name a person, and not more than there is room for', () => {
     expect(together(['Siân Nobody', 'Ann Nobody'], ['Bo Nobody', 'Sian Nobody'])).toEqual(['Siân Nobody', 'Ann Nobody', 'Bo Nobody'])
+    expect(together(['No Bo Dy'], ['Dy No Bo', 'Bo Nobody'])).toEqual(['No Bo Dy', 'Bo Nobody'])
     expect(together(undefined, [])).toBeUndefined()
     expect(together(['a'], ['b', 'c'], 2)).toEqual(['a', 'b'])
   })

@@ -28,7 +28,7 @@ export interface FilterBarProps {
   /** The one choice made most often, as a row of words. Its first option is "all of them". */
   quick?: { label: string; value: string; options: readonly { value: string; label: string; count?: number }[]; set: (v: string) => void }
   /** Instead of `quick`, where the answers are too many for a row: one menu before the button. Its first option is "anything". */
-  lead?: { label: string; value: string; options: readonly { value: string; label: string }[]; set: (v: string) => void }
+  lead?: { label: string; value: string; /** Not what the page is about, only its one filter: as quiet as the order beside it. */ plain?: boolean; options: readonly { value: string; label: string }[]; set: (v: string) => void }
   /** Everything else, behind one button. */
   fields?: readonly FilterField[]
   sort?: { value: string; options: readonly { value: string; label: string }[]; set: (v: string) => void; label?: string }
@@ -72,7 +72,7 @@ export function FilterBar({ search, quick, lead, fields = [], sort, side, found,
         )}
         {row && (
           <div className={styles.row}>
-            {lead && <label className={styles.lead}><span>{lead.label}</span><select value={lead.value} onChange={(e) => lead.set(e.target.value)}>{lead.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>}
+            {lead && <label className={lead.plain ? styles.sort : styles.lead}><span>{lead.label}</span><select value={lead.value} onChange={(e) => lead.set(e.target.value)}>{lead.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>}
             {asked.length > 0 && <button ref={button} type="button" className={styles.button} aria-expanded={open} aria-controls={`${id}panel`} onClick={() => setOpen(!open)}><SlidersHorizontal size={16} aria-hidden /> Filters{used.length > 0 && <b> {used.length}</b>}</button>}
             {sort && <label className={styles.sort}><span>{sort.label ?? 'Sort by'}</span><select value={sort.value} onChange={(e) => sort.set(e.target.value)}>{sort.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>}
           </div>

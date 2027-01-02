@@ -23,7 +23,7 @@ describe('what the catalogue says of a title', () => {
   it('goes to the title and its episodes, and a name you have stays', async () => {
     const got = await askAll(toAsk(lib, today), today, async () => META, NOBODY)
     const next = learn(lib, got, today)
-    expect(next.titles[0]).toMatchObject({ minutes: 50, poster: META.poster, details: { seasons: [2] }, unsent: { facts: true } })
+    expect(next.titles[0]).toMatchObject({ minutes: 50, poster: META.poster, details: { seasons: [2], latest: { key: '1x2', day: '2026-03-09' } }, unsent: { facts: true } })
     expect(next.viewings[0]).toMatchObject({ name: 'Low Tide', released: '2026-03-02' })
   })
   it('is asked for once, and again of a series, sooner if it goes on', () => {

@@ -26,7 +26,7 @@ export const COLUMNS: Record<Which, Record<string, Column>> = {
     Name: 'title', Kind: { select: Object.values(KIND) }, Year: 'number', Status: { select: Object.values(STANDS) }, 'Last watched': 'date', 'Times watched': 'number',
     'Episodes seen': 'number', 'Episodes aired': 'number', 'Filled in': 'rich_text', 'You say': { select: Object.values(SAYS) }, Note: 'rich_text', 'You told': 'rich_text',
     Minutes: 'number', 'Stopped at %': 'number', 'Stopped on': 'date', 'Stopped in': 'rich_text',
-    Genres: { multi_select: [] }, Countries: { multi_select: [] }, 'Directed by': 'rich_text', 'Written by': 'rich_text', Cast: 'rich_text', 'Episodes by season': 'rich_text', 'Seasons began': 'rich_text', 'Next episode': 'rich_text', 'May go on': 'checkbox', 'Looked up': 'date',
+    Genres: { multi_select: [] }, Countries: { multi_select: [] }, 'Directed by': 'rich_text', 'Written by': 'rich_text', Cast: 'rich_text', 'Episodes by season': 'rich_text', 'Seasons began': 'rich_text', 'Latest episode': 'rich_text', 'Next episode': 'rich_text', 'May go on': 'checkbox', 'Looked up': 'date',
     'On Stremio': 'rich_text', Cover: 'files', Poster: 'rich_text', IMDb: 'rich_text', 'App ID': 'rich_text',
   },
   diary: {
@@ -43,9 +43,10 @@ const told = (marks: Record<string, Mark> = {}) => Object.entries(marks).sort(([
 const stremioWords = (s?: OnStremio) => (s ? [s.library ? 'in library' : 'not in library', s.added && `added ${s.added}`, s.last && `last ${s.last}`, s.at && `at ${s.at}`, s.percent && `${s.percent}%`, s.watched && 'watched', s.ticked && `${s.ticked} ticked`, s.ticks && `ticks ${s.ticks}`, s.plays && `${s.plays} played`, s.resume && 'to continue', s.through && 'played through', `asked ${s.on}`].filter(Boolean).join('; ') : '')
 /** The part that is yours. */
 export const mineProps = (t: Title): Props => ({ 'You say': wSel(t.mine.says ? SAYS[t.mine.says] : ''), Note: wText(t.mine.note ?? ''), 'You told': wText(told(t.mine.marks)) })
+const dayed = (n: { key: string; day: string }) => `${epWords(...epOf(n.key))} on ${n.day}`
 const detailProps = (d?: Details): Props => ({
   Genres: wMulti(d?.genres ?? []), Countries: wMulti(d?.countries ?? []), 'Directed by': wText((d?.by ?? []).join(', ')), 'Written by': wText((d?.writers ?? []).join(', ')), Cast: wText((d?.cast ?? []).join(', ')), 'Episodes by season': wText((d?.seasons ?? []).join(', ')), 'Seasons began': wText((d?.began ?? []).join(', ')),
-  'Next episode': wText(d?.next ? [d.next, ...(d.later ?? [])].map((n) => `${epWords(...epOf(n.key))} on ${n.day}`).join(', ') : ''), 'May go on': wTick(!!d?.running), 'Looked up': wDate(d?.on),
+  'Latest episode': wText(d?.latest ? dayed(d.latest) : ''), 'Next episode': wText(d?.next ? [d.next, ...(d.later ?? [])].map(dayed).join(', ') : ''), 'May go on': wTick(!!d?.running), 'Looked up': wDate(d?.on),
 })
 export const factProps = (t: Title): Props => ({
   Name: wTitle(t.title), Kind: wSel(KIND[t.kind]), Year: wNum(t.year ?? null), 'Episodes aired': wNum(t.aired ?? null), Minutes: wNum(t.minutes ?? null),
@@ -97,10 +98,11 @@ function detailsFrom(p: Props): Details | undefined {
   if (!on) return undefined
   const seasons = listed(p['Episodes by season'])?.map(Number)
   const began = listed(p['Seasons began'])
-  const [next, ...later] = (listed(p['Next episode']) ?? []).flatMap((x) => { const m = /^S(\d+) E(\d+) on (\d{4}-\d\d-\d\d)$/.exec(x); return m ? [{ key: epKey(Number(m[1]), Number(m[2])), day: m[3] }] : [] })
+  const days = (of: any) => (listed(of) ?? []).flatMap((x) => { const m = /^S(\d+) E(\d+) on (\d{4}-\d\d-\d\d)$/.exec(x); return m ? [{ key: epKey(Number(m[1]), Number(m[2])), day: m[3] }] : [] })
+  const [next, ...later] = days(p['Next episode'])
   return clean({
     on, genres: some(names(p.Genres)), countries: some(names(p.Countries)), by: listed(p['Directed by']), writers: listed(p['Written by']), cast: listed(p.Cast), seasons: seasons?.every((n) => n > 0) ? seasons : undefined, began: began?.every((d) => /^\d{4}-\d\d-\d\d$/.test(d)) ? began : undefined,
-    next, later: later.length ? later : undefined, running: p['May go on']?.checkbox === true ? true as const : undefined,
+    latest: days(p['Latest episode'])[0], next, later: later.length ? later : undefined, running: p['May go on']?.checkbox === true ? true as const : undefined,
   })
 }
 /** Null for a row without a name. One you typed there yourself counts, and gets an id of its own. */

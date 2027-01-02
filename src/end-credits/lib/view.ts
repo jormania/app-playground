@@ -1,6 +1,7 @@
 import { foldText } from '../../shared/text'
 import type { Left, Library, Title, Viewing } from '../domain'
 import { tickedUpTo, ticksOf } from './caught'
+import { latestOf } from './coming'
 import { dayOf, daysApart } from './days'
 import { anyOrder } from './infer'
 import { epKey, epOf, epWords } from './names'
@@ -22,6 +23,7 @@ export interface Item {
   /** How much of it you've seen, 0 to 1. Unknown where Trakt never said how many episodes there are. */ part?: number
   seasons: Season[]
   /** Different episodes seen, specials left out. */ seen: number
+  /** The last episode that came out, and its day. */ latest?: { key: string; day: string }
   /** Those the app filled in. */ filled: Cell[]
   /** How many come before the first one in the diary, in its season, and are taken as watched. */ before: number
   /** Where you stopped, if that still says something. */ stopped?: Left
@@ -103,7 +105,7 @@ export function itemOf(t: Title, all: Viewing[], today: string): Item {
   const stopped = t.left && !look && !(far && t.left.season !== undefined && (t.left.season < far.season || (t.left.season === far.season && t.left.episode! <= far.episode))) ? t.left : undefined
   const state: State = t.mine.says === 'dropped' ? 'dropped' : !viewings.length && !seen && !whole ? (stopped ? 'left' : 'waiting') : ended ? 'seen' : t.mine.says === 'watching' || (quiet ?? QUIET_DAYS) < QUIET_DAYS ? 'watching' : 'left'
   return {
-    ...base, at, state, seasons, seen, filled: cells.filter((c) => c.state === 'filled'), before: cells.filter((c) => c.state === 'before').length, stopped, next,
+    ...base, at, state, seasons, seen, latest: latestOf(t, today), filled: cells.filter((c) => c.state === 'filled'), before: cells.filter((c) => c.state === 'before').length, stopped, next,
     part: t.aired ? Math.min(1, seen / t.aired) : undefined,
   }
 }
@@ -165,36 +167,24 @@ export function timeOfAll(seen: Seen[]): { secs: number; known: number } {
 export const ENOUGH = 0.6
 
 /* ── finding ─────────────────────────────────────────────────────────────── */
-export type Sort = 'recent' | 'title' | 'back' | 'most' | 'watched' | 'unwatched' | 'year'
-export interface Filter { query: string; kind: '' | 'film' | 'series'; where: string; genre: string; only: '' | 'filled' | 'again'; sort: Sort; /** Asked from another page: of the whole library, and not of the section you are in. */ wide?: boolean }
-export const NO_FILTER: Filter = { query: '', kind: '', where: '', genre: '', only: '', sort: 'recent' }
+export type Sort = 'recent' | 'added' | 'news' | 'title'
+export interface Filter { query: string; kind: '' | 'film' | 'series'; genre: string; sort: Sort }
+export const NO_FILTER: Filter = { query: '', kind: '', genre: '', sort: 'recent' }
 export const asFilter = (x: unknown): Filter => (x && typeof x === 'object' ? { ...NO_FILTER, ...(x as Partial<Filter>) } : NO_FILTER)
-/** The same thing on two evenings or more. */
-export const again = (i: Item) => (i.t.kind === 'film' ? i.viewings.length > 1 : i.seasons.some((s) => s.cells.some((c) => c.viewings.length > 1)))
-/** How often it was on: by the diary, or by Stremio's own count where that is all there is. */
-export const timesOn = (i: Item) => i.viewings.length || i.t.stremio?.plays || 0
-/** Watched, or some of it, as Stremio has it. */
-export const begunAt = (i: Item) => i.viewings.length > 0 || i.seen > 0 || i.state === 'seen'
 export function find(items: Item[], f: Filter): Item[] {
   const words = foldText(f.query).split(/\s+/).filter(Boolean)
   const hit = items.filter((i) => {
     if (f.kind && i.t.kind !== f.kind) return false
-    if (f.where && !i.viewings.some((v) => v.where === f.where)) return false
     if (f.genre && !i.t.details?.genres?.includes(f.genre)) return false
-    if (f.only === 'filled' && !i.filled.length) return false
-    if (f.only === 'again' && !again(i)) return false
     if (!words.length) return true
     const hay = foldText([i.t.title, i.t.year, i.t.mine.note, ...(i.t.details?.genres ?? []), ...(i.t.details?.countries ?? []), ...(i.t.details?.by ?? []), ...(i.t.details?.writers ?? []), ...(i.t.details?.cast ?? []), ...i.viewings.flatMap((v) => [v.name, v.where])].filter(Boolean).join(' '))
     return words.every((w) => hay.includes(w))
   })
-  const byName = (a: Item, b: Item) => a.t.title.localeCompare(b.t.title, 'en', { ignorePunctuation: true })
-  const lately = (a: Item, b: Item) => (b.t.stremio?.last ?? '').localeCompare(a.t.stremio?.last ?? '') || latestFirst(a, b)
   const order: Record<Sort, (a: Item, b: Item) => number> = {
-    recent: latestFirst, title: byName, back: (a, b) => byName(b, a),
-    watched: (a, b) => Number(begunAt(b)) - Number(begunAt(a)) || lately(a, b), unwatched: (a, b) => Number(begunAt(a)) - Number(begunAt(b)) || lately(a, b),
-    most: (a, b) => timesOn(b) - timesOn(a) || latestFirst(a, b), year: (a, b) => (b.t.year ?? 0) - (a.t.year ?? 0) || latestFirst(a, b),
+    recent: latestFirst, title: (a, b) => a.t.title.localeCompare(b.t.title, 'en', { ignorePunctuation: true }),
+    added: (a, b) => (b.t.stremio?.added ?? '').localeCompare(a.t.stremio?.added ?? '') || latestFirst(a, b), news: (a, b) => (b.latest?.day ?? '').localeCompare(a.latest?.day ?? '') || latestFirst(a, b),
   }
-  return hit.sort(order[f.sort])
+  return hit.sort(order[f.sort] ?? latestFirst)
 }
 /** The kinds there are, the most frequent first. */
 export function genresIn(items: Item[]): string[] {

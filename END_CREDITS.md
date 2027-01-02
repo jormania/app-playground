@@ -67,8 +67,8 @@ day "around", a mark on the episodes, or what the owner says of the title; so it
 
 ## What it works out (`lib/view.ts`, `lib/year.ts`, `lib/coming.ts`)
 
-- **The year, or all of them** (`#/insights/all`), after Trakt's paid review: months, weekdays and hours, genres, countries, people met more than once, first and last,
-  the longest run and pause. Countries and people appear only where enough titles are known. Left out because the data can't carry them: ratings, rankings against other people, networks.
+- **The year, or all of them** (`#/insights/all`), after Trakt's paid review: months, weekdays and hours, genres, countries, people met more than once.
+  *Highlights* has only what no chart beside it shows: the busiest day, the longest streak, three in a row, how much was new, what was seen again. Trimmed on 2 January 2027 (the owner: "just for me to get my bearings on my movie and TV show habits"): the days of the year as lights (the diary's calendar has them), first and last, and a page of titles of its own. Countries and people appear only where enough titles are known. Left out because the data can't carry them: ratings, rankings against other people, networks.
 - **Upcoming**: the announced episodes of a series you follow or finished, where the catalogue has a day for them, often a whole season ahead (`details.next` and `later`, at most 40, in *Next episode* in Notion). *Dropped* is only ever said by the owner, and leaves them out.
   Now shows the next of each series, the diary's calendar all of them. *Add to calendar*, a file for Google Calendar, was there for a few hours on 2 January 2027 and went: the owner wants them in the app's own calendar only.
 - **A notification on the day** (`app/reminders.ts`, `public/end-credits-sw.js`, [`NOTIFICATIONS.md`](NOTIFICATIONS.md)): off until switched on, on each device. The page writes the announced days down and the worker only compares dates:
@@ -106,7 +106,7 @@ library (`components/OpenStremio.tsx`). `inStremio` gives the address: on Androi
 ### What was watched since (`lib/caught.ts`)
 
 **The library has Stremio's own sections** (the owner, 2 January 2027: "inherit from Stremio, don't try to be very inventive"), in `lib/shelf.ts`. It opens on the library as Stremio has it, and each title stands in one of the others too:
-- *In library*: all that is kept there, watched or not, in Stremio's order (last watched, or added) and with its six ways to sort. A new season with a date is named under its series.
+- *In library*: all that is kept there, watched or not, in Stremio's order (last watched, or added).
 - *Continue* (*Continue watching* in full on the front page): what Stremio has there (`is_in_continue_watching`, kept as `resume`), an episode not yet begun included: after one ends Stremio moves on to the next, at its very beginning.
   Stremio isn't told what is dropped or finished elsewhere, so those the app leaves out. What is only in the diary counts too, where it is going on.
 - *Watched*: played there or in the diary, in the library or not.
@@ -115,8 +115,9 @@ library (`components/OpenStremio.tsx`). `inStremio` gives the address: on Androi
 
 **The section names take two rows of a phone at most** (the owner), at the collection's own size: a new one has to be short, and how many there are stands at *All*, *Movies* and *Series*.
 
-**Filters and orders are those a section can answer** (`asksOf`, `fitting`): no *Most watched* where nothing was watched. What was chosen is kept for the section that has it. The year comes from the catalogue, since Stremio's library gives none;
-`ASKS` in `lib/details.ts` is raised when more is wanted of the catalogue, and every device then asks once for everything.
+**Few filters and orders, and only where they help** (`asksOf`, `fitting`; the owner, 2 January 2027: "I don't want to be swamped with options"). To filter: movies or series, and a genre. To sort: *Last watched*, *Last added*, *New episodes* and *A–Z*, two of them in most sections.
+Under each title stands what it is sorted by. *New episodes* goes by the last one that came out (`details.latest`, *Latest episode* in Notion, and what was announced and has come since). A place, a person or a country is found by searching.
+Stremio's *Z–A*, *Most watched*, *Watched* and *Not watched* were there for a day, and so were a list view and filters by place, by what was seen twice and by what was filled in. Don't bring them back unasked. `ASKS` in `lib/details.ts` is raised when more is wanted of the catalogue, and every device then asks once for everything.
 
 **Nothing says whether a series is over.** The catalogue's word for it is often wrong, so a series watched to the end is *All 36 episodes watched*, and only an announced date says that more comes. Those it calls ended are still asked about every two weeks.
 
@@ -137,7 +138,7 @@ stands in *On Stremio* on the title's row, so it doesn't matter which device ask
   counted back from it. The end of the season before can be named too. Any other tick is counted and not named.
 - **Which day.** There is one date per title, the last moment it played. The newest episode gets that moment, unless another was begun since. The rest
   lie between two readings: the same day, then that day; up to three days (`ABOUT_DAYS`), then *around* the last; longer, and they are not
-  added but named on the title's page (*No date*), unless an episode after them gives them its day (`lib/infer.ts`). **A day that isn't known is never made up.**
+  added but counted on the title's page (*Without a date*), unless an episode after them gives them its day (`lib/infer.ts`). **A day that isn't known is never made up.**
 - **Trakt knows better.** An export that has the same viewing within three days gives it its own minute (`takeExport`).
 - **Not noticed:** a film or an episode seen again, which Stremio doesn't count. Trakt's export has those.
 - The same viewing gets the same id on every device, so two that notice it at once make one row (`oneEach` in `store/notion.ts`).

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { CalendarClock, CalendarPlus, ListChecks, Play } from 'lucide-react'
+import { CalendarClock, CalendarPlus, Play } from 'lucide-react'
 import { SearchFor } from '../../collection/bits'
 import { Start } from '../../collection/Start'
 import { dayWords, list, plural } from '../../shared/words'
@@ -15,12 +15,10 @@ import { OpenStremio } from '../components/OpenStremio'
 import { coming } from '../lib/coming'
 import { daysApart } from '../lib/days'
 import { goingWords, lastOn, partWay, shelves } from '../lib/shelf'
-import { runOf, type Filter } from '../lib/view'
+import type { Filter } from '../lib/view'
 import styles from '../styles'
 import stage from '../styles/stage.module.css'
 
-/** Days. */
-const LATELY = 14
 /** As many of what you're in the middle of as stand here. The rest is in the library. */
 const FEW = 6
 const DEMO = ['Stalker', 'Playtime', 'Paris, Texas', 'Ran', 'Heat']
@@ -31,8 +29,6 @@ export function Now({ open, browse }: { open: (id: string) => void; browse: (f: 
   const [adding, setAdding] = useState(false)
   const going = useMemo(() => shelves(items).going.filter((i) => lastOn(i)), [items])
   const soon = useMemo(() => coming(items, today), [items, today])
-  // Only what was filled in lately: the rest was there to be seen before.
-  const filled = useMemo(() => items.flatMap((i) => { const of = i.filled.flatMap((c) => c.viewings).filter((v) => daysApart(v.at.slice(0, 10), today) <= LATELY); return of.length ? [{ t: i.t, of }] : [] }), [items, today])
   if (!lib.titles.length) {
     return (
       <Start art={<div className={stage.still} aria-hidden="true">{DEMO.map((t) => <span key={t}><Drawn title={t} /></span>)}</div>} phone={false} linked={linked} online={online && !bringing} sync={sync} retry={() => void syncNow()}
@@ -84,12 +80,6 @@ export function Now({ open, browse }: { open: (id: string) => void; browse: (f: 
           </Panel>
         )}
         <Doubts open={open} />
-        {filled.length > 0 && (
-          <Panel title="Filled in" icon={ListChecks}>
-            <p className={styles.quiet}>{list(filled.slice(0, 3).map((f) => `${f.t.title} ${runOf(f.of)}`))}{filled.length > 3 ? ` and ${filled.length - 3} more series` : ''}: missing from your history, but you watched the next one, so {filled.length === 1 && filled[0].of.length === 1 ? 'it’s added with that date' : 'they’re added with that date'}.</p>
-            <div className={styles.actions}><button type="button" className={styles.plain} onClick={() => browse({ only: 'filled', wide: true })}>See all filled in</button></div>
-          </Panel>
-        )}
       </div>
       {adding && <AddVisit close={() => setAdding(false)} open={open} />}
     </>

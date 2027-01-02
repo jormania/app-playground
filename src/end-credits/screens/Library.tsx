@@ -1,6 +1,4 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { LayoutGrid, List as ListIcon } from 'lucide-react'
-import { ShowAs } from '../../collection/bits'
 import { FilterBar } from '../../shared/FilterBar'
 import { Finding, Found } from '../../shared/Found'
 import { foldText } from '../../shared/text'
@@ -11,17 +9,13 @@ import { Halves } from '../components/bits'
 import { OpenStremio } from '../components/OpenStremio'
 import { Poster } from '../components/Poster'
 import { Strip } from '../components/Seasons'
-import { aheadOf } from '../lib/coming'
 import { clockWords } from '../lib/days'
-import { epWords } from '../lib/names'
+import { epWords, keyWords } from '../lib/names'
 import { everywhere, fitting, lastOn, listOf, onlyMarked, partOf, PARTS, partWay, goingWords, saying, type Part } from '../lib/shelf'
-import { NO_FILTER, standing, timesOn, type Filter, type Item, type Sort } from '../lib/view'
+import { NO_FILTER, standing, type Filter, type Item, type Sort } from '../lib/view'
 import styles from '../styles'
 
-export type Layout = 'posters' | 'lines'
-const WAYS = [{ id: 'posters', name: 'As posters', icon: LayoutGrid }, { id: 'lines', name: 'As a list', icon: ListIcon }] as const
-/** Stremio's own, in its words. */
-const SORTS: Record<Sort, string> = { recent: 'Last watched', title: 'A–Z', back: 'Z–A', most: 'Most watched', watched: 'Watched', unwatched: 'Not watched', year: 'Year' }
+const SORTS: Record<Sort, string> = { recent: 'Last watched', added: 'Last added', news: 'New episodes', title: 'A–Z' }
 const NONE: Record<Part, string> = { all: 'Your Stremio library is empty.', going: 'Nothing in progress.', watched: 'Nothing watched yet.', unwatched: 'You’ve watched everything in your library.', dropped: 'You haven’t dropped anything.' }
 /** Drawn at first, and with each stretch of scrolling. */
 const STRETCH = 60
@@ -36,7 +30,7 @@ function alsoFound(i: Item, query: string): string {
   return [...(d?.by ?? []), ...(d?.writers ?? []), ...(d?.cast ?? []), ...(d?.countries ?? [])].find((x) => words.every((w) => foldText(x).includes(w))) ?? ''
 }
 /** All there is, in the sections Stremio has and the one it hasn't, to search and to filter. */
-export function Library({ part: named, turn, filter, setFilter, layout, setLayout, open }: { part: Part; turn: (p: Part) => void; filter: Filter; setFilter: (f: Filter) => void; layout: Layout; setLayout: (l: Layout) => void; open: (id: string) => void }) {
+export function Library({ part: named, turn, filter, setFilter, open }: { part: Part; turn: (p: Part) => void; filter: Filter; setFilter: (f: Filter) => void; open: (id: string) => void }) {
   const { items, today, settings } = useDiary()
   const stocked = useMemo(() => items.some((i) => i.t.stremio?.library), [items])
   const offered = (p: Part) => (p !== 'dropped' || !settings.hideDropped) && (p !== 'all' || stocked)
@@ -64,7 +58,7 @@ export function Library({ part: named, turn, filter, setFilter, layout, setLayou
     return () => io.disconnect()
   }, [more, upTo])
   const rows = part === 'going' && !wide
-  const narrowed = wide || !!fit.genre || !!fit.where || !!fit.only
+  const narrowed = wide || !!fit.genre
   const unwatched = part === 'unwatched' && !wide
   const sortName = (s: Sort) => (s === 'recent' && unwatched ? 'Last added' : SORTS[s])
   return (
@@ -76,33 +70,26 @@ export function Library({ part: named, turn, filter, setFilter, layout, setLayou
         className={styles.filters}
         search={{ value: filter.query, set: (query) => set({ query }), label: 'Search your library', placeholder: 'Title, person, country, your words' }}
         quick={{ label: 'Movies or series', value: filter.kind, options: kinds[''] || filter.kind ? [{ value: '', label: 'All', count: kinds[''] }, { value: 'film', label: 'Movies', count: kinds.film }, { value: 'series', label: 'Series', count: kinds.series }] : [], set: (v) => set({ kind: v as Filter['kind'] }) }}
-        fields={[
-          { key: 'genre', label: 'Genre', value: fit.genre, set: (genre) => set({ genre }), options: asks.genres.map((value) => ({ value })) },
-          { key: 'where', label: 'Where', value: fit.where, set: (where) => set({ where }), options: asks.places.map((value) => ({ value })) },
-          ...(asks.again ? [{ key: 'again', label: 'Watched more than once', on: fit.only === 'again', set: (on: boolean) => set({ only: on ? 'again' : '' }) }] : []),
-          ...(asks.filled ? [{ key: 'filled', label: 'With episodes filled in', on: fit.only === 'filled', set: (on: boolean) => set({ only: on ? 'filled' : '' }) }] : []),
-        ]}
+        lead={asks.genres.length > 1 || fit.genre ? { label: 'Genre', plain: true, value: fit.genre, set: (genre) => set({ genre }), options: [{ value: '', label: 'All' }, ...asks.genres.map((value) => ({ value, label: value }))] } : undefined}
         sort={asks.sorts.length > 1 ? { label: 'Sort by', value: fit.sort, set: (sort) => set({ sort: sort as Sort }), options: asks.sorts.map((value) => ({ value, label: sortName(value) })) } : undefined}
-        found={wide ? `${plural(shown.length, 'title')} in the whole library` : undefined} side={rows || !shown.length ? undefined : <ShowAs ways={WAYS} value={layout} set={setLayout} />} clear={() => { setFilter({ ...NO_FILTER, sort: filter.sort }); setUpTo(STRETCH) }}
+        found={wide ? `${plural(shown.length, 'title')} in the whole library` : undefined} clear={() => { setFilter({ ...NO_FILTER, sort: filter.sort }); setUpTo(STRETCH) }}
       />
       <Finding query={asked.query}>
         {!shown.length ? <p className={styles.quiet}>{narrowed ? 'Nothing here matches.' : asked.kind && kinds[''] ? `No ${asked.kind === 'film' ? 'movies' : 'series'} here.` : NONE[part]}</p>
           : rows ? <ul className={styles.rows} data-two="">{shown.slice(0, upTo).map((i) => <Going key={i.t.id} i={i} by={fit.sort} open={open} />)}</ul>
-            : <ul className={layout === 'posters' ? styles.posters : styles.lines}>{shown.slice(0, upTo).map((i) => {
+            : <ul className={styles.posters}>{shown.slice(0, upTo).map((i) => {
               const ep = alsoFound(i, asked.query)
               // In a section its name says most of it already.
               const words = saying(i)
               const said = wide || !['Watched', 'Not watched', 'Dropped'].includes(words) ? words : ''
               const under = lineBy(i, fit.sort, today)
-              // What you keep a finished series in the library for.
-              const soon = part === 'all' && !wide && i.state !== 'dropped' ? aheadOf(i.t, today)[0] : undefined
               return (
-                <li key={i.t.id} className={layout === 'posters' ? styles.withPlay : undefined}>
-                  <button type="button" className={layout === 'posters' ? styles.posterCard : styles.line} onClick={() => open(i.t.id)} data-title={i.t.id}>
+                <li key={i.t.id} className={styles.withPlay}>
+                  <button type="button" className={styles.posterCard} onClick={() => open(i.t.id)} data-title={i.t.id}>
                     <span className={styles.posterHold}><Poster title={i.t} /></span>
-                    <span className={styles.posterWords}><b><Found>{i.t.title}</Found></b>{said && <span>{said}</span>}{under && <small>{under}</small>}{soon && <small>Upcoming: {soon.ep}, {dayWords(soon.day, today, 'short')}</small>}{ep && <small><Found>{ep}</Found></small>}</span>
+                    <span className={styles.posterWords}><b><Found>{i.t.title}</Found></b>{said && <span>{said}</span>}{under && <small>{under}</small>}{ep && <small><Found>{ep}</Found></small>}</span>
                   </button>
-                  {layout === 'posters' && <i><OpenStremio item={i} on /></i>}
+                  <i><OpenStremio item={i} on /></i>
                 </li>
               )
             })}</ul>}
@@ -118,7 +105,10 @@ function whenOf(i: Item, today: string): string {
   return partOf(i) === 'unwatched' ? (i.t.stremio?.added ? `Added ${dayWords(i.t.stremio.added, today, 'short')}` : '') : day ? capital(dayWords(day, today, 'short')) : ''
 }
 /** The last line says what the list is ordered by, so that the order can be seen to be right. */
-const lineBy = (i: Item, sort: Sort, today: string): string => (sort === 'year' ? String(i.t.year ?? 'Year unknown') : sort === 'most' ? (timesOn(i) ? plural(timesOn(i), 'viewing') : '') : whenOf(i, today))
+const lineBy = (i: Item, sort: Sort, today: string): string => {
+  if (sort === 'news' && i.latest) return `Latest: ${keyWords(i.latest.key)}, ${dayWords(i.latest.day, today, 'short')}`
+  return sort === 'added' && i.t.stremio?.added ? `Added ${dayWords(i.t.stremio.added, today, 'short')}` : whenOf(i, today)
+}
 /** How fresh it is, in one line, and the way to ask again. */
 function FromStremio() {
   const { showing, linked, online, today, stremio: s, readStremioNow, lookAtStremio } = useDiary()

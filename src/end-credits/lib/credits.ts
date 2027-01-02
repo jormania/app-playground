@@ -42,9 +42,9 @@ export const askCredits: AskCredits = async (imdb) => {
   return creditsFrom(await r.json())
 }
 
-/** The leads as the catalogue has them, then the rest. */
+/** The leads as the catalogue has them, then the rest. The one source may have the surname first and the other last: it is one person. */
 export function together(leads: string[] | undefined, rest: string[] | undefined, most = MOST): string[] | undefined {
   const by = new Map<string, string>()
-  for (const n of [...(leads ?? []), ...(rest ?? [])]) { const k = nameKey(n) || n; if (!by.has(k)) by.set(k, n) }
+  for (const n of [...(leads ?? []), ...(rest ?? [])]) { const k = nameKey(n).split(' ').sort().join(' ') || n; if (!by.has(k)) by.set(k, n) }
   return by.size ? [...by.values()].slice(0, most) : undefined
 }

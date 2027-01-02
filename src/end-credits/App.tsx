@@ -7,7 +7,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CalendarDays, ChartNoAxesColumn, Clapperboard, LibraryBig } from 'lucide-react'
 import { Shell } from '../collection/Shell'
-import { readJson, writeJson } from '../shared/storage'
 import { lightBy, useLights } from './app/lights'
 import { useReminders } from './app/reminders'
 import { keepFor, recall, screenOf, titleHash, useRoute, useSettled, type Screen } from './app/nav'
@@ -17,7 +16,7 @@ import { asFilter, find, NO_FILTER, type Filter } from './lib/view'
 import { asPart, listOf, type Part } from './lib/shelf'
 import { asMonth, Diary } from './screens/Diary'
 import { Insights } from './screens/Insights'
-import { Library, type Layout } from './screens/Library'
+import { Library } from './screens/Library'
 import { Now } from './screens/Now'
 import { Settings } from './screens/Settings'
 import { TitlePage } from './screens/TitlePage'
@@ -28,7 +27,6 @@ const TABS = [
   { screen: 'now', label: 'Now', icon: Clapperboard }, { screen: 'diary', label: 'Diary', icon: CalendarDays },
   { screen: 'library', label: 'Library', icon: LibraryBig }, { screen: 'insights', label: 'Insights', icon: ChartNoAxesColumn },
 ] as const
-const LAYOUT_KEY = 'end-credits:layout'
 const TAB: Record<Screen, (typeof TABS)[number]['screen'] | 'settings'> = { now: 'now', diary: 'diary', library: 'library', insights: 'insights', title: 'library', settings: 'settings' }
 
 function Screens() {
@@ -37,8 +35,6 @@ function Screens() {
   const [theme, setTheme] = useTheme()
   const [filter, setFilterState] = useState<Filter>(() => asFilter(recall('filter')))
   const setFilter = useCallback((f: Filter) => { setFilterState(f); keepFor('filter', f) }, [])
-  const [layout, setLayoutState] = useState<Layout>(() => (readJson<unknown>(LAYOUT_KEY, 'posters') === 'lines' ? 'lines' : 'posters'))
-  const setLayout = (l: Layout) => { setLayoutState(l); writeJson(LAYOUT_KEY, l) }
   const open = useCallback((id: string) => go(titleHash(id)), [go])
 
   useReminders({ items, today, on: settings.remind, mine: ready && showing === 'mine' })
@@ -79,7 +75,7 @@ function Screens() {
     >
       {screen === 'now' && <Now open={open} browse={browse} />}
       {screen === 'diary' && <Diary month={asMonth(route.id) ?? today.slice(0, 7)} turn={(m) => swap(`#/diary/${m}`)} open={open} />}
-      {screen === 'library' && <Library part={named ?? part} turn={(p) => swap(`#/library/${p}`, true)} filter={filter} setFilter={setFilter} layout={layout} setLayout={setLayout} open={open} />}
+      {screen === 'library' && <Library part={named ?? part} turn={(p) => swap(`#/library/${p}`, true)} filter={filter} setFilter={setFilter} open={open} />}
       {screen === 'title' && item && <TitlePage key={item.t.id} item={item} back={() => back('#/library')} beside={beside} step={(id) => swap(titleHash(id))} browse={browse} />}
       {screen === 'insights' && <Insights year={route.id} turn={(y) => swap(`#/insights/${y}`)} open={open} browse={browse} />}
       {screen === 'settings' && <Settings theme={theme} setTheme={setTheme} />}
