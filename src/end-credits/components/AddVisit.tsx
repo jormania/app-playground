@@ -14,7 +14,7 @@ export function AddVisit({ title: t, day, close, open }: { title?: Title; day?: 
   const [wrong, setWrong] = useState<Partial<Record<keyof typeof v, string>>>({})
   const id = useId()
   const set = (k: keyof typeof v) => (e: { target: { value: string } }) => { setV({ ...v, [k]: e.target.value }); setWrong({}) }
-  const places = useMemo(() => placesOf(lib), [lib])
+  const places = useMemo(() => placesOf(lib.viewings), [lib])
   const same = !t && v.title.trim() ? items.find((i) => i.t.kind === kind && nameKey(i.t.title) === nameKey(v.title)) : undefined
   const save = (e: FormEvent) => {
     e.preventDefault()

@@ -30,5 +30,5 @@ describe('what the app asks', () => {
     expect(film(40, '2026-05-01T20:00:00.000Z')).toEqual([])
     expect(film(66, '2026-05-30T20:00:00.000Z')).toEqual([])
   })
-  it('whether a jump too big to fill in was one', () => { expect(ask({ details: { on: '2026-03-01', seasons: [2, 3, 5] } }, [V('1x1', '2026-05-01'), V('3x1', '2026-05-20')])).toEqual(['jump 1x2 2x1 2x2 2x3 2026-05-20']) })
+  it('of a season left for a later one only how that one ended', () => { expect(ask({ details: { on: '2026-03-01', seasons: [2, 3, 5] } }, [V('1x1', '2026-05-01'), V('3x1', '2026-05-20')])).toEqual(['jump 1x2 2026-05-20']) })
 })

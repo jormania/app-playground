@@ -1,6 +1,6 @@
 import { clean, type Details, type Library, type Title, type Viewing } from '../domain'
 import { daysApart } from './days'
-import { epKey } from './names'
+import { epKey, epOf, nameKey } from './names'
 
 /**
  * Stremio's open catalogue: one page a title, by its number on IMDb, without a key or an account. It is where the genres,
@@ -14,7 +14,7 @@ export const askCatalogue: AskCatalogue = async (kind, imdb) => {
   return ((await r.json()) as { meta?: unknown }).meta ?? null
 }
 /** What was said of one title, with the days and names of its episodes, which go to the viewings. */
-export interface Learnt { details: Details; minutes?: number; poster?: string; released?: string; /** The first day of each season. */ began: string[]; episodes: Map<string, { day?: string; name?: string }> }
+export interface Learnt { details: Details; year?: number; minutes?: number; poster?: string; released?: string; /** The first day of each season. */ began: string[]; episodes: Map<string, { day?: string; name?: string }> }
 
 /** The catalogue sometimes writes a name as a web page would: O&apos;Brien. */
 const plain = (s: string) => s.replace(/&(?:#x([\da-f]{1,6})|#(\d{1,7})|(amp|apos|quot|lt|gt|nbsp));/gi, (all, hex, dec, name) => {
@@ -56,21 +56,23 @@ export function learnt(meta: any, kind: Title['kind'], today: string): Learnt | 
       on: today, genres: words(meta.genres ?? meta.genre, 5), countries: words(meta.country, 4), cast: words(meta.cast, 4), by: words(meta.director, 3),
       seasons: whole ? seasons : undefined, next, later: later.length ? later : undefined, running: kind === 'series' && !/^(ended|canceled|cancelled)$/i.test(String(meta.status ?? '')) && !/[–-]\s*\d{4}$/.test(String(meta.releaseInfo ?? '')) ? true as const : undefined,
     }),
-    minutes: mins(meta.runtime), poster: /^https:\/\//.test(String(meta.poster ?? '')) ? meta.poster : undefined, released: kind === 'film' ? day(meta.released) : undefined, began, episodes,
+    // Of a series, the year it began: "2021–2024".
+    year: Number(/^(?:18|19|20)\d\d/.exec(String(meta.releaseInfo ?? meta.year ?? ''))?.[0]) || undefined, minutes: mins(meta.runtime), poster: /^https:\/\//.test(String(meta.poster ?? '')) ? meta.poster : undefined, released: kind === 'film' ? day(meta.released) : undefined, began, episodes,
   }
 }
 
-const LENGTHS_RIGHT = '2027-01-02'
-/** Which are to be asked about: each once, and a series again while it may go on. */
-export function toAsk(lib: Library, today: string): Title[] {
+/** Raised when the catalogue is asked for more than before: then every device asks once for all of it again. 2: years, and episodes by their names. */
+export const ASKS = 2
+/** Which are to be asked about: each once, and a series again: often while it goes on, and now and then when it is said to have ended, which isn't always so. `all`: every one, whatever is known of it. */
+export function toAsk(lib: Library, today: string, all = false): Title[] {
   const held = new Set(lib.viewings.filter((v) => !v.gone).map((v) => v.title))
+  // Trakt may number them otherwise, which only the catalogue can tell.
+  const fresh = new Set(lib.viewings.filter((v) => !v.gone && v.by === 'trakt' && v.season && !v.released).map((v) => v.title))
   return lib.titles.filter((t) => {
     if (!t.imdb || t.gone || (!held.has(t.id) && !t.left && !t.stremio?.library && !t.stremio?.watched && !t.stremio?.ticked && !t.stremio?.percent && !t.stremio?.plays)) return false
-    if (!t.details) return true
+    if (!t.details || all) return true
     const age = daysApart(t.details.on, today)
-    // Until then a series could have the length of one episode of it, as Stremio gave it. From the day after on, so that one answer is enough.
-    if (t.kind === 'series' && t.details.on <= LENGTHS_RIGHT && today > LENGTHS_RIGHT) return true
-    return t.kind === 'series' ? age >= (t.details.running ? 3 : 90) : !t.details.genres && age >= 30
+    return t.kind === 'series' ? age >= (fresh.has(t.id) ? 1 : t.details.running ? 3 : 14) : !t.details.genres && age >= 30
   })
 }
 
@@ -86,8 +88,25 @@ function cut({ details: { seasons }, began }: Learnt, aired: number | undefined,
   // What you watched has the last word.
   return fits(cutAt) ? cutAt : fits(seasons) ? seasons : undefined
 }
+/**
+ * An episode by its name, where Trakt counts the seasons otherwise than Stremio does: its eighth may be the eleventh
+ * there, and the same five episodes would be in the diary twice. Only where one episode alone has that name.
+ */
+function byName(l: Learnt): (v: Viewing) => Viewing {
+  const keys = new Map<string, string | null>()
+  for (const [k, e] of l.episodes) { const n = e.name && nameKey(e.name); if (n) keys.set(n, keys.has(n) ? null : k) }
+  return (v) => {
+    const n = v.by === 'trakt' && v.season && v.name && !v.sure && !v.was && !v.gone ? nameKey(v.name) : ''
+    const [is, k] = [n && epKey(v.season!, v.episode!), n && keys.get(n)]
+    if (!k || k === is || nameKey(l.episodes.get(is)?.name ?? '') === n) return v
+    const [season, episode] = epOf(k)
+    return { ...v, season, episode, was: is, released: undefined, unsent: true }
+  }
+}
 /** What was learnt, put on the titles and on each viewing. */
-export function learn(lib: Library, of: Map<string, Learnt | null>, today: string): Library {
+export function learn(given: Library, of: Map<string, Learnt | null>, today: string): Library {
+  const named = new Map([...of].flatMap(([id, l]) => (l ? [[id, byName(l)] as const] : [])))
+  const lib = { ...given, viewings: given.viewings.map((v) => named.get(v.title)?.(v) ?? v) }
   const seen = new Map<string, Viewing[]>()
   for (const v of lib.viewings) if (!v.gone) seen.set(v.title, [...(seen.get(v.title) ?? []), v])
   const titles = lib.titles.map((t): Title => {
@@ -98,8 +117,8 @@ export function learn(lib: Library, of: Map<string, Learnt | null>, today: strin
     const seasons = cut(l, t.aired, (seen.get(t.id) ?? []).filter((v) => v.by !== 'app'), today)
     const began = seasons && Array.from(seasons, (_, n) => l.began[n])
     const details = clean({ ...l.details, seasons, began: began?.every(Boolean) ? began : undefined, next: seasons ? l.details.next : undefined, later: seasons ? l.details.later : undefined })
-    const next = clean({ ...t, details, minutes: t.kind === 'series' ? l.minutes ?? t.minutes : t.minutes ?? l.minutes, poster: t.poster ?? l.poster, aired: seasons ? seasons.reduce((a, b) => a + b, 0) : t.aired })
-    const news = !same({ ...next.details, on: 0 }, { ...t.details, on: 0 }) || next.minutes !== t.minutes || next.poster !== t.poster || next.aired !== t.aired
+    const next = clean({ ...t, details, year: t.year ?? l.year, minutes: t.kind === 'series' ? l.minutes ?? t.minutes : t.minutes ?? l.minutes, poster: t.poster ?? l.poster, aired: seasons ? seasons.reduce((a, b) => a + b, 0) : t.aired })
+    const news = !same({ ...next.details, on: 0 }, { ...t.details, on: 0 }) || next.year !== t.year || next.minutes !== t.minutes || next.poster !== t.poster || next.aired !== t.aired
     return news ? { ...next, unsent: { ...t.unsent, facts: true } } : { ...next, details: { ...next.details!, on: today } }
   })
   const viewings = lib.viewings.map((v): Viewing => {

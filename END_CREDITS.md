@@ -10,7 +10,7 @@ Marginalia. App: `src/end-credits/`, page `end-credits-react.html`, guide `publi
   there is the demo, which lives in memory alone.
 - **No model.** One catalogue, Stremio's open one (`lib/details.ts`), which needs no key and isn't told who asks: genres, countries,
   people, running times, posters, and the days episodes came out. It is asked only by IMDb number, only for titles in the diary, once each
-  (a series that goes on, every three days), and a switch in Settings turns it off. The owner asked for it with the year's review and the posters (1 January 2027).
+  (a series again every three days, or every two weeks if it is said to have ended), and a switch in Settings turns it off. The owner asked for it with the year's review and the posters (1 January 2027).
 - **Stremio is only read.** `lib/stremio.ts` signs in, reads the library and signs out; it has no call that changes anything. Keep it so.
 - **The owner's real history never goes in the repo**, tests and screenshots included. Fixtures are invented, and so is the demo's viewer.
 - No ratings: the owner gives none.
@@ -30,17 +30,19 @@ An export of some 600 rows takes about six minutes, the first time only.
 
 ## What it puts right by itself (`lib/infer.ts`)
 
-The owner: "I'm not jumping over episodes. If I'm watching a season, it's going to be a full season, or maybe I'm dropping it." `settle` runs over the
+The owner: "I'm not jumping over episodes. If I'm watching a season, it's going to be a full season, or maybe I'm dropping it." And on 2 January 2027: "As for previous seasons, do not assume that I have watched them. Sometimes I'm jumping to the next season." So
+**a rule holds within one season and never reaches into another**. `settle` runs over the
 whole diary after every change, on any device, and a second run changes nothing. Each thing it does says so on its row in Notion, and can be taken back.
 
 - **An episode nobody noted**, with one before and one after it that were watched, was watched too. **It gets the day of the next one that was
-  watched** (the owner's rule: 2x3 was seen when 2x4 was), and moves if that changes. Through the end of a season as well, where it is known how long it was. *Noted by* says *Filled in*.
+  watched** (the owner's rule: 2x3 was seen when 2x4 was), and moves if that changes. The end of a season left for a later one is filled in only where Stremio has all of it ticked (`tickedUpTo`), or the owner says so; otherwise the app asks. *Noted by* says *Filled in*.
   Never after the last one, never a special.
   Not for what is made to be picked from (`anyOrder`): a talk show, an anthology watched out of order, a few out of a hundred.
   To take it back: *I skipped it*, or delete the row in Notion. Give the row another day in Notion and it is the owner's from then on.
 - **The first ones of a season that began after the diary did** can't have been watched before it, so they too get the day of the next one. *Seasons began* in Notion
   keeps the days, so that every device comes to the same.
-- **Before the first one in the diary** otherwise (it begins where Trakt's log does): broadcast episodes that come earlier count as watched, without a day and without a row.
+- **Before the first one in the diary** otherwise (it begins where Trakt's log does): earlier episodes **of that season** count as watched, without a day and without a row. Earlier seasons don't (`unseen`): the owner marks those, here season by season or in Stremio.
+- **By another number in Stremio**: Trakt's eighth season of a series may be Stremio's eleventh. An episode gets the number of the one in the catalogue with the same name, if only one has it (`byName` in `lib/details.ts`).
 - **Under the wrong number**: noted before it was broadcast, or out of turn and again in turn. It gets the first free number that fits; *Put right* says what it was.
 - **The same episode again** with nothing else of the series between, within 30 days (`JOIN_DAYS`): one viewing, over more than one evening.
 - **Two things that can't both have ended then** (closer than half the running time of the shorter): the day stays, the minute goes.
@@ -60,19 +62,16 @@ day "around", a mark on the episodes, or what the owner says of the title; so it
 - **A series the diary joins midway**, two weeks or more after it began: just before (the day of the next one), long before (no day), or not at all.
 - **One or two short of the end of a season**, and quiet for 60 days (`QUIET_DAYS`).
 - **Paused past 60%** and left for a week. Trakt itself takes 80% for watched.
-- **A jump too big to believe**: over a whole season, or more episodes than there was time for (`unlikely` in `lib/infer.ts`).
+- **The end of a season left for a later one.** A whole season jumped over isn't asked about.
 
 ## What it works out (`lib/view.ts`, `lib/year.ts`, `lib/coming.ts`)
 
 - **The year, or all of them** (`#/insights/all`), after Trakt's paid review: months, weekdays and hours, genres, countries, people met more than once, first and last,
   the longest run and pause. Countries and people appear only where enough titles are known. Left out because the data can't carry them: ratings, rankings against other people, networks.
 - **Upcoming**: the announced episodes of a series you follow or finished, where the catalogue has a day for them, often a whole season ahead (`details.next` and `later`, at most 40, in *Next episode* in Notion). *Dropped* is only ever said by the owner, and leaves them out.
-  Now shows the next of each series, the diary's calendar all of them. Since 2 January 2027 there are two ways out of the app, at the owner's ask:
-  - **Add to calendar** (`components/ToCalendar.tsx`, `src/shared/ics.ts`): a file with one all-day event a day, on a plain link. It is a snapshot. Each event keeps its own name (`UID`) when its day moves,
-    so adding it again should move it; that depends on the calendar.
-  - **A notification on the day** (`app/reminders.ts`, `public/end-credits-sw.js`, [`NOTIFICATIONS.md`](NOTIFICATIONS.md)): off until switched on, on each device. The page writes the announced days down and the worker only compares dates:
-    it asks nobody anything and has no key. From nine in the morning, once for each episode, and up to two days late, as the browser wakes it when it likes.
-  - A calendar that follows by itself (a subscribed address) was left out: it needs a server function, and an address that names what the owner watches.
+  Now shows the next of each series, the diary's calendar all of them. *Add to calendar*, a file for Google Calendar, was there for a few hours on 2 January 2027 and went: the owner wants them in the app's own calendar only.
+- **A notification on the day** (`app/reminders.ts`, `public/end-credits-sw.js`, [`NOTIFICATIONS.md`](NOTIFICATIONS.md)): off until switched on, on each device. The page writes the announced days down and the worker only compares dates:
+  it asks nobody anything and has no key. From nine in the morning, once for each episode, and up to two days late, as the browser wakes it when it likes.
 - **Hours** appear once 60% of what was watched has a running time (`ENOUGH`), and running times come from the catalogue. Stremio's length is only that of the episode last opened, so it is taken for
   movies alone; until 2 January 2027 it was taken for series too, and every series is asked for once more because of it (`LENGTHS_RIGHT`).
 - Days are the device's own; a viewing added by hand has a day and no time.
@@ -105,12 +104,20 @@ library (`components/OpenStremio.tsx`). `inStremio` gives the address: on Androi
 
 ### What was watched since (`lib/caught.ts`)
 
-**The library has Stremio's own sections** (the owner, 2 January 2027: "inherit from Stremio, don't try to be very inventive"), in `lib/shelf.ts`. Each title stands in one:
-- *Continue watching*: what Stremio has there (`is_in_continue_watching`, kept as `resume`), an episode not yet begun included: after one ends Stremio moves on to the next, at its very beginning.
+**The library has Stremio's own sections** (the owner, 2 January 2027: "inherit from Stremio, don't try to be very inventive"), in `lib/shelf.ts`. It opens on the library as Stremio has it, and each title stands in one of the others too:
+- *In library*: all that is kept there, watched or not, in Stremio's order (last watched, or added) and with its six ways to sort. A new season with a date is named under its series.
+- *Continue* (*Continue watching* in full on the front page): what Stremio has there (`is_in_continue_watching`, kept as `resume`), an episode not yet begun included: after one ends Stremio moves on to the next, at its very beginning.
   Stremio isn't told what is dropped or finished elsewhere, so those the app leaves out. What is only in the diary counts too, where it is going on.
 - *Watched*: played there or in the diary, in the library or not.
 - *Not watched*: in the library and never played.
 - *Dropped*: the owner's word, which Stremio hasn't got. **Hide what I've dropped** in Settings takes them out of everything (library, its section, diary, Insights, search), in `app/state.tsx` and nowhere else. Nothing is deleted.
+
+**The section names take two rows of a phone at most** (the owner), at the collection's own size: a new one has to be short, and how many there are stands at *All*, *Movies* and *Series*.
+
+**Filters and orders are those a section can answer** (`asksOf`, `fitting`): no *Most watched* where nothing was watched. What was chosen is kept for the section that has it. The year comes from the catalogue, since Stremio's library gives none;
+`ASKS` in `lib/details.ts` is raised when more is wanted of the catalogue, and every device then asks once for everything.
+
+**Nothing says whether a series is over.** The catalogue's word for it is often wrong, so a series watched to the end is *All 36 episodes watched*, and only an announced date says that more comes. Those it calls ended are still asked about every two weeks.
 
 **Stremio's words are used wherever it has one** (the owner, 2 January 2027): movies, series, library, continue watching, watched, not watched, upcoming, cast, director, genre, season, special. The app's own are only for what
 Stremio hasn't: diary, insights, dropped, filled in. In Notion the columns and options keep their names (*Film*, *Begun*), because renaming them would break what is there.
@@ -170,7 +177,7 @@ a phone; an upright mark is a movie, a round one a series, an open ring an upcom
 
 **Four places** (2 January 2027; they were five, and three of them listed the same titles): *Now*, *Diary*, *Library*, *Insights*. What is where, so that nothing is there twice:
 - *Now*: the latest, the week, what to continue, what is upcoming, and what the app wants to know. Connections are in Settings alone.
-- *Library*: every title, in its sections. *All*, *Movies*, *Series* goes across all of them, and the choice stays. A search or the two switches look in the whole library.
+- *Library*: every title, in its sections. *All*, *Movies*, *Series* goes across all of them, and the choice stays. A search looks in the whole library.
 - *Insights*: *Summary*, *When*, *Genres and cast*, *Titles*. The year is a plain row; with fewer than ten viewings only the first and the last are there.
 - Old addresses (`#/progress`, `#/titles`, `#/stremio`, `#/year`) lead to the new ones (`GONE` in `app/nav.ts`).
 
@@ -196,7 +203,6 @@ Tried so far with the real export against a stand-in for Notion (the upgrade of 
 - [ ] A second export some weeks on adds only what is new.
 - [ ] An episode watched on Stremio is in the diary the next time the app is opened, with the right number and time; so is a film.
 - [ ] One watched on the television arrives too, and one only marked there isn't added.
-- [ ] *Add to calendar* on the phone: the file opens in Google Calendar and adds all the episodes, and a second time doesn't double them.
 - [ ] A reminder comes on the day on the phone, with the app closed.
 
 ## Next

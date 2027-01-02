@@ -12,7 +12,7 @@ import { list, plural } from '../../shared/words'
 import { buildDemo } from '../data/demo'
 import { clean, EMPTY, type Kind, type Library, type Mark, type Mine, type Title, type Viewing } from '../domain'
 import { dayKey } from '../lib/days'
-import { askAll, askCatalogue, learn, toAsk, type AskCatalogue } from '../lib/details'
+import { askAll, askCatalogue, ASKS, learn, toAsk, type AskCatalogue } from '../lib/details'
 import { settle } from '../lib/infer'
 import { takeExport, takeStremio, type Brought } from '../lib/merge'
 import { epKey, epOf, nameKey } from '../lib/names'
@@ -27,6 +27,8 @@ import { lightUp } from './lights'
 export type Showing = 'demo' | 'mine'
 /** The Notion page, and the databases on it, that this diary was last sent to. */
 const [SENT_TO, SENT_TABLES] = ['sent-to', 'sent-tables']
+/** What this device has asked the catalogue for (`ASKS`). */
+const ASKED_FOR = 'asked-for'
 /** What is still to be said under the diary's name in Notion. */
 const TO_SAY = 'to-say'
 /** When this device last asked Stremio. */
@@ -94,6 +96,8 @@ export interface ProviderProps { children: ReactNode; store?: KeyValueStore; now
 
 const message = (e: unknown) => (e instanceof Error && e.message ? e.message : 'Something went wrong.')
 const SYNC_AFTER = 1500
+/** And again this long after Notion couldn't be reached. */
+const SYNC_AGAIN = 60_000
 /** "Lantern Street S2 E1 to E3, A Cold Coast and 2 more". */
 function inWords(vs: Viewing[], lib: Library): string {
   const said = [...new Set(vs.map((v) => v.title))].map((id) => [lib.titles.find((t) => t.id === id)?.title, runOf(vs.filter((v) => v.title === id))].filter(Boolean).join(' '))
@@ -264,15 +268,21 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
     const t = setTimeout(() => void syncNow(), SYNC_AFTER)
     return () => clearTimeout(t)
   }, [awake, unsent, stuck, lib, working, syncNow])
+  const failed = sync.state === 'failed'
+  useEffect(() => {
+    if (!awake || !failed || !unsent || working) return undefined
+    const t = setTimeout(() => void syncNow(), SYNC_AGAIN)
+    return () => clearTimeout(t)
+  }, [awake, failed, unsent, working, syncNow])
 
   /* ── the catalogue ───────────────────────────────────────────────────── */
   const lookUp = settings.lookUp
   const looking = useRef(false)
   const lookedAt = useRef(0)
   /** What isn't known yet of the titles in this diary, or may have changed. Quiet: without it there is only less to say. */
-  const lookAllUp = useCallback(async (l: Library, each?: (done: number, total: number) => void) => {
+  const lookAllUp = useCallback(async (l: Library, each?: (done: number, total: number) => void, all = false) => {
     const day = dayKey(nowRef.current())
-    const titles = toAsk(l, day)
+    const titles = toAsk(l, day, all)
     return titles.length ? askAll(titles, day, catalogue, (n) => each?.(n, titles.length)) : null
   }, [catalogue])
   const settled = sync.state === 'idle'
@@ -280,8 +290,15 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
     if (!awake || !lookUp || !settled || working || looking.current || nowRef.current().getTime() - lookedAt.current < STILL_FRESH) return
     looking.current = true
     lookedAt.current = nowRef.current().getTime()
-    void lookAllUp(libRef.current).then(async (got) => { if (got?.size && showingRef.current === 'mine') await change((l) => settle(learn(l, got, dayKey(nowRef.current()))), 'mine') }).finally(() => { looking.current = false })
-  }, [awake, lookUp, settled, working, lookAllUp, change])
+    void (async () => {
+      const all = (await store.get<number>(ASKED_FOR)) !== ASKS
+      const got = await lookAllUp(libRef.current, undefined, all)
+      if (showingRef.current !== 'mine') return
+      if (got?.size) await change((l) => settle(learn(l, got, dayKey(nowRef.current()))), 'mine')
+      // One or two that can't be had are no reason to ask for all of them again.
+      if (all && (!got || got.size >= toAsk(libRef.current, '', true).length * 0.9)) await store.set(ASKED_FOR, ASKS)
+    })().finally(() => { looking.current = false })
+  }, [awake, lookUp, settled, working, lookAllUp, change, store])
 
   /* ── the posters, which Notion gets a copy of ────────────────────────── */
   const covering = useRef(false)

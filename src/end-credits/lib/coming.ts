@@ -1,7 +1,5 @@
 import type { Title } from '../domain'
-import { icsDays, icsHref } from '../../shared/ics'
 import { epOf, epWords, keyWords } from './names'
-import { inStremio } from './stremio'
 import type { Item } from './view'
 
 /** What comes out on one day of one series: an episode, or a whole season at once. */
@@ -23,9 +21,3 @@ const following = (i: Item) => i.seen > 0 && (i.state === 'seen' || i.state === 
 export const announced = (items: Item[], today: string): Coming[] => items.filter(following).flatMap((i) => aheadOf(i.t, today)).sort(byDayAndName)
 /** The next of each series. */
 export const coming = (items: Item[], today: string): Coming[] => items.filter(following).flatMap((i) => aheadOf(i.t, today).slice(0, 1)).sort(byDayAndName)
-
-export const howMany = (of: Coming[]) => of.reduce((n, c) => n + c.keys.length, 0)
-/** A file the calendar opens, as the address of a plain link. An episode added twice is moved, not doubled, where the calendar goes by the event's own name for it. */
-export const calendarHref = (of: Coming[], now = new Date()) => icsHref(icsDays('//End Credits//Upcoming episodes//EN', of.map((c) => ({
-  uid: `end-credits-${c.t.id}-${c.keys[0]}`.replace(/[^\w.-]/g, '-') + '@end-credits', day: c.day, title: `${c.t.title} ${c.ep}`, url: inStremio(c.t, epOf(c.keys[0]), false) ?? undefined, alert: `${c.t.title} ${c.ep}, out today`,
-})), now))

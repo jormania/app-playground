@@ -24,7 +24,7 @@ first app's tests prove the move was behaviour-preserving.
   `ready` is waited for before drawing, `boundary` replaces the crash screen. What an app does before that
   (fonts, its theme, its providers) stays in its `main`.
 - [`ics.ts`](ics.ts) — a calendar file made in the browser: `icsDays` for whole-day events, `icsHref` for the plain link that carries it,
-  `icsText` and `icsFold` for an app that writes its own. InFlow and End Credits use the whole-day one. **Radar-B writes its own events** (an hour,
+  `icsText` and `icsFold` for an app that writes its own. InFlow uses the whole-day one. **Radar-B writes its own events** (an hour,
   a place, Bucharest's clock) and takes only the format from here. Wanderlist opens Google's editor instead (`calendar.js`), as the owner asked.
 - [`installFlag.ts`](installFlag.ts) — `watchInstalled('<file>.html')`, called by `startApp`, so The Cabinet can detect install
   (CABINET.md, "Install detection, take two").

@@ -40,6 +40,8 @@
 .bar.bar .sort select { font-weight: 580; }
 .lead { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; min-width: 0; margin-right: 12px; font-size: 1.0625rem; color: var(--quiet); }
 .bar.bar .lead select { border-bottom: 1px solid var(--line); font-family: var(--fb-lead, inherit); font-size: var(--fb-lead-size, 1.25rem); }
+.both { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.both > .quick { flex: 1; min-width: 0; }
 .side { display: flex; align-items: center; margin-left: auto; }
 
 .panel { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); align-items: end; gap: 14px 28px; padding: 8px 0 14px; }

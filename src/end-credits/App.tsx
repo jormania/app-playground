@@ -48,7 +48,7 @@ function Screens() {
   const screen: Screen = at === 'title' && ready && !item ? 'library' : at
   const tab = TAB[screen]
   // The section you were in last, when the address names none.
-  const [part, setPartState] = useState<Part>(() => asPart(recall('part')) ?? 'going')
+  const [part, setPartState] = useState<Part>(() => asPart(recall('part')) ?? 'all')
   const setPart = useCallback((p: Part) => { setPartState(p); keepFor('part', p) }, [])
   const named = screen === 'library' ? asPart(route.id) : null
   useEffect(() => { if (named) setPart(named) }, [named, setPart])

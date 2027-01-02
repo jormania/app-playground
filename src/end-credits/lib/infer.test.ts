@@ -12,14 +12,18 @@ describe('an episode nobody noted', () => {
   it('has the day of the next one that was watched', () => {
     expect(said(put([V('2x2', '2026-12-30'), V('2x4', '2027-01-01')]))).toEqual(['2x2 2026-12-30', '2x3* 2027-01-01', '2x4 2027-01-01'])
   })
-  it('is filled in through the end of a season', () => { expect(said(put([V('1x7', '2026-03-01'), V('2x2', '2026-03-09')]))).toEqual(['1x7 2026-03-01', '1x8* 2026-03-09', '2x1* 2026-03-09', '2x2 2026-03-09']) })
-  it('isn’t taken for granted for a whole season, or where there was no time for it, until you say so', () => {
+  it('is filled in to the end of a season you left only where Stremio has it ticked', () => {
+    const vs = [V('1x7', '2026-03-01'), V('2x2', '2026-03-09')]
+    expect(said(put(vs))).toEqual(['1x7 2026-03-01', '2x1* 2026-03-09', '2x2 2026-03-09'])
+    const stremio = { on: '2026-03-10', library: true, ticked: 10, ticks: '2x1-2 at 10' }
+    expect(said(put(vs, { stremio }))).toEqual(['1x7 2026-03-01', '1x8* 2026-03-09', '2x1* 2026-03-09', '2x2 2026-03-09'])
+    expect(said(put(vs, { stremio: { ...stremio, ticked: 9 } }))).toHaveLength(3)
+  })
+  it('of another season isn’t taken for granted, and of one you began always is', () => {
     const far = [V('1x7', '2026-03-01'), V('3x2', '2026-03-09')]
-    expect(said(put(far))).toHaveLength(2)
+    expect(said(put(far))).toEqual(['1x7 2026-03-01', '3x1* 2026-03-09', '3x2 2026-03-09'])
     expect(said(put(far, { mine: { marks: { '1x8': 'seen' } } }))).toContain('1x8* 2026-03-09')
-    const quick = [V('1x1', '2026-03-01T19:00:00.000Z'), V('1x5', '2026-03-01T20:00:00.000Z')]
-    expect(said(put(quick))).toHaveLength(2)
-    expect(said(put([quick[0], V('1x5', '2026-03-01T23:30:00.000Z')]))).toHaveLength(5)
+    expect(said(put([V('1x1', '2026-03-01T19:00:00.000Z'), V('1x5', '2026-03-01T20:00:00.000Z')]))).toHaveLength(5)
   })
   it('isn’t guessed at before the first or after the last', () => { expect(said(put([V('1x3', '2026-03-01'), V('1x4', '2026-03-02')]))).toHaveLength(2) })
   it('is filled in before the first only where the season began after the diary did', () => {

@@ -25,13 +25,20 @@ describe('what the catalogue says of a title', () => {
     expect(next.titles[0]).toMatchObject({ minutes: 50, poster: META.poster, details: { seasons: [2] }, unsent: { facts: true } })
     expect(next.viewings[0]).toMatchObject({ name: 'Low Tide', released: '2026-03-02' })
   })
-  it('is asked for once, and again only of a series that goes on', () => {
-    const with_ = (details: Title['details'], t: Partial<Title> = {}) => toAsk({ titles: [{ ...T, ...t, details }], viewings: [V] }, '2027-04-01').length
-    expect([with_(undefined), with_({ on: '2027-03-31', running: true }), with_({ on: '2027-03-20', running: true }), with_({ on: '2027-03-20' }), with_(undefined, { imdb: undefined })]).toEqual([1, 0, 1, 0, 0])
+  it('is asked for once, and again of a series, sooner if it goes on', () => {
+    const with_ = (details: Title['details'], t: Partial<Title> = {}) => toAsk({ titles: [{ ...T, ...t, details }], viewings: [{ ...V, released: '2026-03-02' }] }, '2027-04-01').length
+    expect([with_(undefined), with_({ on: '2027-03-31', running: true }), with_({ on: '2027-03-20', running: true }), with_({ on: '2027-03-20' }), with_({ on: '2027-03-10' }), with_(undefined, { imdb: undefined })]).toEqual([1, 0, 1, 0, 1, 0])
   })
-  it('asks every series once more for its running time, which used to be one episode’s', () => {
-    const at = (on: string, day: string) => toAsk({ titles: [{ ...T, details: { on } }], viewings: [V] }, day).length
-    expect([at('2027-01-01', '2027-01-02'), at('2027-01-02', '2027-01-02'), at('2027-01-02', '2027-01-03'), at('2027-01-03', '2027-01-03')]).toEqual([0, 0, 1, 0])
+  it('asks for all of them when more is wanted than before', () => {
+    const l: Library = { titles: [{ ...T, details: { on: today } }], viewings: [{ ...V, released: '2026-03-02' }] }
+    expect([toAsk(l, today).length, toAsk(l, today, true).length]).toEqual([0, 1])
+  })
+  it('has the year, and the number an episode goes by in Stremio where Trakt counts the seasons otherwise', () => {
+    const l = learnt({ name: 'x', releaseInfo: '1999-2026', videos: [{ season: 1, episode: 1, name: 'Low Tide', released: '1999-01-01' }, { season: 3, episode: 1, name: 'High Water', released: '2026-03-01' }, { season: 3, episode: 2, name: 'Twins', released: '2026-03-02' }, { season: 3, episode: 3, name: 'Twins', released: '2026-03-03' }] }, 'series', today)!
+    const v = (id: string, name: string, episode: number): Viewing => ({ ...V, id, name, season: 2, episode })
+    const next = learn({ titles: [T], viewings: [v('a', 'High Water', 1), v('b', 'Twins', 2), { ...v('c', 'High Water', 1), sure: true }] }, new Map([[T.id, l]]), today)
+    expect(next.titles[0].year).toBe(1999)
+    expect(next.viewings.map((x) => [x.season, x.episode, x.was])).toEqual([[3, 1, '2x1'], [2, 2, undefined], [2, 1, undefined]])
   })
   it('does without one that can’t be had', async () => {
     const got = await askAll([T], today, async () => { throw new Error('away') })

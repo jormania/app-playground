@@ -1,8 +1,8 @@
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { OnStremio, Title, Viewing } from '../domain'
 import { sumProps, sumsHold } from '../store/schema'
-import { goingWords, onlyMarked, partWay, saying, shelves, undated, upNext } from './shelf'
-import { itemOf } from './view'
+import { fitting, goingWords, listOf, onlyMarked, partWay, saying, shelves, undated, upNext, type Part } from './shelf'
+import { itemOf, NO_FILTER } from './view'
 
 const on = (over: Partial<OnStremio> = {}): OnStremio => ({ on: '2026-06-01', library: true, last: '2026-05-10T19:00:00.000Z', percent: 40, resume: true, ...over })
 const film = (stremio: OnStremio, mine: Title['mine'] = {}, at?: string) => itemOf({ id: 'f', kind: 'film', title: 'A Cold Coast', mine, stremio }, at ? [{ id: 'v', title: 'f', at, by: 'trakt' }] : [], '2026-06-01')
@@ -64,4 +64,28 @@ it('notices a row in Notion that says something else, and not one that is right'
   const right = sumProps(i) as Record<string, unknown>
   expect(sumsHold(page(right), i)).toBe(true)
   expect(sumsHold(page({ ...right, Status: { select: { name: 'Not started' } } }), i)).toBe(false)
+})
+describe('the library, as Stremio has it', () => {
+  const of = (id: string, title: string, kind: Title['kind'], stremio: Partial<OnStremio>, vs: string[] = [], more: Partial<Title> = {}) => itemOf({ id, kind, title, mine: {}, stremio: on({ ...quiet, ...stremio }), ...more }, vs.map((at, n): Viewing => ({ id: `${id}${n}`, title: id, at, by: 'trakt', ...(kind === 'series' ? { season: 1, episode: n + 1 } : {}) })), '2026-06-01')
+  const items = [
+    of('a', 'Anchor', 'film', { last: '2026-05-01T10:00:00.000Z', added: '2026-05-01' }, [], { year: 2020 }),
+    of('b', 'Beacon', 'series', { last: '2026-04-01T20:00:00.000Z' }, ['2026-03-31', '2026-04-01'], { aired: 2, year: 2024 }),
+    of('c', 'Cove', 'film', { last: '2026-05-20T20:00:00.000Z', watched: true }, ['2026-05-20'], { year: 2022 }),
+    of('d', 'Dune Grass', 'film', { library: false, last: '2026-05-25T20:00:00.000Z', watched: true }, ['2026-05-25']),
+  ]
+  const ids = (f: Partial<typeof NO_FILTER>, part: Part = 'all') => listOf(items, { ...NO_FILTER, ...f }, part).map((i) => i.t.id).join('')
+  it('holds all that was kept there, watched or not, the last one on first', () => {
+    expect([ids({}), ids({ kind: 'film' }), ids({ kind: 'series' })]).toEqual(['cab', 'ca', 'b'])
+  })
+  it('has Stremio’s own orders', () => {
+    expect(fitting(items, NO_FILTER, 'all').asks.sorts).toEqual(['recent', 'title', 'back', 'most', 'watched', 'unwatched'])
+    expect([ids({ sort: 'title' }), ids({ sort: 'back' }), ids({ sort: 'most' }), ids({ sort: 'watched' }), ids({ sort: 'unwatched' })]).toEqual(['abc', 'cba', 'bca', 'cba', 'acb'])
+  })
+  it('is asked only what a section can answer, and what was asked is there again when you go back', () => {
+    expect(fitting(items, NO_FILTER, 'unwatched').asks).toEqual({ genres: [], places: [], again: false, filled: false, sorts: [] })
+    const asked = { ...NO_FILTER, sort: 'most' as const }
+    expect([fitting(items, asked, 'unwatched').filter.sort, fitting(items, asked, 'watched').filter.sort]).toEqual(['recent', 'most'])
+    expect(ids({ sort: 'year' }, 'watched')).toBe('bcd')
+  })
+  it('is searched as a whole', () => { expect(ids({ query: 'dune' })).toBe('d') })
 })
