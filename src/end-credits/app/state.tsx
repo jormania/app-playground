@@ -12,6 +12,7 @@ import { list, plural } from '../../shared/words'
 import { buildDemo } from '../data/demo'
 import { clean, EMPTY, type Kind, type Library, type Mark, type Mine, type Title, type Viewing } from '../domain'
 import { dayKey } from '../lib/days'
+import { askCredits, type AskCredits } from '../lib/credits'
 import { askAll, askCatalogue, ASKS, learn, toAsk, type AskCatalogue } from '../lib/details'
 import { settle } from '../lib/infer'
 import { takeExport, takeStremio, type Brought } from '../lib/merge'
@@ -92,7 +93,7 @@ interface Diary {
 }
 const Ctx = createContext<Diary | null>(null)
 export function useDiary(): Diary { const v = useContext(Ctx); if (!v) throw new Error('useDiary outside its provider'); return v }
-export interface ProviderProps { children: ReactNode; store?: KeyValueStore; now?: () => Date; link?: Link; /** How Stremio is asked, for tests. */ stremio?: Ask; /** And its catalogue. */ catalogue?: AskCatalogue; /** And its posters. */ posterAt?: typeof askPoster }
+export interface ProviderProps { children: ReactNode; store?: KeyValueStore; now?: () => Date; link?: Link; /** How Stremio is asked, for tests. */ stremio?: Ask; /** And its catalogue. */ catalogue?: AskCatalogue; /** And Wikidata, for the cast. */ credits?: AskCredits; /** And its posters. */ posterAt?: typeof askPoster }
 
 const message = (e: unknown) => (e instanceof Error && e.message ? e.message : 'Something went wrong.')
 const SYNC_AFTER = 1500
@@ -111,7 +112,7 @@ function whatWasDone(l: Library, x: Awaited<ReturnType<typeof readExport>>): Par
 }
 const oneTab = (fn: () => Promise<void>) => oneTabOf('end-credits:sync', fn)
 
-export function DiaryProvider({ children, store: given, now = () => new Date(), link: givenLink, stremio: askS = askStremio, catalogue = askCatalogue, posterAt = askPoster }: ProviderProps) {
+export function DiaryProvider({ children, store: given, now = () => new Date(), link: givenLink, stremio: askS = askStremio, catalogue = askCatalogue, credits = askCredits, posterAt = askPoster }: ProviderProps) {
   const store = useMemo(() => given ?? indexedDbStore(DB), [given])
   const [settings, setSettings] = useState(loadSettings)
   const [showing, setShowing] = useState<Showing>('demo')
@@ -283,8 +284,8 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
   const lookAllUp = useCallback(async (l: Library, each?: (done: number, total: number) => void, all = false) => {
     const day = dayKey(nowRef.current())
     const titles = toAsk(l, day, all)
-    return titles.length ? askAll(titles, day, catalogue, (n) => each?.(n, titles.length)) : null
-  }, [catalogue])
+    return titles.length ? askAll(titles, day, catalogue, credits, (n) => each?.(n, titles.length)) : null
+  }, [catalogue, credits])
   const settled = sync.state === 'idle'
   useEffect(() => {
     if (!awake || !lookUp || !settled || working || looking.current || nowRef.current().getTime() - lookedAt.current < STILL_FRESH) return
@@ -296,7 +297,7 @@ export function DiaryProvider({ children, store: given, now = () => new Date(), 
       if (showingRef.current !== 'mine') return
       if (got?.size) await change((l) => settle(learn(l, got, dayKey(nowRef.current()))), 'mine')
       // One or two that can't be had are no reason to ask for all of them again.
-      if (all && (!got || got.size >= toAsk(libRef.current, '', true).length * 0.9)) await store.set(ASKED_FOR, ASKS)
+      if (all && (!got || (![...got.values()].some((x) => x?.thin) && got.size >= toAsk(libRef.current, '', true).length * 0.9))) await store.set(ASKED_FOR, ASKS)
     })().finally(() => { looking.current = false })
   }, [awake, lookUp, settled, working, lookAllUp, change, store])
 

@@ -184,7 +184,7 @@ export function find(items: Item[], f: Filter): Item[] {
     if (f.only === 'filled' && !i.filled.length) return false
     if (f.only === 'again' && !again(i)) return false
     if (!words.length) return true
-    const hay = foldText([i.t.title, i.t.year, i.t.mine.note, ...(i.t.details?.genres ?? []), ...(i.t.details?.countries ?? []), ...(i.t.details?.by ?? []), ...(i.t.details?.cast ?? []), ...i.viewings.flatMap((v) => [v.name, v.where])].filter(Boolean).join(' '))
+    const hay = foldText([i.t.title, i.t.year, i.t.mine.note, ...(i.t.details?.genres ?? []), ...(i.t.details?.countries ?? []), ...(i.t.details?.by ?? []), ...(i.t.details?.writers ?? []), ...(i.t.details?.cast ?? []), ...i.viewings.flatMap((v) => [v.name, v.where])].filter(Boolean).join(' '))
     return words.every((w) => hay.includes(w))
   })
   const byName = (a: Item, b: Item) => a.t.title.localeCompare(b.t.title, 'en', { ignorePunctuation: true })

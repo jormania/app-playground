@@ -33,7 +33,7 @@ function alsoFound(i: Item, query: string): string {
   if (v) return `${epWords(v.season!, v.episode!)}, ${v.name}`
   // Or whoever is in it, or where it was made.
   const d = i.t.details
-  return [...(d?.by ?? []), ...(d?.cast ?? []), ...(d?.countries ?? [])].find((x) => words.every((w) => foldText(x).includes(w))) ?? ''
+  return [...(d?.by ?? []), ...(d?.writers ?? []), ...(d?.cast ?? []), ...(d?.countries ?? [])].find((x) => words.every((w) => foldText(x).includes(w))) ?? ''
 }
 /** All there is, in the sections Stremio has and the one it hasn't, to search and to filter. */
 export function Library({ part: named, turn, filter, setFilter, layout, setLayout, open }: { part: Part; turn: (p: Part) => void; filter: Filter; setFilter: (f: Filter) => void; layout: Layout; setLayout: (l: Layout) => void; open: (id: string) => void }) {

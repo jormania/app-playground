@@ -27,8 +27,9 @@ export interface Details {
   /** The day it was asked. */ on: string
   genres?: string[]
   countries?: string[]
-  /** The first few names. */ cast?: string[]
-  /** Who directed it. */ by?: string[]
+  /** The leads first, then the best known. */ cast?: string[]
+  /** Who directed it: of films alone. */ by?: string[]
+  /** Who wrote it, or thought the series up. */ writers?: string[]
   /** Series: how many episodes of each season have been broadcast, season 1 first. */ seasons?: number[]
   /** Series: the day each season began, in step with `seasons`. */ began?: string[]
   /** The next episode that is announced, and its day. */ next?: { key: string; day: string }
