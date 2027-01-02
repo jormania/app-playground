@@ -12,7 +12,8 @@ import { FirstFew, Panel, PosterCard } from '../components/bits'
 import { Drawn } from '../components/Poster'
 import { Reel } from '../components/Reel'
 import { OpenStremio } from '../components/OpenStremio'
-import { coming } from '../lib/coming'
+import { ToCalendar } from '../components/ToCalendar'
+import { announced, coming } from '../lib/coming'
 import { daysApart } from '../lib/days'
 import { goingWords, lastOn, partWay, shelves } from '../lib/shelf'
 import { runOf, type Filter } from '../lib/view'
@@ -31,6 +32,7 @@ export function Now({ open, browse }: { open: (id: string) => void; browse: (f: 
   const [adding, setAdding] = useState(false)
   const going = useMemo(() => shelves(items).going.filter((i) => lastOn(i)), [items])
   const soon = useMemo(() => coming(items, today), [items, today])
+  const ahead = useMemo(() => announced(items, today), [items, today])
   // Only what was filled in lately: the rest was there to be seen before.
   const filled = useMemo(() => items.flatMap((i) => { const of = i.filled.flatMap((c) => c.viewings).filter((v) => daysApart(v.at.slice(0, 10), today) <= LATELY); return of.length ? [{ t: i.t, of }] : [] }), [items, today])
   if (!lib.titles.length) {
@@ -81,6 +83,7 @@ export function Now({ open, browse }: { open: (id: string) => void; browse: (f: 
         {soon.length > 0 && (
           <Panel title="Upcoming" icon={CalendarClock}>
             <FirstFew of={soon} first={6} what="series">{(some) => <ul className={styles.fresh}>{some.map((c) => <li key={c.t.id}><PosterCard title={c.t} open={open} under={<>{c.ep}, {dayWords(c.day, today)}</>} /></li>)}</ul>}</FirstFew>
+            <div className={styles.actions}><ToCalendar of={ahead} /></div>
           </Panel>
         )}
         <Doubts open={open} />

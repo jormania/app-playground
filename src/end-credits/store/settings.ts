@@ -10,10 +10,10 @@ export const SHOWING_KEY = 'end-credits:showing'
 /** Kept apart from the settings, so that nothing which copies those takes it along: it opens the whole Stremio account. */
 export const STREMIO_KEY = 'end-credits:stremio'
 
-export interface Settings { notionToken: string; /** The page the two databases are on. */ notionPage: string; /** Ask Stremio's open catalogue for genres, countries, people and days of broadcast. */ lookUp: boolean; /** What you dropped is left out of every list. */ hideDropped: boolean }
+export interface Settings { notionToken: string; /** The page the two databases are on. */ notionPage: string; /** Ask Stremio's open catalogue for genres, countries, people and days of broadcast. */ lookUp: boolean; /** What you dropped is left out of every list. */ hideDropped: boolean; /** A notification on the day an episode comes out. */ remind: boolean }
 export function loadSettings(): Settings {
   const s = readJson<Partial<Settings>>(SETTINGS_KEY, {})
-  return { notionToken: typeof s.notionToken === 'string' ? s.notionToken : '', notionPage: typeof s.notionPage === 'string' ? parseNotionId(s.notionPage) || '' : '', lookUp: s.lookUp !== false, hideDropped: s.hideDropped === true }
+  return { notionToken: typeof s.notionToken === 'string' ? s.notionToken : '', notionPage: typeof s.notionPage === 'string' ? parseNotionId(s.notionPage) || '' : '', lookUp: s.lookUp !== false, hideDropped: s.hideDropped === true, remind: s.remind === true }
 }
 /** Written over whatever is there, so a field another version (or the Cabinet) keeps stays. */
 export const saveSettings = (s: Settings) => writeJson(SETTINGS_KEY, { ...readJson(SETTINGS_KEY, {}), ...s })

@@ -9,6 +9,7 @@ import { CalendarDays, ChartNoAxesColumn, Clapperboard, LibraryBig } from 'lucid
 import { Shell } from '../collection/Shell'
 import { readJson, writeJson } from '../shared/storage'
 import { lightBy, useLights } from './app/lights'
+import { useReminders } from './app/reminders'
 import { keepFor, recall, screenOf, titleHash, useRoute, useSettled, type Screen } from './app/nav'
 import { DiaryProvider, useDiary, type ProviderProps } from './app/state'
 import { useTheme } from './app/theme'
@@ -31,7 +32,7 @@ const LAYOUT_KEY = 'end-credits:layout'
 const TAB: Record<Screen, (typeof TABS)[number]['screen'] | 'settings'> = { now: 'now', diary: 'diary', library: 'library', insights: 'insights', title: 'library', settings: 'settings' }
 
 function Screens() {
-  const { items, byId, ready, today, showing, show, sync, toasts, question, lib } = useDiary()
+  const { items, byId, ready, today, showing, show, sync, toasts, question, lib, settings } = useDiary()
   const { route, go, swap, back, settle } = useRoute()
   const [theme, setTheme] = useTheme()
   const [filter, setFilterState] = useState<Filter>(() => asFilter(recall('filter')))
@@ -39,6 +40,8 @@ function Screens() {
   const [layout, setLayoutState] = useState<Layout>(() => (readJson<unknown>(LAYOUT_KEY, 'posters') === 'lines' ? 'lines' : 'posters'))
   const setLayout = (l: Layout) => { setLayoutState(l); writeJson(LAYOUT_KEY, l) }
   const open = useCallback((id: string) => go(titleHash(id)), [go])
+
+  useReminders({ items, today, on: settings.remind, mine: ready && showing === 'mine' })
 
   const at = screenOf(route.screen)
   const item = at === 'title' ? byId.get(route.id) : undefined

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { CalendarDays, CalendarPlus, Info, ListVideo, PenLine } from 'lucide-react'
 import { Entry, Particulars, widest } from '../../collection/Entry'
 import { SameName } from '../../collection/SameName'
@@ -10,7 +10,9 @@ import { PageHead, Panel, type Beside } from '../components/bits'
 import { OpenStremio } from '../components/OpenStremio'
 import { Poster } from '../components/Poster'
 import { Seasons } from '../components/Seasons'
+import { ToCalendar } from '../components/ToCalendar'
 import type { Viewing } from '../domain'
+import { aheadOf } from '../lib/coming'
 import { dayOf, longDay, timeOf } from '../lib/days'
 import { epWords, keyWords } from '../lib/names'
 import { lastOn, onlyMarked, partWay, saying, undated, upNext } from '../lib/shelf'
@@ -38,7 +40,7 @@ export function TitlePage({ item: i, back, beside, step, browse }: { item: Item;
   const d = t.details
   const seek = (query: string) => browse({ query })
   const missed = undated(i)
-  const soon = d?.next && d.next.day >= today ? d.next : undefined
+  const ahead = useMemo(() => aheadOf(t, today), [t, today])
   const [next, far] = [series ? upNext(i) : undefined, partWay(i)]
   const out = lib.viewings.filter((v) => v.title === t.id && v.out && !v.gone)
   const skipFilled = () => {
@@ -76,7 +78,7 @@ export function TitlePage({ item: i, back, beside, step, browse }: { item: Item;
           <Particulars of={[
             series ? ['Last watched', i.last ? capital(dayWords(i.last, today)) : i.state === 'seen' && 'Date unknown'] : film,
             ['Next episode', next && `${keyWords(next)}${far ? `, ${far}% watched` : ''}`],
-            ['Upcoming', soon && `${keyWords(soon.key)}, ${dayWords(soon.day, today)}`],
+            ['Upcoming', ahead.length > 0 && <>{ahead[0].ep}, {dayWords(ahead[0].day, today)}. <ToCalendar of={ahead} name={t.title} inline /></>],
             ['Stopped', series && i.seen > 0 && !far && i.stopped?.season !== undefined && `${i.stopped.percent}% into ${epWords(i.stopped.season, i.stopped.episode!)}, ${dayWords(dayOf(i.stopped.at), today)}`],
             ['Time spent', series && spent > 0 && `About ${hours(Math.round(spent / 3600) * 3600 || spent)}`],
             ['Watched earlier', i.before > 0 && `${plural(i.before, 'episode')} from before your diary`],

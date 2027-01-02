@@ -70,6 +70,23 @@ describe('Stremio’s library brought in', () => {
     const again = takeStremio({ titles: sent, viewings: [] }, [{ ...i, stremio: { ...i.stremio, on: '2026-05-01' } }])
     expect(again.library.titles[0].unsent).toBeUndefined()
   })
+  it('takes a film that is there twice, once by a number that isn’t IMDb’s, for one, with or without a year', async () => {
+    const was = (await take(EMPTY)).library
+    for (const year of [undefined, '2021']) {
+      const both = async (last: string) => [await item({ _id: 'tmdb:7', name: 'Low Water', year }, { lastWatched: `${last}:00Z` }), await item({ _id: 'tt300001', name: 'Low Water', year }, { lastWatched: `${last}:59Z` })]
+      const twice = await both('2026-03-28T20:41')
+      const { library, added } = takeStremio(was, twice)
+      expect([added, library.titles.filter((t) => t.title === 'Low Water').map((t) => t.id)]).toEqual([1, ['tt300001']])
+      expect(library.viewings.every((v) => library.titles.some((t) => t.id === v.title))).toBe(true)
+      // A second row made before this was known goes, as nothing hangs on it.
+      const [{ going: _, ...old }] = twice
+      const sent = { ...library, titles: [...library.titles, { ...old, mine: {}, notionId: 'row' }] }
+      expect(takeStremio(sent, twice).library.titles.find((t) => t.id === 'tmdb:7')).toMatchObject({ gone: true })
+    }
+    // Two films of one name, added on different days, stay two.
+    const other = [await item({ _id: 'tmdb:8', name: 'Low Water', _ctime: '2026-02-01T10:00:00Z' }), await item({ _id: 'tt300001', name: 'Low Water' })]
+    expect(takeStremio(was, other).added).toBe(2)
+  })
   it('leaves out what was only opened, and lets go of what left the library there', async () => {
     const opened = await item({ _id: 'tt9', name: 'Opened', removed: true, temp: true }, { timesWatched: 0, flaggedWatched: 0 })
     const waits = await item({ _id: 'tt8', name: 'Waits' }, { timesWatched: 0 })

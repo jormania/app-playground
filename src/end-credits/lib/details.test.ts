@@ -12,7 +12,7 @@ const lib: Library = { titles: [T], viewings: [V] }
 describe('what the catalogue says of a title', () => {
   it('is read as it is, with nothing made up', () => {
     const l = learnt(META, 'series', today)!
-    expect(l.details).toEqual({ on: today, genres: ['Drama', 'Mystery'], countries: ['Nowhere', 'Elsewhere'], cast: ['Ann Nobody', 'Bo Nobody'], seasons: [2], next: { key: '1x3', day: '2026-04-08' }, running: true })
+    expect(l.details).toEqual({ on: today, genres: ['Drama', 'Mystery'], countries: ['Nowhere', 'Elsewhere'], cast: ['Ann Nobody', 'Bo Nobody'], seasons: [2], next: { key: '1x3', day: '2026-04-08' }, later: [{ key: '1x4', day: '2026-04-15' }], running: true })
     expect(l.episodes.get('1x1')).toEqual({ day: '2026-03-02', name: 'Low Tide' })
     expect(l.episodes.get('1x2')).toEqual({ day: '2026-03-09' })
     expect(learnt({ name: 'x', cast: ['Cy O&apos;Nobody', 'D&#233; Nobody'] }, 'film', today)!.details.cast).toEqual(['Cy O’Nobody', 'Dé Nobody'])

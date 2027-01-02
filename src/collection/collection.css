@@ -6,6 +6,8 @@
   /* The lamp: the hue and strength of the cover in front (lamp.ts sets them; each palette has its own until there is one), at a lightness that keeps words readable. */
   /* How light a bar in a cover's own colour is. */
   --bar-l: 0.56;
+  /* The accent is nearly white in the dark, so a shared switch that is on gets a dark knob there. */
+  --panel-knob: var(--color-on-accent);
   --lamp:      oklch(0.52 calc(var(--c) * 1.05) var(--h));
   --lamp-soft: oklch(0.80 calc(var(--c) * 0.8) var(--h));
   /* Behind the page, where it is strongest: how light, and how much of the cover's colour. */

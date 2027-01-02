@@ -76,6 +76,7 @@ export const APPS = [
       "Every viewing and every title is a row in your own Notion, and an import is only called done once all of them are there",
       "What you watched as a row of posters, the latest in front and lighting the page, with what you haven’t watched yet after it",
       "The diary: a small calendar, a month at a time, with what you watched each evening and the upcoming episodes",
+      "Upcoming episodes in your own calendar, a whole season at a time, and a notification on the day if you want one",
       "Your library in Stremio’s own sections: Continue watching, Watched and Not watched, plus the ones you’ve dropped, which you can hide",
       "Fills in an episode missing from your history when you watched the ones around it, with the date of the next one. One tap removes it",
       "Insights for a year, or all of them: when you watch, genres, countries, directors and cast, and the highlights",
@@ -88,7 +89,7 @@ export const APPS = [
     ],
     file: "end-credits-react.html",
     src: "end-credits",
-    joins: { data: ["notion", "device"], theme: true, claude: false, reminders: false, guide: ["../collection/apps.tsx", "/end-credits-guide.html"] },
+    joins: { data: ["notion", "device"], theme: true, claude: false, reminders: true, guide: ["../collection/apps.tsx", "/end-credits-guide.html"] },
   },
   {
     emoji: "🔖",

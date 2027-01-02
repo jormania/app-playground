@@ -1,9 +1,9 @@
 # Local notifications — shared foundation, app-specific decisions
 
-Five apps (Touch Grass, Sol Odyssey, Journal of Delights, WhereItWent, Marquee) each show
+Several apps (Touch Grass, Sol Odyssey, Journal of Delights, WhereItWent, Marquee, Daily Stoic, KeyPath, End Credits) each show
 local, best-effort notifications on a schedule the app decides for itself — no server, no push
 service. This file documents the shared foundation they're built on, so the next app doesn't
-grow a sixth from-scratch copy.
+grow a from-scratch copy of its own.
 
 ## What's actually shared
 

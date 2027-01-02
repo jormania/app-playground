@@ -45,7 +45,7 @@ const stremioWords = (s?: OnStremio) => (s ? [s.library ? 'in library' : 'not in
 export const mineProps = (t: Title): Props => ({ 'You say': wSel(t.mine.says ? SAYS[t.mine.says] : ''), Note: wText(t.mine.note ?? ''), 'You told': wText(told(t.mine.marks)) })
 const detailProps = (d?: Details): Props => ({
   Genres: wMulti(d?.genres ?? []), Countries: wMulti(d?.countries ?? []), 'Directed by': wText((d?.by ?? []).join(', ')), Cast: wText((d?.cast ?? []).join(', ')), 'Episodes by season': wText((d?.seasons ?? []).join(', ')), 'Seasons began': wText((d?.began ?? []).join(', ')),
-  'Next episode': wText(d?.next ? `${epWords(...epOf(d.next.key))} on ${d.next.day}` : ''), 'May go on': wTick(!!d?.running), 'Looked up': wDate(d?.on),
+  'Next episode': wText(d?.next ? [d.next, ...(d.later ?? [])].map((n) => `${epWords(...epOf(n.key))} on ${n.day}`).join(', ') : ''), 'May go on': wTick(!!d?.running), 'Looked up': wDate(d?.on),
 })
 export const factProps = (t: Title): Props => ({
   Name: wTitle(t.title), Kind: wSel(KIND[t.kind]), Year: wNum(t.year ?? null), 'Episodes aired': wNum(t.aired ?? null), Minutes: wNum(t.minutes ?? null),
@@ -97,10 +97,10 @@ function detailsFrom(p: Props): Details | undefined {
   if (!on) return undefined
   const seasons = listed(p['Episodes by season'])?.map(Number)
   const began = listed(p['Seasons began'])
-  const next = /^S(\d+) E(\d+) on (\d{4}-\d\d-\d\d)$/.exec(text(p['Next episode']))
+  const [next, ...later] = (listed(p['Next episode']) ?? []).flatMap((x) => { const m = /^S(\d+) E(\d+) on (\d{4}-\d\d-\d\d)$/.exec(x); return m ? [{ key: epKey(Number(m[1]), Number(m[2])), day: m[3] }] : [] })
   return clean({
     on, genres: some(names(p.Genres)), countries: some(names(p.Countries)), by: listed(p['Directed by']), cast: listed(p.Cast), seasons: seasons?.every((n) => n > 0) ? seasons : undefined, began: began?.every((d) => /^\d{4}-\d\d-\d\d$/.test(d)) ? began : undefined,
-    next: next ? { key: epKey(Number(next[1]), Number(next[2])), day: next[3] } : undefined, running: p['May go on']?.checkbox === true ? true as const : undefined,
+    next, later: later.length ? later : undefined, running: p['May go on']?.checkbox === true ? true as const : undefined,
   })
 }
 /** Null for a row without a name. One you typed there yourself counts, and gets an id of its own. */
